@@ -15,6 +15,8 @@ import Foundation
 ///   source. Dossier caché : la lecture du coffre l'ignore.
 /// - `.mdviewer/entites.md` (et `.json`) : quand l'analyse du coffre (option Analytic) a été faite,
 ///   chaque entité, ses documents et ses voisins.
+/// - `.mdviewer/annotations.md` (et `.json`, 1.6) : les surlignages et les notes de l'utilisateur,
+///   document par document (`AnnotationsDuCoffre`).
 ///
 /// Un `AGENTS.md` ou un `CLAUDE.md` que l'utilisateur a écrit lui-même (sans la marque de la
 /// première ligne) n'est jamais remplacé. Seuls les documents modifiés depuis la dernière fois sont
@@ -106,6 +108,20 @@ enum CoffreExplique {
         id.hasPrefix("/") ? String(id.dropFirst()) : id
     }
 
+    @MainActor private static var attente: Task<Void, Never>?
+
+    /// Des annotations ont changé (posées, effacées, arrivées d'un autre appareil) : une mise à jour
+    /// dans quelques secondes, une seule pour plusieurs changements de suite.
+    @MainActor static func plusTard(_ vault: VaultStore = .partage) {
+        guard actif else { return }
+        attente?.cancel()
+        attente = Task {
+            try? await Task.sleep(nanoseconds: 4_000_000_000)
+            guard !Task.isCancelled else { return }
+            mettreAJour(vault)
+        }
+    }
+
     // MARK: - Écriture (hors du fil principal)
 
     nonisolated static func ecrire(racine: URL, rapports: [VaultReport], entites: [EntiteIndex], langue: String) {
@@ -148,18 +164,36 @@ enum CoffreExplique {
 
         if entites.isEmpty {
             // Plus d'entités pour ce coffre : les anciens fichiers ne disent plus rien de juste.
-            for nom in ["entites.json", "entites.md"] {
-                let u = cache.appendingPathComponent(nom)
-                if fm.fileExists(atPath: u.path) {
-                    var erreur: NSError?
-                    NSFileCoordinator().coordinate(writingItemAt: u, options: .forDeleting, error: &erreur) { try? fm.removeItem(at: $0) }
-                }
-            }
+            effacer(["entites.json", "entites.md"], dans: cache)
         } else {
             if let d = try? JSONEncoder.lisible.encode(entites) {
                 ecrireSiChange(d, a: cache.appendingPathComponent("entites.json"))
             }
             ecrireSiChange(Data(pageEntites(entites, langue: langue).utf8), a: cache.appendingPathComponent("entites.md"))
+        }
+
+        // Les annotations (1.6) : celles des documents de ce coffre, avec le titre que leur donne l'index.
+        let annotations = AnnotationsDuCoffre.lire(racine: racine, rapports: rapports)
+        if annotations.isEmpty {
+            effacer(["annotations.json", "annotations.md"], dans: cache)
+        } else {
+            if let d = try? JSONEncoder.lisible.encode(annotations) {
+                ecrireSiChange(d, a: cache.appendingPathComponent("annotations.json"))
+            }
+            let titres = Dictionary(fiches.map { ($0.chemin, $0.titre) }, uniquingKeysWith: { a, _ in a })
+            ecrireSiChange(Data(AnnotationsDuCoffre.page(annotations, titres: titres, langue: langue).utf8),
+                           a: cache.appendingPathComponent("annotations.md"))
+        }
+    }
+
+    /// Efface ces fichiers de `.mdviewer/`, s'ils y sont, par une écriture coordonnée.
+    nonisolated private static func effacer(_ noms: [String], dans cache: URL) {
+        let fm = FileManager.default
+        for nom in noms {
+            let u = cache.appendingPathComponent(nom)
+            guard fm.fileExists(atPath: u.path) else { continue }
+            var erreur: NSError?
+            NSFileCoordinator().coordinate(writingItemAt: u, options: .forDeleting, error: &erreur) { try? fm.removeItem(at: $0) }
         }
     }
 

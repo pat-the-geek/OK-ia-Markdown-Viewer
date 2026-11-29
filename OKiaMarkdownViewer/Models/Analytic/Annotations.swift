@@ -158,6 +158,8 @@ final class DocumentsAnnotes: ObservableObject {
     func rafraichir() {
         let presentes = Set(SynchroICloud.Genre.annotations.fichiers())
         if presentes != cles { cles = presentes }
+        // Des annotations ont changé : l'index du coffre expliqué aux assistants les suit (1.6).
+        CoffreExplique.plusTard()
     }
 }
 

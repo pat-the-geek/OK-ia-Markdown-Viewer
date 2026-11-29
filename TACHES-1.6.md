@@ -19,8 +19,8 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 
 | Point publié | Pour qui | État le 29/11/2026 | Détail |
 |---|---|---|---|
-| **Vos surlignages** : leur index rejoint `AGENTS.md` et l'index des documents | pour tous | à faire : `.mdviewer/annotations.md` | A |
-| **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 en grande partie fait (7 outils), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
+| **Vos surlignages** : leur index rejoint `AGENTS.md` et l'index des documents | pour tous | fait le 29/11 (`.mdviewer/annotations.md` et `.json`, outil MCP `mdviewer_list_annotations`), vu au simulateur | A |
+| **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 en grande partie fait (8 outils), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
 | **Envoyer à un assistant** : des documents, une recherche ou une entité réunis avec leurs sources, à partager | pour tous | pas commencé | C |
 | **Interroger sur l'appareil** : une question à tout le coffre, une réponse calculée sur l'appareil qui cite ses documents | option Analytic | pas commencé | D |
 
@@ -28,7 +28,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 1. Un premier build TestFlight 1.6 (194) pour essayer le serveur MCP dans l'app Mac, avec Claude
    Code, Codex et VS Code, sur un coffre d'essai ; puis ouvrir le dossier du coffre expliqué
    (`AGENTS.md`) dans ces mêmes outils.
-2. `.mdviewer/annotations.md` (A), puis `mdviewer_list_annotations` (B bis).
+2. ~~`.mdviewer/annotations.md` (A), puis `mdviewer_list_annotations` (B bis)~~ : faits le 29/11.
 3. Le reste du lot 1 : `mdviewer_get_slides`, `mdviewer_list_places`, `mdviewer_week_review`,
    `mdviewer_vault_stats`, ressources et invites ; décider de la portée Tailscale et d'un mode
    dans la barre des menus.
@@ -82,8 +82,19 @@ PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac
             coordonnée. Mis à jour quand la liste du coffre change, après une analyse, et à
             l'activation. Les deux fichiers de la racine ne sont pas montrés comme documents.
             Harnais `OKIA_COFFRE_EXPLIQUE`. Vu au simulateur sur un coffre d'essai.
-      - [ ] `annotations.md` : les annotations vivent dans le bloc de chaque fichier, qu'`AGENTS.md`
-            explique ; la liste à part reste à faire.
+      - [x] `annotations.md` et `annotations.json` (29/11/2026, `AnnotationsDuCoffre`) : les
+            surlignages, soulignements et notes manuscrites des documents du coffre, document par
+            document (le plus récent d'abord), avec le texte annoté, la couleur et la date ; une
+            note manuscrite par l'endroit où elle est posée (près de quel texte, sur quel
+            diagramme, image ou carte), jamais son image. Lues dans le stockage de l'app, reliées
+            aux documents par le nom puis par la clé calculée sur le fichier (celle de la marque
+            « annoté »), gardée tant que le fichier ne change pas ; seuls les documents dont le nom
+            est celui d'un document annoté sont lus. Mis à jour aussi quelques secondes après un
+            changement d'annotations (posées, effacées, arrivées d'iCloud). Textes en 15 langues ;
+            une ligne de plus dans `AGENTS.md`. Vu au simulateur iPad sur un coffre d'essai
+            (4 annotations, 2 documents, un document annoté hors du coffre écarté, un diaporama à
+            notes de l'orateur reconnu). Pas vu : la mise à jour après une annotation posée à
+            l'écran.
       - [ ] Essayer le dossier ouvert dans Claude Code, Codex et VS Code ; le réglage n'a pas été vu
             à l'écran (popover des réglages du coffre).
 
@@ -161,8 +172,11 @@ PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac
       - [ ] Pas essayé dans l'app Mac (elle partagerait le conteneur de l'app de Patrick) : à
             faire avec un build TestFlight. Ni dans Claude Code (session du terminal expirée, et
             le serveur de projet demande une approbation) ni dans Codex.
+      - [x] `mdviewer_list_annotations` (29/11/2026) : filtres `path`, `folder`, `kind`, `color`,
+            `query`, `since`, pagination ; titre de chaque document ; chemin hors du coffre refusé.
+            Essayé au simulateur par curl (OKIA_MCP).
       - [ ] Lot 1, reste : `mdviewer_get_slides`, `mdviewer_list_places`,
-            `mdviewer_list_annotations`, `mdviewer_week_review`, `mdviewer_vault_stats` ; les
+            `mdviewer_week_review`, `mdviewer_vault_stats` ; les
             ressources `mdviewer://coffre/…` et les invites ; la portée Tailscale ; un mode dans
             la barre des menus (le serveur vit tant que md Viewer est ouvert).
 

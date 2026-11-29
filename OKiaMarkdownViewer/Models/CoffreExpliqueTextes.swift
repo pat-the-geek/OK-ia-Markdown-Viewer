@@ -41,6 +41,8 @@ extension CoffreExplique {
               Commencez par lui ; `index.json` en est la version pour les programmes.
             - `.mdviewer/entites.md` (après l'analyse du coffre) : les personnes, organisations, lieux… et les
               documents où ils apparaissent ; `entites.json` donne la liste des documents de chacun.
+            - `.mdviewer/annotations.md` : les surlignages, soulignements et notes manuscrites de l'utilisateur,
+              document par document, avec le texte annoté ; `annotations.json` pour les programmes.
             - `coffre md viewer/AAAA/MM/` : les documents importés dans md Viewer (Word, PDF, PowerPoint, pages
               web…), rangés par année et par mois.
             - Les dossiers `rapports-…` : des rapports de fornews.ai. Les autres dossiers sont ceux de
@@ -95,6 +97,8 @@ extension CoffreExplique {
               `index.json` is the version for programs.
             - `.mdviewer/entites.md` (after the vault analysis): people, organizations, places… and the documents
               they appear in; `entites.json` lists each one's documents.
+            - `.mdviewer/annotations.md`: the user's highlights, underlines and handwritten notes, document by
+              document, with the annotated text; `annotations.json` for programs.
             - `coffre md viewer/YYYY/MM/`: documents imported into md Viewer (Word, PDF, PowerPoint, web
               pages…), filed by year and month.
             - `rapports-…` folders: reports from fornews.ai. Other folders are the user's own.
@@ -143,6 +147,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`: alle Dokumente, eines pro Zeile, mit Titel, Datum und Quelle. Beginnen Sie dort; `index.json` ist die Fassung für Programme.
             - `.mdviewer/entites.md` (nach der Analyse der Ablage): Personen, Organisationen, Orte… und die Dokumente, in denen sie vorkommen; `entites.json` listet die Dokumente jedes Eintrags.
+            - `.mdviewer/annotations.md`: die Markierungen, Unterstreichungen und handschriftlichen Notizen des Benutzers, Dokument für Dokument, mit dem markierten Text; `annotations.json` für Programme.
             - `coffre md viewer/JJJJ/MM/`: in md Viewer importierte Dokumente (Word, PDF, PowerPoint, Webseiten…), nach Jahr und Monat abgelegt.
             - Ordner `rapports-…`: Berichte von fornews.ai. Alle anderen Ordner gehören dem Benutzer.
 
@@ -183,6 +188,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`: todos los documentos, uno por línea, con su título, su fecha y su fuente. Empieza por él; `index.json` es la versión para programas.
             - `.mdviewer/entites.md` (tras el análisis del archivo): personas, organizaciones, lugares… y los documentos donde aparecen; `entites.json` da la lista de documentos de cada uno.
+            - `.mdviewer/annotations.md`: los resaltados, subrayados y notas manuscritas del usuario, documento por documento, con el texto anotado; `annotations.json` para los programas.
             - `coffre md viewer/AAAA/MM/`: los documentos importados en md Viewer (Word, PDF, PowerPoint, páginas web…), ordenados por año y mes.
             - Las carpetas `rapports-…`: informes de fornews.ai. Las demás carpetas son del usuario.
 
@@ -223,6 +229,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`: tutti i documenti, uno per riga, con titolo, data e fonte. Comincia da qui; `index.json` ne è la versione per i programmi.
             - `.mdviewer/entites.md` (dopo l'analisi dell'archivio): persone, organizzazioni, luoghi… e i documenti in cui compaiono; `entites.json` elenca i documenti di ciascuno.
+            - `.mdviewer/annotations.md`: le evidenziazioni, sottolineature e note a mano dell'utente, documento per documento, con il testo annotato; `annotations.json` per i programmi.
             - `coffre md viewer/AAAA/MM/`: i documenti importati in md Viewer (Word, PDF, PowerPoint, pagine web…), ordinati per anno e mese.
             - Le cartelle `rapports-…`: rapporti di fornews.ai. Le altre cartelle sono dell'utente.
 
@@ -263,6 +270,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`：すべての書類を1行に1件ずつ、タイトル、日付、出典付きで掲載。まずここから始めてください。`index.json` はプログラム向けの版です。
             - `.mdviewer/entites.md`（保管庫の分析後）：人物、組織、場所など、およびそれらが登場する書類。`entites.json` には項目ごとの書類一覧があります。
+            - `.mdviewer/annotations.md`：ユーザーのハイライト、下線、手書きメモを書類ごとに、注釈された文とともに。プログラム向けは `annotations.json`。
             - `coffre md viewer/YYYY/MM/`：md Viewerに読み込まれた書類（Word、PDF、PowerPoint、Webページなど）を年月別に整理。
             - `rapports-…` フォルダ：fornews.ai のレポート。そのほかのフォルダはユーザーのものです。
 
@@ -303,6 +311,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`: 모든 문서를 한 줄에 하나씩, 제목·날짜·출처와 함께. 여기서 시작하세요. `index.json`은 프로그램용 버전입니다.
             - `.mdviewer/entites.md`(보관함 분석 후): 인물, 조직, 장소 등과 이들이 등장하는 문서. `entites.json`에 항목별 문서 목록이 있습니다.
+            - `.mdviewer/annotations.md`: 사용자의 하이라이트, 밑줄, 손글씨 메모를 문서별로, 주석이 달린 텍스트와 함께. 프로그램용은 `annotations.json`.
             - `coffre md viewer/YYYY/MM/`: md Viewer로 가져온 문서(Word, PDF, PowerPoint, 웹 페이지 등)를 연도와 월별로 정리.
             - `rapports-…` 폴더: fornews.ai의 보고서. 나머지 폴더는 사용자의 것입니다.
 
@@ -343,6 +352,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`：所有文档，每行一份，附标题、日期和来源。请从这里开始；`index.json` 是供程序使用的版本。
             - `.mdviewer/entites.md`（资料库分析之后）：人物、组织、地点等，以及它们出现的文档；`entites.json` 列出每一项的文档。
+            - `.mdviewer/annotations.md`：用户的高亮、下划线和手写笔记，按文档列出，附带被批注的文字；供程序使用的是 `annotations.json`。
             - `coffre md viewer/YYYY/MM/`：导入 md Viewer 的文档（Word、PDF、PowerPoint、网页等），按年和月存放。
             - `rapports-…` 文件夹：fornews.ai 的报告。其他文件夹属于用户。
 
@@ -383,6 +393,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`: todos os documentos, um por linha, com título, data e fonte. Comece por ele; `index.json` é a versão para programas.
             - `.mdviewer/entites.md` (após a análise do cofre): pessoas, organizações, lugares… e os documentos em que aparecem; `entites.json` lista os documentos de cada um.
+            - `.mdviewer/annotations.md`: os destaques, sublinhados e notas manuscritas do usuário, documento por documento, com o texto anotado; `annotations.json` para programas.
             - `coffre md viewer/AAAA/MM/`: os documentos importados no md Viewer (Word, PDF, PowerPoint, páginas web…), organizados por ano e mês.
             - As pastas `rapports-…`: relatórios do fornews.ai. As demais pastas são do usuário.
 
@@ -423,6 +434,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`: alle documenten, één per regel, met titel, datum en bron. Begin daar; `index.json` is de versie voor programma's.
             - `.mdviewer/entites.md` (na de analyse van de kluis): personen, organisaties, plaatsen… en de documenten waarin ze voorkomen; `entites.json` geeft per item de documenten.
+            - `.mdviewer/annotations.md`: de markeringen, onderstrepingen en handgeschreven notities van de gebruiker, per document, met de gemarkeerde tekst; `annotations.json` voor programma's.
             - `coffre md viewer/JJJJ/MM/`: documenten die in md Viewer zijn geïmporteerd (Word, PDF, PowerPoint, webpagina's…), geordend per jaar en maand.
             - De mappen `rapports-…`: rapporten van fornews.ai. De andere mappen zijn van de gebruiker.
 
@@ -463,6 +475,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`: все документы, по одному на строку, с названием, датой и источником. Начинайте с него; `index.json` — версия для программ.
             - `.mdviewer/entites.md` (после анализа хранилища): люди, организации, места… и документы, в которых они встречаются; `entites.json` перечисляет документы для каждого.
+            - `.mdviewer/annotations.md`: выделения, подчёркивания и рукописные заметки пользователя, по документам, с отмеченным текстом; `annotations.json` — для программ.
             - `coffre md viewer/ГГГГ/ММ/`: документы, импортированные в md Viewer (Word, PDF, PowerPoint, веб-страницы…), разложенные по годам и месяцам.
             - Папки `rapports-…`: отчёты fornews.ai. Остальные папки принадлежат пользователю.
 
@@ -503,6 +516,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`: усі документи, по одному на рядок, з назвою, датою та джерелом. Починайте з нього; `index.json` — версія для програм.
             - `.mdviewer/entites.md` (після аналізу сховища): люди, організації, місця… і документи, у яких вони трапляються; `entites.json` перелічує документи для кожного.
+            - `.mdviewer/annotations.md`: виділення, підкреслення й рукописні нотатки користувача, за документами, з позначеним текстом; `annotations.json` — для програм.
             - `coffre md viewer/РРРР/ММ/`: документи, імпортовані в md Viewer (Word, PDF, PowerPoint, вебсторінки…), розкладені за роками й місяцями.
             - Папки `rapports-…`: звіти fornews.ai. Решта папок належить користувачеві.
 
@@ -543,6 +557,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`: tüm belgeler, her satırda bir tane, başlığı, tarihi ve kaynağıyla. Buradan başlayın; `index.json` programlar için olan sürümüdür.
             - `.mdviewer/entites.md` (kasa analizinden sonra): kişiler, kuruluşlar, yerler… ve geçtikleri belgeler; `entites.json` her birinin belgelerini listeler.
+            - `.mdviewer/annotations.md`: kullanıcının vurgulamaları, altını çizdikleri ve el yazısı notları, belge belge, işaretlenen metinle; programlar için `annotations.json`.
             - `coffre md viewer/YYYY/AA/`: md Viewer'a içe aktarılan belgeler (Word, PDF, PowerPoint, web sayfaları…), yıla ve aya göre düzenlenmiş.
             - `rapports-…` klasörleri: fornews.ai raporları. Diğer klasörler kullanıcıya aittir.
 
@@ -583,6 +598,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`: mọi tài liệu, mỗi dòng một tài liệu, kèm tiêu đề, ngày và nguồn. Hãy bắt đầu từ đây; `index.json` là phiên bản dành cho chương trình.
             - `.mdviewer/entites.md` (sau khi phân tích kho): người, tổ chức, địa điểm… và các tài liệu nhắc đến họ; `entites.json` liệt kê tài liệu của từng mục.
+            - `.mdviewer/annotations.md`: các đoạn tô sáng, gạch chân và ghi chú viết tay của người dùng, theo từng tài liệu, kèm đoạn văn được chú thích; `annotations.json` dành cho chương trình.
             - `coffre md viewer/YYYY/MM/`: các tài liệu đã nhập vào md Viewer (Word, PDF, PowerPoint, trang web…), xếp theo năm và tháng.
             - Các thư mục `rapports-…`: báo cáo của fornews.ai. Các thư mục khác là của người dùng.
 
@@ -623,6 +639,7 @@ extension CoffreExplique {
 
             - `.mdviewer/index.md`: सभी दस्तावेज़, हर पंक्ति में एक, शीर्षक, तारीख़ और स्रोत के साथ। यहीं से शुरू करें; `index.json` प्रोग्रामों के लिए उसका संस्करण है।
             - `.mdviewer/entites.md` (वॉल्ट के विश्लेषण के बाद): व्यक्ति, संगठन, स्थान… और वे दस्तावेज़ जिनमें वे आते हैं; `entites.json` हर एक के दस्तावेज़ों की सूची देता है।
+            - `.mdviewer/annotations.md`: उपयोगकर्ता के हाइलाइट, रेखांकन और हाथ से लिखे नोट, दस्तावेज़ दर दस्तावेज़, एनोटेट किए गए पाठ के साथ; प्रोग्रामों के लिए `annotations.json`।
             - `coffre md viewer/YYYY/MM/`: md Viewer में इम्पोर्ट किए गए दस्तावेज़ (Word, PDF, PowerPoint, वेब पेज…), साल और महीने के अनुसार रखे हुए।
             - `rapports-…` फ़ोल्डर: fornews.ai की रिपोर्टें। बाक़ी फ़ोल्डर उपयोगकर्ता के हैं।
 

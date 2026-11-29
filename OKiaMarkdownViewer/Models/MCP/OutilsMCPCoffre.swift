@@ -23,7 +23,8 @@ enum OutilsMCPCoffre {
         Citer chaque document par son `path` et son `title`. N'avancer aucun fait, chiffre ou date absent \
         des documents ; dire quand le coffre ne permet pas de répondre. Les entités (personnes, \
         organisations, lieux) viennent de l'analyse du coffre faite sur l'appareil ; leur identifiant \
-        Wikidata (`qid`) est celui que donne aussi fornews.ai.
+        Wikidata (`qid`) est celui que donne aussi fornews.ai. Ce que l'utilisateur a surligné ou annoté : \
+        mdviewer_list_annotations.
         """
 
     static let catalogue: [MCP.Outil] = [
@@ -62,6 +63,16 @@ enum OutilsMCPCoffre {
                                "min_documents": .entier("Présentes dans au moins ce nombre de documents.", defaut: 1),
                                "limit": .entier("Nombre d'entités par page.", defaut: 50),
                                "cursor": .texte("La suite d'une page précédente (`next_cursor`).")]),
+        MCP.Outil("mdviewer_list_annotations", "Les annotations",
+                  "Les surlignages, soulignements et notes manuscrites de l'utilisateur dans les documents du coffre, avec le texte annoté, la couleur et la date ; le document le plus récent d'abord. Une note manuscrite est un dessin : seul l'endroit où elle est posée est donné.",
+                  proprietes: ["path": .texte("Ne garder que ce document (chemin depuis la racine du coffre)."),
+                               "folder": .texte("Ne garder que ce dossier."),
+                               "kind": .texte("highlight, underline ou handwritten."),
+                               "color": .texte("yellow, green, pink ou blue."),
+                               "query": .texte("Mots à trouver dans le texte annoté (sans casse ni accents)."),
+                               "since": .texte("Posées depuis cette date, AAAA-MM-JJ."),
+                               "limit": .entier("Nombre d'annotations par page.", defaut: 100),
+                               "cursor": .texte("La suite d'une page précédente (`next_cursor`).")]),
         MCP.Outil("mdviewer_get_entity", "Fiche d'une entité",
                   "Une entité : son genre, sa description, son identifiant Wikidata, sa première et sa dernière apparition, ses documents et les noms qui l'accompagnent le plus souvent.",
                   proprietes: ["name": .texte("Le nom de l'entité."),
@@ -86,6 +97,11 @@ enum OutilsMCPCoffre {
             return (d, resoudre(vault, chemin) != nil ? chemin : nil)
         case "mdviewer_list_entities": return (listerEntites(a), nil)
         case "mdviewer_get_entity": return (await entite(a), nil)
+        case "mdviewer_list_annotations":
+            // Un seul document demandé, et trouvé : il entre au journal.
+            let chemin = a["path"]?.texteOuNil
+            let d = await listerAnnotations(vault, a)
+            return (d, chemin.flatMap { resoudre(vault, $0) != nil ? $0 : nil })
         default: return (MCP.erreurOutil("Outil inconnu : \(nom)"), nil)
         }
     }
@@ -191,6 +207,52 @@ enum OutilsMCPCoffre {
             if r.downloaded, let racine, let texte = lireDebut(racine, c) { CoffreExplique.lireEntete(texte, dans: &f) }
             return f.titre
         }.value
+    }
+
+    // MARK: - Les annotations
+
+    private static func listerAnnotations(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
+        var rapports = vault.reports.filter { dansDossier($0, a["folder"]?.texteOuNil) }
+        if let p = a["path"]?.texteOuNil {
+            guard let r = resoudre(vault, p) else { return introuvable(vault, p) }
+            rapports = rapports.filter { $0 == r }
+        }
+        guard let racine = await vault.racineHorsFil() else {
+            return MCP.contenu(["annotations": [] as [Any], "note": "Aucun coffre n'est choisi dans md Viewer."])
+        }
+        let toutes = await Task.detached(priority: .userInitiated) {
+            AnnotationsDuCoffre.lire(racine: racine, rapports: rapports)
+        }.value
+        let genre = a["kind"]?.texteOuNil?.lowercased()
+        let couleur = a["color"]?.texteOuNil?.lowercased()
+        let requete = a["query"]?.texteOuNil.map(plier)
+        let depuis = a["since"]?.texteOuNil.map { String($0.prefix(10)) }
+        let choisies = toutes.filter { l in
+            (genre.map { l.genre == $0 } ?? true)
+                && (couleur.map { l.couleur == $0 } ?? true)
+                && (requete.map { plier((l.texte ?? "") + " " + (l.presDe ?? "")).contains($0) } ?? true)
+                && (depuis.map { String(l.date.prefix(10)) >= $0 } ?? true)
+        }
+        let limite = min(max(a["limit"]?.entierOuNil ?? 100, 1), 500)
+        let debut = min(max(Int(a["cursor"]?.texteOuNil ?? "") ?? 0, 0), choisies.count)
+        let page = Array(choisies[debut..<min(debut + limite, choisies.count)])
+        // Le titre de chaque document de la page, une fois.
+        var titres: [String: String] = [:]
+        for c in Set(page.map(\.chemin)) {
+            if let r = resoudre(vault, c) { titres[c] = await titre(r, racine: racine) }
+        }
+        let lignes: [[String: Any]] = page.map { l in
+            var d: [String: Any] = ["path": l.chemin, "title": titres[l.chemin] ?? (l.chemin as NSString).lastPathComponent,
+                                    "kind": l.genre, "color": l.couleur, "date": l.date, "id": l.id]
+            if let t = l.texte { d["text"] = t }
+            if let p = l.presDe { d["near_text"] = p }
+            if let s = l.sur { d["on"] = s; d["position"] = l.rang ?? 1 }
+            return d
+        }
+        var r: [String: Any] = ["annotations": lignes, "total": choisies.count]
+        if debut + page.count < choisies.count { r["next_cursor"] = String(debut + page.count) }
+        if toutes.isEmpty { r["note"] = "Aucune annotation dans ces documents du coffre." }
+        return MCP.contenu(r)
     }
 
     // MARK: - La recherche
