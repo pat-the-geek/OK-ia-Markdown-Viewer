@@ -14,6 +14,9 @@ struct RechercheCoffreView: View {
     @State private var cherche = false
     /// 1.6 : « Envoyer à un assistant », les documents trouvés.
     @State private var dossierAssistant: DemandeDossier?
+    /// 1.6 : « Interroger le coffre », la requête posée en question à Apple Intelligence.
+    @State private var interroger: DemandeInterrogation?
+    struct DemandeInterrogation: Identifiable { let id = UUID(); let question: String }
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
     enum Portee: Hashable { case tout, coffre, analyse }
@@ -25,12 +28,22 @@ struct RechercheCoffreView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Button(tr("Fermer")) { dismiss() } }
+                    if DocumentSummarizer.isAvailable {
+                        ToolbarItem(placement: .topBarTrailing) {
+                            Button { interroger = DemandeInterrogation(question: requete) } label: {
+                                Label(tr("Interroger le coffre"), systemImage: "sparkles")
+                            }
+                        }
+                    }
                     ToolbarItem(placement: .topBarTrailing) {
                         Button { envoyer() } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
                             .disabled(resultats.isEmpty || RechercheCoffre.termes(requete).isEmpty)
                     }
                 }
                 .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
+                .sheet(item: $interroger) { d in
+                    InterrogerCoffreView(ouvrir: { r in dismiss(); ouvrir(r) }, question: d.question)
+                }
                 .searchable(text: $requete, placement: .navigationBarDrawer(displayMode: .always),
                             prompt: tr("Mots, ou « expression exacte »"))
                 .searchScopes($portee, activation: .onSearchPresentation) {

@@ -22,7 +22,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 | **Vos surlignages** : leur index rejoint `AGENTS.md` et l'index des documents | pour tous | fait le 29/11 (`.mdviewer/annotations.md` et `.json`, outil MCP `mdviewer_list_annotations`), vu au simulateur | A |
 | **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 fait (12 outils, ressources et 4 invites ; restent la portée Tailscale et la barre des menus), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
 | **Envoyer à un assistant** : des documents, une recherche ou une entité réunis avec leurs sources, à partager | pour tous | fait le 29/11 (lecteur, coffre entier à cocher, recherche du coffre, fiche d’entité) ; jamais essayé sur Mac ni vers une vraie app d’assistant | C |
-| **Interroger sur l'appareil** : une question à tout le coffre, une réponse calculée sur l'appareil qui cite ses documents | option Analytic | pas commencé | D |
+| **Interroger sur l'appareil** : une question à tout le coffre, une réponse calculée sur l'appareil qui cite ses documents | option Analytic | premier jet le 29/11 (étoile dans la recherche du coffre) ; jamais essayé avec le vrai modèle (le simulateur ne génère pas) | D |
 
 **Prochaines étapes proposées**, dans l'ordre :
 1. Un premier build TestFlight 1.6 (194) pour essayer le serveur MCP dans l'app Mac, avec Claude
@@ -34,7 +34,8 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
    Tailscale et d'un mode dans la barre des menus.
 4. ~~« Envoyer à un assistant » (C), sur tous les appareils~~ : fait le 29/11, choix dans le coffre
    compris.
-5. « Interroger sur l'appareil » (D).
+5. ~~« Interroger sur l'appareil » (D)~~ : premier jet le 29/11, à essayer sur un appareil avec
+   Apple Intelligence.
 
 **Restes de la 1.5.1 à vérifier** : le PowerPoint au thème « à vos couleurs » ouvert dans
 PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac.
@@ -343,6 +344,19 @@ PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac
       **D. Interroger sur l'appareil**, l'idée d'origine : la discussion d'un document étendue à
       tout le coffre, répondue par le modèle de l'appareil, qui cite ses documents, jamais un
       chiffre absent des sources. Gardée pour qui ne veut aucune IA extérieure, après A, B et C.
+
+      - [x] Premier jet le 29/11 (`InterrogerCoffre`, `InterrogerCoffreView`) : l'étoile de la barre
+        de la recherche du coffre (visible quand Apple Intelligence l'est) ouvre « Interroger le
+        coffre », la recherche posée en question. md Viewer cherche les mots qui portent le sens
+        (NLTagger : noms propres, noms communs, nombres ; expressions entre guillemets ; ni les
+        mots interrogatifs ni « document »), classe les documents par la rareté des mots trouvés,
+        garde au plus six documents et, dans chacun, les quatre lignes qui en portent le plus
+        (5 000 caractères en tout). Le modèle répond à partir de ces extraits numérotés, en citant
+        [n] ; trop long pour sa fenêtre, il réessaie avec moins d'extraits. Les sources restent à
+        l'écran, chacune s'ouvre sur son mot. Consignes en français pour une app en français,
+        sinon en anglais en nommant la langue. Textes en 15 langues.
+        Pas encore : essayé avec le vrai modèle ; une entrée depuis l'accueil ; une suite de
+        questions (chaque question repart de zéro).
 
       **La promesse publique** « pas d'IA distante » reste vraie pour md Viewer lui-même. La page
       doit dire que l'ouverture à un assistant est un choix de l'utilisateur, coupé par défaut, et
