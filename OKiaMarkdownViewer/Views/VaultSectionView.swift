@@ -7,6 +7,10 @@ struct VaultSectionView: View {
     var onOpen: (VaultReport) -> Void
     /// Demande la suppression d'un rapport (l'accueil confirme).
     var onDelete: (VaultReport) -> Void = { _ in }
+    /// 1.6 : « Envoyer à un assistant », le choix dans tout le coffre. La feuille vit à la racine
+    /// de l'accueil : posée sur cette section, dans une pile paresseuse, elle se fermait d'elle-même
+    /// quand la liste se recalculait.
+    var onEnvoyer: (DemandeDossier) -> Void = { _ in }
 
     @State private var showSettings = false
     @State private var patternDraft = ""
@@ -144,6 +148,11 @@ struct VaultSectionView: View {
                         .help(tr("Recharger le coffre"))
                     }
                 }
+                if vault.hasFolder, vault.reports.contains(where: \.downloaded) {
+                    Button { envoyer(nil) } label: { Image(systemName: "paperplane") }
+                        .accessibilityLabel(tr("Envoyer à un assistant"))
+                        .help(tr("Envoyer à un assistant"))
+                }
                 Button { patternDraft = vault.pattern; showSettings = true } label: {
                     Image(systemName: "slider.horizontal.3")
                 }
@@ -254,6 +263,7 @@ struct VaultSectionView: View {
                       mention: report.mentionDossier + DecoupageParDate.mention(pour: report.modified),
                       resoudre: { await resoudre(report) },
                       action: { onOpen(report) }) {
+            boutonEnvoyer(report)
             Button(role: .destructive) { onDelete(report) } label: { Label(tr("Supprimer"), systemImage: "trash") }
         }
     }
@@ -290,8 +300,25 @@ struct VaultSectionView: View {
             Button(role: .destructive) { onDelete(report) } label: { Label(tr("Supprimer"), systemImage: "trash") }
         }
         .contextMenu {
+            boutonEnvoyer(report)
             Button(role: .destructive) { onDelete(report) } label: { Label(tr("Supprimer"), systemImage: "trash") }
         }
+    }
+
+    @ViewBuilder private func boutonEnvoyer(_ report: VaultReport) -> some View {
+        if report.downloaded {
+            Button { envoyer(report) } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
+        }
+    }
+
+    /// Tout le coffre à cocher, filtrable ; depuis une carte, ce document coché d'avance.
+    private func envoyer(_ report: VaultReport?) {
+        let sources = DossierAssistant.sources(vault: vault)
+        guard !sources.isEmpty else { return }
+        let titre = (vault.folderName?.isEmpty == false ? vault.folderName! : tr("Coffre"))
+        onEnvoyer(DemandeDossier(titre: titre, sources: sources,
+                                          cochesDAvance: report.map { ["coffre:" + $0.id] } ?? [],
+                                          filtrable: true))
     }
 
     private var settingsControls: some View {

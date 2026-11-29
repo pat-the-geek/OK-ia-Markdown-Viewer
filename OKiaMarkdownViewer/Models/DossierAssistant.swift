@@ -31,6 +31,8 @@ enum DossierAssistant {
 
     /// Le dossier prêt : son texte et sa taille.
     struct Resultat: Sendable {
+        /// Le titre du dossier : celui du document quand il est seul.
+        let titre: String
         let texte: String
         let mots: Int
         let documents: Int
@@ -53,6 +55,16 @@ enum DossierAssistant {
         let chemin = r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name
         return Source(id: "coffre:" + rid, titre: titre ?? (r.name as NSString).deletingPathExtension,
                       lieu: chemin, date: date ?? r.modified, origine: .coffre(chemin))
+    }
+
+    /// Tous les documents du coffre téléchargés sur l'appareil, du plus récent au plus ancien :
+    /// le choix dans le coffre.
+    @MainActor static func sources(vault: VaultStore) -> [Source] {
+        vault.reports.filter(\.downloaded).map { r in
+            let chemin = r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name
+            return Source(id: "coffre:" + r.id, titre: (r.name as NSString).deletingPathExtension,
+                          lieu: chemin, date: r.modified, origine: .coffre(chemin))
+        }
     }
 
     /// Le document ouvert dans le lecteur. Son emplacement dans le coffre s'il y est, sinon son nom.
@@ -93,7 +105,10 @@ enum DossierAssistant {
             let (entete, texte) = OutilsMCPCoffre.separerEntete(AnnotationsIntegrees.sans(brut))
             let propre = sansMarquesInternes(OutilsMCPCoffre.nettoyer(texte, notes: true))
                 .trimmingCharacters(in: .whitespacesAndNewlines)
-            let titreDoc = entete["titre"] ?? entete["title"] ?? s.titre
+            // Le titre de l'en-tête, sinon le premier titre du document s'il est de premier niveau,
+            // sinon le nom du fichier.
+            let premier = OutilsMCPCoffre.titres(propre).first.flatMap { $0.niveau == 1 ? $0.titre : nil }
+            let titreDoc = entete["titre"] ?? entete["title"] ?? premier ?? s.titre
             corps.append((s, titreDoc, propre, compterMots(propre)))
         }
         // Plusieurs documents : chacun sous son titre de section, son propre premier titre retiré
@@ -102,6 +117,7 @@ enum DossierAssistant {
             corps = corps.map { c in (c.source, c.titre, descendreTitres(sansPremierTitre(c.texte, si: c.titre)), c.mots) }
         }
         let total = corps.reduce(0) { $0 + $1.mots }
+        let titre = corps.count == 1 ? corps[0].titre : titre
 
         var md = "---\n"
         md += "title: \"\(titre.replacingOccurrences(of: "\"", with: "'"))\"\n"
@@ -130,7 +146,7 @@ enum DossierAssistant {
                 + t.mots.replacingOccurrences(of: "{M}", with: environ(c.mots, langue: langue)) + "*\n\n"
             md += c.texte + "\n\n"
         }
-        return Resultat(texte: md, mots: total, documents: corps.count)
+        return Resultat(titre: titre, texte: md, mots: total, documents: corps.count)
     }
 
     nonisolated private static func lire(_ s: Source, racine: URL?) -> String? {

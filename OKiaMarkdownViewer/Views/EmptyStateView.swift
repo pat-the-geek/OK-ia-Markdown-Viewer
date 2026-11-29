@@ -28,6 +28,8 @@ struct EmptyStateView: View {
     @Environment(\.dynamicTypeSize) private var tailleTexte
     /// Le document dont on demande la suppression, en attente de confirmation.
     @State private var aSupprimer: Suppression?
+    /// 1.6 : « Envoyer à un assistant », des documents choisis dans le coffre.
+    @State private var dossierAssistant: DemandeDossier?
     @State private var erreurSuppression: String?
     @State private var erreurCoffre: String?
     @ObservedObject private var loc = Localization.shared
@@ -105,6 +107,7 @@ struct EmptyStateView: View {
             Text(erreurSuppression ?? "")
         }
         .sheet(isPresented: $showAbout) { AboutLibrariesView() }
+        .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .fullScreenCover(isPresented: $telecommande) { TelecommandeView() }
         #if DEBUG
@@ -177,7 +180,7 @@ struct EmptyStateView: View {
                                      duCoffre: true) {
                 try vault.supprimer(r)
             }
-        })
+        }, onEnvoyer: { dossierAssistant = $0 })
         Section {
             EmptyView()
         } footer: {

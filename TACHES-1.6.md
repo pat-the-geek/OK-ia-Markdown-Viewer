@@ -21,7 +21,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 |---|---|---|---|
 | **Vos surlignages** : leur index rejoint `AGENTS.md` et l'index des documents | pour tous | fait le 29/11 (`.mdviewer/annotations.md` et `.json`, outil MCP `mdviewer_list_annotations`), vu au simulateur | A |
 | **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 fait (12 outils, ressources et 4 invites ; restent la portée Tailscale et la barre des menus), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
-| **Envoyer à un assistant** : des documents, une recherche ou une entité réunis avec leurs sources, à partager | pour tous | fait le 29/11 (lecteur, recherche du coffre, fiche d’entité) ; reste le choix de documents dans le coffre ; jamais essayé sur Mac ni vers une vraie app d’assistant | C |
+| **Envoyer à un assistant** : des documents, une recherche ou une entité réunis avec leurs sources, à partager | pour tous | fait le 29/11 (lecteur, coffre entier à cocher, recherche du coffre, fiche d’entité) ; jamais essayé sur Mac ni vers une vraie app d’assistant | C |
 | **Interroger sur l'appareil** : une question à tout le coffre, une réponse calculée sur l'appareil qui cite ses documents | option Analytic | pas commencé | D |
 
 **Prochaines étapes proposées**, dans l'ordre :
@@ -32,8 +32,8 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 3. Le reste du lot 1 : ~~`mdviewer_get_slides`, `mdviewer_list_places`, `mdviewer_week_review`,
    `mdviewer_vault_stats`, ressources et invites~~ (faits le 29/11) ; décider de la portée
    Tailscale et d'un mode dans la barre des menus.
-4. ~~« Envoyer à un assistant » (C), sur tous les appareils~~ : fait le 29/11 ; reste à choisir
-   plusieurs documents dans le coffre lui-même (sélection dans la galerie).
+4. ~~« Envoyer à un assistant » (C), sur tous les appareils~~ : fait le 29/11, choix dans le coffre
+   compris.
 5. « Interroger sur l'appareil » (D).
 
 **Restes de la 1.5.1 à vérifier** : le PowerPoint au thème « à vos couleurs » ouvert dans
@@ -329,8 +329,16 @@ PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac
           notes de l'orateur gardées, marques internes (`okia:`, `fornews:`, `consigne:`)
           retirées ;
         - textes du dossier en 15 langues, chaînes de la feuille en 15 langues.
-        - Pas encore : choisir plusieurs documents dans la galerie du coffre ; une collection
-          (1.7).
+        - Le choix dans le coffre (29/11, pour tous) : un bouton ✈︎ dans l'en-tête du coffre de
+          l'accueil ouvre la feuille avec tout le coffre téléchargé à cocher, filtrable par nom
+          ou dossier (« Tout choisir » vaut pour la liste filtrée) ; « Envoyer à un assistant »
+          dans le menu d'une carte ou d'une ligne du coffre l'ouvre avec ce document coché. La
+          feuille vit à la racine de l'accueil : posée sur la section du coffre, dans la pile
+          paresseuse, elle se fermait d'elle-même. Le titre d'une section du dossier est celui de
+          l'en-tête, sinon le premier titre `#` du document, sinon le nom du fichier ; un dossier
+          d'un seul document porte son titre.
+        - Pas encore : une collection (1.7) ; le filtre n'a pas été essayé au simulateur (la
+          saisie y est refusée).
 
       **D. Interroger sur l'appareil**, l'idée d'origine : la discussion d'un document étendue à
       tout le coffre, répondue par le modèle de l'appareil, qui cite ses documents, jamais un

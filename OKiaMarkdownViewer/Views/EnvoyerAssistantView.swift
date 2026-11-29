@@ -8,6 +8,10 @@ struct DemandeDossier: Identifiable {
     let sources: [DossierAssistant.Source]
     /// Les premiers documents cochés d'avance ; les autres restent à choisir.
     var choisisDAvance = 20
+    /// Ou ceux-là exactement (le choix dans le coffre, depuis une carte).
+    var cochesDAvance: Set<String>? = nil
+    /// Un champ pour filtrer la liste : le coffre entier.
+    var filtrable = false
 }
 
 /// 1.6 — « Envoyer à un assistant » (TACHES-1.6.md, point C ; pour tous) : les documents choisis
@@ -22,6 +26,7 @@ struct EnvoyerAssistantView: View {
     @State private var resultat: DossierAssistant.Resultat?
     @State private var partage: SharePayload?
     @State private var copie = false
+    @State private var filtre = ""
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
     /// Au-delà, beaucoup d'assistants ne lisent qu'une partie du fichier.
@@ -32,15 +37,18 @@ struct EnvoyerAssistantView: View {
             List {
                 if demande.sources.count > 1 {
                     Section {
-                        ForEach(demande.sources) { s in ligne(s) }
+                        ForEach(visibles) { s in ligne(s) }
                     } header: {
                         HStack {
                             Text(choisis.count == 1 ? tr("1 document") : tr("%d documents", choisis.count))
                             Spacer()
-                            Button(choisis.count == demande.sources.count ? tr("Tout retirer") : tr("Tout choisir")) {
-                                choisis = choisis.count == demande.sources.count ? [] : Set(demande.sources.map(\.id))
+                            // Sur la liste filtrée, quand un filtre est posé.
+                            let ids = Set(visibles.map(\.id))
+                            Button(ids.isSubset(of: choisis) && !ids.isEmpty ? tr("Tout retirer") : tr("Tout choisir")) {
+                                if ids.isSubset(of: choisis) { choisis.subtract(ids) } else { choisis.formUnion(ids) }
                             }
                             .font(.footnote)
+                            .disabled(ids.isEmpty)
                         }
                         .textCase(nil)
                     }
@@ -59,6 +67,7 @@ struct EnvoyerAssistantView: View {
                     Text(tr("Un seul fichier Markdown, avec le titre, l’emplacement et la date de chaque document. Il part par la feuille de partage vers l’assistant de votre choix, ou se copie ; md Viewer n’envoie rien lui-même."))
                 }
             }
+            .modifier(Filtre(actif: demande.filtrable, texte: $filtre))
             .navigationTitle(tr("Envoyer à un assistant"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -68,7 +77,7 @@ struct EnvoyerAssistantView: View {
         }
         .tint(orange)
         .onAppear {
-            choisis = Set(demande.sources.prefix(demande.choisisDAvance).map(\.id))
+            choisis = demande.cochesDAvance ?? Set(demande.sources.prefix(demande.choisisDAvance).map(\.id))
         }
         .task(id: Cle(choisis: choisis, consigne: consigne)) { await preparer() }
         .sheet(item: $partage) { p in ShareSheet(items: [p.url]) { partage = nil } }
@@ -78,6 +87,28 @@ struct EnvoyerAssistantView: View {
     }
 
     private struct Cle: Equatable { let choisis: Set<String>; let consigne: Bool }
+
+    /// Les documents dont le titre ou le chemin contient le filtre (sans casse ni accents).
+    private var visibles: [DossierAssistant.Source] {
+        let f = filtre.trimmingCharacters(in: .whitespaces)
+        guard !f.isEmpty else { return demande.sources }
+        let plier: (String) -> String = { $0.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
+        let q = plier(f)
+        return demande.sources.filter { plier($0.titre + " " + $0.lieu).contains(q) }
+    }
+
+    private struct Filtre: ViewModifier {
+        let actif: Bool
+        @Binding var texte: String
+        func body(content: Content) -> some View {
+            if actif {
+                content.searchable(text: $texte, placement: .navigationBarDrawer(displayMode: .always),
+                                   prompt: tr("Filtrer par nom ou dossier"))
+            } else {
+                content
+            }
+        }
+    }
 
     private func ligne(_ s: DossierAssistant.Source) -> some View {
         Button {
@@ -139,6 +170,9 @@ struct EnvoyerAssistantView: View {
 
     private func preparer() async {
         resultat = nil
+        // Plusieurs cases cochées d'affilée : un seul dossier, préparé quand la main s'arrête.
+        try? await Task.sleep(for: .milliseconds(200))
+        guard !Task.isCancelled else { return }
         let sources = demande.sources.filter { choisis.contains($0.id) }
         guard !sources.isEmpty else { return }
         let racine = await VaultStore.partage.racineHorsFil()
@@ -162,7 +196,7 @@ struct EnvoyerAssistantView: View {
         guard let r = resultat else { return }
         let dossier = FileManager.default.temporaryDirectory.appendingPathComponent("Envoyer", isDirectory: true)
         try? FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
-        let url = dossier.appendingPathComponent(DossierAssistant.nomDeFichier(demande.titre))
+        let url = dossier.appendingPathComponent(DossierAssistant.nomDeFichier(r.titre))
         if (try? Data(r.texte.utf8).write(to: url, options: .atomic)) != nil { partage = SharePayload(url: url) }
     }
 }
