@@ -37,6 +37,13 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 5. ~~« Interroger sur l'appareil » (D)~~ : premier jet le 29/11, à essayer sur un appareil avec
    Apple Intelligence.
 
+**Aussi le 29/11 (proposé par Patrick)** : la vignette d'une carte de l'accueil montre la
+première illustration SVG du document (en base64 par référence, en ligne, ou `<svg>` en clair),
+comme elle montrait déjà une photo. `UIImage` ne lit pas le SVG : une page WebKit invisible le
+dessine sur un canevas (`RenduSVG`), au format 4:3 des cartes, l'illustration entière et les
+bandes de sa couleur de fond (le recadrage des photos coupait le texte d'une infographie). Les
+fiches de vignettes sans image sont relues une fois. Vu au simulateur ; pas encore sur Mac.
+
 **Restes de la 1.5.1 à vérifier** : le PowerPoint au thème « à vos couleurs » ouvert dans
 PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac.
 

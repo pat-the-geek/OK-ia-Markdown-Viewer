@@ -92,6 +92,9 @@ final class ApercusDocuments {
         var regle: Int?
         /// La date de modification du document lu (secondes depuis 1970).
         var modif: Double?
+        /// Vrai depuis que les images SVG font une vignette (1.6). Une fiche sans image et sans
+        /// cette marque est relue une fois : son document a peut-être une couverture SVG.
+        var svg: Bool?
     }
 
     nonisolated private static var caches: URL? {
@@ -146,7 +149,7 @@ final class ApercusDocuments {
         let fiche = dossierCache?.appendingPathComponent(empreinte + ".json")
         let vignette = dossierCache?.appendingPathComponent(empreinte + ".jpg")
         if let fiche, let d = try? Data(contentsOf: fiche), var f = try? JSONDecoder().decode(Fiche.self, from: d),
-           modif == nil || f.modif == modif {
+           modif == nil || f.modif == modif, f.image || f.svg == true || modif == nil {
             marquerVue(fiche)
             let image = f.image ? vignette.flatMap { UIImage(contentsOfFile: $0.path) }.map(prete) : nil
             if f.cle == nil || f.regle != 2, let donnees = try? Data(contentsOf: url) {
@@ -173,7 +176,7 @@ final class ApercusDocuments {
             if let vignette, let jpeg = image.jpegData(compressionQuality: 0.78) { try? jpeg.write(to: vignette) }
         }
         if let fiche, let d = try? JSONEncoder().encode(Fiche(titre: a.titre, extrait: a.extrait, origine: a.origine, image: a.image != nil, cle: a.cleAnnotations,
-                                                                 cleAncienne: a.cleAncienne, regle: 2, modif: modif)) {
+                                                                 cleAncienne: a.cleAncienne, regle: 2, modif: modif, svg: true)) {
             try? d.write(to: fiche)
         }
         return a
@@ -238,6 +241,17 @@ final class ApercusDocuments {
                 meilleur = (r.range.location, ns.substring(with: r.range(at: 1)), k == 2)
             }
         }
+        // Un SVG écrit en clair dans le document (une couverture dessinée par un assistant qui
+        // n'a pas pu l'encoder) : par simple recherche, comme les images embarquées.
+        let svg = ns.range(of: "<svg", options: .caseInsensitive)
+        if svg.location != NSNotFound, meilleur == nil || svg.location < meilleur!.position {
+            let apres = svg.location
+            let fin = ns.range(of: "</svg>", options: .caseInsensitive, range: NSRange(location: apres, length: ns.length - apres))
+            if fin.location != NSNotFound {
+                let code = ns.substring(with: NSRange(location: apres, length: fin.location + fin.length - apres))
+                return "data:image/svg+xml;base64," + Data(code.utf8).base64EncodedString()
+            }
+        }
         guard var valeur = meilleur?.valeur else { return nil }
         if meilleur?.reference == true {
             // La définition, par simple recherche : une image embarquée tient sur une ligne de plusieurs
@@ -255,19 +269,33 @@ final class ApercusDocuments {
     }
 
     nonisolated private static func charger(_ source: String) -> UIImage? {
+        // Une image SVG : `UIImage` ne la décode pas, WebKit la dessine (`RenduSVG`).
+        if source.lowercased().hasPrefix("data:image/svg") { return RenduSVG.imageEnAttente(source) }
         if source.hasPrefix("data:"), let virgule = source.firstIndex(of: ",") {
             return Data(base64Encoded: String(source[source.index(after: virgule)...]), options: .ignoreUnknownCharacters)
                 .flatMap(UIImage.init(data:))
         }
         guard let url = URL(string: source) else { return nil }
-        if url.isFileURL { return UIImage(contentsOfFile: url.path) }
+        let estSVG = url.pathExtension.lowercased() == "svg"
+        if url.isFileURL {
+            if estSVG, let d = try? Data(contentsOf: url) {
+                return RenduSVG.imageEnAttente("data:image/svg+xml;base64," + d.base64EncodedString())
+            }
+            return UIImage(contentsOfFile: url.path)
+        }
         // Une image d'une page web : celle que le lecteur chargerait aussi. Huit secondes au plus.
         var requete = URLRequest(url: url, timeoutInterval: 8)
         requete.setValue("image/*", forHTTPHeaderField: "Accept")
         let fin = DispatchSemaphore(value: 0)
         var resultat: UIImage?
-        URLSession.shared.dataTask(with: requete) { d, _, _ in resultat = d.flatMap(UIImage.init(data:)); fin.signal() }.resume()
+        var svg: Data?
+        URLSession.shared.dataTask(with: requete) { d, reponse, _ in
+            let type = (reponse as? HTTPURLResponse)?.value(forHTTPHeaderField: "Content-Type")?.lowercased() ?? ""
+            if estSVG || type.contains("svg") { svg = d } else { resultat = d.flatMap(UIImage.init(data:)) }
+            fin.signal()
+        }.resume()
         _ = fin.wait(timeout: .now() + 9)
+        if let svg { return RenduSVG.imageEnAttente("data:image/svg+xml;base64," + svg.base64EncodedString()) }
         return resultat
     }
 
