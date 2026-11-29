@@ -177,7 +177,11 @@ enum MCP {
 
     /// Le résultat d'un outil : un contenu textuel (le JSON de la réponse).
     static func contenu(_ objet: [String: Any]) -> Data {
-        let json = (try? JSONSerialization.data(withJSONObject: objet, options: [.sortedKeys, .withoutEscapingSlashes, .prettyPrinted]))
+        // 1.6 : les courriels, téléphones, IBAN et mots choisis masqués au dernier moment, dans tout
+        // ce que rend un outil (`ProtectionAssistants`) : les valeurs seules, jamais les clés (un mot
+        // masqué comme « path » ne doit pas casser la réponse).
+        let masque = ProtectionAssistants.masquageActif ? ProtectionAssistants.masquerValeurs(objet) : objet
+        let json = (try? JSONSerialization.data(withJSONObject: masque, options: [.sortedKeys, .withoutEscapingSlashes, .prettyPrinted]))
             .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
         return serialiser(["content": [["type": "text", "text": json]]])
     }
@@ -185,7 +189,7 @@ enum MCP {
     /// Une erreur d'outil n'est pas une erreur de protocole : elle se rend dans le résultat, avec
     /// `isError`, et le client garde sa session.
     static func erreurOutil(_ message: String) -> Data {
-        serialiser(["content": [["type": "text", "text": message]], "isError": true])
+        serialiser(["content": [["type": "text", "text": ProtectionAssistants.masquer(message)]], "isError": true])
     }
 
     static func serialiser(_ objet: [String: Any]) -> Data {

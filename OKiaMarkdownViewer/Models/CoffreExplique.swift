@@ -66,7 +66,8 @@ enum CoffreExplique {
         guard actif, !vault.reports.isEmpty else { return }
         if enCours { encore = true; return }
         enCours = true
-        let rapports = vault.reports
+        // Les dossiers exclus des assistants n'entrent pas dans l'index (1.6, `ProtectionAssistants`).
+        let rapports = vault.reports.filter { !ProtectionAssistants.exclu($0) }
         let entites = indexEntites(AnalyseCoffre.partage, documents: Set(rapports.map(\.id)))
         // La langue de l'app : AGENTS.md, CLAUDE.md et les index sont écrits dans celle de l'utilisateur.
         let langue = Localization.shared.code

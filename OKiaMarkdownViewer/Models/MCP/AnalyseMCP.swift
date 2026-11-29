@@ -123,7 +123,7 @@ extension OutilsMCPCoffre {
         let parId = Dictionary(vault.reports.map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x })
         let racine = await vault.racineHorsFil()
         var lus: [(String, String?, URL?)] = []
-        for d in b.enAttente.prefix(500) {
+        for d in b.enAttente.prefix(500) where !ProtectionAssistants.exclu(id: d.id) {
             let cleRecherche = d.id.hasPrefix("analyse:") ? d.id : "coffre:" + d.id
             var url: URL?
             if d.id.hasPrefix("analyse:") { url = RechercheCoffre.urlAnalyse(d.id) }
@@ -173,7 +173,8 @@ extension OutilsMCPCoffre {
         }
         if a["include_pending"]?.booleenOuNil ?? true {
             let b = await analyse.bilan(vault)
-            let tous = b.enAttente + b.retires
+            // Les documents d'un dossier exclu ne se nomment pas (1.6, `ProtectionAssistants`).
+            let tous = (b.enAttente + b.retires).filter { !ProtectionAssistants.exclu(id: $0.id) }
             let limite = min(max(a["limit"]?.entierOuNil ?? 50, 1), 500)
             let debut = min(max(Int(a["cursor"]?.texteOuNil ?? "") ?? 0, 0), tous.count)
             let page = tous.dropFirst(debut).prefix(limite)

@@ -51,7 +51,8 @@ enum DossierAssistant {
                           date: date ?? modifie, origine: .fichier(url))
         }
         let rid = id.hasPrefix("coffre:") ? String(id.dropFirst("coffre:".count)) : id
-        guard let r = vault.reports.first(where: { $0.id == rid }), r.downloaded else { return nil }
+        guard let r = vault.reports.first(where: { $0.id == rid }), r.downloaded,
+              !ProtectionAssistants.exclu(r) else { return nil }
         let chemin = r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name
         return Source(id: "coffre:" + rid, titre: titre ?? (r.name as NSString).deletingPathExtension,
                       lieu: chemin, date: date ?? r.modified, origine: .coffre(chemin))
@@ -60,7 +61,8 @@ enum DossierAssistant {
     /// Tous les documents du coffre téléchargés sur l'appareil, du plus récent au plus ancien :
     /// le choix dans le coffre.
     @MainActor static func sources(vault: VaultStore) -> [Source] {
-        vault.reports.filter(\.downloaded).map { r in
+        // Les dossiers exclus des assistants ne se proposent pas (1.6, `ProtectionAssistants`).
+        vault.reports.filter { $0.downloaded && !ProtectionAssistants.exclu($0) }.map { r in
             let chemin = r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name
             return Source(id: "coffre:" + r.id, titre: (r.name as NSString).deletingPathExtension,
                           lieu: chemin, date: r.modified, origine: .coffre(chemin))
@@ -146,7 +148,8 @@ enum DossierAssistant {
                 + t.mots.replacingOccurrences(of: "{M}", with: environ(c.mots, langue: langue)) + "*\n\n"
             md += c.texte + "\n\n"
         }
-        return Resultat(titre: titre, texte: md, mots: total, documents: corps.count)
+        // Courriels, téléphones, IBAN et mots choisis masqués, comme pour le serveur MCP.
+        return Resultat(titre: titre, texte: ProtectionAssistants.masquer(md), mots: total, documents: corps.count)
     }
 
     nonisolated private static func lire(_ s: Source, racine: URL?) -> String? {

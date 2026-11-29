@@ -266,6 +266,19 @@ struct SettingsView: View {
                     } footer: {
                         Text(tr("Claude, Codex ou Copilot lisent votre coffre, en lecture seule, sur ce Mac."))
                     }
+                } else {
+                    // 1.6 : sans serveur MCP, « Envoyer à un assistant » suit les mêmes règles.
+                    Section {
+                        NavigationLink {
+                            Form { ProtectionAssistantsSection() }
+                                .navigationTitle(tr("À l’abri des assistants"))
+                                .navigationBarTitleDisplayMode(.inline)
+                        } label: {
+                            Label(tr("À l’abri des assistants"), systemImage: "eye.slash")
+                        }
+                    } footer: {
+                        Text(tr("Des dossiers exclus et des mots masqués dans ce que vous envoyez à un assistant."))
+                    }
                 }
 
                 Section {

@@ -30,6 +30,9 @@ struct ServeurMCPView: View {
                 Text(tr("Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités. En lecture seule, sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui lit, tant que md Viewer est ouvert."))
             }
 
+            // Des dossiers exclus et des motifs masqués : avant même d'ouvrir le serveur.
+            ProtectionAssistantsSection()
+
             if ouvert {
                 Section(tr("Adresse et jeton")) {
                     ligneCopiable(tr("Adresse"), serveur.url)

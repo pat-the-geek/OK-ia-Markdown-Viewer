@@ -50,7 +50,7 @@ enum RessourcesMCPCoffre {
     /// de cent (`nextCursor`).
     static func lister(curseur: String?) async -> [String: Any] {
         let vault = VaultStore.partage
-        let disponibles = vault.reports.filter(\.downloaded)
+        let disponibles = vault.reports.filter { $0.downloaded && !ProtectionAssistants.exclu($0) }
         let debut = min(max(Int(curseur ?? "") ?? 0, 0), disponibles.count)
         let page = disponibles[debut..<min(debut + parPage, disponibles.count)]
         let racine = await vault.racineHorsFil()
@@ -110,13 +110,13 @@ enum RessourcesMCPCoffre {
                 propre = String(propre.prefix(tailleMax))
                     + "\n\n[… document coupé à \(tailleMax) caractères : la suite se lit avec mdviewer_get_document, path « \(c) », cursor « \(tailleMax) ».]\n"
             }
-            return (["uri": uriDocument(c), "mimeType": typeMime(c), "text": propre], c, nil)
+            return (["uri": uriDocument(c), "mimeType": typeMime(c), "text": ProtectionAssistants.masquer(propre)], c, nil)
         }
         if let cle = reste(uri, apres: prefixeEntite) {
             let qid = cle.range(of: #"^[Qq][0-9]+$"#, options: .regularExpression) != nil ? cle.uppercased() : nil
             let f = await OutilsMCPCoffre.ficheEntite(nom: qid == nil ? cle : nil, qid: qid)
             guard let fiche = f.fiche else { return (nil, nil, f.erreur) }
-            let json = (try? JSONSerialization.data(withJSONObject: fiche, options: [.sortedKeys, .withoutEscapingSlashes, .prettyPrinted]))
+            let json = (try? JSONSerialization.data(withJSONObject: ProtectionAssistants.masquerValeurs(fiche), options: [.sortedKeys, .withoutEscapingSlashes, .prettyPrinted]))
                 .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
             return (["uri": uri, "mimeType": "application/json", "text": json], nil, nil)
         }

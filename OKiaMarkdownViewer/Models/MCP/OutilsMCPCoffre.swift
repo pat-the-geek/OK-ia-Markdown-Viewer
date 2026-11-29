@@ -162,7 +162,7 @@ enum OutilsMCPCoffre {
     private static func vaultInfo(_ vault: VaultStore) async -> Data {
         var r: [String: Any] = [
             "name": vault.folderName ?? "",
-            "documents": vault.reports.count,
+            "documents": vault.reports.filter { !ProtectionAssistants.exclu($0) }.count,
             "in_icloud": vault.dansICloud,
             "network_share": vault.reseau,
             "unreachable": vault.injoignable,
@@ -180,6 +180,13 @@ enum OutilsMCPCoffre {
         // 1.6 : l'état de l'analyse, à la place de « entities_note » ; et ce que le serveur écrit.
         r["analysis"] = await blocAnalyse(vault)
         r["writes"] = ["index d'analyse"]
+        // Ce qui est exclu se dit ; ce qui est masqué, jamais (seulement qu'un masquage s'applique).
+        let exclus = ProtectionAssistants.dossiersExclus
+        if !exclus.isEmpty || ProtectionAssistants.masquageActif {
+            r["protection"] = ["excluded_folders": exclus,
+                               "excluded_documents": vault.reports.filter { ProtectionAssistants.exclu($0) }.count,
+                               "masking": ProtectionAssistants.masquageActif] as [String: Any]
+        }
         return MCP.contenu(r)
     }
 
@@ -216,7 +223,7 @@ enum OutilsMCPCoffre {
         let limite = min(max(a["limit"]?.entierOuNil ?? 50, 1), 200)
         let debut = max(Int(a["cursor"]?.texteOuNil ?? "") ?? 0, 0)
         let choisis = vault.reports.filter { r in
-            dansDossier(r, a["folder"]?.texteOuNil)
+            !ProtectionAssistants.exclu(r) && dansDossier(r, a["folder"]?.texteOuNil)
                 && (depuis.map { r.modified >= $0 } ?? true)
                 && (jusqua.map { r.modified < $0 } ?? true)
         }
@@ -309,7 +316,7 @@ enum OutilsMCPCoffre {
         // Les dates d'un lieu, d'après les documents de ce coffre seulement : l'analyse compte aussi
         // les documents analysés hors du coffre.
         func dates(_ e: AnalyseCoffre.EntiteCoffre) -> [Date] { e.presences.filter { parId[$0.document] != nil }.map(\.date) }
-        let choisis = analyse.entites.filter { e in
+        let choisis = entitesVisibles().filter { e in
             e.entite.aDesCoordonnees
                 && (requete.map { plier(e.entite.nom).contains($0) } ?? true)
                 && !dates(e).isEmpty
@@ -356,7 +363,7 @@ enum OutilsMCPCoffre {
         }
         let limite = min(max(a["limit"]?.entierOuNil ?? 50, 1), 200)
         // Les documents arrivés : ceux du coffre, modifiés depuis, même sans analyse.
-        let arrives = vault.reports.filter { $0.modified >= depuis }.sorted { $0.modified > $1.modified }
+        let arrives = vault.reports.filter { $0.modified >= depuis && !ProtectionAssistants.exclu($0) }.sorted { $0.modified > $1.modified }
         let racine = await vault.racineHorsFil()
         var documents: [[String: Any]] = []
         for r in arrives.prefix(limite) {
@@ -372,8 +379,10 @@ enum OutilsMCPCoffre {
             res["entities_note"] = await messageSansResultats(vault) + " Pas de noms nouveaux ni en hausse."
         } else {
             let point = analyse.pointDeLaSemaine(depuis: depuis, maintenant: maintenant)
-            res["new_names"] = point.nouvelles.map { ["name": $0.entite.nom, "kind": $0.entite.type.rawValue, "documents": $0.presences.count] as [String: Any] }
-            res["rising_names"] = point.hausses.map { ["name": $0.entite.entite.nom, "kind": $0.entite.entite.type.rawValue,
+            // Seuls les noms qu'un document non exclu cite (1.6, `ProtectionAssistants`).
+            let visibles = Set(entitesVisibles().map(\.id))
+            res["new_names"] = point.nouvelles.filter { visibles.contains($0.id) }.map { ["name": $0.entite.nom, "kind": $0.entite.type.rawValue, "documents": $0.presences.count] as [String: Any] }
+            res["rising_names"] = point.hausses.filter { visibles.contains($0.entite.id) }.map { ["name": $0.entite.entite.nom, "kind": $0.entite.entite.type.rawValue,
                                                         "documents_now": $0.maintenant, "documents_before": $0.avant] as [String: Any] }
         }
         if let note { res["note"] = note }
@@ -383,7 +392,7 @@ enum OutilsMCPCoffre {
 
     private static func statistiques(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
         let depuis = dateDe(a["since"]?.texteOuNil)
-        let rapports = vault.reports.filter { r in depuis.map { r.modified >= $0 } ?? true }
+        let rapports = vault.reports.filter { r in !ProtectionAssistants.exclu(r) && (depuis.map { r.modified >= $0 } ?? true) }
         var parMois: [String: Int] = [:], parDossier: [String: Int] = [:], parGenre: [String: Int] = [:]
         for r in rapports {
             parMois[String(jour(r.modified).prefix(7)), default: 0] += 1
@@ -403,7 +412,7 @@ enum OutilsMCPCoffre {
             res["entities_note"] = await messageSansResultats(vault)
         } else {
             let parId = Dictionary(rapports.map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x })
-            let comptees = analyse.entites.compactMap { e -> (AnalyseCoffre.EntiteCoffre, Int)? in
+            let comptees = entitesVisibles().compactMap { e -> (AnalyseCoffre.EntiteCoffre, Int)? in
                 let n = cheminsDansCoffre(e, parId).count
                 return n > 0 ? (e, n) : nil
             }.sorted { $0.1 > $1.1 }
@@ -423,7 +432,7 @@ enum OutilsMCPCoffre {
     // MARK: - Les annotations
 
     private static func listerAnnotations(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
-        var rapports = vault.reports.filter { dansDossier($0, a["folder"]?.texteOuNil) }
+        var rapports = vault.reports.filter { dansDossier($0, a["folder"]?.texteOuNil) && !ProtectionAssistants.exclu($0) }
         if let p = a["path"]?.texteOuNil {
             guard let r = resoudre(vault, p) else { return introuvable(vault, p) }
             rapports = rapports.filter { $0 == r }
@@ -489,7 +498,7 @@ enum OutilsMCPCoffre {
         var page: [[String: Any]] = []
         let racine = await vault.racineHorsFil()
         for res in resultats {
-            guard let r = parId[res.id], dansDossier(r, dossier) else { continue }
+            guard let r = parId[res.id], dansDossier(r, dossier), !ProtectionAssistants.exclu(r) else { continue }
             page.append(["path": chemin(r), "uri": uri(chemin(r)), "title": await titre(r, racine: racine), "date": jour(res.date),
                          "occurrences": res.occurrences, "excerpt": res.extrait])
             if page.count >= limite { break }
@@ -508,10 +517,11 @@ enum OutilsMCPCoffre {
     static func resoudre(_ vault: VaultStore, _ brut: String) -> VaultReport? {
         let c = brut.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
         guard !c.isEmpty, !c.split(separator: "/").contains("..") else { return nil }
-        if let r = vault.reports.first(where: { chemin($0) == c }) { return r }
+        // Un document d'un dossier exclu (1.6, `ProtectionAssistants`) n'existe pas pour un assistant.
+        if let r = vault.reports.first(where: { chemin($0) == c }) { return ProtectionAssistants.exclu(r) ? nil : r }
         // Un nom accentué peut arriver décomposé (NFD) d'un côté et composé de l'autre.
         let nfc = c.precomposedStringWithCanonicalMapping
-        return vault.reports.first { chemin($0).precomposedStringWithCanonicalMapping == nfc }
+        return vault.reports.first { chemin($0).precomposedStringWithCanonicalMapping == nfc && !ProtectionAssistants.exclu($0) }
     }
 
     nonisolated private static func lireDebut(_ racine: URL, _ chemin: String) -> String? {
@@ -716,7 +726,7 @@ enum OutilsMCPCoffre {
         let minimum = max(a["min_documents"]?.entierOuNil ?? 1, 1)
         let limite = min(max(a["limit"]?.entierOuNil ?? 50, 1), 200)
         let debut = max(Int(a["cursor"]?.texteOuNil ?? "") ?? 0, 0)
-        let choisies = analyse.entites.filter { e in
+        let choisies = entitesVisibles().filter { e in
             (genre.map { e.entite.type.rawValue == $0 } ?? true)
                 && (requete.map { plier(e.entite.nom).contains($0) } ?? true)
                 && e.presences.count >= minimum
@@ -772,10 +782,11 @@ enum OutilsMCPCoffre {
         guard !analyse.entites.isEmpty else { return (nil, await messageSansResultats(VaultStore.partage)) }
         let trouvee: AnalyseCoffre.EntiteCoffre?
         if let q = qid, !q.isEmpty {
-            trouvee = analyse.entites.first { $0.entite.qid?.caseInsensitiveCompare(q) == .orderedSame }
+            trouvee = entitesVisibles().first { $0.entite.qid?.caseInsensitiveCompare(q) == .orderedSame }
         } else if let n = nom, !n.isEmpty {
-            trouvee = analyse.entite(nommee: n)
-                ?? analyse.entites.first { plier($0.entite.nom) == plier(n) }
+            let visibles = entitesVisibles()
+            trouvee = analyse.entite(nommee: n).flatMap { t in visibles.first { $0.id == t.id } }
+                ?? visibles.first { plier($0.entite.nom) == plier(n) }
         } else {
             return (nil, "Donner « name » ou « qid ».")
         }
@@ -797,7 +808,7 @@ enum OutilsMCPCoffre {
         var r: [String: Any] = ["name": e.entite.nom, "kind": e.entite.type.rawValue,
                                 "first": jour(e.premiere), "last": jour(e.derniere),
                                 "documents": documents, "mentions": e.mentions,
-                                "often_with": analyse.compagnons(de: e, limite: 10).map { ["name": $0.0.entite.nom, "shared_documents": $0.1] }]
+                                "often_with": compagnonsVisibles(de: e).map { ["name": $0.0.entite.nom, "shared_documents": $0.1] }]
         if let q = e.entite.qid { r["qid"] = q }
         if let d = e.entite.description { r["description"] = d }
         if e.entite.aDesCoordonnees, let lat = e.entite.latitude, let lon = e.entite.longitude {
@@ -807,6 +818,30 @@ enum OutilsMCPCoffre {
         }
         r["uri"] = RessourcesMCPCoffre.uriEntite(e.entite.qid ?? e.entite.nom)
         return (r, nil)
+    }
+
+    /// Les entités qu'un assistant peut voir : leurs présences dans les documents non exclus
+    /// (`ProtectionAssistants`) ; une entité que seuls des documents exclus citent disparaît.
+    static func entitesVisibles() -> [AnalyseCoffre.EntiteCoffre] {
+        let toutes = AnalyseCoffre.partage.entites
+        guard !ProtectionAssistants.dossiersExclus.isEmpty else { return toutes }
+        return toutes.compactMap { e in
+            var v = e
+            v.presences = e.presences.filter { !ProtectionAssistants.exclu(id: $0.document) }
+            return v.presences.isEmpty ? nil : v
+        }
+    }
+
+    /// Les noms qui accompagnent une entité, d'après les documents visibles seulement.
+    static func compagnonsVisibles(de e: AnalyseCoffre.EntiteCoffre, limite: Int = 10) -> [(AnalyseCoffre.EntiteCoffre, Int)] {
+        let siens = Set(e.presences.map(\.document))
+        return entitesVisibles().compactMap { autre -> (AnalyseCoffre.EntiteCoffre, Int)? in
+            guard autre.id != e.id else { return nil }
+            let communs = autre.presences.filter { siens.contains($0.document) }.count
+            return communs > 0 ? (autre, communs) : nil
+        }
+        .sorted { ($0.1, $0.0.presences.count) > ($1.1, $1.0.presences.count) }
+        .prefix(limite).map { $0 }
     }
 
     /// L'adresse MCP d'un document du coffre : `mdviewer://coffre/` et son chemin, chaque segment

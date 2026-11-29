@@ -37,7 +37,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 5. ~~« Interroger sur l'appareil » (D)~~ : premier jet le 29/11, à essayer sur un appareil avec
    Apple Intelligence.
 6. Les dix fonctions ajoutées le 29/11 (section « Dix fonctions de plus »), dans l'ordre proposé :
-   l'exclusion et le masquage (8), la recherche par le sens (1), les liens et rétroliens (4), la
+   l'exclusion et le masquage (8, premier jet le 29/11), la recherche par le sens (1), les liens et rétroliens (4), la
    révision des surlignages (5), puis les autres.
 
 **Suivi et déclenchement de l'analyse du coffre (spécification de Patrick du 29/11, build 198)** :
@@ -139,13 +139,21 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       de la dernière version lue (compressé, dans les caches) et montrer, à l'ouverture d'un rapport
       réécrit, les passages ajoutés et retirés depuis (« 3 paragraphes nouveaux »), avec un bouton
       pour aller au premier. Par MCP : `mdviewer_get_changes`.
-- [ ] **8. Garder des documents à l'abri des assistants** (option Analytic, Mac ; effort faible à
+- [x] **8. Garder des documents à l'abri des assistants** (option Analytic, Mac ; effort faible à
       moyen ; comme DEVONthink 4.3, mai 2026). Dans Réglages › Assistants (MCP) : des dossiers exclus
       (ni lus, ni cherchés, ni listés par le serveur, ni proposés par « Envoyer à un assistant ») et
       des motifs à masquer avant toute lecture par un assistant (adresses courriel, numéros de
       téléphone, IBAN, mots choisis) : « [masqué] » dans les réponses et les ressources. Le bloc
       `vault_info` dit ce qui est exclu, jamais ce qui est masqué. Le coffre expliqué (`AGENTS.md`,
       index) suit les mêmes exclusions.
+      **Fait le 29/11 (premier jet, pas encore dans un build)** : `ProtectionAssistants` (réglages de
+      l'appareil) ; chaque outil, les ressources, le point de la semaine, les statistiques et les
+      entités (une entité que seuls des documents exclus citent disparaît) suivent les exclusions ;
+      masquage au moment où le serveur écrit sa réponse, et dans le dossier d'« Envoyer à un
+      assistant » ; `vault_info.protection` (dossiers exclus, nombre de documents, masquage oui/non).
+      Section « À l'abri des assistants » dans Réglages › Assistants (MCP), et dans les Réglages
+      sur iPhone et iPad (pour « Envoyer à un assistant »), en 15 langues. Essayé au simulateur par
+      curl et à l'écran. Le masquage se marque « [masqué] » dans toutes les langues.
 - [ ] **9. Les noms suivis et leurs alertes** (option Analytic, effort moyen ; TACHES-1.7.md, point
       6, « surveiller un nom »). « Suivre » sur la fiche d'une entité ; quand un nouveau document le
       cite, une notification locale avec la phrase ; une rubrique « Vos noms suivis » dans le point
