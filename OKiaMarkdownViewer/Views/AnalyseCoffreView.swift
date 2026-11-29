@@ -426,6 +426,10 @@ private struct DetailEntiteCoffre: View {
                             .foregroundStyle(.secondary)
                     }
                 }
+                // L'article Wikipédia, dans le navigateur par défaut (1.6).
+                if let qid = entite.entite.qid {
+                    BoutonWikipedia(qid: qid, langueDocument: entite.presences.first.flatMap { analyse.indexLangue($0.document) })
+                }
             }
             Section(tr("Documents") + " · \(entite.presences.count)") {
                 ForEach(entite.presences) { p in

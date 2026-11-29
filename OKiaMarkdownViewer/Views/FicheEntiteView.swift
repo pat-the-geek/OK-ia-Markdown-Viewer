@@ -45,6 +45,8 @@ struct FicheEntiteView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(orange)
                 .disabled(entite.mentions == 0)
+                // L'article Wikipédia, dans le navigateur par défaut (1.6).
+                if let qid = entite.qid { BoutonWikipedia(qid: qid, langueDocument: analyse.langue) }
                 if entite.aDesCoordonnees { miniCarte }
                 dansLeCoffre
                 provenance
