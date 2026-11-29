@@ -53,11 +53,15 @@ struct ServeurMCPView: View {
                 Section {
                     ligneCopiable("Claude Code", commandeClaude, monospace: true)
                     ligneCopiable("Codex", commandeCodex, monospace: true)
-                    ligneCopiable("Claude Desktop, VS Code", configurationJSON, monospace: true)
+                    ligneCopiable("Claude Desktop", configurationClaudeDesktop, monospace: true)
+                    ligneCopiable("VS Code", configurationVSCode, monospace: true)
                 } header: {
                     Text(tr("Brancher un assistant"))
                 } footer: {
-                    Text(tr("Copiez la ligne de votre assistant : elle porte l’adresse et le jeton. ChatGPT, qui demande une adresse publique sur Internet, ne peut pas se brancher sur ce Mac."))
+                    // Une ligne JSON collée dans le Terminal n'y fait rien (Patrick, 29/11/2026) :
+                    // où va chaque ligne est dit en toutes lettres.
+                    Text(tr("Copiez la ligne de votre assistant : elle porte l’adresse et le jeton. ChatGPT, qui demande une adresse publique sur Internet, ne peut pas se brancher sur ce Mac.")
+                         + "\n\n" + tr("Claude Code et Codex : une commande à coller dans le Terminal. Codex lit le jeton dans la variable MDVIEWER_TOKEN : ajoutez la ligne « export » à votre fichier ~/.zshrc pour la garder. Claude Desktop : le contenu de son fichier de configuration (Réglages › Développeur › Modifier la configuration), Node.js installé. VS Code : le contenu du fichier .vscode/mcp.json du projet."))
                 }
 
                 if !coffreExplique {
@@ -110,17 +114,31 @@ struct ServeurMCPView: View {
         }
     }
 
+    /// `--scope user` : le serveur vaut dans tous les dossiers. Sans lui, Claude Code l'inscrit pour
+    /// le seul dossier où la commande a été tapée (Patrick, 29/11/2026, « local config »).
     private var commandeClaude: String {
-        "claude mcp add --transport http md-viewer \(serveur.url) --header \"Authorization: Bearer \(serveur.jeton)\""
+        "claude mcp add --scope user --transport http md-viewer \(serveur.url) --header \"Authorization: Bearer \(serveur.jeton)\""
     }
 
+    /// Deux commandes liées par `&&` : dans zsh, `#` n'ouvre pas un commentaire tapé à la main, et
+    /// la ligne d'avant passait « # export … » à Codex comme arguments.
     private var commandeCodex: String {
-        "codex mcp add md-viewer --url \(serveur.url) --bearer-token-env-var MDVIEWER_TOKEN  # export MDVIEWER_TOKEN=\(serveur.jeton)"
+        "export MDVIEWER_TOKEN=\(serveur.jeton) && codex mcp add md-viewer --url \(serveur.url) --bearer-token-env-var MDVIEWER_TOKEN"
     }
 
-    private var configurationJSON: String {
+    /// Claude Desktop ne lance, dans son fichier, que des serveurs locaux par commande : le pont
+    /// `mcp-remote` (npm) le relie au serveur HTTP. Le jeton passe par une variable, sans espace dans
+    /// les arguments.
+    private var configurationClaudeDesktop: String {
         """
-        {"mcpServers": {"md-viewer": {"type": "http", "url": "\(serveur.url)", "headers": {"Authorization": "Bearer \(serveur.jeton)"}}}}
+        {"mcpServers": {"md-viewer": {"command": "npx", "args": ["-y", "mcp-remote", "\(serveur.url)", "--header", "Authorization:${MDVIEWER_AUTH}"], "env": {"MDVIEWER_AUTH": "Bearer \(serveur.jeton)"}}}}
+        """
+    }
+
+    /// VS Code range ses serveurs sous `servers`, pas `mcpServers`.
+    private var configurationVSCode: String {
+        """
+        {"servers": {"md-viewer": {"type": "http", "url": "\(serveur.url)", "headers": {"Authorization": "Bearer \(serveur.jeton)"}}}}
         """
     }
 

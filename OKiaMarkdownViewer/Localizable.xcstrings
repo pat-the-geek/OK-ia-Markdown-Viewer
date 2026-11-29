@@ -63247,6 +63247,101 @@
           }
         }
       }
+    },
+    "Claude Code et Codex : une commande à coller dans le Terminal. Codex lit le jeton dans la variable MDVIEWER_TOKEN : ajoutez la ligne « export » à votre fichier ~/.zshrc pour la garder. Claude Desktop : le contenu de son fichier de configuration (Réglages › Développeur › Modifier la configuration), Node.js installé. VS Code : le contenu du fichier .vscode/mcp.json du projet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code et Codex : une commande à coller dans le Terminal. Codex lit le jeton dans la variable MDVIEWER_TOKEN : ajoutez la ligne « export » à votre fichier ~/.zshrc pour la garder. Claude Desktop : le contenu de son fichier de configuration (Réglages › Développeur › Modifier la configuration), Node.js installé. VS Code : le contenu du fichier .vscode/mcp.json du projet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code and Codex: a command to paste into Terminal. Codex reads the token from the MDVIEWER_TOKEN variable: add the “export” line to your ~/.zshrc file to keep it. Claude Desktop: the content of its configuration file (Settings › Developer › Edit Config), with Node.js installed. VS Code: the content of the project’s .vscode/mcp.json file."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code und Codex: ein Befehl zum Einfügen ins Terminal. Codex liest das Token aus der Variablen MDVIEWER_TOKEN: Fügen Sie die „export“-Zeile Ihrer Datei ~/.zshrc hinzu, damit es erhalten bleibt. Claude Desktop: der Inhalt seiner Konfigurationsdatei (Einstellungen › Entwickler › Konfiguration bearbeiten), mit installiertem Node.js. VS Code: der Inhalt der Datei .vscode/mcp.json des Projekts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code y Codex: un comando para pegar en Terminal. Codex lee el token de la variable MDVIEWER_TOKEN: añada la línea «export» a su archivo ~/.zshrc para conservarlo. Claude Desktop: el contenido de su archivo de configuración (Ajustes › Desarrollador › Editar configuración), con Node.js instalado. VS Code: el contenido del archivo .vscode/mcp.json del proyecto."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code e Codex: un comando da incollare nel Terminale. Codex legge il token dalla variabile MDVIEWER_TOKEN: aggiungi la riga «export» al tuo file ~/.zshrc per conservarlo. Claude Desktop: il contenuto del suo file di configurazione (Impostazioni › Sviluppatore › Modifica configurazione), con Node.js installato. VS Code: il contenuto del file .vscode/mcp.json del progetto."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code と Codex：ターミナルに貼り付けるコマンドです。Codex はトークンを変数 MDVIEWER_TOKEN から読みます。保持するには「export」の行を ~/.zshrc に追加してください。Claude Desktop：設定ファイルの内容です（設定 › 開発者 › 構成を編集）。Node.js が必要です。VS Code：プロジェクトの .vscode/mcp.json ファイルの内容です。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code와 Codex: 터미널에 붙여 넣는 명령입니다. Codex는 MDVIEWER_TOKEN 변수에서 토큰을 읽습니다. 유지하려면 「export」 줄을 ~/.zshrc 파일에 추가하세요. Claude Desktop: 구성 파일의 내용입니다(설정 › 개발자 › 구성 편집). Node.js가 설치되어 있어야 합니다. VS Code: 프로젝트의 .vscode/mcp.json 파일 내용입니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code 和 Codex：粘贴到终端的命令。Codex 从变量 MDVIEWER_TOKEN 读取令牌：请把“export”这一行加入 ~/.zshrc 文件以便保留。Claude Desktop：其配置文件的内容（设置 › 开发者 › 编辑配置），需安装 Node.js。VS Code：项目中 .vscode/mcp.json 文件的内容。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code e Codex: um comando para colar no Terminal. O Codex lê o token da variável MDVIEWER_TOKEN: adicione a linha “export” ao seu arquivo ~/.zshrc para mantê-lo. Claude Desktop: o conteúdo do seu arquivo de configuração (Ajustes › Desenvolvedor › Editar configuração), com o Node.js instalado. VS Code: o conteúdo do arquivo .vscode/mcp.json do projeto."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code en Codex: een opdracht om in Terminal te plakken. Codex leest het token uit de variabele MDVIEWER_TOKEN: voeg de regel ‘export’ toe aan je bestand ~/.zshrc om het te bewaren. Claude Desktop: de inhoud van zijn configuratiebestand (Instellingen › Ontwikkelaar › Configuratie bewerken), met Node.js geïnstalleerd. VS Code: de inhoud van het bestand .vscode/mcp.json van het project."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code и Codex: команда для вставки в Терминал. Codex читает токен из переменной MDVIEWER_TOKEN: добавьте строку «export» в файл ~/.zshrc, чтобы сохранить его. Claude Desktop: содержимое его файла конфигурации (Настройки › Разработчик › Изменить конфигурацию), нужен установленный Node.js. VS Code: содержимое файла .vscode/mcp.json проекта."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code і Codex: команда, яку треба вставити в Термінал. Codex читає токен зі змінної MDVIEWER_TOKEN: додайте рядок «export» до файлу ~/.zshrc, щоб зберегти його. Claude Desktop: вміст його файлу конфігурації (Налаштування › Розробник › Редагувати конфігурацію), потрібен встановлений Node.js. VS Code: вміст файлу .vscode/mcp.json проєкту."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code ve Codex: Terminal’e yapıştırılacak bir komut. Codex belirteci MDVIEWER_TOKEN değişkeninden okur: kalıcı olması için «export» satırını ~/.zshrc dosyanıza ekleyin. Claude Desktop: yapılandırma dosyasının içeriği (Ayarlar › Geliştirici › Yapılandırmayı düzenle), Node.js yüklü olmalı. VS Code: projenin .vscode/mcp.json dosyasının içeriği."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code và Codex: một lệnh để dán vào Terminal. Codex đọc mã thông báo từ biến MDVIEWER_TOKEN: hãy thêm dòng “export” vào tệp ~/.zshrc để giữ lại. Claude Desktop: nội dung tệp cấu hình của nó (Cài đặt › Nhà phát triển › Sửa cấu hình), cần cài Node.js. VS Code: nội dung tệp .vscode/mcp.json của dự án."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude Code और Codex: टर्मिनल में पेस्ट करने का कमांड। Codex टोकन को MDVIEWER_TOKEN वेरिएबल से पढ़ता है: इसे बनाए रखने के लिए «export» वाली पंक्ति अपनी ~/.zshrc फ़ाइल में जोड़ें। Claude Desktop: उसकी कॉन्फ़िगरेशन फ़ाइल की सामग्री (सेटिंग्स › डेवलपर › कॉन्फ़िग संपादित करें), Node.js इंस्टॉल होना चाहिए। VS Code: प्रोजेक्ट की .vscode/mcp.json फ़ाइल की सामग्री।"
+          }
+        }
+      }
     }
   }
 }
