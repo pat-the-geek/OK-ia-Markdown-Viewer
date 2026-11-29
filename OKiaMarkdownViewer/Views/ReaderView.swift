@@ -25,6 +25,8 @@ struct ReaderView: View {
     @State private var isSearching = false
     @State private var searchText = ""
     @State private var sharePayload: SharePayload?
+    /// 1.6 : « Envoyer à un assistant », ce document seul.
+    @State private var dossierAssistant: DemandeDossier?
     @State private var externalLink: ExternalLink?
     @State private var showTextSize = false
     @State private var showSummary = false
@@ -525,6 +527,7 @@ struct ReaderView: View {
         .sheet(item: $sharePayload) { payload in
             ShareSheet(items: [payload.url], enregistrer: payload.enregistrer) { sharePayload = nil }
         }
+        .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
         .sheet(isPresented: $showSummary) {
             DocumentSummaryView(sourceTitle: title.isEmpty ? document.filename : title,
                                 sourceMarkdown: document.text)
@@ -1377,6 +1380,13 @@ struct ReaderView: View {
         Button { exportWord() } label: { Label(tr("Exporter en Word (.docx)"), systemImage: "doc.text") }
         Button { exportEpub() } label: { Label(tr("Exporter en ePub"), systemImage: "book") }
         Button { shareMarkdown() } label: { Label(tr("Partager le Markdown (.md)"), systemImage: "number") }
+        Divider()
+        Button { envoyerAUnAssistant() } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
+    }
+
+    private func envoyerAUnAssistant() {
+        let source = DossierAssistant.source(document: document, titre: title, vault: VaultStore.partage)
+        dossierAssistant = DemandeDossier(titre: source.titre, sources: [source])
     }
 
     /// Un toucher ouvre un fichier, comme toujours ; un appui long propose aussi l'import de Word,

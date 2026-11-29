@@ -11,6 +11,8 @@ struct FicheEntiteView: View {
     @State private var cartePleinEcran: TappedCarte?
     @State private var autreFiche = false
     @State private var memeQue = false
+    /// 1.6 : « Envoyer à un assistant », les documents du coffre où l'entité paraît.
+    @State private var dossierAssistant: DemandeDossier?
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var loc = Localization.shared
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
@@ -52,6 +54,7 @@ struct FicheEntiteView: View {
         .navigationTitle(entite.nom)
         .navigationBarTitleDisplayMode(.inline)
         .fullScreenCover(item: $cartePleinEcran) { carte in CarteZoomView(carte: carte) }
+        .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 MenuSignalerErreur(entite: entite, analyse: analyse,
@@ -92,6 +95,10 @@ struct FicheEntiteView: View {
             VStack(alignment: .leading, spacing: 8) {
                 Text(tr("Dans le coffre") + " · " + tr("%d documents", e.presences.count))
                     .font(.headline)
+                Button { envoyer(e) } label: {
+                    Label(tr("Envoyer ces documents à un assistant"), systemImage: "paperplane")
+                }
+                .font(.subheadline)
                 ForEach(e.presences) { p in
                     Button {
                         NotificationCenter.default.post(name: .okiaOuvrirRapport, object: store, userInfo: ["id": p.document])
@@ -113,6 +120,16 @@ struct FicheEntiteView: View {
                 }
             }
         }
+    }
+
+    /// Les documents où l'entité paraît, le plus cité d'abord.
+    private func envoyer(_ e: AnalyseCoffre.EntiteCoffre) {
+        let sources = e.presences.sorted { $0.mentions > $1.mentions }.prefix(50).compactMap { p in
+            DossierAssistant.source(id: p.document, titre: (p.nom as NSString).deletingPathExtension,
+                                    date: p.date, vault: VaultStore.partage)
+        }
+        guard !sources.isEmpty else { return }
+        dossierAssistant = DemandeDossier(titre: entite.nom, sources: sources)
     }
 
     /// D'où vient ce que la fiche affirme : le document, et Wikidata quand il a été consulté. La

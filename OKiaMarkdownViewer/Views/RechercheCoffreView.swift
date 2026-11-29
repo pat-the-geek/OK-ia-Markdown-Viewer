@@ -12,6 +12,8 @@ struct RechercheCoffreView: View {
     @State private var portee: Portee = .tout
     @State private var resultats: [RechercheCoffre.Resultat] = []
     @State private var cherche = false
+    /// 1.6 : « Envoyer à un assistant », les documents trouvés.
+    @State private var dossierAssistant: DemandeDossier?
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
     enum Portee: Hashable { case tout, coffre, analyse }
@@ -23,7 +25,12 @@ struct RechercheCoffreView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Button(tr("Fermer")) { dismiss() } }
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { envoyer() } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
+                            .disabled(resultats.isEmpty || RechercheCoffre.termes(requete).isEmpty)
+                    }
                 }
+                .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
                 .searchable(text: $requete, placement: .navigationBarDrawer(displayMode: .always),
                             prompt: tr("Mots, ou « expression exacte »"))
                 .searchScopes($portee, activation: .onSearchPresentation) {
@@ -56,6 +63,17 @@ struct RechercheCoffreView: View {
     }
 
     private struct Cle: Equatable { let requete: String; let portee: Portee; let documents: Int }
+
+    /// Les documents trouvés, dans l'ordre de la recherche ; les vingt premiers cochés.
+    private func envoyer() {
+        let sources = resultats.prefix(50).compactMap { r in
+            DossierAssistant.source(id: r.id, titre: r.titre, date: r.date, vault: VaultStore.partage)
+        }
+        guard !sources.isEmpty else { return }
+        let titre = DossierAssistant.Textes.pour(loc.code).recherche
+            .replacingOccurrences(of: "{Q}", with: requete.trimmingCharacters(in: .whitespaces))
+        dossierAssistant = DemandeDossier(titre: titre, sources: sources)
+    }
 
     private var deuxSources: Bool {
         let sources = Set(recherche.documents.values.map(\.source))

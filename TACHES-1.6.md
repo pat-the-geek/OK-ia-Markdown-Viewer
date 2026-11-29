@@ -21,7 +21,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 |---|---|---|---|
 | **Vos surlignages** : leur index rejoint `AGENTS.md` et l'index des documents | pour tous | fait le 29/11 (`.mdviewer/annotations.md` et `.json`, outil MCP `mdviewer_list_annotations`), vu au simulateur | A |
 | **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 fait (12 outils, ressources et 4 invites ; restent la portée Tailscale et la barre des menus), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
-| **Envoyer à un assistant** : des documents, une recherche ou une entité réunis avec leurs sources, à partager | pour tous | pas commencé | C |
+| **Envoyer à un assistant** : des documents, une recherche ou une entité réunis avec leurs sources, à partager | pour tous | fait le 29/11 (lecteur, recherche du coffre, fiche d’entité) ; reste le choix de documents dans le coffre ; jamais essayé sur Mac ni vers une vraie app d’assistant | C |
 | **Interroger sur l'appareil** : une question à tout le coffre, une réponse calculée sur l'appareil qui cite ses documents | option Analytic | pas commencé | D |
 
 **Prochaines étapes proposées**, dans l'ordre :
@@ -32,7 +32,8 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 3. Le reste du lot 1 : ~~`mdviewer_get_slides`, `mdviewer_list_places`, `mdviewer_week_review`,
    `mdviewer_vault_stats`, ressources et invites~~ (faits le 29/11) ; décider de la portée
    Tailscale et d'un mode dans la barre des menus.
-4. « Envoyer à un assistant » (C), sur tous les appareils.
+4. ~~« Envoyer à un assistant » (C), sur tous les appareils~~ : fait le 29/11 ; reste à choisir
+   plusieurs documents dans le coffre lui-même (sélection dans la galerie).
 5. « Interroger sur l'appareil » (D).
 
 **Restes de la 1.5.1 à vérifier** : le PowerPoint au thème « à vos couleurs » ouvert dans
@@ -312,6 +313,24 @@ PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac
         avec la taille estimée en mots.
       - Il part par la feuille de partage (ChatGPT, Claude, Copilot…) ou se copie. C'est un geste de
         l'utilisateur, jamais un envoi de md Viewer.
+      - [x] Fait le 29/11 (`DossierAssistant`, `DossierAssistantTextes`, `EnvoyerAssistantView`) :
+        - trois entrées : le menu Partager du lecteur (le document ouvert, pour tous), la barre de
+          la recherche du coffre (les documents trouvés, cinquante au plus, les vingt premiers
+          cochés) et la fiche d'une entité (« Envoyer ces documents à un assistant », le plus
+          cité d'abord) — ces deux-là avec l'option Analytic, comme la recherche et la fiche ;
+        - une feuille : les documents à cocher, « Ajouter une consigne pour l’assistant »
+          (« réponds à partir de ce dossier seulement… », oui par défaut), la taille en mots
+          (« Long » au-delà de 100 000), Copier et Partager (un fichier `.md`) ;
+        - le dossier : en-tête YAML (title, created, generator, documents, words), une phrase
+          d'introduction, la consigne, le sommaire (titre, chemin, date), puis chaque document
+          sous `## n. Titre` avec sa source et ses mots ; ses titres descendus de deux niveaux,
+          son premier titre retiré s'il répète celui de la section. Un document seul reste tel
+          quel, sous sa ligne de source. Sans bloc d'annotations, images `data:` remplacées,
+          notes de l'orateur gardées, marques internes (`okia:`, `fornews:`, `consigne:`)
+          retirées ;
+        - textes du dossier en 15 langues, chaînes de la feuille en 15 langues.
+        - Pas encore : choisir plusieurs documents dans la galerie du coffre ; une collection
+          (1.7).
 
       **D. Interroger sur l'appareil**, l'idée d'origine : la discussion d'un document étendue à
       tout le coffre, répondue par le modèle de l'appareil, qui cite ses documents, jamais un
