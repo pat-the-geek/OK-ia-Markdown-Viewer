@@ -20,7 +20,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 | Point publié | Pour qui | État le 29/11/2026 | Détail |
 |---|---|---|---|
 | **Vos surlignages** : leur index rejoint `AGENTS.md` et l'index des documents | pour tous | fait le 29/11 (`.mdviewer/annotations.md` et `.json`, outil MCP `mdviewer_list_annotations`), vu au simulateur | A |
-| **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 en grande partie fait (12 outils ; restent ressources et invites), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
+| **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 fait (12 outils, ressources et 4 invites ; restent la portée Tailscale et la barre des menus), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
 | **Envoyer à un assistant** : des documents, une recherche ou une entité réunis avec leurs sources, à partager | pour tous | pas commencé | C |
 | **Interroger sur l'appareil** : une question à tout le coffre, une réponse calculée sur l'appareil qui cite ses documents | option Analytic | pas commencé | D |
 
@@ -30,7 +30,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
    (`AGENTS.md`) dans ces mêmes outils.
 2. ~~`.mdviewer/annotations.md` (A), puis `mdviewer_list_annotations` (B bis)~~ : faits le 29/11.
 3. Le reste du lot 1 : ~~`mdviewer_get_slides`, `mdviewer_list_places`, `mdviewer_week_review`,
-   `mdviewer_vault_stats`~~ (faits le 29/11), ressources et invites ; décider de la portée
+   `mdviewer_vault_stats`, ressources et invites~~ (faits le 29/11) ; décider de la portée
    Tailscale et d'un mode dans la barre des menus.
 4. « Envoyer à un assistant » (C), sur tous les appareils.
 5. « Interroger sur l'appareil » (D).
@@ -190,8 +190,26 @@ PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac
               citées et par genre, documents annotés.
             Et `mdviewer_get_document` remplace aussi les images citées par référence
             (`![texte][img3]` + `[img3]: data:…`, celles d'un PowerPoint importé).
-      - [ ] Lot 1, reste : les
-            ressources `mdviewer://coffre/…` et les invites ; la portée Tailscale ; un mode dans
+      - [x] Ressources et invites (29/11, `RessourcesMCPCoffre`, `InvitesMCPCoffre`) :
+            - `resources/list` : les documents téléchargés, du plus récent au plus ancien, par
+              pages de cent ; `resources/templates/list` : `mdviewer://coffre/{+path}` et
+              `mdviewer://entite/{name}` (qid ou nom) ; `resources/read` : le document nettoyé
+              comme `mdviewer_get_document` (en-tête YAML gardé, coupé à 400 000 caractères), ou
+              la fiche de l'entité en JSON. Chaque lecture de document entre au journal
+              (`read_resource`). Chaque segment de chemin est encodé ; un nom accentué décomposé
+              (NFD) se retrouve.
+            - Les réponses des outils portent un `uri` (documents, résultats, fiches d'entité).
+            - Quatre invites : `topic_brief(topic)`, `who_is(name)`, `whats_new(period?)`,
+              `slide_outline(topic, slides?)` — noms anglais courts, sans `mdviewer_` (le client
+              les range déjà sous le serveur). Titre et message en français si l'app est en
+              français, sinon en anglais avec « Write the answer in <langue> » : pas quinze
+              traductions de consignes. `slide_outline` rend du Markdown que le diaporama lit
+              tel quel (`---`, `##`, notes en `<!-- … -->`) ; l'écrire dans le coffre attend le
+              lot 2.
+            - Sans jeton, les trois listes sont vides ; un jeton faux est refusé.
+            - Pas encore : ouvrir `mdviewer://coffre/…` depuis un lien dans l'app (TACHES-1.7.md,
+              point 5).
+      - [ ] Lot 1, reste : la portée Tailscale ; un mode dans
             la barre des menus (le serveur vit tant que md Viewer est ouvert).
 
       **B bis. Les outils MCP du coffre** (proposition du 13/11/2026 ; Patrick : « tu peux déjà

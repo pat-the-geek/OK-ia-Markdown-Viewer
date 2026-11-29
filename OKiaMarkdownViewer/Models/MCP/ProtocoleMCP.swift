@@ -120,6 +120,8 @@ enum MCP {
         static let analyse = -32700, requeteInvalide = -32600
         static let methodeInconnue = -32601, parametresInvalides = -32602
         static let interne = -32603
+        /// MCP : une ressource inconnue (spécification, `resources/read`).
+        static let ressourceIntrouvable = -32002
     }
 
     /// La déclaration d'un outil, telle que `tools/list` la rend. Tous sont en lecture seule.

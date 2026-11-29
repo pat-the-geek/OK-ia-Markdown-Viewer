@@ -26,6 +26,9 @@ enum OutilsMCPCoffre {
         Wikidata (`qid`) est celui que donne aussi fornews.ai. Ce que l'utilisateur a surligné ou annoté : \
         mdviewer_list_annotations. Un diaporama, ses notes et sa durée : mdviewer_get_slides. Ce qui est \
         nouveau : mdviewer_week_review.
+
+        Chaque document est aussi une ressource `mdviewer://coffre/{path}` (son `uri`), chaque entité \
+        une ressource `mdviewer://entite/{qid ou nom}`.
         """
 
     static let catalogue: [MCP.Outil] = [
@@ -161,7 +164,7 @@ enum OutilsMCPCoffre {
         return MCP.contenu(r)
     }
 
-    private static func chemin(_ r: VaultReport) -> String { r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name }
+    static func chemin(_ r: VaultReport) -> String { r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name }
 
     private static func jour(_ d: Date) -> String {
         let f = DateFormatter()
@@ -178,7 +181,7 @@ enum OutilsMCPCoffre {
         return f.date(from: String(s.prefix(10)))
     }
 
-    private static func plier(_ s: String) -> String {
+    static func plier(_ s: String) -> String {
         s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 
@@ -213,7 +216,7 @@ enum OutilsMCPCoffre {
                 return f
             }.value
             if let requete, !plier(c + " " + fiche.titre).contains(requete) { continue }
-            var d: [String: Any] = ["path": c, "title": fiche.titre, "modified": jour(r.modified)]
+            var d: [String: Any] = ["path": c, "uri": uri(c), "title": fiche.titre, "modified": jour(r.modified)]
             if let date = fiche.date { d["date"] = date }
             if let s = fiche.source { d["source"] = s }
             if !fiche.etiquettes.isEmpty { d["tags"] = fiche.etiquettes }
@@ -227,7 +230,7 @@ enum OutilsMCPCoffre {
     }
 
     /// Le titre d'un document : son en-tête, sinon son premier titre, sinon son nom.
-    private static func titre(_ r: VaultReport, racine: URL?) async -> String {
+    static func titre(_ r: VaultReport, racine: URL?) async -> String {
         let c = chemin(r)
         return await Task.detached { () -> String in
             var f = CoffreExplique.Fiche(chemin: c, titre: (r.name as NSString).deletingPathExtension,
@@ -459,7 +462,7 @@ enum OutilsMCPCoffre {
         let racine = await vault.racineHorsFil()
         for res in resultats {
             guard let r = parId[res.id], dansDossier(r, dossier) else { continue }
-            page.append(["path": chemin(r), "title": await titre(r, racine: racine), "date": jour(res.date),
+            page.append(["path": chemin(r), "uri": uri(chemin(r)), "title": await titre(r, racine: racine), "date": jour(res.date),
                          "occurrences": res.occurrences, "excerpt": res.extrait])
             if page.count >= limite { break }
         }
@@ -474,10 +477,13 @@ enum OutilsMCPCoffre {
     // MARK: - Lire un document
 
     /// Le document, s'il est dans la liste du coffre : jamais un autre fichier.
-    private static func resoudre(_ vault: VaultStore, _ brut: String) -> VaultReport? {
+    static func resoudre(_ vault: VaultStore, _ brut: String) -> VaultReport? {
         let c = brut.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
         guard !c.isEmpty, !c.split(separator: "/").contains("..") else { return nil }
-        return vault.reports.first { chemin($0) == c }
+        if let r = vault.reports.first(where: { chemin($0) == c }) { return r }
+        // Un nom accentué peut arriver décomposé (NFD) d'un côté et composé de l'autre.
+        let nfc = c.precomposedStringWithCanonicalMapping
+        return vault.reports.first { chemin($0).precomposedStringWithCanonicalMapping == nfc }
     }
 
     nonisolated private static func lireDebut(_ racine: URL, _ chemin: String) -> String? {
@@ -499,7 +505,7 @@ enum OutilsMCPCoffre {
         return texte
     }
 
-    private static func texteDocument(_ vault: VaultStore, _ brut: String) async -> (VaultReport, String)? {
+    static func texteDocument(_ vault: VaultStore, _ brut: String) async -> (VaultReport, String)? {
         guard let r = resoudre(vault, brut), r.downloaded, let racine = await vault.racineHorsFil() else { return nil }
         let c = chemin(r)
         guard let texte = await Task.detached(operation: { lireTout(racine, c) }).value else { return nil }
@@ -568,7 +574,7 @@ enum OutilsMCPCoffre {
         return MCP.contenu(res)
     }
 
-    nonisolated private static func nettoyer(_ texte: String, notes: Bool) -> String {
+    nonisolated static func nettoyer(_ texte: String, notes: Bool) -> String {
         var t = texte
         t = t.replacingOccurrences(of: #"!\[([^\]]*)\]\(data:[^)]*\)"#, with: "[image : $1]", options: .regularExpression)
         t = t.replacingOccurrences(of: #"<img[^>]*src=["']data:[^"']*["'][^>]*>"#, with: "[image]", options: .regularExpression)
@@ -614,7 +620,7 @@ enum OutilsMCPCoffre {
         let debut = min(max(Int(a["cursor"]?.texteOuNil ?? "") ?? 0, 0), corps.count)
         let i0 = corps.index(corps.startIndex, offsetBy: debut)
         let i1 = corps.index(i0, offsetBy: maxChars, limitedBy: corps.endIndex) ?? corps.endIndex
-        var res: [String: Any] = ["path": chemin(r), "modified": jour(r.modified), "content": String(corps[i0..<i1]),
+        var res: [String: Any] = ["path": chemin(r), "uri": uri(chemin(r)), "modified": jour(r.modified), "content": String(corps[i0..<i1]),
                                   "chars": corps.count]
         let titre = entete["titre"] ?? entete["title"] ?? titres(corpsEntier).first?.titre
         if let titre { res["title"] = titre }
@@ -626,7 +632,7 @@ enum OutilsMCPCoffre {
 
     // MARK: - Les entités
 
-    private static func sansAnalyse() -> Data {
+    static func sansAnalyse() -> Data {
         MCP.erreurOutil("L'analyse du coffre n'a pas encore été faite. L'utilisateur la lance dans md Viewer (Analyse du coffre) ; elle se calcule sur l'appareil.")
     }
 
@@ -657,18 +663,27 @@ enum OutilsMCPCoffre {
     }
 
     private static func entite(_ a: [String: MCP.Valeur]) async -> Data {
+        guard !AnalyseCoffre.partage.entites.isEmpty else { return sansAnalyse() }
+        let fiche = await ficheEntite(nom: a["name"]?.texteOuNil, qid: a["qid"]?.texteOuNil)
+        guard let f = fiche.fiche else { return MCP.erreurOutil(fiche.erreur ?? "Cette entité n'apparaît pas dans le coffre.") }
+        return MCP.contenu(f)
+    }
+
+    /// La fiche d'une entité du coffre (pour `mdviewer_get_entity` et `mdviewer://entite/…`), ou
+    /// pourquoi il n'y en a pas.
+    static func ficheEntite(nom: String?, qid: String?) async -> (fiche: [String: Any]?, erreur: String?) {
         let analyse = AnalyseCoffre.partage
-        guard !analyse.entites.isEmpty else { return sansAnalyse() }
+        guard !analyse.entites.isEmpty else { return (nil, "L'analyse du coffre n'a pas encore été faite.") }
         let trouvee: AnalyseCoffre.EntiteCoffre?
-        if let q = a["qid"]?.texteOuNil, !q.isEmpty {
+        if let q = qid, !q.isEmpty {
             trouvee = analyse.entites.first { $0.entite.qid?.caseInsensitiveCompare(q) == .orderedSame }
-        } else if let n = a["name"]?.texteOuNil, !n.isEmpty {
+        } else if let n = nom, !n.isEmpty {
             trouvee = analyse.entite(nommee: n)
                 ?? analyse.entites.first { plier($0.entite.nom) == plier(n) }
         } else {
-            return MCP.erreurOutil("Donner « name » ou « qid ».")
+            return (nil, "Donner « name » ou « qid ».")
         }
-        guard let e = trouvee else { return MCP.erreurOutil("Cette entité n'apparaît pas dans le coffre.") }
+        guard let e = trouvee else { return (nil, "Cette entité n'apparaît pas dans le coffre.") }
         let parId = Dictionary(VaultStore.partage.reports.map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x })
         let racine = await VaultStore.partage.racineHorsFil()
         var documents: [[String: Any]] = []
@@ -676,6 +691,7 @@ enum OutilsMCPCoffre {
             var d: [String: Any] = ["title": (p.nom as NSString).deletingPathExtension, "date": jour(p.date), "mentions": p.mentions]
             if let r = parId[p.document] {
                 d["path"] = chemin(r)
+                d["uri"] = uri(chemin(r))
                 d["title"] = await titre(r, racine: racine)
             } else {
                 d["note"] = "document analysé hors du coffre"
@@ -689,8 +705,15 @@ enum OutilsMCPCoffre {
         if let q = e.entite.qid { r["qid"] = q }
         if let d = e.entite.description { r["description"] = d }
         if e.entite.aDesCoordonnees, let lat = e.entite.latitude, let lon = e.entite.longitude {
-            r["coordinates"] = ["lat": lat, "lon": lon]
+            // Cinq décimales (au mètre près), sans les chiffres parasites d'un Double en JSON.
+            r["coordinates"] = ["lat": NSDecimalNumber(string: String(format: "%.5f", lat)),
+                                "lon": NSDecimalNumber(string: String(format: "%.5f", lon))]
         }
-        return MCP.contenu(r)
+        r["uri"] = RessourcesMCPCoffre.uriEntite(e.entite.qid ?? e.entite.nom)
+        return (r, nil)
     }
+
+    /// L'adresse MCP d'un document du coffre : `mdviewer://coffre/` et son chemin, chaque segment
+    /// encodé.
+    static func uri(_ chemin: String) -> String { RessourcesMCPCoffre.uriDocument(chemin) }
 }

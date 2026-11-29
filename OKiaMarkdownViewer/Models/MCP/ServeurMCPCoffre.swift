@@ -195,7 +195,9 @@ final class ServeurMCPCoffre: ObservableObject {
         case "initialize":
             reponse = .succes(requete.id, [
                 "protocolVersion": MCP.versionProtocole,
-                "capabilities": ["tools": ["listChanged": false]],
+                "capabilities": ["tools": ["listChanged": false],
+                                 "resources": ["listChanged": false, "subscribe": false],
+                                 "prompts": ["listChanged": false]],
                 "serverInfo": ["name": "md Viewer", "title": "md Viewer — coffre", "version": Self.versionApp],
                 "instructions": OutilsMCPCoffre.presentation,
             ])
@@ -225,6 +227,52 @@ final class ServeurMCPCoffre: ObservableObject {
             let (resultat, document) = await OutilsMCPCoffre.executer(nom, arguments)
             noter(nom, document)
             reponse = .succes(requete.id, brut: resultat)
+        // Les ressources et les invites : comme les outils, une liste vide sans jeton, un refus
+        // avec un jeton faux.
+        case "resources/list", "resources/templates/list", "prompts/list":
+            if http.jetonPorteur == nil {
+                let cle = requete.methode == "prompts/list" ? "prompts"
+                    : requete.methode == "resources/list" ? "resources" : "resourceTemplates"
+                reponse = .succes(requete.id, [cle: [] as [Any]])
+            } else if !jetonValide(http.jetonPorteur) {
+                reponse = .echec(requete.id, MCP.Code.requeteInvalide, "Jeton refusé")
+            } else if requete.methode == "prompts/list" {
+                reponse = .succes(requete.id, ["prompts": InvitesMCPCoffre.declarations])
+            } else if requete.methode == "resources/list" {
+                reponse = .succes(requete.id, await RessourcesMCPCoffre.lister(curseur: requete.parametres["cursor"]?.texteOuNil))
+            } else {
+                reponse = .succes(requete.id, ["resourceTemplates": RessourcesMCPCoffre.modeles])
+            }
+        case "resources/read":
+            guard jetonValide(http.jetonPorteur) else {
+                reponse = .echec(requete.id, MCP.Code.requeteInvalide, "Jeton refusé")
+                break
+            }
+            guard let uri = requete.parametres["uri"]?.texteOuNil else {
+                reponse = .echec(requete.id, MCP.Code.parametresInvalides, "Paramètre « uri » manquant")
+                break
+            }
+            let lu = await RessourcesMCPCoffre.lire(uri)
+            if let contenu = lu.contenu {
+                // Le journal garde le document lu, comme pour mdviewer_get_document.
+                noter("mdviewer_read_resource", lu.document)
+                reponse = .succes(requete.id, ["contents": [contenu]])
+            } else {
+                reponse = .echec(requete.id, MCP.Code.ressourceIntrouvable, lu.erreur ?? "Ressource introuvable")
+            }
+        case "prompts/get":
+            guard jetonValide(http.jetonPorteur) else {
+                reponse = .echec(requete.id, MCP.Code.requeteInvalide, "Jeton refusé")
+                break
+            }
+            var arguments: [String: MCP.Valeur] = [:]
+            if case .objet(let o)? = requete.parametres["arguments"] { arguments = o }
+            let obtenu = InvitesMCPCoffre.obtenir(requete.parametres["name"]?.texteOuNil ?? "", arguments)
+            if let resultat = obtenu.resultat {
+                reponse = .succes(requete.id, resultat)
+            } else {
+                reponse = .echec(requete.id, MCP.Code.parametresInvalides, obtenu.erreur ?? "Invite inconnue")
+            }
         case "ping":
             reponse = .succes(requete.id, [:])
         default:
