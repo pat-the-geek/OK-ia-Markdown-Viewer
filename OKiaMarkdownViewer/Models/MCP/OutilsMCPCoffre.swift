@@ -321,14 +321,18 @@ enum OutilsMCPCoffre {
         let periode = a["period"]?.texteOuNil?.lowercased() ?? "7d"
         let depuis: Date
         var note: String?
+        // 7d et 30d partent du début du jour qu'affiche `since` : à l'heure près, les documents de
+        // ce jour-là manquaient alors que `since` les annonçait (22 contre 26, recette du 29/11).
+        let jourDebut = { (jours: Double) in Calendar.current.startOfDay(for: maintenant.addingTimeInterval(-jours * 86_400)) }
+        var precis = false
         switch periode {
-        case "30d": depuis = maintenant.addingTimeInterval(-30 * 86_400)
+        case "30d": depuis = jourDebut(30)
         case "since_last_visit":
-            if let v = PointSemaine.derniereVisite { depuis = v } else {
-                depuis = maintenant.addingTimeInterval(-7 * 86_400)
+            if let v = PointSemaine.derniereVisite { depuis = v; precis = true } else {
+                depuis = jourDebut(7)
                 note = "Le point de la semaine n'a encore jamais été regardé dans md Viewer : les 7 derniers jours."
             }
-        default: depuis = maintenant.addingTimeInterval(-7 * 86_400)
+        default: depuis = jourDebut(7)
         }
         let limite = min(max(a["limit"]?.entierOuNil ?? 50, 1), 200)
         // Les documents arrivés : ceux du coffre, modifiés depuis, même sans analyse.
@@ -336,9 +340,12 @@ enum OutilsMCPCoffre {
         let racine = await vault.racineHorsFil()
         var documents: [[String: Any]] = []
         for r in arrives.prefix(limite) {
-            documents.append(["path": chemin(r), "title": await titre(r, racine: racine), "modified": jour(r.modified)])
+            documents.append(["path": chemin(r), "uri": uri(chemin(r)), "title": await titre(r, racine: racine),
+                              "modified": jour(r.modified)])
         }
-        var res: [String: Any] = ["since": jour(depuis), "period": periode, "documents": documents,
+        // La dernière visite est une heure : elle se donne entière.
+        let debut = precis ? ISO8601DateFormatter().string(from: depuis) : jour(depuis)
+        var res: [String: Any] = ["since": debut, "period": periode, "documents": documents,
                                   "documents_total": arrives.count]
         let analyse = AnalyseCoffre.partage
         if analyse.entites.isEmpty {
@@ -524,15 +531,42 @@ enum OutilsMCPCoffre {
         guard texte.hasPrefix("---\n") || texte.hasPrefix("---\r\n"),
               let fin = texte.dropFirst(4).range(of: "\n---") else { return ([:], texte) }
         var entete: [String: String] = [:]
+        var derniere: String?
         for ligne in texte[texte.index(texte.startIndex, offsetBy: 4)..<fin.lowerBound].split(whereSeparator: \.isNewline) {
+            // Une liste YAML en blocs (« tags: » puis « - a », « - b ») devient « [a, b] », comme
+            // une liste écrite sur une ligne.
+            let l = ligne.trimmingCharacters(in: .whitespaces)
+            if l.hasPrefix("- "), let k = derniere {
+                let element = l.dropFirst(2).trimmingCharacters(in: CharacterSet(charactersIn: " \"'\t"))
+                let avant = entete[k] ?? ""
+                entete[k] = avant.isEmpty ? "[\(element)]" : String(avant.dropLast()) + ", \(element)]"
+                continue
+            }
             guard let deux = ligne.firstIndex(of: ":") else { continue }
             let cle = ligne[..<deux].trimmingCharacters(in: .whitespaces)
             let valeur = ligne[ligne.index(after: deux)...].trimmingCharacters(in: CharacterSet(charactersIn: " \"'\t"))
-            if !cle.isEmpty { entete[cle] = valeur }
+            if !cle.isEmpty { entete[cle] = valeur; derniere = cle }
         }
         var corps = String(texte[fin.upperBound...])
         if let saut = corps.firstIndex(of: "\n") { corps = String(corps[corps.index(after: saut)...]) } else { corps = "" }
         return (entete, corps)
+    }
+
+    /// L'en-tête pour une réponse JSON : « [a, b] » devient un vrai tableau, une valeur vide
+    /// part (recette du 29/11/2026 : `"tags": "[espace, …]"`, `"entities": ""`).
+    nonisolated static func enteteJSON(_ e: [String: String]) -> [String: Any] {
+        var r: [String: Any] = [:]
+        for (k, v) in e where !v.isEmpty {
+            if v.hasPrefix("["), v.hasSuffix("]") {
+                let elements = v.dropFirst().dropLast().split(separator: ",")
+                    .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: " \"'\t")) }
+                    .filter { !$0.isEmpty }
+                if !elements.isEmpty { r[k] = elements }
+            } else {
+                r[k] = v
+            }
+        }
+        return r
     }
 
     /// Les titres hors des blocs de code : (niveau, titre, début de la section).
@@ -559,7 +593,10 @@ enum OutilsMCPCoffre {
 
     private static func plan(_ vault: VaultStore, _ brut: String) async -> Data {
         guard let (r, texte) = await texteDocument(vault, brut) else { return introuvable(vault, brut) }
-        let corps = separerEntete(texte).corps
+        // Les tailles du texte tel que mdviewer_get_document le rend (images `data:` remplacées) :
+        // sans quoi le plan annonçait 2,6 millions de caractères et la lecture 2 millions (recette
+        // du 29/11/2026).
+        let corps = nettoyer(separerEntete(texte).corps, notes: true)
         let t = titres(corps)
         var sections: [[String: Any]] = []
         for (k, x) in t.enumerated() {
@@ -578,18 +615,35 @@ enum OutilsMCPCoffre {
         var t = texte
         t = t.replacingOccurrences(of: #"!\[([^\]]*)\]\(data:[^)]*\)"#, with: "[image : $1]", options: .regularExpression)
         t = t.replacingOccurrences(of: #"<img[^>]*src=["']data:[^"']*["'][^>]*>"#, with: "[image]", options: .regularExpression)
-        // Les images d'un PowerPoint importé, écrites une fois en définition de référence
-        // (« [img3]: data:… ») et citées par « ![texte][img3] » : la citation devient
-        // « [image : texte] », la définition part.
-        let definition = #"(?m)^ {0,3}\[([^\]\n]+)\]:[ \t]*<?data:\S*.*$"#
-        if t.contains("data:"), let re = try? NSRegularExpression(pattern: definition) {
-            let ids = re.matches(in: t, range: NSRange(t.startIndex..., in: t))
-                .compactMap { Range($0.range(at: 1), in: t).map { String(t[$0]) } }
-            for id in Set(ids) {
-                t = t.replacingOccurrences(of: #"!\[([^\]]*)\]\["# + NSRegularExpression.escapedPattern(for: id) + #"\]"#,
-                                           with: "[image : $1]", options: .regularExpression)
+        // Les images écrites une fois en définition de référence (« [img3]: data:… », un
+        // PowerPoint importé, les rapports de fornews) et citées par « ![texte][img3] » : la
+        // citation devient « [image : texte] », la définition part, ligne entière.
+        //
+        // ⚠️ Sans expression régulière sur la ligne : « data:\S*.*$ » sur une ligne de 700 000
+        //    caractères faisait échouer ICU sans rien dire, et tout le base64 passait (recette de
+        //    Patrick, 29/11/2026, rapport hebdo de 2,6 millions de caractères).
+        if t.contains("data:") {
+            var ids = Set<String>()
+            var gardees: [Substring] = []
+            for ligne in t.split(separator: "\n", omittingEmptySubsequences: false) {
+                let l = ligne.drop(while: { $0 == " " })
+                if ligne.count - l.count <= 3, l.hasPrefix("["), let fin = l.firstIndex(of: "]"),
+                   l[l.index(after: fin)...].hasPrefix(":") {
+                    let reste = l[l.index(fin, offsetBy: 2)...].drop(while: { $0 == " " || $0 == "\t" })
+                    if reste.hasPrefix("data:") || reste.hasPrefix("<data:") {
+                        ids.insert(String(l[l.index(after: l.startIndex)..<fin]))
+                        continue
+                    }
+                }
+                gardees.append(ligne)
             }
-            t = re.stringByReplacingMatches(in: t, range: NSRange(t.startIndex..., in: t), withTemplate: "")
+            if !ids.isEmpty {
+                t = gardees.joined(separator: "\n")
+                for id in ids {
+                    t = t.replacingOccurrences(of: #"!\[([^\]]*)\]\["# + NSRegularExpression.escapedPattern(for: id) + #"\]"#,
+                                               with: "[image : $1]", options: .regularExpression)
+                }
+            }
         }
         if !notes {
             t = t.replacingOccurrences(of: #"<!--[\s\S]*?-->"#, with: "", options: .regularExpression)
@@ -624,7 +678,8 @@ enum OutilsMCPCoffre {
                                   "chars": corps.count]
         let titre = entete["titre"] ?? entete["title"] ?? titres(corpsEntier).first?.titre
         if let titre { res["title"] = titre }
-        if !entete.isEmpty { res["front_matter"] = entete }
+        let enTete = enteteJSON(entete)
+        if !enTete.isEmpty { res["front_matter"] = enTete }
         if let sectionTrouvee { res["section"] = sectionTrouvee }
         if i1 < corps.endIndex { res["next_cursor"] = String(corps.distance(from: corps.startIndex, to: i1)) }
         return MCP.contenu(res)
@@ -663,6 +718,10 @@ enum OutilsMCPCoffre {
     }
 
     private static func entite(_ a: [String: MCP.Valeur]) async -> Data {
+        // Les arguments avant l'état de l'analyse : un appel sans name ni qid se dit tel quel.
+        guard (a["name"]?.texteOuNil ?? "").isEmpty == false || (a["qid"]?.texteOuNil ?? "").isEmpty == false else {
+            return MCP.erreurOutil("Donner « name » ou « qid ».")
+        }
         guard !AnalyseCoffre.partage.entites.isEmpty else { return sansAnalyse() }
         let fiche = await ficheEntite(nom: a["name"]?.texteOuNil, qid: a["qid"]?.texteOuNil)
         guard let f = fiche.fiche else { return MCP.erreurOutil(fiche.erreur ?? "Cette entité n'apparaît pas dans le coffre.") }
