@@ -63,6 +63,16 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 - Essayé au simulateur par curl : les 10 scénarios de la section 5 (l'arrêt depuis le bandeau de
   l'accueil). Pas essayé : `en_erreur`, la batterie, les modes automatiques, l'app Mac.
 
+**Les photos de la galerie de l'analyse du coffre (29/11, Patrick : « les images des entités
+détectées ne s'affichent pas dans la galerie »)** : l'analyse du coffre ne lisait que les caches de
+fiches (celui de md Viewer, rempli en ouvrant les documents, et celui de fornews) ; sur l'iMac, presque
+aucune personne n'avait de photo. Elle cherche maintenant elle-même les fiches Wikidata qui manquent
+(`FichesCoffre`), si l'accord Wikidata est donné : les entités les plus présentes d'abord, trois noms à
+la fois, 400 au plus par passage, chaque réponse gardée trente jours dans le cache partagé entre les
+appareils, arrêt net si Wikidata ne répond pas ; la galerie se complète par paquets et le bandeau dit
+« Wikidata complète … sur … ». Si l'accord n'a jamais été demandé sur l'appareil, l'analyse du coffre
+pose la question (la même carte que les entités d'un document). Vu au simulateur.
+
 **Aussi le 29/11 (proposé par Patrick)** : la vignette d'une carte de l'accueil montre la
 première illustration SVG du document (en base64 par référence, en ligne, ou `<svg>` en clair),
 comme elle montrait déjà une photo. `UIImage` ne lit pas le SVG : une page WebKit invisible le

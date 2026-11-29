@@ -326,7 +326,11 @@ extension AnalyseCoffre {
             self.travail?.fin = maintenant
             self.etat = .fini
             self.bilanGarde = nil
-            if !annulee { CoffreExplique.mettreAJour(vault) }
+            if !annulee {
+                CoffreExplique.mettreAJour(vault)
+                // Les photos, descriptions et positions qui manquent, si Wikidata est accepté.
+                self.completerFiches()
+            }
         }
         return travail
     }

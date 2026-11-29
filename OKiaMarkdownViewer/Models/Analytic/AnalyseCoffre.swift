@@ -74,6 +74,9 @@ final class AnalyseCoffre: ObservableObject {
     /// 1.6 : le mode « à l'ouverture » n'agit qu'une fois par lancement.
     var ouvertureFaite = false
     var continuEnAttente: Task<Void, Never>?
+    /// 1.6 : les fiches Wikidata des entités du coffre qui n'en ont pas (`FichesCoffre`).
+    var fichesTache: Task<Void, Never>?
+    @Published var fiches: ProgresFiches?
     let fichierIndex: URL = {
         let dossier = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                      appropriateFor: nil, create: true))

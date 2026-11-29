@@ -4,6 +4,8 @@ import SwiftUI
 /// rapports, les plus répandues d'abord, et leur carte. Une entité ouvre ses documents et les noms
 /// qui l'accompagnent le plus souvent.
 struct AnalyseCoffreView: View {
+    /// L'accord Wikidata, pour les photos des entités (1.6).
+    @AppStorage(ConsentementWikidata.cle) private var consentementWikidata = ConsentementWikidata.jamaisDemande.rawValue
     @ObservedObject var vault: VaultStore
     /// Ouvre un document de l'index — rapport du coffre ou document analysé —, par l'identifiant
     /// qu'`ouvrirTrouve` attend (`AnalyseCoffre.idTrouve`). La feuille se ferme.
@@ -90,6 +92,14 @@ struct AnalyseCoffreView: View {
         }
         .sheet(item: $autreFiche) { e in ChoixFicheView(entite: e, analyse: analyse) }
         .sheet(item: $memeQue) { e in ChoixMemeEntiteView(entite: e, analyse: analyse) }
+        .safeAreaInset(edge: .bottom) {
+            // Les photos des entités viennent de Wikidata : la question, si elle n'a jamais été posée
+            // sur cet appareil (1.6). Sans elle, la galerie restait sans photo.
+            if consentementWikidata == ConsentementWikidata.jamaisDemande.rawValue, AchatAnalytic.partage.acces,
+               !analyse.entites.isEmpty {
+                carteWikidata
+            }
+        }
         .onAppear {
             analyse.analyser(vault)
             // Du nouveau depuis la dernière visite : l'analyse s'ouvre sur le point de la semaine.
@@ -99,6 +109,29 @@ struct AnalyseCoffreView: View {
         #if targetEnvironment(macCatalyst)
         .frame(minWidth: 640, minHeight: 620)
         #endif
+    }
+
+    private var carteWikidata: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Label(tr("Compléter par Wikidata ?"), systemImage: "globe")
+                .font(.headline)
+            Text(tr("Pour les entités que le document ne décrit pas, md Viewer peut chercher leur photo, leur description et leur position sur Wikidata. Seuls les noms partent, un par un — jamais le document, ni son titre."))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            HStack {
+                Button(tr("Compléter")) {
+                    consentementWikidata = ConsentementWikidata.accepte.rawValue
+                    analyse.completerFiches()
+                }
+                .buttonStyle(.borderedProminent).tint(orange)
+                Button(tr("Pas maintenant")) { consentementWikidata = ConsentementWikidata.refuse.rawValue }
+                    .buttonStyle(.bordered).tint(.secondary)
+            }
+        }
+        .padding(16)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(.bar)
     }
 
     @ToolbarContentBuilder private var barre: some ToolbarContent {
@@ -167,6 +200,10 @@ struct AnalyseCoffreView: View {
                     Text(tr("%d documents", analyse.nombreDocuments) + " · " + tr("%d entités", analyse.entites.count))
                     if analyse.nonTelecharges > 0 {
                         Text("· " + tr("%d dans iCloud, pas téléchargés", analyse.nonTelecharges))
+                    }
+                    // Les fiches Wikidata qui arrivent (1.6) : les photos de la galerie avec elles.
+                    if let f = analyse.fiches, !f.muet {
+                        Text("· " + tr("Wikidata complète %d sur %d…", f.fait, f.total))
                     }
                 }
                 Spacer()
