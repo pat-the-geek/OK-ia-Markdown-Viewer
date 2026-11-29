@@ -14,8 +14,11 @@ même Private Cloud Compute), pas de pistage. La lecture reste gratuite.
 | Version | Thème | Contenu |
 |---|---|---|
 | 1.6 | Le coffre ouvert à vos assistants | revue le 13/11/2026 : un coffre qui s'explique (`AGENTS.md`), un serveur MCP sur Mac, « Envoyer à un assistant », puis l'interrogation sur l'appareil (TACHES-1.6.md) |
-| 1.7 | Écrire | l'éditeur de documents (1), l'éditeur de présentations (1 bis, avec six idées reprises d'iA Presenter), écrire avec l'IA de l'appareil (1 ter), des diagrammes sur demande (1 quater), parler à l'IA (1 quinquies), piloter l'éditeur par MCP depuis Claude ou Codex (1 sexies), les modèles (2), comparer deux versions (3) |
-| 1.8 | Le coffre qui veille | étiquettes (4), liens entre documents (5), surveiller un nom (6), frise (7), réseau des entités (8) |
+| 1.7 | Écrire | l'éditeur de documents (1), l'éditeur de présentations (1 bis, avec six idées reprises d'iA Presenter), écrire avec l'IA de l'appareil (1 ter), des diagrammes sur demande (1 quater), parler à l'IA (1 quinquies), piloter l'éditeur par MCP depuis Claude ou Codex (1 sexies), les modèles (2) ; ~~comparer deux versions (3)~~ avancé à la 1.6 |
+| 1.8 | Le coffre qui veille | étiquettes (4) ; ~~liens entre documents (5), surveiller un nom (6), frise (7), réseau des entités (8)~~ avancés à la 1.6 |
+
+**29/11/2026** : les points 3, 5, 6, 7 et 8 passent à la 1.6 (Patrick : « Ajoute tous dans 1.6 »,
+TACHES-1.6.md, « Dix fonctions de plus ») ; leur conception ci-dessous reste la référence.
 | 1.9 | De nouvelles sources | l'audio (9), l'EPUB et les e-mails (10) |
 | 2.0 | Présenter partout | la montre (11), SharePlay (12), le diaporama traduit (13), vidéo et page web autonome (14) |
 | au fil des versions | Pour tous | VoiceOver (15), les formules mathématiques (16), avec le graphique d'un tableau, la voix et les widgets déjà annoncés |
@@ -550,7 +553,7 @@ casserait le fichier.
 Les modèles sont des fichiers Markdown livrés avec l'app. On en ajoute à soi en mettant un document
 dans un dossier « Modèles » du coffre. Rangé dans le coffre au mois en cours.
 
-### 3. Comparer deux versions
+### 3. Comparer deux versions — avancé à la 1.6 (29/11/2026)
 
 - Les différences entre deux documents, ou entre un document et une version précédente : versions
   d'iCloud (`NSFileVersion`), copie gardée lors d'un conflit (point 1).
@@ -572,7 +575,7 @@ dans un dossier « Modèles » du coffre. Rangé dans le coffre au mois en cours
 - Le coffre filtre par étiquette. Une collection est une recherche enregistrée : étiquettes, mots,
   entité, période.
 
-### 5. Les liens entre documents
+### 5. Les liens entre documents — avancé à la 1.6 (29/11/2026)
 
 **Par un lien `mdviewer://`** (décidé par Patrick le 13/11/2026 : « le lien entre les documents se
 fera par un lien de type mdviewer »). L'app déclare déjà ce schéma (`Info.plist`,
@@ -633,7 +636,7 @@ montrent comme un lien inerte. Au besoin, l'éditeur propose de convertir.
 les liens `mdviewer://` y seront passés à `handleIncoming`, avec ouverture dans la même fenêtre,
 ou une nouvelle sur Mac et iPad avec ⌘ ou un appui long.
 
-### 6. Surveiller un nom
+### 6. Surveiller un nom — avancé à la 1.6 (29/11/2026)
 
 - Sur la fiche d'une entité, ou depuis une recherche : « Me prévenir ». Le nom est gardé dans le
   stockage clé-valeur d'iCloud, comme l'emplacement du coffre : le même sur tous les appareils.
@@ -642,7 +645,7 @@ ou une nouvelle sur Mac et iPad avec ⌘ ou un appui long.
   locale. Rien ne sort de l'appareil.
 - Le point de la semaine (1.5) les met en tête.
 
-### 7. La frise chronologique
+### 7. La frise chronologique — avancé à la 1.6 (29/11/2026)
 
 - Les dates des documents (« le 12 mars 2026 », « en 2019 », « hier » rapporté à la date du
   document), via `NSDataDetector` et `NLTagger`, reliées aux entités de la même phrase.
@@ -650,7 +653,7 @@ ou une nouvelle sur Mac et iPad avec ⌘ ou un appui long.
   la carte ; et une frise par entité sur sa fiche.
 - Chaque point de la frise cite sa phrase et ouvre son document à cet endroit.
 
-### 8. Le réseau des entités
+### 8. Le réseau des entités — avancé à la 1.6 (29/11/2026)
 
 - Qui apparaît avec qui : l'analyse le calcule déjà, sans le dessiner. Un graphe des
   co-occurrences : épaisseur d'un lien selon le nombre de documents partagés, couleur selon le

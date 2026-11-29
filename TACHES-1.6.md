@@ -36,6 +36,9 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
    compris.
 5. ~~« Interroger sur l'appareil » (D)~~ : premier jet le 29/11, à essayer sur un appareil avec
    Apple Intelligence.
+6. Les dix fonctions ajoutées le 29/11 (section « Dix fonctions de plus »), dans l'ordre proposé :
+   l'exclusion et le masquage (8), la recherche par le sens (1), les liens et rétroliens (4), la
+   révision des surlignages (5), puis les autres.
 
 **Suivi et déclenchement de l'analyse du coffre (spécification de Patrick du 29/11, build 198)** :
 - Manifeste par document dans l'index (`DocumentIndexe` : `empreinte` SHA-256 du texte sans
@@ -88,6 +91,71 @@ PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac
   serveur local du Mac (127.0.0.1, jeton, coupé par défaut, rien ne sort de l'appareil) ;
 - la page produit, la feuille de route et la base d'aide (`public/data/mdviewer-kb.md`) ;
 - la fiche App Store : nouveautés, texte promotionnel, à soumettre d'abord à Patrick.
+
+## Dix fonctions de plus (ajoutées le 29/11/2026)
+
+Proposées le 29/11 après la recherche sur les logiciels voisins (MCP Notes, Theo Notes, Metis,
+DEVONthink 4.3, Obsidian et ses modules, Readwise) ; Patrick : « Ajoute tous dans 1.6 ». Cinq
+étaient prévues plus tard (TACHES-1.7.md, points 3, 5, 6, 7, 8) : elles avancent à la 1.6, et leur
+conception détaillée reste là-bas. **Rien n'est annoncé sur le site** : la feuille de route publique
+les range encore en 1.7 et 1.8 ; à mettre à jour avant la sortie, avec la page produit et la base
+d'aide. Principes inchangés : tout sur l'appareil, pas de compte, pas d'abonnement, le plus possible
+pour tous.
+
+Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
+
+- [ ] **1. La recherche par le sens** (option Analytic, effort moyen). La recherche du coffre trouve
+      des mots ; des vecteurs calculés sur l'appareil (`NaturalLanguage`, `NLEmbedding` par phrase,
+      dans la langue du document) trouveraient aussi les mots voisins (« hausse des prix » →
+      « inflation »). Un index de vecteurs par passage, tenu comme celui de l'analyse (empreinte,
+      seuls les documents changés sont recalculés). Sert la recherche (un interrupteur « par le
+      sens »), « Interroger le coffre » (le choix des passages) et le MCP (`mdviewer_search` avec
+      `semantic: true`). À mesurer : la taille de l'index et le temps sur un coffre de 3 000 notes.
+- [ ] **2. Le graphe du coffre** (option Analytic, effort moyen ; TACHES-1.7.md, point 8, « réseau
+      des entités »). Une vue de plus dans l'analyse du coffre : personnes, organisations et lieux
+      reliés par leurs documents communs (les « Souvent avec » déjà calculés), l'épaisseur du lien
+      selon leur nombre ; toucher un nœud ouvre sa fiche. Les grappes de sujets d'un coup d'œil,
+      sans lien à écrire.
+- [ ] **3. La frise chronologique** (option Analytic, effort moyen ; TACHES-1.7.md, point 7). Les
+      dates citées dans les documents (`NSDataDetector`, et les dates du nom des rapports) placées
+      sur une frise, pour une entité ou pour tout le coffre ; chaque événement mène à sa phrase et à
+      son document. Par MCP : `mdviewer_timeline` (entité, période).
+- [ ] **4. Les liens entre documents et les rétroliens** (pour tous, effort faible à moyen ;
+      TACHES-1.7.md, point 5, conception complète). Les liens `mdviewer://coffre/…` et
+      `[[nom-du-fichier]]` deviennent cliquables dans le lecteur ; « Cité par » en bas de chaque
+      document ; « Copier le lien md Viewer » ; `mdviewer_get_links` par MCP. Les synthèses de
+      fornews en sont pleines et ne mènent nulle part aujourd'hui.
+- [ ] **5. La révision des surlignages** (pour tous, effort faible). Chaque jour, quelques passages
+      surlignés reviennent (tirés au sort, puis espacés : un passage revu revient plus tard), avec
+      leur document et la date de l'annotation ; « Revoir » dans la liste des annotations, et une
+      notification locale si on la demande. Comme la revue quotidienne de Readwise, sans nuage.
+- [ ] **6. L'écoute d'un document** (pour tous, effort moyen). La synthèse vocale de l'appareil
+      (`AVSpeechSynthesizer`, voix de la langue du document) lit le rapport, la phrase lue
+      surlignée ; blocs de code, tableaux et images sautés ou résumés en une phrase ; la position
+      d'écoute gardée par document ; lecture continue en arrière-plan et commandes de l'écran
+      verrouillé. Un gain d'accessibilité aussi (voir VoiceOver, TACHES-1.7.md, point 15).
+- [ ] **7. Ce qui a changé entre deux versions** (option Analytic, effort moyen ; TACHES-1.7.md,
+      point 3). Le manifeste d'analyse garde déjà une empreinte par document ; garder aussi le texte
+      de la dernière version lue (compressé, dans les caches) et montrer, à l'ouverture d'un rapport
+      réécrit, les passages ajoutés et retirés depuis (« 3 paragraphes nouveaux »), avec un bouton
+      pour aller au premier. Par MCP : `mdviewer_get_changes`.
+- [ ] **8. Garder des documents à l'abri des assistants** (option Analytic, Mac ; effort faible à
+      moyen ; comme DEVONthink 4.3, mai 2026). Dans Réglages › Assistants (MCP) : des dossiers exclus
+      (ni lus, ni cherchés, ni listés par le serveur, ni proposés par « Envoyer à un assistant ») et
+      des motifs à masquer avant toute lecture par un assistant (adresses courriel, numéros de
+      téléphone, IBAN, mots choisis) : « [masqué] » dans les réponses et les ressources. Le bloc
+      `vault_info` dit ce qui est exclu, jamais ce qui est masqué. Le coffre expliqué (`AGENTS.md`,
+      index) suit les mêmes exclusions.
+- [ ] **9. Les noms suivis et leurs alertes** (option Analytic, effort moyen ; TACHES-1.7.md, point
+      6, « surveiller un nom »). « Suivre » sur la fiche d'une entité ; quand un nouveau document le
+      cite, une notification locale avec la phrase ; une rubrique « Vos noms suivis » dans le point
+      de la semaine ; par MCP, `mdviewer_list_followed`. S'appuie sur le suivi de l'analyse (build
+      198) : les documents nouveaux sont connus, il suffit de les lire pour ces noms.
+- [ ] **10. Le coffre dans Siri, les widgets et Raccourcis** (widget pour tous, actions avec l'option ;
+      effort moyen). « Interroger le coffre » et « Envoyer à un assistant » en App Intents (Siri :
+      « Demande à md Viewer ce que disent mes rapports sur l'IA ») ; un widget du point de la semaine
+      ou des documents en attente d'analyse. Les commandes de Siri suivent la langue du système (voir
+      la base d'aide).
 
 ## Le coffre ouvert à vos assistants — le détail
 
