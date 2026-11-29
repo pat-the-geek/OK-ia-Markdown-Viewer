@@ -168,6 +168,9 @@ struct RootView: View {
             let requete = note.userInfo?["requete"] as? String ?? ""
             store.avecOption { rechercheCoffre = DemandeRecherche(requete: requete) }
         }
+        // Interroger le coffre sur l'appareil (option Analytic, 1.6) : dans son propre modificateur,
+        // la chaîne de cette vue dépassait ce que le compilateur vérifie en temps raisonnable.
+        .modifier(BrancheInterrogerCoffre(store: store))
         .sheet(item: $rechercheCoffre) { demande in
             RechercheCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) },
                                 requete: demande.requete)
@@ -387,5 +390,24 @@ private struct EnregistrerFichier: UIViewControllerRepresentable {
         init(fini: @escaping () -> Void) { self.fini = fini }
         func documentPicker(_ c: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) { fini() }
         func documentPickerWasCancelled(_ c: UIDocumentPickerViewController) { fini() }
+    }
+}
+
+/// « Interroger le coffre » (1.6) : la notification de la barre de l'accueil et du menu du Mac
+/// ouvre la feuille.
+private struct BrancheInterrogerCoffre: ViewModifier {
+    let store: DocumentStore
+    @State private var ouvert = false
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .okiaInterrogerCoffre)) { note in
+                guard note.estPour(store) else { return }
+                store.avecOption { ouvert = true }
+            }
+            .sheet(isPresented: $ouvert) {
+                InterrogerCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) }, question: "")
+                    .presentationSizing(.page)
+            }
     }
 }

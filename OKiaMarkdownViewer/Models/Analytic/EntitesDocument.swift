@@ -753,6 +753,11 @@ enum TexteAnalysable {
             (#"!\[[^\]]*\]\([^)]*\)"#, " "),                // images
             (#"\[([^\]]*)\]\([^)]*\)"#, "$1"),              // liens : le texte, pas l'adresse
             (#"\[\[([^\]|]+)\|([^\]]+)\]\]"#, "$2"),        // [[cible|libellé]]
+            // [[nom-de-fichier]] sans libellé : un renvoi entre documents, pas de la prose. Gardé,
+            // il passait tel quel dans les extraits de la recherche (« le 25 hebdo-en-correze-une-
+            // condamnation… », recette du 29/11/2026) et dans ce que lit la détection des noms.
+            // [[Angela Merkel]] reste : un nom n'a pas cette forme.
+            (#"\[\[[a-z0-9]+(?:-[a-z0-9]+)+(?:\.md)?\]\]"#, " "),
             (#"\[\[([^\]]+)\]\]"#, "$1"),
             (#"\[\^[^\]]+\]"#, ""),                         // appels de note
             (#"https?://\S+"#, " "),

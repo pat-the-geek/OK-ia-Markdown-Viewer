@@ -233,6 +233,15 @@ struct EmptyStateView: View {
                 }
                 .teinteBarre()
                 .accessibilityLabel(tr("Rechercher dans le coffre"))
+                // Une question à tout le coffre, répondue sur l'appareil (1.6), là où Apple
+                // Intelligence l'est.
+                if DocumentSummarizer.isAvailable {
+                    Button { NotificationCenter.default.post(name: .okiaInterrogerCoffre, object: store) } label: {
+                        Image(systemName: "sparkles")
+                    }
+                    .teinteBarre()
+                    .accessibilityLabel(tr("Interroger le coffre"))
+                }
                 Button { NotificationCenter.default.post(name: .okiaAnalyseCoffre, object: store) } label: {
                     Image(systemName: "chart.dots.scatter")
                 }

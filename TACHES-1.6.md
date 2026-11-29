@@ -355,8 +355,14 @@ PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac
         [n] ; trop long pour sa fenêtre, il réessaie avec moins d'extraits. Les sources restent à
         l'écran, chacune s'ouvre sur son mot. Consignes en français pour une app en français,
         sinon en anglais en nommant la langue. Textes en 15 langues.
-        Pas encore : essayé avec le vrai modèle ; une entrée depuis l'accueil ; une suite de
-        questions (chaque question repart de zéro).
+        Entrées (29/11) : l'étoile de la barre de l'accueil et Fichier ▸ Interroger le coffre… (⇧⌘J)
+        sur Mac, en plus de la recherche du coffre.
+        Pas encore : essayé avec le vrai modèle (build 196) ; une suite de questions (chaque
+        question repart de zéro).
+      - [x] Recherche (29/11) : un lien interne sans libellé en forme de nom de fichier
+        (`[[hebdo-en-correze-…]]`) ne passe plus dans la prose indexée ni dans ce que lit la
+        détection des noms ; `[[Angela Merkel]]` reste. Cause probable des noms de fichiers dans
+        les extraits de la recette, à confirmer sur le coffre de Patrick.
 
       **La promesse publique** « pas d'IA distante » reste vraie pour md Viewer lui-même. La page
       doit dire que l'ouverture à un assistant est un choix de l'utilisateur, coupé par défaut, et
