@@ -19,6 +19,8 @@ struct VaultSectionView: View {
     @AppStorage(RangementDocuments.cleDansCoffre) private var importsDansCoffre = true
     /// 1.6 : le coffre expliqué aux assistants (AGENTS.md et un index), coupé par défaut.
     @AppStorage(CoffreExplique.cleReglage) private var coffreExplique = false
+    /// 1.6 : quand l'analyse du coffre se met à jour (option Analytic).
+    @AppStorage(ModeAnalyse.cle) private var modeAnalyse = ModeAnalyse.manuelle.rawValue
     /// Le coffre choisi sur un autre appareil (1.5).
     @ObservedObject private var partage = CoffrePartage.partage
     @State private var erreurICloud = false
@@ -350,6 +352,20 @@ struct VaultSectionView: View {
                         .fixedSize(horizontal: false, vertical: true)
                 }
                 Text(tr("Les documents et les pages web importés vont dans le dossier « coffre md viewer » du coffre, rangés par année et par mois. Si le coffre n’est pas joignable, dans « Documents analysés »."))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            // L'analyse du coffre (option Analytic, 1.6) : manuelle, à l'ouverture, en continu.
+            if achat.acces {
+                Divider()
+                Picker(selection: $modeAnalyse) {
+                    ForEach(ModeAnalyse.allCases) { m in Text(m.libelle).tag(m.rawValue) }
+                } label: {
+                    Text(tr("Mise à jour de l’analyse")).font(.headline)
+                }
+                .pickerStyle(.menu)
+                Text(tr("À l’ouverture : md Viewer analyse les documents nouveaux ou modifiés quand il s’ouvre. En continu : quelques minutes après chaque changement du coffre ; sur iPhone et iPad, seulement sur secteur."))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .fixedSize(horizontal: false, vertical: true)

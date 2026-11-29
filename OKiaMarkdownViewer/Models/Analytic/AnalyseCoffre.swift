@@ -18,9 +18,18 @@ final class AnalyseCoffre: ObservableObject {
         let id: String              // sous-dossier/nom, comme `VaultReport.id`
         let nom: String
         let date: Date              // la date du nom (« 2026-10-27 … »), sinon de modification
-        let modifie: Date
+        var modifie: Date
         let langue: String
         var entites: [EntiteDocument]
+        /// 1.6, le manifeste d'analyse (`SuiviAnalyse`) : l'empreinte du texte analysé (SHA-256,
+        /// sans le bloc des annotations ni les définitions d'images), l'heure de l'analyse, la
+        /// version de l'analyseur. Absents d'un index d'avant la 1.6 : la date de modification
+        /// tient lieu d'empreinte jusqu'à la prochaine lecture.
+        var empreinte: String? = nil
+        var analyseLe: Date? = nil
+        var version: Int? = nil
+        /// Un fichier qui ne se lit pas (pas en UTF-8) : compté comme analysé, sans entités.
+        var illisible: Bool? = nil
     }
 
     /// Un document où une entité apparaît.
@@ -48,15 +57,24 @@ final class AnalyseCoffre: ObservableObject {
         case fini
     }
 
-    @Published private(set) var etat: Etat = .inactif
+    @Published var etat: Etat = .inactif
     @Published private(set) var entites: [EntiteCoffre] = []
     @Published private(set) var nombreDocuments = 0
     /// Les documents encore dans iCloud, pas téléchargés : comptés, pas lus.
-    @Published private(set) var nonTelecharges = 0
+    @Published var nonTelecharges = 0
 
-    private var index: [String: DocumentIndexe] = [:]
-    private var tache: Task<Void, Never>?
-    private let fichier: URL = {
+    var index: [String: DocumentIndexe] = [:]
+    var tache: Task<Void, Never>?
+    /// 1.6 : l'analyse en cours ou la dernière (`SuiviAnalyse`).
+    @Published var travail: TravailAnalyse?
+    /// 1.6 : les dates des analyses, leur durée, la dernière erreur (`SuiviAnalyse`).
+    var suivi = SuiviCoffre()
+    /// 1.6 : ce qui reste à faire, gardé quelques secondes (`SuiviAnalyse.bilan`).
+    var bilanGarde: (bilan: BilanAnalyse, le: Date)?
+    /// 1.6 : le mode « à l'ouverture » n'agit qu'une fois par lancement.
+    var ouvertureFaite = false
+    var continuEnAttente: Task<Void, Never>?
+    let fichierIndex: URL = {
         let dossier = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                      appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory
@@ -76,10 +94,11 @@ final class AnalyseCoffre: ObservableObject {
     }()
 
     init() {
-        if let data = try? Data(contentsOf: fichier),
+        if let data = try? Data(contentsOf: fichierIndex),
            let lu = try? JSONDecoder().decode([String: DocumentIndexe].self, from: data) {
             index = lu
         }
+        suivi = SuiviCoffre.lire()
         // Les entités tout de suite : la fiche d'une entité montre ses documents du coffre sans
         // attendre qu'on ouvre l'analyse.
         rassembler()
@@ -103,50 +122,11 @@ final class AnalyseCoffre: ObservableObject {
     /// un PowerPoint importé se trouvait par la recherche, mais ses personnes et ses lieux n'étaient
     /// ni dans les entités du coffre ni sur sa carte) : relit les documents nouveaux ou modifiés,
     /// oublie ceux qui ont disparu, puis rassemble.
+    /// Met l'index à jour, comme à l'ouverture de l'analyse : les documents en attente seulement.
+    /// Une analyse déjà en cours (lancée par un assistant, par exemple) continue sans être
+    /// interrompue ni recommencée.
     func analyser(_ vault: VaultStore) {
-        tache?.cancel()
-        let rapports = vault.reports
-        let racine = vault.resolveFolder()
-        nonTelecharges = rapports.filter { !$0.downloaded }.count
-        let duCoffre: [Source] = racine.map { racine in
-            rapports.filter(\.downloaded).map { r in
-                Source(id: r.id, nom: (r.name as NSString).deletingPathExtension,
-                       date: Self.dateDuNom(r.name) ?? r.modified, modifie: r.modified,
-                       url: racine.appendingPathComponent(r.subfolder).appendingPathComponent(r.name), duCoffre: true)
-            }
-        } ?? []
-        tache = Task { [weak self] in
-            // Le conteneur iCloud se lit hors du fil principal ; sans l'option, rien.
-            let analyses = await Self.documentsAnalyses()
-            guard let self, !Task.isCancelled else { return }
-            let toutes = duCoffre + analyses
-            let ids = Set(toutes.map(\.id))
-            self.index = self.index.filter { ids.contains($0.key) }
-            let aLire = toutes.filter { s in self.index[s.id].map { $0.modifie < s.modifie } ?? true }
-            guard !aLire.isEmpty else {
-                self.enregistrer(); self.rassembler(); self.etat = .fini
-                CoffreExplique.mettreAJour(vault)
-                return
-            }
-            self.etat = .lecture(fait: 0, total: aLire.count)
-            let scoped = racine?.startAccessingSecurityScopedResource() ?? false
-            defer { if scoped { racine?.stopAccessingSecurityScopedResource() } }
-            for (n, s) in aLire.enumerated() {
-                guard !Task.isCancelled else { return }
-                if let texte = (try? String(contentsOf: s.url, encoding: .utf8)).map(AnnotationsIntegrees.sans) {
-                    self.index[s.id] = await Self.indexer(texte, source: s)
-                }
-                self.etat = .lecture(fait: n + 1, total: aLire.count)
-                // Le résultat s'affiche au fil de l'eau, pas seulement à la fin.
-                if (n + 1) % 10 == 0 { self.rassembler() }
-            }
-            guard !Task.isCancelled else { return }
-            self.enregistrer()
-            self.rassembler()
-            self.etat = .fini
-            // Les entités rejoignent le coffre expliqué aux assistants (1.6), s'il est demandé.
-            CoffreExplique.mettreAJour(vault)
-        }
+        _ = lancer(.enAttente, origine: .app, vault: vault)
     }
 
     /// Les documents analysés, avec l'identifiant de la recherche (`RechercheCoffre`).
@@ -195,18 +175,19 @@ final class AnalyseCoffre: ObservableObject {
         return f.date(from: String(nom[r]))
     }
 
-    private func enregistrer() {
-        try? FileManager.default.createDirectory(at: fichier.deletingLastPathComponent(), withIntermediateDirectories: true)
-        if let data = try? JSONEncoder().encode(index) { try? data.write(to: fichier, options: .atomic) }
+    func enregistrer() {
+        try? FileManager.default.createDirectory(at: fichierIndex.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if let data = try? JSONEncoder().encode(index) { try? data.write(to: fichierIndex, options: .atomic) }
     }
 
     /// L'index oublié : tout sera relu à la prochaine analyse.
     func oublier() {
         tache?.cancel()
         index = [:]
-        try? FileManager.default.removeItem(at: fichier)
+        try? FileManager.default.removeItem(at: fichierIndex)
         entites = []
         etat = .inactif
+        bilanGarde = nil
     }
 
     // MARK: Le rassemblement

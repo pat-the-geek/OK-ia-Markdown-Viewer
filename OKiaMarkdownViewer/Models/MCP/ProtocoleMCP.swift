@@ -131,14 +131,17 @@ enum MCP {
         var description: String
         var proprietes: [String: Champ]
         var requis: [String]
+        /// 1.6 : l'outil écrit (l'index de l'analyse, jamais un document) : `readOnlyHint` faux.
+        var ecrit: Bool
 
         init(_ nom: String, _ titre: String, _ description: String,
-             proprietes: [String: Champ] = [:], requis: [String] = []) {
+             proprietes: [String: Champ] = [:], requis: [String] = [], ecrit: Bool = false) {
             self.nom = nom
             self.titre = titre
             self.description = description
             self.proprietes = proprietes
             self.requis = requis
+            self.ecrit = ecrit
         }
 
         var declaration: [String: Any] {
@@ -147,8 +150,9 @@ enum MCP {
                 "title": titre,
                 "description": description,
                 "inputSchema": ["type": "object", "properties": proprietes.mapValues(\.json), "required": requis] as [String: Any],
-                // Les annotations MCP : rien ne s'écrit, rien ne s'efface, rien ne sort du coffre.
-                "annotations": ["title": titre, "readOnlyHint": true, "destructiveHint": false,
+                // Les annotations MCP : rien ne s'efface, rien ne sort du coffre ; seul
+                // mdviewer_run_analysis écrit, son propre index.
+                "annotations": ["title": titre, "readOnlyHint": !ecrit, "destructiveHint": false,
                                 "idempotentHint": true, "openWorldHint": false] as [String: Any],
             ]
         }

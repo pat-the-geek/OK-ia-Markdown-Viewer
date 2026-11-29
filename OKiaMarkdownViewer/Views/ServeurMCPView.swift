@@ -8,6 +8,8 @@ struct ServeurMCPView: View {
     @ObservedObject private var loc = Localization.shared
     @AppStorage(ServeurMCPCoffre.cleReglage) private var ouvert = false
     @AppStorage(CoffreExplique.cleReglage) private var coffreExplique = false
+    /// 1.6 : un assistant peut-il lancer l'analyse du coffre (mdviewer_run_analysis).
+    @AppStorage(AnalyseCoffre.cleAutorisationAssistant) private var assistantLanceAnalyse = false
     @State private var jetonVisible = false
     @State private var renouveler = false
     @State private var copie: String?
@@ -48,6 +50,12 @@ struct ServeurMCPView: View {
                         boutonCopier(serveur.jeton)
                     }
                     Button(tr("Renouveler le jeton…"), role: .destructive) { renouveler = true }
+                }
+
+                Section {
+                    Toggle(tr("Autoriser un assistant à lancer l’analyse"), isOn: $assistantLanceAnalyse)
+                } footer: {
+                    Text(tr("Un assistant branché par MCP peut alors mettre à jour l’analyse du coffre (mdviewer_run_analysis). Il ne modifie aucun document : seul l’index de l’analyse est écrit."))
                 }
 
                 Section {

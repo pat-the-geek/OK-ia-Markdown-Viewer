@@ -131,7 +131,7 @@ struct AnalyseCoffreView: View {
                     ForEach(Tri.allCases) { t in Label(t.libelle, systemImage: t.symbole).tag(t) }
                 }
                 Divider()
-                Button { analyse.oublier(); analyse.analyser(vault) } label: {
+                Button { analyse.lancer(.tout, origine: .app, vault: vault) } label: {
                     Label(tr("Relire tout le coffre"), systemImage: "arrow.clockwise")
                 }
             } label: {
@@ -159,6 +159,10 @@ struct AnalyseCoffreView: View {
             HStack {
                 if case .lecture(let fait, let total) = analyse.etat {
                     Text(tr("Lecture des documents… %d sur %d", fait, total))
+                    // Lancée par MCP : l'utilisateur le voit, et peut l'arrêter (1.6).
+                    if analyse.travail?.origine == .assistant {
+                        Text("· " + tr("Analyse lancée par un assistant"))
+                    }
                 } else {
                     Text(tr("%d documents", analyse.nombreDocuments) + " · " + tr("%d entités", analyse.entites.count))
                     if analyse.nonTelecharges > 0 {
@@ -166,6 +170,13 @@ struct AnalyseCoffreView: View {
                     }
                 }
                 Spacer()
+                if analyse.travail?.etat == .enCours {
+                    Button { analyse.arreter() } label: {
+                        Label(tr("Arrêter l’analyse"), systemImage: "stop.circle")
+                    }
+                    .labelStyle(.iconOnly)
+                    .tint(orange)
+                }
             }
             .font(.caption)
             .foregroundStyle(.secondary)

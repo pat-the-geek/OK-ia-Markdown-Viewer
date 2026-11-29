@@ -20,7 +20,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 | Point publié | Pour qui | État le 29/11/2026 | Détail |
 |---|---|---|---|
 | **Vos surlignages** : leur index rejoint `AGENTS.md` et l'index des documents | pour tous | fait le 29/11 (`.mdviewer/annotations.md` et `.json`, outil MCP `mdviewer_list_annotations`), vu au simulateur | A |
-| **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 fait (12 outils, ressources et 4 invites ; restent la portée Tailscale et la barre des menus), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
+| **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 fait (14 outils dont le suivi et le lancement de l'analyse, ressources et 4 invites ; restent la portée Tailscale et la barre des menus), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
 | **Envoyer à un assistant** : des documents, une recherche ou une entité réunis avec leurs sources, à partager | pour tous | fait le 29/11 (lecteur, coffre entier à cocher, recherche du coffre, fiche d’entité) ; jamais essayé sur Mac ni vers une vraie app d’assistant | C |
 | **Interroger sur l'appareil** : une question à tout le coffre, une réponse calculée sur l'appareil qui cite ses documents | option Analytic | premier jet le 29/11 (étoile dans la recherche du coffre) ; jamais essayé avec le vrai modèle (le simulateur ne génère pas) | D |
 
@@ -36,6 +36,32 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
    compris.
 5. ~~« Interroger sur l'appareil » (D)~~ : premier jet le 29/11, à essayer sur un appareil avec
    Apple Intelligence.
+
+**Suivi et déclenchement de l'analyse du coffre (spécification de Patrick du 29/11, build 198)** :
+- Manifeste par document dans l'index (`DocumentIndexe` : `empreinte` SHA-256 du texte sans
+  annotations ni définitions d'images, `analyseLe`, `version` = 3, `illisible`) ; à analyser si
+  nouveau, empreinte changée (une date changée fait lire le fichier ; empreinte identique : la date
+  seule est mise à jour) ou version plus ancienne ; à retirer s'il a disparu (un document encore
+  dans iCloud n'est ni l'un ni l'autre). Suivi du coffre à part (`Analytic/coffre-suivi.json` :
+  dernière analyse complète, partielle, durée, erreur, dernier `all` d'un assistant).
+- États : `jamais`, `en_cours`, `à_jour`, `en_retard`, `en_erreur` ; travaux suivis par `job_id`
+  (`terminée`, `annulée`, `en_erreur`), avec les entités ajoutées, modifiées, retirées. Une analyse
+  est « complète » si elle a lu tout le périmètre (`all`, ou la première d'un coffre jamais analysé).
+- Réglages : « Mise à jour de l'analyse » (manuelle, à l'ouverture, en continu ; trois minutes après
+  le dernier changement, sur secteur sur iPhone et iPad) dans les réglages du coffre ; « Autoriser un
+  assistant à lancer l'analyse » (coupé par défaut) dans Réglages › Assistants (MCP).
+- App : bouton d'arrêt et mention « Analyse lancée par un assistant » dans l'analyse du coffre, et un
+  bandeau sur l'accueil pendant une analyse lancée par un assistant ; « Relire tout le coffre » relit
+  sans effacer l'index.
+- MCP : bloc `analysis` dans `mdviewer_vault_info` (à la place de `entities_note`, avec
+  `documents_in_scope` et `documents_outside_vault` : l'analyse couvre aussi les documents analysés
+  hors du coffre), `writes: ["index d'analyse"]` ; `mdviewer_analysis_status` ; bloc court dans
+  `list_entities`, `get_entity`, `list_places`, `week_review` ; `unanalyzed_mentions` dans
+  `get_entity` (aussi pour un nom que l'analyse ne connaît pas encore) ; `mdviewer_run_analysis` avec
+  les garde-fous de la section 3.3 (`readOnlyHint: false`) ; consigne de la section 4 ; messages de la
+  section 2.4. Le bilan relit la liste du coffre au rythme du veilleur du Mac (5 s, 60 s en réseau).
+- Essayé au simulateur par curl : les 10 scénarios de la section 5 (l'arrêt depuis le bandeau de
+  l'accueil). Pas essayé : `en_erreur`, la batterie, les modes automatiques, l'app Mac.
 
 **Aussi le 29/11 (proposé par Patrick)** : la vignette d'une carte de l'accueil montre la
 première illustration SVG du document (en base64 par référence, en ligne, ou `<svg>` en clair),

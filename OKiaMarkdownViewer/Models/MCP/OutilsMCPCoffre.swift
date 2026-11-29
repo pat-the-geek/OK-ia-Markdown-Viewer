@@ -29,6 +29,11 @@ enum OutilsMCPCoffre {
 
         Chaque document est aussi une ressource `mdviewer://coffre/{path}` (son `uri`), chaque entité \
         une ressource `mdviewer://entite/{qid ou nom}`.
+
+        Avant d'utiliser les entités, les lieux ou les noms nouveaux, regarde le bloc `analysis`. Si l'état \
+        est `en_retard`, dis à l'utilisateur de quand date l'analyse et combien de documents n'y figurent pas. \
+        Ne lance `mdviewer_run_analysis` que si `can_trigger` vaut vrai et que la réponse en dépend ; préfère \
+        `scope: pending`.
         """
 
     static let catalogue: [MCP.Outil] = [
@@ -97,6 +102,19 @@ enum OutilsMCPCoffre {
         MCP.Outil("mdviewer_vault_stats", "Les chiffres du coffre",
                   "Les documents par mois et par dossier, les entités les plus citées et les documents annotés.",
                   proprietes: ["since": .texte("Ne compter que les documents modifiés depuis cette date, AAAA-MM-JJ.")]),
+        MCP.Outil("mdviewer_analysis_status", "L'état de l'analyse du coffre",
+                  "L'état de l'analyse du coffre (jamais, en_cours, à_jour, en_retard, en_erreur) : ses dates, sa durée, les documents analysés, en attente et retirés, si un assistant peut la lancer ; la liste paginée des documents en attente avec leur raison (nouveau, modifié, version, retiré) ; le suivi d'une analyse lancée par mdviewer_run_analysis.",
+                  proprietes: ["include_pending": .booleen("Rendre la liste des documents en attente (oui par défaut)."),
+                               "limit": .entier("Nombre de documents en attente par page.", defaut: 50),
+                               "cursor": .texte("La suite d'une page précédente (`next_cursor`)."),
+                               "job_id": .texte("Suivre l'analyse lancée par mdviewer_run_analysis.")]),
+        MCP.Outil("mdviewer_run_analysis", "Lancer l'analyse du coffre",
+                  "Lance l'analyse du coffre sur l'appareil, si md Viewer l'autorise (can_trigger dans le bloc analysis). Une seule à la fois : un second appel rend la même. N'écrit que l'index de l'analyse, jamais un document. scope: pending (les documents en attente, par défaut), all (tout le coffre, une fois par heure), path ou folder.",
+                  proprietes: ["scope": .texte("pending (par défaut), all, path ou folder."),
+                               "path": .texte("Avec scope: path, le chemin du document depuis la racine du coffre."),
+                               "folder": .texte("Avec scope: folder, un dossier depuis la racine du coffre."),
+                               "wait_seconds": .entier("Attendre la fin jusqu'à ce délai, de 0 à 60 secondes, avant de répondre.", defaut: 0)],
+                  ecrit: true),
         MCP.Outil("mdviewer_get_entity", "Fiche d'une entité",
                   "Une entité : son genre, sa description, son identifiant Wikidata, sa première et sa dernière apparition, ses documents et les noms qui l'accompagnent le plus souvent.",
                   proprietes: ["name": .texte("Le nom de l'entité."),
@@ -107,7 +125,9 @@ enum OutilsMCPCoffre {
     static func executer(_ nom: String, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
         let vault = VaultStore.partage
         switch nom {
-        case "mdviewer_vault_info": return (vaultInfo(vault), nil)
+        case "mdviewer_vault_info": return (await vaultInfo(vault), nil)
+        case "mdviewer_analysis_status": return (await statutAnalyse(vault, a), nil)
+        case "mdviewer_run_analysis": return (await lancerAnalyse(vault, a), nil)
         case "mdviewer_list_documents": return (await listerDocuments(vault, a), nil)
         case "mdviewer_search": return (await chercher(vault, a), nil)
         // Le journal ne note que les documents vraiment lus : pas une demande refusée.
@@ -123,10 +143,10 @@ enum OutilsMCPCoffre {
             let chemin = a["path"]?.texteOuNil ?? ""
             let d = await diapositives(vault, a)
             return (d, resoudre(vault, chemin) != nil ? chemin : nil)
-        case "mdviewer_list_places": return (lieux(vault, a), nil)
+        case "mdviewer_list_places": return (await lieux(vault, a), nil)
         case "mdviewer_week_review": return (await pointSemaine(vault, a), nil)
         case "mdviewer_vault_stats": return (await statistiques(vault, a), nil)
-        case "mdviewer_list_entities": return (listerEntites(a), nil)
+        case "mdviewer_list_entities": return (await listerEntites(vault, a), nil)
         case "mdviewer_get_entity": return (await entite(a), nil)
         case "mdviewer_list_annotations":
             // Un seul document demandé, et trouvé : il entre au journal.
@@ -139,7 +159,7 @@ enum OutilsMCPCoffre {
 
     // MARK: - Le coffre
 
-    private static func vaultInfo(_ vault: VaultStore) -> Data {
+    private static func vaultInfo(_ vault: VaultStore) async -> Data {
         var r: [String: Any] = [
             "name": vault.folderName ?? "",
             "documents": vault.reports.count,
@@ -157,16 +177,15 @@ enum OutilsMCPCoffre {
         case .pret: recherche = "prête"
         }
         r["search_index"] = recherche
-        r["entities"] = AnalyseCoffre.partage.entites.count
-        if AnalyseCoffre.partage.entites.isEmpty {
-            r["entities_note"] = "L'analyse du coffre n'a pas été faite : elle se lance dans md Viewer (Analyse du coffre)."
-        }
+        // 1.6 : l'état de l'analyse, à la place de « entities_note » ; et ce que le serveur écrit.
+        r["analysis"] = await blocAnalyse(vault)
+        r["writes"] = ["index d'analyse"]
         return MCP.contenu(r)
     }
 
     static func chemin(_ r: VaultReport) -> String { r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name }
 
-    private static func jour(_ d: Date) -> String {
+    static func jour(_ d: Date) -> String {
         let f = DateFormatter()
         f.locale = Locale(identifier: "en_US_POSIX")
         f.dateFormat = "yyyy-MM-dd"
@@ -185,7 +204,7 @@ enum OutilsMCPCoffre {
         s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
     }
 
-    private static func dansDossier(_ r: VaultReport, _ dossier: String?) -> Bool {
+    static func dansDossier(_ r: VaultReport, _ dossier: String?) -> Bool {
         guard let d = dossier?.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")), !d.isEmpty else { return true }
         return r.subfolder == d || r.subfolder.hasPrefix(d + "/")
     }
@@ -279,9 +298,9 @@ enum OutilsMCPCoffre {
         return liste
     }
 
-    private static func lieux(_ vault: VaultStore, _ a: [String: MCP.Valeur]) -> Data {
+    private static func lieux(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
         let analyse = AnalyseCoffre.partage
-        guard !analyse.entites.isEmpty else { return sansAnalyse() }
+        guard !analyse.entites.isEmpty else { return MCP.erreurOutil(await messageSansResultats(vault)) }
         let parId = Dictionary(vault.reports.map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x })
         let requete = a["query"]?.texteOuNil.map(plier)
         let depuis = dateDe(a["since"]?.texteOuNil)
@@ -313,6 +332,7 @@ enum OutilsMCPCoffre {
         var r: [String: Any] = ["places": Array(page), "total": choisis.count]
         if debut + page.count < choisis.count { r["next_cursor"] = String(debut + page.count) }
         if choisis.isEmpty { r["note"] = "Aucun lieu situé dans ce coffre : l'analyse n'en a pas trouvé, ou ils n'ont pas de coordonnées." }
+        await avecEtat(&r, vault)
         return MCP.contenu(r)
     }
 
@@ -349,7 +369,7 @@ enum OutilsMCPCoffre {
                                   "documents_total": arrives.count]
         let analyse = AnalyseCoffre.partage
         if analyse.entites.isEmpty {
-            res["entities_note"] = "L'analyse du coffre n'a pas été faite : pas de noms nouveaux ni en hausse."
+            res["entities_note"] = await messageSansResultats(vault) + " Pas de noms nouveaux ni en hausse."
         } else {
             let point = analyse.pointDeLaSemaine(depuis: depuis, maintenant: maintenant)
             res["new_names"] = point.nouvelles.map { ["name": $0.entite.nom, "kind": $0.entite.type.rawValue, "documents": $0.presences.count] as [String: Any] }
@@ -357,6 +377,7 @@ enum OutilsMCPCoffre {
                                                         "documents_now": $0.maintenant, "documents_before": $0.avant] as [String: Any] }
         }
         if let note { res["note"] = note }
+        await avecEtat(&res, vault)
         return MCP.contenu(res)
     }
 
@@ -379,7 +400,7 @@ enum OutilsMCPCoffre {
         ]
         let analyse = AnalyseCoffre.partage
         if analyse.entites.isEmpty {
-            res["entities_note"] = "L'analyse du coffre n'a pas été faite."
+            res["entities_note"] = await messageSansResultats(vault)
         } else {
             let parId = Dictionary(rapports.map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x })
             let comptees = analyse.entites.compactMap { e -> (AnalyseCoffre.EntiteCoffre, Int)? in
@@ -687,13 +708,9 @@ enum OutilsMCPCoffre {
 
     // MARK: - Les entités
 
-    static func sansAnalyse() -> Data {
-        MCP.erreurOutil("L'analyse du coffre n'a pas encore été faite. L'utilisateur la lance dans md Viewer (Analyse du coffre) ; elle se calcule sur l'appareil.")
-    }
-
-    private static func listerEntites(_ a: [String: MCP.Valeur]) -> Data {
+    private static func listerEntites(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
         let analyse = AnalyseCoffre.partage
-        guard !analyse.entites.isEmpty else { return sansAnalyse() }
+        guard !analyse.entites.isEmpty else { return MCP.erreurOutil(await messageSansResultats(vault)) }
         let genre = a["kind"]?.texteOuNil?.lowercased()
         let requete = a["query"]?.texteOuNil.map(plier)
         let minimum = max(a["min_documents"]?.entierOuNil ?? 1, 1)
@@ -714,6 +731,7 @@ enum OutilsMCPCoffre {
         }
         var r: [String: Any] = ["entities": Array(page), "total": choisies.count]
         if debut + page.count < choisies.count { r["next_cursor"] = String(debut + page.count) }
+        await avecEtat(&r, vault)
         return MCP.contenu(r)
     }
 
@@ -722,9 +740,28 @@ enum OutilsMCPCoffre {
         guard (a["name"]?.texteOuNil ?? "").isEmpty == false || (a["qid"]?.texteOuNil ?? "").isEmpty == false else {
             return MCP.erreurOutil("Donner « name » ou « qid ».")
         }
-        guard !AnalyseCoffre.partage.entites.isEmpty else { return sansAnalyse() }
+        let vault = VaultStore.partage
+        let nom = a["name"]?.texteOuNil ?? ""
+        // Les documents en attente d'analyse qui citent ce nom (1.6) : la fiche ne les compte pas encore.
+        let enAttente = await mentionsNonAnalysees(nom, vault)
+        guard !AnalyseCoffre.partage.entites.isEmpty else {
+            guard !enAttente.isEmpty else { return MCP.erreurOutil(await messageSansResultats(vault)) }
+            var r: [String: Any] = ["name": nom, "found": false, "unanalyzed_mentions": enAttente,
+                                    "note": await messageSansResultats(vault) + " \(enAttente.count) document(s) en attente citent ce nom."]
+            await avecEtat(&r, vault)
+            return MCP.contenu(r)
+        }
         let fiche = await ficheEntite(nom: a["name"]?.texteOuNil, qid: a["qid"]?.texteOuNil)
-        guard let f = fiche.fiche else { return MCP.erreurOutil(fiche.erreur ?? "Cette entité n'apparaît pas dans le coffre.") }
+        guard var f = fiche.fiche else {
+            guard !enAttente.isEmpty else { return MCP.erreurOutil(fiche.erreur ?? "Cette entité n'apparaît pas dans le coffre.") }
+            let quand = AnalyseCoffre.partage.resultatsDu.map { " du \(jourEnLettres($0))" } ?? ""
+            var r: [String: Any] = ["name": nom, "found": false, "unanalyzed_mentions": enAttente,
+                                    "note": "Ce nom n'est dans aucun document de l'analyse\(quand) ; \(enAttente.count) document(s) plus récents, pas encore analysés, le citent."]
+            await avecEtat(&r, vault)
+            return MCP.contenu(r)
+        }
+        if !enAttente.isEmpty { f["unanalyzed_mentions"] = enAttente }
+        await avecEtat(&f, vault)
         return MCP.contenu(f)
     }
 
@@ -732,7 +769,7 @@ enum OutilsMCPCoffre {
     /// pourquoi il n'y en a pas.
     static func ficheEntite(nom: String?, qid: String?) async -> (fiche: [String: Any]?, erreur: String?) {
         let analyse = AnalyseCoffre.partage
-        guard !analyse.entites.isEmpty else { return (nil, "L'analyse du coffre n'a pas encore été faite.") }
+        guard !analyse.entites.isEmpty else { return (nil, await messageSansResultats(VaultStore.partage)) }
         let trouvee: AnalyseCoffre.EntiteCoffre?
         if let q = qid, !q.isEmpty {
             trouvee = analyse.entites.first { $0.entite.qid?.caseInsensitiveCompare(q) == .orderedSame }

@@ -71,6 +71,8 @@ struct EmptyStateView: View {
                 }
             }
             .modifier(TexteAccueil(taille: taille))
+            // Une analyse du coffre lancée par un assistant (MCP, 1.6) se voit et s'arrête d'ici.
+            .safeAreaInset(edge: .bottom) { BandeauAnalyseAssistant() }
             .environment(\.accueilEnGrille, enGrille)
             .navigationTitle("md Viewer")
             .toolbar { barreAccueil }
@@ -586,6 +588,33 @@ private struct TexteAccueil: ViewModifier {
             content.dynamicTypeSize(TailleAccueil.texte(taille))
         } else {
             content
+        }
+    }
+}
+
+/// L'analyse du coffre lancée par un assistant (1.6) : sa progression et son arrêt, sur l'accueil.
+private struct BandeauAnalyseAssistant: View {
+    @ObservedObject private var analyse = AnalyseCoffre.partage
+    @ObservedObject private var loc = Localization.shared
+    private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
+
+    var body: some View {
+        if let t = analyse.travail, t.etat == .enCours, t.origine == .assistant {
+            HStack(spacing: 12) {
+                ProgressView(value: Double(t.fait), total: Double(max(t.total, 1)))
+                    .frame(maxWidth: 120)
+                    .tint(orange)
+                Text(tr("Analyse lancée par un assistant") + " · " + tr("Lecture des documents… %d sur %d", t.fait, t.total))
+                    .font(.footnote)
+                    .lineLimit(1)
+                Spacer(minLength: 4)
+                Button(tr("Arrêter l’analyse")) { analyse.arreter() }
+                    .font(.footnote.weight(.semibold))
+                    .tint(orange)
+            }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 10)
+            .background(.bar)
         }
     }
 }

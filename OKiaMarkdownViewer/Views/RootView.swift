@@ -171,6 +171,8 @@ struct RootView: View {
         // Interroger le coffre sur l'appareil (option Analytic, 1.6) : dans son propre modificateur,
         // la chaîne de cette vue dépassait ce que le compilateur vérifie en temps raisonnable.
         .modifier(BrancheInterrogerCoffre(store: store))
+        // Les modes « à l'ouverture » et « en continu » de l'analyse du coffre (1.6).
+        .modifier(AnalyseAutomatique(store: store))
         .sheet(item: $rechercheCoffre) { demande in
             RechercheCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) },
                                 requete: demande.requete)
@@ -409,5 +411,16 @@ private struct BrancheInterrogerCoffre: ViewModifier {
                 InterrogerCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) }, question: "")
                     .presentationSizing(.page)
             }
+    }
+}
+
+/// L'analyse du coffre qui se met à jour seule (1.6, `ModeAnalyse`) : chaque nouvelle lecture de la
+/// liste du coffre le dit à l'analyse, qui décide selon le réglage.
+private struct AnalyseAutomatique: ViewModifier {
+    let store: DocumentStore
+    func body(content: Content) -> some View {
+        content.onChange(of: store.vault.reports) { _, _ in
+            AnalyseCoffre.partage.surChangementDuCoffre(store.vault)
+        }
     }
 }
