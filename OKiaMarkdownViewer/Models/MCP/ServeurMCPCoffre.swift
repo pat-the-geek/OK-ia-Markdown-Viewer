@@ -43,10 +43,12 @@ final class ServeurMCPCoffre: ObservableObject {
 
     var url: String { "http://127.0.0.1:\(Self.port)/mcp" }
 
-    /// Le serveur sort avec la 1.6 : tant que `publie` est faux, les builds Release (TestFlight, App
-    /// Store) n'en montrent rien et ne l'ouvrent jamais. En DEBUG, il reste là pour le développer :
-    /// sur Mac, et au simulateur avec OKIA_MCP.
-    static let publie = false
+    /// Le serveur sort avec la 1.6 : vrai depuis le passage en 1.6 (29/11/2026), il paraît dans les
+    /// builds Release du Mac (TestFlight, App Store), toujours coupé par défaut. Faux, ils n'en
+    /// montrent rien et ne l'ouvrent jamais (la 1.5.1 est sortie ainsi) : le remettre à faux pour
+    /// un correctif 1.5.x tiré de cette branche. En DEBUG, il reste là : sur Mac, et au simulateur
+    /// avec OKIA_MCP.
+    static let publie = true
 
     static var possible: Bool {
         #if DEBUG

@@ -1758,5 +1758,25 @@ graphique, lecture à voix haute, widgets). Liste des tâches : `TACHES-1.6.md`.
 **1.6 faite le 2026-11-12 (option Analytic seulement)** : répétition chronométrée et son bilan,
 l'iPhone pour télécommande (avancer, lire ses notes, crayon, cercle, surligneur, pointeur ; Multipeer,
 sans serveur), polycopié PDF (1 à 3 diapositives par page, en 16:9), thème à vos couleurs (logo,
-fond, accent, police, repris dans l'export PowerPoint). Détails et ce qui reste à vérifier sur
-appareil : `TACHES-1.6.md`.
+fond, accent, police, repris dans l'export PowerPoint). Tout cela est parti avec la 1.5 et
+la 1.5.1 ; le 13 novembre, la 1.6 est devenue « le coffre ouvert à vos assistants » (ci-dessous).
+
+### 1.6 — le coffre ouvert à vos assistants
+
+**Ouverte le 2026-11-29**, une fois la 1.5.1 en vente partout (build 193) : `MARKETING_VERSION`
+1.6, les builds continuent après 193. Publiée sur la feuille de route d'ok-ia.ch (OK-ia#599,
+OK-ia#720). Rien n'est ouvert par défaut ; md Viewer n'envoie rien, c'est l'assistant choisi par
+l'utilisateur qui lit le coffre.
+
+- **Vos surlignages** (pour tous) : un index des annotations dans `.mdviewer/`, à côté
+  d'`AGENTS.md` et de l'index des documents, déjà écrits par la 1.5.1 (`CoffreExplique`).
+- **Un serveur MCP sur le Mac** (option Analytic) : `ServeurMCPCoffre`, `127.0.0.1:5287/mcp`,
+  jeton dans le trousseau, coupé par défaut, outils en lecture seule (`OutilsMCPCoffre`).
+  Caché dans la 1.5.1, visible dans les builds Release depuis le passage en 1.6
+  (`ServeurMCPCoffre.publie`).
+- **Envoyer à un assistant** (pour tous) : des documents, une recherche ou une entité réunis
+  avec leurs sources, partagés par la feuille de partage.
+- **Interroger sur l'appareil** (option Analytic) : une question à tout le coffre, répondue par le
+  modèle de l'appareil, qui cite ses documents.
+
+Liste des tâches et état : `TACHES-1.6.md`.

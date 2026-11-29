@@ -1,47 +1,50 @@
-# md Viewer après la 1.5 : 1.6, 1.7 et les fonctions pour tous
+# md Viewer 1.6 — le coffre ouvert à vos assistants
 
-Le 6 novembre 2026, Patrick a retenu les dix propositions (« Ajoute les toutes, les idées sont
-excellentes »), puis les a fait publier sur la feuille de route d'ok-ia.ch (OK-ia#585). Rien n'est
-commencé. Les dates ne sont pas des promesses ; la répartition entre les versions peut bouger.
+La 1.5.1 est en vente depuis le 28 novembre 2026 sur iPhone, iPad et iPhone Duo, et depuis le
+29 novembre sur Mac (build 193). Le projet est passé en **1.6** le 29 novembre 2026
+(Patrick : « Prépare le projet pour la version 1.6 ») : `MARKETING_VERSION` 1.6, les numéros de
+build continuent après 193, et le serveur MCP n'est plus caché dans les builds Release.
 
-Contraintes déjà publiques, à tenir pour chacune : pas de serveur, pas d'IA distante (pas même
-Private Cloud Compute), pas de compte, pas de pistage.
+Ce fichier s'appelait « après la 1.5 » : la **1.6 — Présenter** et le **point de la semaine** et
+les **imports iWork, Excel et CSV** de l'ancienne 1.7, retenus le 6 novembre, sont partis avec la
+1.5 et la 1.5.1 (en bas, « Livré avec la 1.5 et la 1.5.1 »). Le 13 novembre, la 1.6 est devenue
+**le coffre ouvert à vos assistants**, publiée ainsi sur la feuille de route d'ok-ia.ch
+(OK-ia#599, mise à jour par OK-ia#720). Les dates ne sont pas des promesses.
 
-## 1.6 — Présenter (option Analytic)
+Contraintes déjà publiques, à tenir pour chacune : pas de serveur distant, pas d'IA distante (pas
+même Private Cloud Compute), pas de compte, pas de pistage. Rien n'est ouvert par défaut, et
+md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant, et c'est lui qui lit.
 
-- [x] **Répéter son diaporama** (fait le 12/11/2026, `RepetitionDiaporama`, `OutilsDiaporama.swift`) :
-      menu du diaporama › Présenter › « Répéter… » ; une durée visée (retenue) ; un bandeau en bas
-      compte le temps total et celui de la diapositive, en rouge au-delà de la part de chacune ;
-      « Terminer » ouvre le bilan : le temps de chaque diapositive, les dépassements, celles non
-      vues (« Arrêtée avant la fin »). Vu au simulateur iPad.
-- [x] **L'iPhone pour télécommande** (fait le 12/11/2026, `Telecommande.swift`,
-      `TelecommandeView`) : MultipeerConnectivity, chiffré, sans serveur ; le diaporama s'annonce
-      (`_okia-telecom._tcp`), l'iPhone le trouve (menu du dossier › « Télécommande d'un
-      diaporama… »), le présentateur autorise chaque appareil. L'iPhone reçoit l'image de la
-      diapositive, son rang et ses notes ; il envoie suivante/précédente, **crayon, cercle,
-      surligneur et pointeur** (Patrick : « faire des cercles, des traits, etc. montrer un
-      pointeur »), affichés sur le diaporama et sur l'écran du public ; l'iPhone voit ce qu'il
-      dessine. Mac : droit `network.server` ajouté au bac à sable.
-      **Essayée par Patrick sur ses appareils le 13/11/2026 (builds 170 à 174)** ; ses retours :
-      bouton Télécommande en vue sur l'accueil de l'iPhone (170) ; la diapositive bord à bord, en
-      largeur plein écran avec fermer, chronomètre, outils, notes et flèches en verre par-dessus
-      (172–173, harnais `OKIA_TELECOMMANDE=pilote`) ; la photo rognée à la diapositive, sans les
-      boutons du diaporama, dessins recalés sur ce cadre (173) ; zone sûre, même marge des deux
-      côtés (174) ; **annotations gardées par diapositive tout le diaporama** (174, « Les
-      annotations restent bien, merci c'est parfait »).
-- [x] **Polycopié PDF** (fait le 12/11/2026, `Polycopie`) : menu › « Polycopié PDF… » ; une, deux
-      ou trois diapositives par page, avec ou sans les notes (trois par page : les notes, ou des
-      lignes pour en prendre, à côté) ; A4, titre et numéro de page ; les diapositives toujours en
-      16:9, même sur un iPad tenu droit. Vu au simulateur (PDF à 2 et 3 par page).
-- [x] **Thèmes à vos couleurs** (fait le 12/11/2026, `ThemeMarque`, `MarqueView`) : menu ›
-      « Thème à vos couleurs… » ; un logo (Photos ou fichier), fond, accent, police ; « Pour tous
-      les diaporamas », sinon le thème « Ma marque » dans le menu des thèmes ; l'export PowerPoint
-      reprend fond, couleurs, police et logo (masque, thème, et couleur et police sur chaque passage
-      de texte : sans elles, Aperçu et Keynote écrivaient les zones de texte en noir) ; l'en-tête
-      et les filets des tableaux prennent des nuances du fond. Vu au simulateur et dans Aperçu ;
-      **pas encore ouvert dans PowerPoint ni Keynote**.
+## Ce que promet la feuille de route, et où on en est
 
-## 1.7 — Le coffre (option Analytic)
+| Point publié | Pour qui | État le 29/11/2026 | Détail |
+|---|---|---|---|
+| **Vos surlignages** : leur index rejoint `AGENTS.md` et l'index des documents | pour tous | à faire : `.mdviewer/annotations.md` | A |
+| **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 en grande partie fait (7 outils), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
+| **Envoyer à un assistant** : des documents, une recherche ou une entité réunis avec leurs sources, à partager | pour tous | pas commencé | C |
+| **Interroger sur l'appareil** : une question à tout le coffre, une réponse calculée sur l'appareil qui cite ses documents | option Analytic | pas commencé | D |
+
+**Prochaines étapes proposées**, dans l'ordre :
+1. Un premier build TestFlight 1.6 (194) pour essayer le serveur MCP dans l'app Mac, avec Claude
+   Code, Codex et VS Code, sur un coffre d'essai ; puis ouvrir le dossier du coffre expliqué
+   (`AGENTS.md`) dans ces mêmes outils.
+2. `.mdviewer/annotations.md` (A), puis `mdviewer_list_annotations` (B bis).
+3. Le reste du lot 1 : `mdviewer_get_slides`, `mdviewer_list_places`, `mdviewer_week_review`,
+   `mdviewer_vault_stats`, ressources et invites ; décider de la portée Tailscale et d'un mode
+   dans la barre des menus.
+4. « Envoyer à un assistant » (C), sur tous les appareils.
+5. « Interroger sur l'appareil » (D).
+
+**Restes de la 1.5.1 à vérifier** : le PowerPoint au thème « à vos couleurs » ouvert dans
+PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac.
+
+**À la sortie** :
+- la politique de confidentialité (`public/mdviewer/confidentialite.html`) : un paragraphe sur le
+  serveur local du Mac (127.0.0.1, jeton, coupé par défaut, rien ne sort de l'appareil) ;
+- la page produit, la feuille de route et la base d'aide (`public/data/mdviewer-kb.md`) ;
+- la fiche App Store : nouveautés, texte promotionnel, à soumettre d'abord à Patrick.
+
+## Le coffre ouvert à vos assistants — le détail
 
 - [ ] **Le coffre ouvert à vos assistants** — revu le 13/11/2026 (Patrick : « le point interroger
       le coffre, on devrait le revoir : comment faciliter la lecture du coffre par claude, chatgpt,
@@ -129,10 +132,11 @@ Private Cloud Compute), pas de compte, pas de pistage.
         intentions (App Intents) — chercher, lire, entités — pour Raccourcis et Siri.
 
       **Avancement de B** (26/11/2026, Patrick : « Oui enchaîne ») :
-      - [ ] **Caché dans la 1.5.1** (26/11/2026, Patrick : « Ok on fait 1.5.1 sans mcp ») :
-            `ServeurMCPCoffre.publie = false` ; les builds Release n'en montrent rien et ne
-            l'ouvrent jamais, le DEBUG le garde (Mac, simulateur avec OKIA_MCP). Pour la 1.6 :
-            passer `publie` à `true`. Le coffre expliqué (partie A) part, lui, avec la 1.5.1.
+      - [x] **Caché dans la 1.5.1** (26/11/2026, Patrick : « Ok on fait 1.5.1 sans mcp ») :
+            `ServeurMCPCoffre.publie = false` ; les builds Release n'en montraient rien. Le coffre
+            expliqué (partie A) est parti, lui, avec la 1.5.1. **`publie` passé à `true` le
+            29/11/2026**, avec la version 1.6 : le réglage paraît dans les builds TestFlight du
+            Mac, toujours coupé par défaut (le remettre à `false` pour un éventuel correctif 1.5.x).
       - [x] `ServeurMCPCoffre` (`Models/MCP/`) : repris de fornews Agence (`ProtocoleMCP`,
             `RequeteHTTP`, même transport « Streamable HTTP »), sans rôles. Coupé par défaut ;
             `127.0.0.1:5287` seulement (fornews : 5174, Agence : 5275) ; jeton `mdv_…` dans le
@@ -270,6 +274,46 @@ Private Cloud Compute), pas de compte, pas de pistage.
       **La promesse publique** « pas d'IA distante » reste vraie pour md Viewer lui-même. La page
       doit dire que l'ouverture à un assistant est un choix de l'utilisateur, coupé par défaut, et
       que c'est l'assistant qui lit.
+
+## Livré avec la 1.5 et la 1.5.1
+
+L'ancienne « 1.6 — Présenter » (option Analytic), retenue le 6 novembre 2026 :
+
+- [x] **Répéter son diaporama** (fait le 12/11/2026, `RepetitionDiaporama`, `OutilsDiaporama.swift`) :
+      menu du diaporama › Présenter › « Répéter… » ; une durée visée (retenue) ; un bandeau en bas
+      compte le temps total et celui de la diapositive, en rouge au-delà de la part de chacune ;
+      « Terminer » ouvre le bilan : le temps de chaque diapositive, les dépassements, celles non
+      vues (« Arrêtée avant la fin »). Vu au simulateur iPad.
+- [x] **L'iPhone pour télécommande** (fait le 12/11/2026, `Telecommande.swift`,
+      `TelecommandeView`) : MultipeerConnectivity, chiffré, sans serveur ; le diaporama s'annonce
+      (`_okia-telecom._tcp`), l'iPhone le trouve (menu du dossier › « Télécommande d'un
+      diaporama… »), le présentateur autorise chaque appareil. L'iPhone reçoit l'image de la
+      diapositive, son rang et ses notes ; il envoie suivante/précédente, **crayon, cercle,
+      surligneur et pointeur** (Patrick : « faire des cercles, des traits, etc. montrer un
+      pointeur »), affichés sur le diaporama et sur l'écran du public ; l'iPhone voit ce qu'il
+      dessine. Mac : droit `network.server` ajouté au bac à sable.
+      **Essayée par Patrick sur ses appareils le 13/11/2026 (builds 170 à 174)** ; ses retours :
+      bouton Télécommande en vue sur l'accueil de l'iPhone (170) ; la diapositive bord à bord, en
+      largeur plein écran avec fermer, chronomètre, outils, notes et flèches en verre par-dessus
+      (172–173, harnais `OKIA_TELECOMMANDE=pilote`) ; la photo rognée à la diapositive, sans les
+      boutons du diaporama, dessins recalés sur ce cadre (173) ; zone sûre, même marge des deux
+      côtés (174) ; **annotations gardées par diapositive tout le diaporama** (174, « Les
+      annotations restent bien, merci c'est parfait »).
+- [x] **Polycopié PDF** (fait le 12/11/2026, `Polycopie`) : menu › « Polycopié PDF… » ; une, deux
+      ou trois diapositives par page, avec ou sans les notes (trois par page : les notes, ou des
+      lignes pour en prendre, à côté) ; A4, titre et numéro de page ; les diapositives toujours en
+      16:9, même sur un iPad tenu droit. Vu au simulateur (PDF à 2 et 3 par page).
+- [x] **Thèmes à vos couleurs** (fait le 12/11/2026, `ThemeMarque`, `MarqueView`) : menu ›
+      « Thème à vos couleurs… » ; un logo (Photos ou fichier), fond, accent, police ; « Pour tous
+      les diaporamas », sinon le thème « Ma marque » dans le menu des thèmes ; l'export PowerPoint
+      reprend fond, couleurs, police et logo (masque, thème, et couleur et police sur chaque passage
+      de texte : sans elles, Aperçu et Keynote écrivaient les zones de texte en noir) ; l'en-tête
+      et les filets des tableaux prennent des nuances du fond. Vu au simulateur et dans Aperçu ;
+      **pas encore ouvert dans PowerPoint ni Keynote**.
+
+
+Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
+
 - [x] **Le point de la semaine** (fait le 12/11/2026, `PointSemaine`, `PointSemaineView`) : un
       quatrième segment « Semaine » dans l'analyse du coffre, ouvert d'office quand il y a du
       nouveau. Depuis la dernière visite (retenue à la fermeture, si le point a été regardé), ou
