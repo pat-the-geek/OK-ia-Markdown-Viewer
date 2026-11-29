@@ -1063,6 +1063,16 @@
     var total = par.reduce(function (a, b) { return a + b; }, 0);
     return { total: total, parDiapo: par, avecNotes: avecNotes };
   }
+  // Pour les assistants (le serveur MCP du coffre, 1.6) : le découpage même du diaporama, sans
+  // page — appelé par JavaScriptCore, jamais un second découpage côté Swift. Chaque diapositive :
+  // son Markdown, ses notes de l'orateur, masquée ou non, sa durée estimée d'après ses notes.
+  function decoupage(md) {
+    return splitSlides(String(md || '')).map(function (s) {
+      var n = notesDe(s), sec = secondesDe(n);
+      return { texte: s, notes: n, masquee: MASQUEE.test(s),
+               secondes: sec > 0 ? Math.max(10, Math.round(sec)) : SANS_NOTES };
+    });
+  }
   // « 45 s », « 1,5 min », « 12 min », dans la langue de l'app.
   function formatDuree(sec) {
     function unite(v, u, dec) {
@@ -1862,7 +1872,7 @@
                           toggleOverview: toggleOverview, exportModel: buildExportModel,
                           permettreAnalytic: permettreAnalytic, setMarque: setMarque, titres: titres,
                           preparerCapture: preparerCapture, finirCapture: finirCapture,
-                          dureeEstimee: dureeEstimee,
+                          dureeEstimee: dureeEstimee, decoupage: decoupage,
                           cadreTelecommande: cadreTelecommande, finirCadreTelecommande: finirCadreTelecommande };
   post('presentReady', {});
 })();

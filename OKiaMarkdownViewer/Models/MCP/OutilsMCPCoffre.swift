@@ -24,7 +24,8 @@ enum OutilsMCPCoffre {
         des documents ; dire quand le coffre ne permet pas de répondre. Les entités (personnes, \
         organisations, lieux) viennent de l'analyse du coffre faite sur l'appareil ; leur identifiant \
         Wikidata (`qid`) est celui que donne aussi fornews.ai. Ce que l'utilisateur a surligné ou annoté : \
-        mdviewer_list_annotations.
+        mdviewer_list_annotations. Un diaporama, ses notes et sa durée : mdviewer_get_slides. Ce qui est \
+        nouveau : mdviewer_week_review.
         """
 
     static let catalogue: [MCP.Outil] = [
@@ -56,6 +57,13 @@ enum OutilsMCPCoffre {
                                "max_chars": .entier("Taille d'une page.", defaut: 8000),
                                "cursor": .texte("La suite d'une page précédente (`next_cursor`).")],
                   requis: ["path"]),
+        MCP.Outil("mdviewer_get_slides", "Les diapositives d'un diaporama",
+                  "Un document lu comme le diaporama de md Viewer le découpe (une ligne `---` entre deux diapositives) : pour chaque diapositive, son titre, son texte, ses notes de l'orateur, si elle est masquée, et sa durée estimée d'après ses notes.",
+                  proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
+                               "include_text": .booleen("Rendre le texte de chaque diapositive (oui par défaut ; non : titres, notes et durées seulement)."),
+                               "limit": .entier("Nombre de diapositives par page.", defaut: 50),
+                               "cursor": .texte("La suite d'une page précédente (`next_cursor`).")],
+                  requis: ["path"]),
         MCP.Outil("mdviewer_list_entities", "Les entités du coffre",
                   "Les personnes, organisations, lieux, produits… trouvés dans le coffre par l'analyse de md Viewer, les plus présents d'abord.",
                   proprietes: ["kind": .texte("person, org, gpe (pays, ville), loc, product, event, work…"),
@@ -73,6 +81,19 @@ enum OutilsMCPCoffre {
                                "since": .texte("Posées depuis cette date, AAAA-MM-JJ."),
                                "limit": .entier("Nombre d'annotations par page.", defaut: 100),
                                "cursor": .texte("La suite d'une page précédente (`next_cursor`).")]),
+        MCP.Outil("mdviewer_list_places", "Les lieux du coffre",
+                  "Les lieux trouvés par l'analyse du coffre, avec leurs coordonnées (celles de la carte du coffre dans md Viewer) et les documents où ils apparaissent ; les plus présents d'abord.",
+                  proprietes: ["query": .texte("Mots à trouver dans le nom."),
+                               "since": .texte("Cités depuis cette date, AAAA-MM-JJ."),
+                               "limit": .entier("Nombre de lieux par page.", defaut: 100),
+                               "cursor": .texte("La suite d'une page précédente (`next_cursor`).")]),
+        MCP.Outil("mdviewer_week_review", "Le point de la semaine",
+                  "Ce qui est entré dans le coffre sur une période : les documents arrivés et, si l'analyse du coffre a été faite, les noms nouveaux et ceux qui reviennent plus souvent que sur la période précédente de même durée. Rien n'est calculé par une IA.",
+                  proprietes: ["period": .texte("7d (par défaut), 30d, ou since_last_visit : depuis la dernière fois que l'utilisateur a regardé le point de la semaine dans md Viewer."),
+                               "limit": .entier("Nombre de documents au plus.", defaut: 50)]),
+        MCP.Outil("mdviewer_vault_stats", "Les chiffres du coffre",
+                  "Les documents par mois et par dossier, les entités les plus citées et les documents annotés.",
+                  proprietes: ["since": .texte("Ne compter que les documents modifiés depuis cette date, AAAA-MM-JJ.")]),
         MCP.Outil("mdviewer_get_entity", "Fiche d'une entité",
                   "Une entité : son genre, sa description, son identifiant Wikidata, sa première et sa dernière apparition, ses documents et les noms qui l'accompagnent le plus souvent.",
                   proprietes: ["name": .texte("Le nom de l'entité."),
@@ -95,6 +116,13 @@ enum OutilsMCPCoffre {
             let chemin = a["path"]?.texteOuNil ?? ""
             let d = await document(vault, a)
             return (d, resoudre(vault, chemin) != nil ? chemin : nil)
+        case "mdviewer_get_slides":
+            let chemin = a["path"]?.texteOuNil ?? ""
+            let d = await diapositives(vault, a)
+            return (d, resoudre(vault, chemin) != nil ? chemin : nil)
+        case "mdviewer_list_places": return (lieux(vault, a), nil)
+        case "mdviewer_week_review": return (await pointSemaine(vault, a), nil)
+        case "mdviewer_vault_stats": return (await statistiques(vault, a), nil)
         case "mdviewer_list_entities": return (listerEntites(a), nil)
         case "mdviewer_get_entity": return (await entite(a), nil)
         case "mdviewer_list_annotations":
@@ -207,6 +235,158 @@ enum OutilsMCPCoffre {
             if r.downloaded, let racine, let texte = lireDebut(racine, c) { CoffreExplique.lireEntete(texte, dans: &f) }
             return f.titre
         }.value
+    }
+
+    // MARK: - Les diaporamas
+
+    private static func diapositives(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
+        let brut = a["path"]?.texteOuNil ?? ""
+        guard let (r, texte) = await texteDocument(vault, brut) else { return introuvable(vault, brut) }
+        let avecTexte = a["include_text"]?.booleenOuNil ?? true
+        let limite = min(max(a["limit"]?.entierOuNil ?? 50, 1), 200)
+        let debut = max(Int(a["cursor"]?.texteOuNil ?? "") ?? 0, 0)
+        let corps = AnnotationsIntegrees.sans(texte)
+        guard let liste = await Task.detached(priority: .userInitiated, operation: { DecoupageDiaporama.decouper(corps) }).value else {
+            return MCP.erreurOutil("Le découpage du diaporama n'a pas pu se faire.")
+        }
+        let page = liste.enumerated().dropFirst(debut).prefix(limite).map { (i, d) -> [String: Any] in
+            let propre = nettoyer(d.texte, notes: false).trimmingCharacters(in: .whitespacesAndNewlines)
+            var x: [String: Any] = ["number": i + 1, "hidden": d.masquee, "estimated_seconds": d.secondes]
+            if let t = titres(propre).first?.titre { x["title"] = t }
+            if avecTexte { x["text"] = propre }
+            if !d.notes.isEmpty { x["speaker_notes"] = nettoyer(d.notes, notes: true) }
+            return x
+        }
+        let montrees = liste.filter { !$0.masquee }
+        var res: [String: Any] = ["path": chemin(r), "title": await titre(r, racine: await vault.racineHorsFil()),
+                                  "slides": Array(page), "count": liste.count, "hidden": liste.count - montrees.count,
+                                  "estimated_seconds_total": montrees.reduce(0) { $0 + $1.secondes },
+                                  "has_speaker_notes": liste.contains { !$0.notes.isEmpty }]
+        if liste.count <= 1 { res["note"] = "Une seule diapositive : le document n'a pas de ligne `---` qui sépare des diapositives." }
+        if debut + page.count < liste.count { res["next_cursor"] = String(debut + page.count) }
+        return MCP.contenu(res)
+    }
+
+    // MARK: - Les lieux, le point de la semaine, les chiffres
+
+    /// Les documents d'une entité qui sont dans ce coffre, par leur chemin.
+    private static func cheminsDansCoffre(_ e: AnalyseCoffre.EntiteCoffre, _ parId: [String: VaultReport]) -> [String] {
+        var vus = Set<String>(), liste: [String] = []
+        for p in e.presences { if let r = parId[p.document], vus.insert(r.id).inserted { liste.append(chemin(r)) } }
+        return liste
+    }
+
+    private static func lieux(_ vault: VaultStore, _ a: [String: MCP.Valeur]) -> Data {
+        let analyse = AnalyseCoffre.partage
+        guard !analyse.entites.isEmpty else { return sansAnalyse() }
+        let parId = Dictionary(vault.reports.map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x })
+        let requete = a["query"]?.texteOuNil.map(plier)
+        let depuis = dateDe(a["since"]?.texteOuNil)
+        let limite = min(max(a["limit"]?.entierOuNil ?? 100, 1), 500)
+        let debut = max(Int(a["cursor"]?.texteOuNil ?? "") ?? 0, 0)
+        // Les dates d'un lieu, d'après les documents de ce coffre seulement : l'analyse compte aussi
+        // les documents analysés hors du coffre.
+        func dates(_ e: AnalyseCoffre.EntiteCoffre) -> [Date] { e.presences.filter { parId[$0.document] != nil }.map(\.date) }
+        let choisis = analyse.entites.filter { e in
+            e.entite.aDesCoordonnees
+                && (requete.map { plier(e.entite.nom).contains($0) } ?? true)
+                && !dates(e).isEmpty
+                && (depuis.map { d in dates(e).contains { $0 >= d } } ?? true)
+        }
+        // Cinq décimales, le mètre près, écrites telles quelles : JSONSerialization écrit un Double
+        // avec ses chiffres parasites (6.1432000000000002).
+        func arrondi(_ v: Double?) -> NSDecimalNumber { NSDecimalNumber(string: String(format: "%.5f", v ?? 0)) }
+        let page = choisis.dropFirst(debut).prefix(limite).map { e -> [String: Any] in
+            let docs = cheminsDansCoffre(e, parId)
+            let ici = dates(e)
+            var d: [String: Any] = ["name": e.entite.nom, "kind": e.entite.type.rawValue,
+                                    "lat": arrondi(e.entite.latitude), "lon": arrondi(e.entite.longitude),
+                                    "documents": docs.count, "paths": Array(docs.prefix(20)),
+                                    "first": jour(ici.min() ?? e.premiere), "last": jour(ici.max() ?? e.derniere)]
+            if let q = e.entite.qid { d["qid"] = q }
+            if let desc = e.entite.description { d["description"] = desc }
+            return d
+        }
+        var r: [String: Any] = ["places": Array(page), "total": choisis.count]
+        if debut + page.count < choisis.count { r["next_cursor"] = String(debut + page.count) }
+        if choisis.isEmpty { r["note"] = "Aucun lieu situé dans ce coffre : l'analyse n'en a pas trouvé, ou ils n'ont pas de coordonnées." }
+        return MCP.contenu(r)
+    }
+
+    private static func pointSemaine(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
+        let maintenant = Date()
+        let periode = a["period"]?.texteOuNil?.lowercased() ?? "7d"
+        let depuis: Date
+        var note: String?
+        switch periode {
+        case "30d": depuis = maintenant.addingTimeInterval(-30 * 86_400)
+        case "since_last_visit":
+            if let v = PointSemaine.derniereVisite { depuis = v } else {
+                depuis = maintenant.addingTimeInterval(-7 * 86_400)
+                note = "Le point de la semaine n'a encore jamais été regardé dans md Viewer : les 7 derniers jours."
+            }
+        default: depuis = maintenant.addingTimeInterval(-7 * 86_400)
+        }
+        let limite = min(max(a["limit"]?.entierOuNil ?? 50, 1), 200)
+        // Les documents arrivés : ceux du coffre, modifiés depuis, même sans analyse.
+        let arrives = vault.reports.filter { $0.modified >= depuis }.sorted { $0.modified > $1.modified }
+        let racine = await vault.racineHorsFil()
+        var documents: [[String: Any]] = []
+        for r in arrives.prefix(limite) {
+            documents.append(["path": chemin(r), "title": await titre(r, racine: racine), "modified": jour(r.modified)])
+        }
+        var res: [String: Any] = ["since": jour(depuis), "period": periode, "documents": documents,
+                                  "documents_total": arrives.count]
+        let analyse = AnalyseCoffre.partage
+        if analyse.entites.isEmpty {
+            res["entities_note"] = "L'analyse du coffre n'a pas été faite : pas de noms nouveaux ni en hausse."
+        } else {
+            let point = analyse.pointDeLaSemaine(depuis: depuis, maintenant: maintenant)
+            res["new_names"] = point.nouvelles.map { ["name": $0.entite.nom, "kind": $0.entite.type.rawValue, "documents": $0.presences.count] as [String: Any] }
+            res["rising_names"] = point.hausses.map { ["name": $0.entite.entite.nom, "kind": $0.entite.entite.type.rawValue,
+                                                        "documents_now": $0.maintenant, "documents_before": $0.avant] as [String: Any] }
+        }
+        if let note { res["note"] = note }
+        return MCP.contenu(res)
+    }
+
+    private static func statistiques(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
+        let depuis = dateDe(a["since"]?.texteOuNil)
+        let rapports = vault.reports.filter { r in depuis.map { r.modified >= $0 } ?? true }
+        var parMois: [String: Int] = [:], parDossier: [String: Int] = [:], parGenre: [String: Int] = [:]
+        for r in rapports {
+            parMois[String(jour(r.modified).prefix(7)), default: 0] += 1
+            let dossier = r.subfolder.split(separator: "/").first.map(String.init) ?? ""
+            parDossier[dossier.isEmpty ? "(racine)" : dossier, default: 0] += 1
+            parGenre[(r.name as NSString).pathExtension.lowercased(), default: 0] += 1
+        }
+        var res: [String: Any] = [
+            "documents": rapports.count,
+            "by_month": parMois.sorted { $0.key > $1.key }.map { ["month": $0.key, "documents": $0.value] },
+            "by_folder": parDossier.sorted { $0.value > $1.value }.prefix(30).map { ["folder": $0.key, "documents": $0.value] },
+            "by_extension": parGenre.sorted { $0.value > $1.value }.map { ["extension": $0.key, "documents": $0.value] },
+            "not_downloaded": rapports.filter { !$0.downloaded }.count,
+        ]
+        let analyse = AnalyseCoffre.partage
+        if analyse.entites.isEmpty {
+            res["entities_note"] = "L'analyse du coffre n'a pas été faite."
+        } else {
+            let parId = Dictionary(rapports.map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x })
+            let comptees = analyse.entites.compactMap { e -> (AnalyseCoffre.EntiteCoffre, Int)? in
+                let n = cheminsDansCoffre(e, parId).count
+                return n > 0 ? (e, n) : nil
+            }.sorted { $0.1 > $1.1 }
+            res["top_entities"] = comptees.prefix(15).map { ["name": $0.0.entite.nom, "kind": $0.0.entite.type.rawValue, "documents": $0.1] as [String: Any] }
+            var genres: [String: Int] = [:]
+            for (e, _) in comptees { genres[e.entite.type.rawValue, default: 0] += 1 }
+            res["entities_by_kind"] = genres
+        }
+        if let racine = await vault.racineHorsFil() {
+            let lignes = await Task.detached(priority: .userInitiated) { AnnotationsDuCoffre.lire(racine: racine, rapports: rapports) }.value
+            res["annotated_documents"] = Set(lignes.map(\.chemin)).count
+            res["annotations"] = lignes.count
+        }
+        return MCP.contenu(res)
     }
 
     // MARK: - Les annotations
@@ -392,6 +572,19 @@ enum OutilsMCPCoffre {
         var t = texte
         t = t.replacingOccurrences(of: #"!\[([^\]]*)\]\(data:[^)]*\)"#, with: "[image : $1]", options: .regularExpression)
         t = t.replacingOccurrences(of: #"<img[^>]*src=["']data:[^"']*["'][^>]*>"#, with: "[image]", options: .regularExpression)
+        // Les images d'un PowerPoint importé, écrites une fois en définition de référence
+        // (« [img3]: data:… ») et citées par « ![texte][img3] » : la citation devient
+        // « [image : texte] », la définition part.
+        let definition = #"(?m)^ {0,3}\[([^\]\n]+)\]:[ \t]*<?data:\S*.*$"#
+        if t.contains("data:"), let re = try? NSRegularExpression(pattern: definition) {
+            let ids = re.matches(in: t, range: NSRange(t.startIndex..., in: t))
+                .compactMap { Range($0.range(at: 1), in: t).map { String(t[$0]) } }
+            for id in Set(ids) {
+                t = t.replacingOccurrences(of: #"!\[([^\]]*)\]\["# + NSRegularExpression.escapedPattern(for: id) + #"\]"#,
+                                           with: "[image : $1]", options: .regularExpression)
+            }
+            t = re.stringByReplacingMatches(in: t, range: NSRange(t.startIndex..., in: t), withTemplate: "")
+        }
         if !notes {
             t = t.replacingOccurrences(of: #"<!--[\s\S]*?-->"#, with: "", options: .regularExpression)
         }

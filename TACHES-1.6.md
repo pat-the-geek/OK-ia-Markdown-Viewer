@@ -20,7 +20,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 | Point publié | Pour qui | État le 29/11/2026 | Détail |
 |---|---|---|---|
 | **Vos surlignages** : leur index rejoint `AGENTS.md` et l'index des documents | pour tous | fait le 29/11 (`.mdviewer/annotations.md` et `.json`, outil MCP `mdviewer_list_annotations`), vu au simulateur | A |
-| **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 en grande partie fait (8 outils), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
+| **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 en grande partie fait (12 outils ; restent ressources et invites), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
 | **Envoyer à un assistant** : des documents, une recherche ou une entité réunis avec leurs sources, à partager | pour tous | pas commencé | C |
 | **Interroger sur l'appareil** : une question à tout le coffre, une réponse calculée sur l'appareil qui cite ses documents | option Analytic | pas commencé | D |
 
@@ -29,9 +29,9 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
    Code, Codex et VS Code, sur un coffre d'essai ; puis ouvrir le dossier du coffre expliqué
    (`AGENTS.md`) dans ces mêmes outils.
 2. ~~`.mdviewer/annotations.md` (A), puis `mdviewer_list_annotations` (B bis)~~ : faits le 29/11.
-3. Le reste du lot 1 : `mdviewer_get_slides`, `mdviewer_list_places`, `mdviewer_week_review`,
-   `mdviewer_vault_stats`, ressources et invites ; décider de la portée Tailscale et d'un mode
-   dans la barre des menus.
+3. Le reste du lot 1 : ~~`mdviewer_get_slides`, `mdviewer_list_places`, `mdviewer_week_review`,
+   `mdviewer_vault_stats`~~ (faits le 29/11), ressources et invites ; décider de la portée
+   Tailscale et d'un mode dans la barre des menus.
 4. « Envoyer à un assistant » (C), sur tous les appareils.
 5. « Interroger sur l'appareil » (D).
 
@@ -175,8 +175,22 @@ PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac
       - [x] `mdviewer_list_annotations` (29/11/2026) : filtres `path`, `folder`, `kind`, `color`,
             `query`, `since`, pagination ; titre de chaque document ; chemin hors du coffre refusé.
             Essayé au simulateur par curl (OKIA_MCP).
-      - [ ] Lot 1, reste : `mdviewer_get_slides`, `mdviewer_list_places`,
-            `mdviewer_week_review`, `mdviewer_vault_stats` ; les
+      - [x] Les quatre derniers outils du lot 1 (29/11/2026), essayés au simulateur par curl :
+            - `mdviewer_get_slides` : le découpage même de `presentation.js`
+              (`OKIA_PRESENT.decoupage`, chargé dans JavaScriptCore par `DecoupageDiaporama`, sans
+              page) ; titre, texte, notes, masquée, durée estimée de chaque diapositive, durée
+              totale sans les masquées ; `include_text`, pagination ;
+            - `mdviewer_list_places` : les lieux situés de l'analyse (ceux de la carte du coffre,
+              coordonnées des fiches Wikidata déjà gardées : aucune requête), avec leurs documents
+              et leurs dates dans ce coffre seulement ;
+            - `mdviewer_week_review` : 7d, 30d ou since_last_visit (sans changer la dernière
+              visite) ; documents arrivés d'après le coffre, noms nouveaux et en hausse d'après
+              l'analyse ; aucune IA ;
+            - `mdviewer_vault_stats` : documents par mois, dossier et extension, entités les plus
+              citées et par genre, documents annotés.
+            Et `mdviewer_get_document` remplace aussi les images citées par référence
+            (`![texte][img3]` + `[img3]: data:…`, celles d'un PowerPoint importé).
+      - [ ] Lot 1, reste : les
             ressources `mdviewer://coffre/…` et les invites ; la portée Tailscale ; un mode dans
             la barre des menus (le serveur vit tant que md Viewer est ouvert).
 
