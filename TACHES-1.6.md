@@ -38,7 +38,8 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
    Apple Intelligence.
 6. Les dix fonctions ajoutées le 29/11 (section « Dix fonctions de plus »), dans l'ordre proposé :
    l'exclusion et le masquage (8, premier jet le 29/11), la recherche par le sens (1, le 30/11), les liens et rétroliens (4, premier jet le 30/11), la
-   révision des surlignages (5, premier jet le 30/11), puis les autres.
+   révision des surlignages (5, premier jet le 30/11), le graphe (2, premier jet le 30/11), puis
+   les autres.
 
 **Suivi et déclenchement de l'analyse du coffre (spécification de Patrick du 29/11, build 198)** :
 - Manifeste par document dans l'index (`DocumentIndexe` : `empreinte` SHA-256 du texte sans
@@ -140,11 +141,21 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       voisins viennent de vecteurs de mots, d'où des contraires (« hausse » → « baisse ») et un peu
       de bruit ; aucune extension pour les 9 autres langues ; la documentation MCP du site
       (tableau des outils) devra citer `semantic`.
-- [ ] **2. Le graphe du coffre** (option Analytic, effort moyen ; TACHES-1.7.md, point 8, « réseau
+- [x] **2. Le graphe du coffre** (option Analytic, effort moyen ; TACHES-1.7.md, point 8, « réseau
       des entités »). Une vue de plus dans l'analyse du coffre : personnes, organisations et lieux
       reliés par leurs documents communs (les « Souvent avec » déjà calculés), l'épaisseur du lien
       selon leur nombre ; toucher un nœud ouvre sa fiche. Les grappes de sujets d'un coup d'œil,
       sans lien à écrire.
+      **Premier jet le 30/11 (pas encore dans un build)** : vue « Graphe » dans l'analyse du coffre,
+      entre la galerie et la carte (`GrapheCoffre`, `GrapheCoffreView`). Les 40 entités les plus
+      présentes (20, 40, 80 ou 120 au choix ; le filtre de genre s'applique), chacune gardant ses six
+      liens les plus forts ; épaisseur selon les documents communs ; disposition par forces calculée
+      hors du fil principal, la même à chaque fois, puis une passe qui écarte les nœuds qui se
+      chevauchent ; les noms sans aucun lien restent hors du graphe (« n sans lien »). Photo et
+      couleur du genre sur chaque nœud, taille selon le nombre de documents ; pincer pour zoomer,
+      glisser pour se déplacer, « Recentrer » ; toucher un nom ouvre sa fiche. Vu au simulateur
+      (28 entités, 46 liens ; les voisins d'un nœud sont ceux de « Souvent avec ») ; **pas essayé** :
+      le zoom et le déplacement aux doigts, un grand coffre, le Mac à l'écran.
 - [ ] **3. La frise chronologique** (option Analytic, effort moyen ; TACHES-1.7.md, point 7). Les
       dates citées dans les documents (`NSDataDetector`, et les dates du nom des rapports) placées
       sur une frise, pour une entité ou pour tout le coffre ; chaque événement mène à sa phrase et à

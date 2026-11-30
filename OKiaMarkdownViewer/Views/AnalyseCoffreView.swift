@@ -41,13 +41,14 @@ struct AnalyseCoffreView: View {
     /// 28/10/2026 : « groupées par genre, triées dans l'ordre alphabétique ou du nombre d'occurrences,
     /// en mode galerie avec une image plus grande »).
     enum Vue: String, CaseIterable, Identifiable {
-        case semaine, liste, galerie, carte
+        case semaine, liste, galerie, graphe, carte
         var id: String { rawValue }
         var libelle: String {
             switch self {
             case .semaine: return tr("Semaine")
             case .liste: return tr("Liste")
             case .galerie: return tr("Galerie")
+            case .graphe: return tr("Graphe")
             case .carte: return tr("Carte")
             }
         }
@@ -58,6 +59,7 @@ struct AnalyseCoffreView: View {
             case .semaine: return "calendar"
             case .liste: return "list.bullet"
             case .galerie: return "square.grid.2x2"
+            case .graphe: return "point.3.connected.trianglepath.dotted"
             case .carte: return "map"
             }
         }
@@ -80,6 +82,11 @@ struct AnalyseCoffreView: View {
                         .onAppear { semaineVue = true }
                 case .liste: liste
                 case .galerie: galerie
+                // 1.6 : les entités reliées par leurs documents communs (`GrapheCoffre`).
+                case .graphe:
+                    GrapheCoffreView(entites: analyse.entites.filter { genre == nil || $0.entite.type == genre },
+                                     revision: analyse.revision,
+                                     ouvrir: { chemin.append($0) })
                 case .carte: carte
                 }
             }
