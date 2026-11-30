@@ -12,6 +12,9 @@ struct RechercheCoffreView: View {
     @State private var portee: Portee = .tout
     @State private var resultats: [RechercheCoffre.Resultat] = []
     @State private var cherche = false
+    /// 1.6 : la recherche par le sens (`RechercheSens`), et ses termes avec leurs voisins.
+    @AppStorage("okia.recherche.sens") private var parLeSens = false
+    @State private var termesSens: [RechercheSens.Terme] = []
     /// 1.6 : « Envoyer à un assistant », les documents trouvés.
     @State private var dossierAssistant: DemandeDossier?
     /// 1.6 : « Interroger le coffre », la requête posée en question à Apple Intelligence.
@@ -24,6 +27,17 @@ struct RechercheCoffreView: View {
     var body: some View {
         NavigationStack {
             contenu
+                .safeAreaInset(edge: .top, spacing: 0) {
+                    Picker(tr("Chercher"), selection: $parLeSens) {
+                        Text(tr("Par les mots")).tag(false)
+                        Text(tr("Par le sens")).tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .labelsHidden()
+                    .padding(.horizontal)
+                    .padding(.vertical, 6)
+                    .background(.bar)
+                }
                 .navigationTitle(tr("Rechercher dans le coffre"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
@@ -46,6 +60,7 @@ struct RechercheCoffreView: View {
                 }
                 .searchable(text: $requete, placement: .navigationBarDrawer(displayMode: .always),
                             prompt: tr("Mots, ou « expression exacte »"))
+                .textInputAutocapitalization(.never)
                 .searchScopes($portee, activation: .onSearchPresentation) {
                     if deuxSources {
                         Text(tr("Tout")).tag(Portee.tout)
@@ -57,17 +72,38 @@ struct RechercheCoffreView: View {
         .tint(orange)
         .onAppear { recherche.actualiser() }
         // Une recherche par pause dans la frappe, et de nouveau quand la lecture avance.
-        .task(id: Cle(requete: requete, portee: portee, documents: recherche.documents.count)) {
-            try? await Task.sleep(for: .milliseconds(250))
+        .task(id: Cle(requete: requete, portee: portee, documents: recherche.documents.count, sens: parLeSens)) {
+            try? await Task.sleep(for: .milliseconds(parLeSens ? 400 : 250))
             guard !Task.isCancelled else { return }
-            let docs = recherche.documents.values.filter { d in
+            let docs = Array(recherche.documents.values.filter { d in
                 switch portee { case .tout: true; case .coffre: d.source == .coffre; case .analyse: d.source == .analyse }
-            }
+            })
             let q = requete
             cherche = true
-            let trouves = await Task.detached { RechercheCoffre.chercher(q, dans: Array(docs)) }.value
+            guard parLeSens else {
+                termesSens = []
+                let trouves = await Task.detached { RechercheCoffre.chercher(q, dans: docs) }.value
+                guard !Task.isCancelled else { return }
+                resultats = trouves
+                cherche = false
+                return
+            }
+            // Par le sens : d'abord les voisins des mots, tout de suite ; puis, si l'appareil a
+            // Apple Intelligence, les expressions proches de la requête entière.
+            let langues = [loc.code]
+            let termes = await Task.detached { RechercheSens.termes(q, languesAussi: langues) }.value
+            let trouves = await Task.detached { RechercheCoffre.chercher(termes: termes, dans: docs) }.value
             guard !Task.isCancelled else { return }
+            termesSens = termes
             resultats = trouves
+            let expressions = await RechercheSens.expressionsProches(q)
+            if !expressions.isEmpty, !Task.isCancelled {
+                let termes2 = await Task.detached { RechercheSens.termes(q, languesAussi: langues, expressions: expressions) }.value
+                let trouves2 = await Task.detached { RechercheCoffre.chercher(termes: termes2, dans: docs) }.value
+                guard !Task.isCancelled else { return }
+                termesSens = termes2
+                resultats = trouves2
+            }
             cherche = false
         }
         #if targetEnvironment(macCatalyst)
@@ -75,7 +111,12 @@ struct RechercheCoffreView: View {
         #endif
     }
 
-    private struct Cle: Equatable { let requete: String; let portee: Portee; let documents: Int }
+    private struct Cle: Equatable { let requete: String; let portee: Portee; let documents: Int; let sens: Bool }
+
+    /// Les voisins cherchés en plus des mots de la requête, pour la ligne « Aussi cherché ».
+    private var voisins: [String] {
+        termesSens.flatMap(\.voisins)
+    }
 
     /// Les documents trouvés, dans l'ordre de la recherche ; les vingt premiers cochés.
     private func envoyer() {
@@ -102,7 +143,11 @@ struct RechercheCoffreView: View {
             ContentUnavailableView {
                 Label(tr("Chercher dans tous les documents"), systemImage: "magnifyingglass")
             } description: {
-                Text(tr("Plusieurs mots : chacun doit se trouver dans le document. Entre guillemets : l’expression exacte. Sans tenir compte des majuscules ni des accents."))
+                if parLeSens {
+                    Text(tr("Par le sens : les mots de la recherche, et leurs voisins (« hausse » trouve aussi « augmentation », « inflation »). Un document n’a pas besoin de les porter tous. Les voisins existent en français, anglais, allemand, espagnol, italien et portugais."))
+                } else {
+                    Text(tr("Plusieurs mots : chacun doit se trouver dans le document. Entre guillemets : l’expression exacte. Sans tenir compte des majuscules ni des accents."))
+                }
             } actions: {
                 lecture
             }
@@ -113,10 +158,18 @@ struct RechercheCoffreView: View {
                 Section {
                     ForEach(resultats) { r in ligne(r) }
                 } header: {
-                    HStack {
-                        Text(resultats.count == 1 ? tr("1 document") : tr("%d documents", resultats.count))
-                        Spacer()
-                        lecture
+                    VStack(alignment: .leading, spacing: 4) {
+                        HStack {
+                            Text(resultats.count == 1 ? tr("1 document") : tr("%d documents", resultats.count))
+                            Spacer()
+                            lecture
+                        }
+                        if parLeSens, !voisins.isEmpty {
+                            Text(tr("Aussi cherché : %@", voisins.prefix(14).joined(separator: ", ")))
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(3)
+                        }
                     }
                     .textCase(nil)
                 }
@@ -171,7 +224,10 @@ struct RechercheCoffreView: View {
     private func surligne(_ extrait: String) -> AttributedString {
         var a = AttributedString(extrait)
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
-        for t in RechercheCoffre.termes(requete) {
+        let formes = parLeSens && !termesSens.isEmpty
+            ? termesSens.flatMap { $0.variantes.map(\.texte) }
+            : RechercheCoffre.termes(requete)
+        for t in formes {
             var debut = extrait.startIndex
             while let r = extrait.range(of: t, options: options, range: debut..<extrait.endIndex) {
                 if let ar = Range(r, in: a) {

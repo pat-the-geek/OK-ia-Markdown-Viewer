@@ -48,8 +48,9 @@ enum OutilsMCPCoffre {
                                "limit": .entier("Nombre de documents par page.", defaut: 50),
                                "cursor": .texte("La suite d'une page précédente (`next_cursor`).")]),
         MCP.Outil("mdviewer_search", "Chercher dans le coffre",
-                  "Recherche plein texte dans tout le coffre : plusieurs mots (chacun doit y être), ou une expression entre guillemets ; sans casse ni accents. Rend des passages, avec leur document.",
+                  "Recherche plein texte dans tout le coffre : plusieurs mots (chacun doit y être), ou une expression entre guillemets ; sans casse ni accents. Avec `semantic`, la recherche par le sens : les mots et leurs voisins, sans exiger qu'un document les porte tous. Rend des passages, avec leur document.",
                   proprietes: ["query": .texte("La recherche."),
+                               "semantic": .booleen("Chercher aussi par le sens : chaque mot et ses voisins (« hausse » trouve « augmentation », « inflation »), en français, anglais, allemand, espagnol, italien et portugais ; les documents qui portent le plus de termes d'abord. Rend `expanded_terms`. Non par défaut."),
                                "folder": .texte("Ne chercher que dans ce dossier."),
                                "limit": .entier("Nombre de documents au plus.", defaut: 20)],
                   requis: ["query"]),
@@ -482,28 +483,37 @@ enum OutilsMCPCoffre {
             return MCP.erreurOutil("Paramètre « query » manquant.")
         }
         let recherche = RechercheCoffre.partage
-        if recherche.etat != .pret || recherche.documents.isEmpty {
-            recherche.actualiser()
-            // Le premier passage lit tout le coffre : on l'attend, une minute au plus.
-            for _ in 0..<240 {
-                try? await Task.sleep(nanoseconds: 250_000_000)
-                if recherche.etat == .pret { break }
-            }
-        }
+        // Ce qui a changé depuis la dernière recherche est relu ; le premier passage lit tout le
+        // coffre : on l'attend, une minute au plus.
+        await recherche.aJour(secondes: 60)
         let limite = min(max(a["limit"]?.entierOuNil ?? 20, 1), 100)
         let dossier = a["folder"]?.texteOuNil
         let parId = Dictionary(vault.reports.map { ("coffre:" + $0.id, $0) }, uniquingKeysWith: { x, _ in x })
         let docs = Array(recherche.documents.values).filter { $0.source == .coffre }
-        let resultats = await Task.detached { RechercheCoffre.chercher(requete, dans: docs) }.value
+        // 1.6 : par le sens, les voisins des mots seulement — jamais Apple Intelligence pour le
+        // compte d'un assistant.
+        let sens = a["semantic"]?.booleenOuNil ?? false
+        let langues = [Localization.shared.code]
+        let termes: [RechercheSens.Terme] = sens
+            ? await Task.detached { RechercheSens.termes(requete, languesAussi: langues) }.value : []
+        let resultats = await Task.detached {
+            sens ? RechercheCoffre.chercher(termes: termes, dans: docs) : RechercheCoffre.chercher(requete, dans: docs)
+        }.value
         var page: [[String: Any]] = []
         let racine = await vault.racineHorsFil()
         for res in resultats {
             guard let r = parId[res.id], dansDossier(r, dossier), !ProtectionAssistants.exclu(r) else { continue }
             page.append(["path": chemin(r), "uri": uri(chemin(r)), "title": await titre(r, racine: racine), "date": jour(res.date),
-                         "occurrences": res.occurrences, "excerpt": res.extrait])
+                         "occurrences": res.occurrences, "excerpt": res.extrait]
+                         .merging(sens ? ["matched": res.aChercher] : [:]) { x, _ in x })
             if page.count >= limite { break }
         }
         var r: [String: Any] = ["query": requete, "results": page]
+        if sens {
+            r["mode"] = "semantic"
+            r["expanded_terms"] = Dictionary(termes.filter { !$0.texte.isEmpty }.map { ($0.texte, $0.voisins) },
+                                             uniquingKeysWith: { x, _ in x })
+        }
         if case .lecture(let fait, let total) = recherche.etat {
             r["note"] = "L'index de recherche est encore en lecture (\(fait) / \(total)) : des documents peuvent manquer."
         }

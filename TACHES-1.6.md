@@ -37,7 +37,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 5. ~~« Interroger sur l'appareil » (D)~~ : premier jet le 29/11, à essayer sur un appareil avec
    Apple Intelligence.
 6. Les dix fonctions ajoutées le 29/11 (section « Dix fonctions de plus »), dans l'ordre proposé :
-   l'exclusion et le masquage (8, premier jet le 29/11), la recherche par le sens (1), les liens et rétroliens (4), la
+   l'exclusion et le masquage (8, premier jet le 29/11), la recherche par le sens (1, le 30/11), les liens et rétroliens (4), la
    révision des surlignages (5), puis les autres.
 
 **Suivi et déclenchement de l'analyse du coffre (spécification de Patrick du 29/11, build 198)** :
@@ -104,13 +104,32 @@ pour tous.
 
 Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
 
-- [ ] **1. La recherche par le sens** (option Analytic, effort moyen). La recherche du coffre trouve
+- [x] **1. La recherche par le sens** (option Analytic, effort moyen). La recherche du coffre trouve
       des mots ; des vecteurs calculés sur l'appareil (`NaturalLanguage`, `NLEmbedding` par phrase,
       dans la langue du document) trouveraient aussi les mots voisins (« hausse des prix » →
       « inflation »). Un index de vecteurs par passage, tenu comme celui de l'analyse (empreinte,
       seuls les documents changés sont recalculés). Sert la recherche (un interrupteur « par le
       sens »), « Interroger le coffre » (le choix des passages) et le MCP (`mdviewer_search` avec
       `semantic: true`). À mesurer : la taille de l'index et le temps sur un coffre de 3 000 notes.
+      **Fait le 30/11 (pas encore dans un build), sans index de vecteurs** : mesuré sur ce Mac, les
+      vecteurs de passage que l'appareil calcule (`NLEmbedding` par phrase, `NLContextualEmbedding`
+      moyenné, même centrés sur la moyenne du corpus) ne départagent pas les sujets (« vaccination
+      contre la grippe » plus près de la météo que de tout le reste) et coûtent 14 à 26 ms par
+      passage (plus de dix minutes et des dizaines de Mo pour 3 000 notes). À la place, la requête
+      s'étend (`RechercheSens`) : chaque mot reçoit ses voisins (`NLEmbedding` des mots : français,
+      anglais, allemand, espagnol, italien, portugais ; le lemme aussi, « rising » → « rise »), et,
+      si l'appareil a Apple Intelligence, quelques expressions proches de la requête entière (jamais
+      pour un assistant MCP). Notation BM25 sur le texte plié en octets : 0,7 s pour 3 000 documents
+      (28 millions de caractères) ; un document n'a plus besoin de porter tous les mots. Rien n'est
+      indexé ni écrit. Branché dans la recherche (« Par les mots / Par le sens », ligne « Aussi
+      cherché »), « Interroger le coffre » (choix des passages) et `mdviewer_search`
+      (`semantic: true`, `expanded_terms`, `matched`). Corrigé en route : la recherche MCP et
+      « Interroger le coffre » relisent d'abord ce qui a changé (un document arrivé après la première
+      lecture leur restait invisible tant que la feuille de recherche ne s'ouvrait pas). Essayé au
+      simulateur (curl, écran, harnais `OKIA_FAKE_AI`) ; pas sur Mac à l'écran. Limites : les
+      voisins viennent de vecteurs de mots, d'où des contraires (« hausse » → « baisse ») et un peu
+      de bruit ; aucune extension pour les 9 autres langues ; la documentation MCP du site
+      (tableau des outils) devra citer `semantic`.
 - [ ] **2. Le graphe du coffre** (option Analytic, effort moyen ; TACHES-1.7.md, point 8, « réseau
       des entités »). Une vue de plus dans l'analyse du coffre : personnes, organisations et lieux
       reliés par leurs documents communs (les « Souvent avec » déjà calculés), l'épaisseur du lien

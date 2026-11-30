@@ -30,6 +30,9 @@ final class RechercheCoffre: ObservableObject {
         let date: Date
         let modifie: Date
         let texte: String
+        /// 1.6 : le texte plié (sans casse ni accents), en octets, pour la recherche par le sens
+        /// (`RechercheSens`).
+        let plie: [UInt8]
     }
 
     /// Un document trouvé.
@@ -144,8 +147,9 @@ final class RechercheCoffre: ObservableObject {
                 guard !Task.isCancelled else { return }
                 let doc = await Task.detached { () -> Document? in
                     guard let brut = Self.lire(f, racineCoffre: racine) else { return nil }
+                    let texte = TexteAnalysable.depuis(brut)
                     return Document(id: f.id, source: f.source, titre: f.titre, date: f.date, modifie: f.modifie,
-                                    texte: TexteAnalysable.depuis(brut))
+                                    texte: texte, plie: Array(RechercheSens.plier(texte).utf8))
                 }.value
                 if let doc { lus.append(doc) }
                 // Par paquets : la liste se met à jour au fil de la lecture, sans republier à chaque document.
@@ -156,6 +160,21 @@ final class RechercheCoffre: ObservableObject {
                 self.etat = .lecture(fait: n + 1, total: aLire.count)
             }
             self.etat = .pret
+        }
+    }
+
+    /// Relit ce qui a changé (seuls les documents nouveaux ou modifiés sont lus) et attend la fin
+    /// de la lecture, `secondes` au plus. Pour qui cherche sans la feuille de recherche (le serveur
+    /// MCP, « Interroger le coffre ») : sans cela, un document arrivé après la première lecture
+    /// leur restait invisible.
+    func aJour(secondes: Double = 60) async {
+        actualiser()
+        guard let tache = lecture else { return }
+        await withTaskGroup(of: Void.self) { groupe in
+            groupe.addTask { await tache.value }
+            groupe.addTask { try? await Task.sleep(for: .seconds(secondes)) }
+            await groupe.next()
+            groupe.cancelAll()
         }
     }
 

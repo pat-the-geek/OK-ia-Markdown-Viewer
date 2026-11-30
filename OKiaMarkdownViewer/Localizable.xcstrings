@@ -66572,6 +66572,481 @@
           }
         }
       }
+    },
+    "Chercher": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chercher"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Search"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Suchen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buscar"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cerca"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "検索"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "검색"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "搜索"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pesquisar"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zoeken"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Искать"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шукати"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ara"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tìm kiếm"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "खोजें"
+          }
+        }
+      }
+    },
+    "Par les mots": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par les mots"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By words"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Wörtern"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por palabras"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per parole"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "単語で"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "단어로"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按字词"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por palavras"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op woorden"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По словам"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За словами"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kelimelere göre"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo từ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "शब्दों से"
+          }
+        }
+      }
+    },
+    "Par le sens": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par le sens"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By meaning"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Bedeutung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por significado"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per significato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "意味で"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "의미로"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按含义"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por significado"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op betekenis"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По смыслу"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За змістом"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anlama göre"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo nghĩa"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अर्थ से"
+          }
+        }
+      }
+    },
+    "Aussi cherché : %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aussi cherché : %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also searched: %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auch gesucht: %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "También buscado: %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cercato anche: %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ほかに検索した語：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "함께 검색한 단어: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "同时搜索：%@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Também pesquisado: %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ook gezocht: %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Также искали: %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Також шукали: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayrıca arananlar: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cũng tìm: %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह भी खोजा गया: %@"
+          }
+        }
+      }
+    },
+    "Par le sens : les mots de la recherche, et leurs voisins (« hausse » trouve aussi « augmentation », « inflation »). Un document n’a pas besoin de les porter tous. Les voisins existent en français, anglais, allemand, espagnol, italien et portugais.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Par le sens : les mots de la recherche, et leurs voisins (« hausse » trouve aussi « augmentation », « inflation »). Un document n’a pas besoin de les porter tous. Les voisins existent en français, anglais, allemand, espagnol, italien et portugais."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "By meaning: the words you search for, and their neighbours (“rise” also finds “increase”, “inflation”). A document does not need to contain them all. Neighbours exist in French, English, German, Spanish, Italian and Portuguese."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nach Bedeutung: die gesuchten Wörter und ihre Nachbarn („Anstieg“ findet auch „Erhöhung“, „Inflation“). Ein Dokument muss nicht alle enthalten. Nachbarn gibt es auf Französisch, Englisch, Deutsch, Spanisch, Italienisch und Portugiesisch."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por significado: las palabras buscadas y sus vecinas («subida» encuentra también «aumento», «inflación»). Un documento no necesita contenerlas todas. Las vecinas existen en francés, inglés, alemán, español, italiano y portugués."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Per significato: le parole cercate e le loro vicine («rialzo» trova anche «aumento», «inflazione»). Un documento non deve contenerle tutte. Le vicine esistono in francese, inglese, tedesco, spagnolo, italiano e portoghese."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "意味で：検索した単語と、その近い単語も探します（英語の “rise” なら “increase” や “inflation” も）。文書にすべてが含まれている必要はありません。近い単語はフランス語、英語、ドイツ語、スペイン語、イタリア語、ポルトガル語で使えます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "의미로: 검색한 단어와 그 이웃 단어도 찾습니다(영어 “rise”는 “increase”, “inflation”도 찾음). 문서에 모든 단어가 있을 필요는 없습니다. 이웃 단어는 프랑스어, 영어, 독일어, 스페인어, 이탈리아어, 포르투갈어에서 사용할 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按含义：搜索的词语及其相近词（英语 “rise” 也会找到 “increase”、“inflation”）。文档不必包含全部词语。相近词适用于法语、英语、德语、西班牙语、意大利语和葡萄牙语。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por significado: as palavras pesquisadas e suas vizinhas (“alta” também encontra “aumento”, “inflação”). Um documento não precisa conter todas. As vizinhas existem em francês, inglês, alemão, espanhol, italiano e português."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op betekenis: de gezochte woorden en hun buren (het Engelse “rise” vindt ook “increase”, “inflation”). Een document hoeft ze niet allemaal te bevatten. Buren bestaan in het Frans, Engels, Duits, Spaans, Italiaans en Portugees."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "По смыслу: искомые слова и их соседи (английское “rise” находит также “increase”, “inflation”). Документу не нужно содержать их все. Соседние слова есть для французского, английского, немецкого, испанского, итальянского и португальского."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "За змістом: шукані слова та їхні сусіди (англійське “rise” знаходить також “increase”, “inflation”). Документ не мусить містити їх усі. Сусідні слова є для французької, англійської, німецької, іспанської, італійської та португальської."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anlama göre: aranan kelimeler ve yakın anlamlıları (İngilizce “rise” ayrıca “increase”, “inflation” kelimelerini de bulur). Bir belgenin hepsini içermesi gerekmez. Yakın kelimeler Fransızca, İngilizce, Almanca, İspanyolca, İtalyanca ve Portekizce için vardır."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Theo nghĩa: các từ bạn tìm và những từ gần nghĩa (tiếng Anh “rise” cũng tìm thấy “increase”, “inflation”). Tài liệu không cần chứa tất cả. Từ gần nghĩa có cho tiếng Pháp, Anh, Đức, Tây Ban Nha, Ý và Bồ Đào Nha."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अर्थ से: खोजे गए शब्द और उनके निकट शब्द (अंग्रेज़ी “rise” से “increase”, “inflation” भी मिलते हैं)। दस्तावेज़ में सभी शब्द होना ज़रूरी नहीं। निकट शब्द फ़्रेंच, अंग्रेज़ी, जर्मन, स्पेनिश, इतालवी और पुर्तगाली में उपलब्ध हैं।"
+          }
+        }
+      }
     }
   }
 }

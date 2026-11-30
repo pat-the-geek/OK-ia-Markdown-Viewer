@@ -53,16 +53,16 @@ final class InterrogerCoffre: ObservableObject {
 
     private func executer(_ question: String) async {
         let recherche = RechercheCoffre.partage
-        if recherche.etat != .pret || recherche.documents.isEmpty {
-            recherche.actualiser()
-            for _ in 0..<240 {
-                try? await Task.sleep(nanoseconds: 250_000_000)
-                if Task.isCancelled { return }
-                if recherche.etat == .pret { break }
-            }
-        }
+        await recherche.aJour(secondes: 60)
+        if Task.isCancelled { return }
         let documents = Array(recherche.documents.values)
-        let trouvees = await Task.detached { Self.passages(pour: question, dans: documents, budget: Self.budget) }.value
+        // 1.6 : la recherche par le sens — les voisins des mots, et les expressions proches que
+        // donne le modèle de l'appareil (celui-là même qui répondra).
+        let expressions = await RechercheSens.expressionsProches(question)
+        let langues = [LangueIA.code]
+        let trouvees = await Task.detached {
+            Self.passages(pour: question, dans: documents, budget: Self.budget, expressions: expressions, langues: langues)
+        }.value
         guard !Task.isCancelled else { return }
         guard !trouvees.isEmpty else { etat = .rien; return }
         sources = trouvees
@@ -156,31 +156,42 @@ final class InterrogerCoffre: ObservableObject {
     }
 
     /// Les passages à donner au modèle, numérotés : les documents qui portent le plus de mots
-    /// rares de la question, et dans chacun les lignes qui en portent le plus.
+    /// rares de la question (ou de leurs voisins : `RechercheSens`), et dans chacun les lignes qui
+    /// en portent le plus. `expressions` : les expressions proches données par Apple Intelligence.
     nonisolated static func passages(pour question: String, dans documents: [RechercheCoffre.Document],
-                                     budget: Int) -> [Source] {
-        let mots = motsCles(question)
-        guard !mots.isEmpty, !documents.isEmpty else { return [] }
-        let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
+                                     budget: Int, expressions: [String] = [], langues: [String] = []) -> [Source] {
+        let cles = motsCles(question)
+        guard !cles.isEmpty, !documents.isEmpty else { return [] }
+        // Les mots de la question (poids 1), les voisins des noms communs, verbes et adjectifs,
+        // et les expressions proches (moins).
+        var formes: [(texte: String, facteur: Double, exact: Bool)] = cles.map { ($0, 1, true) }
+        let languesQ = RechercheSens.languesProbables(question, aussi: langues)
+        // Le premier mot de la question porte une majuscule sans être un nom propre.
+        let premier = question.split(whereSeparator: { !$0.isLetter && $0 != "-" }).first.map(String.init)
+        for m in cles where !m.contains(" ") && (!(m.first?.isUppercase ?? false) || m == premier) {
+            formes += RechercheSens.voisins(m, langues: languesQ).map { ($0.texte, $0.poids, false) }
+        }
+        formes += expressions.map { ($0, 0.6, false) }
+        var vus = Set<String>()
+        formes = formes.filter { vus.insert(RechercheSens.plier($0.texte)).inserted }
+        let mots = formes.map(\.texte)
+        let aiguilles = mots.map { Array(RechercheSens.plier($0).utf8) }
         // Combien de documents portent chaque mot : un mot présent partout ne départage rien.
         var presents = [Int](repeating: 0, count: mots.count)
         var occurrences: [[Int]] = []
         for d in documents {
+            let titre = Array(RechercheSens.plier(d.titre).utf8)
             var ligne: [Int] = []
-            for (k, m) in mots.enumerated() {
-                var n = 0
-                var debut = d.texte.startIndex
-                while n < 50, let r = d.texte.range(of: m, options: options, range: debut..<d.texte.endIndex) {
-                    n += 1; debut = r.upperBound
-                }
-                if d.titre.range(of: m, options: options) != nil { n += 3 }
+            for (k, a) in aiguilles.enumerated() {
+                var n = RechercheSens.compter(a, exact: formes[k].exact, dans: d.plie)
+                if RechercheSens.compter(a, exact: formes[k].exact, dans: titre, limite: 1) > 0 { n += 3 }
                 if n > 0 { presents[k] += 1 }
                 ligne.append(n)
             }
             occurrences.append(ligne)
         }
         let total = Double(documents.count)
-        let poids = presents.map { $0 == 0 ? 0 : log(1 + total / Double($0)) }
+        let poids = presents.enumerated().map { k, p in p == 0 ? 0 : log(1 + total / Double(p)) * formes[k].facteur }
         var classes: [(Int, Double)] = []
         for (i, ligne) in occurrences.enumerated() {
             var score = 0.0
