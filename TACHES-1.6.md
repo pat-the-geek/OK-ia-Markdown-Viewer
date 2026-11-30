@@ -170,7 +170,7 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       `?id=` qui résiste aux déplacements, « Relier à un document… », « Lier un document… » dans
       l'éditeur et `[[` qui ouvre un sélecteur, `mdviewer_insert_link`, le lien d'une section ou
       d'une annotation, la vue « Liens » (graphe), ⌘-clic vers une nouvelle fenêtre.
-- [x] **5. La révision des surlignages** (pour tous, effort faible). Chaque jour, quelques passages
+- [x] **5. La révision des surlignages** (option Analytic, décidé le 30/11 ; effort faible). Chaque jour, quelques passages
       surlignés reviennent (tirés au sort, puis espacés : un passage revu revient plus tard), avec
       leur document et la date de l'annotation ; « Revoir » dans la liste des annotations, et une
       notification locale si on la demande. Comme la revue quotidienne de Readwise, sans nuage.
@@ -186,8 +186,8 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       restait sur la liste (`sheet(isPresented:)` prenait l'ancienne valeur ; `sheet(item:)`).
       Essayé au simulateur : tirage, « Revu », « Ne plus revoir », fin du jour, refus des
       notifications ; **pas essayé** : une notification acceptée qui arrive et s'ouvre, le Mac à
-      l'écran. **À décider** : la liste des annotations, donc « Revoir », est réservée à l'option ;
-      le plan disait la révision « pour tous ».
+      l'écran. **Décidé par Patrick le 30/11** : « Revoir reste avec l'option », comme la liste
+      des annotations.
 - [ ] **6. L'écoute d'un document** (pour tous, effort moyen). La synthèse vocale de l'appareil
       (`AVSpeechSynthesizer`, voix de la langue du document) lit le rapport, la phrase lue
       surlignée ; blocs de code, tableaux et images sautés ou résumés en une phrase ; la position
