@@ -333,6 +333,27 @@ final class ClientMac: ObservableObject {
         return morceaux.reduce(dossierCache) { $0.appendingPathComponent($1) }
     }
 
+    /// Le document du Mac qui porte ce nom de fichier, s'il est le seul : un récent ouvert avant de
+    /// devenir client (le même coffre, lu alors sur le disque) retrouve ainsi sa vignette et
+    /// s'ouvre par le Mac (Patrick, 30/11/2026 : « j'ai perdu les vignettes pour les documents de
+    /// l'ancien mode »).
+    func idPourNomDeFichier(_ nom: String) -> String? {
+        let documents = RechercheCoffre.partage.documents
+        if parNomCompte != documents.count {
+            var index: [String: [String]] = [:]
+            for id in documents.keys {
+                let n = (id as NSString).lastPathComponent
+                index[n, default: []].append(id)
+            }
+            parNom = index
+            parNomCompte = documents.count
+        }
+        guard let ids = parNom[nom], ids.count == 1 else { return nil }
+        return ids[0]
+    }
+    private var parNom: [String: [String]] = [:]
+    private var parNomCompte = -1
+
     /// L'identifiant d'un document du Mac, d'après son fichier en cache ; nil hors du cache.
     nonisolated static func idDuCache(_ url: URL) -> String? {
         // Par le dossier « CoffreDuMac » des caches, quel que soit le chemin du conteneur de l'app :

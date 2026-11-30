@@ -76,6 +76,11 @@ final class ApercusDocuments {
         if let id = ClientMac.idDuCache(url) {
             return await apercu(id: id, nom: url.deletingPathExtension().lastPathComponent, carte: carte)
         }
+        // Un récent d'avant (le même coffre, lu alors sur le disque) : l'aperçu du document du Mac
+        // qui porte son nom.
+        if ModeCoffre.courant == .client, let id = ClientMac.partage.idPourNomDeFichier(url.lastPathComponent) {
+            return await apercu(id: id, nom: url.deletingPathExtension().lastPathComponent, carte: carte)
+        }
         let cle = url.path
         if let carte { parCarte[carte] = cle }
         if let a = memoire[cle] { return a }
@@ -84,14 +89,29 @@ final class ApercusDocuments {
         let a = await Task.detached(priority: .utility) {
             // 1.6 : l'aperçu que la lecture du coffre a rangé dans la base locale, s'il est à jour.
             if let a = Self.depuisLaBase(url, portee: portee) { return a }
-            // Un appareil client ne lit pas le disque : sans aperçu reçu du Mac, le nom seul.
-            if client { return ApercuDocument(image: nil, titre: url.deletingPathExtension().lastPathComponent, extrait: "", origine: nil) }
+            // Un appareil client ne lit pas le disque : sans aperçu reçu du Mac, celui que le cache de
+            // l'app a gardé de l'ancien mode, sinon le nom seul.
+            if client {
+                return Self.depuisAncienCache(url)
+                    ?? ApercuDocument(image: nil, titre: url.deletingPathExtension().lastPathComponent, extrait: "", origine: nil)
+            }
             let a = Self.calculer(url, portee: portee)
             if let i = a.image { await Cadrage.calculer(i, cle: cle) }
             return a
         }.value
         memoire[cle] = a
         return a
+    }
+
+    /// 1.6, appareil client : l'aperçu gardé dans le cache de l'app (« Vignettes-2 ») tel quel, sans
+    /// relire le document ni vérifier sa date — le client ne touche pas au disque du coffre.
+    nonisolated private static func depuisAncienCache(_ url: URL) -> ApercuDocument? {
+        let empreinte = SHA256.hash(data: Data(url.path.utf8)).map { String(format: "%02x", $0) }.joined()
+        guard let fiche = dossierCache?.appendingPathComponent(empreinte + ".json"),
+              let d = try? Data(contentsOf: fiche), let f = try? JSONDecoder().decode(Fiche.self, from: d) else { return nil }
+        let image = f.image ? dossierCache.flatMap { UIImage(contentsOfFile: $0.appendingPathComponent(empreinte + ".jpg").path) }.map { prete($0) } : nil
+        return ApercuDocument(image: image, titre: f.titre, extrait: f.extrait, origine: f.origine,
+                              cleAnnotations: f.cle, cleAncienne: f.cleAncienne)
     }
 
     /// 1.6, appareil client : l'aperçu reçu du Mac, rangé dans la base sous l'identifiant du

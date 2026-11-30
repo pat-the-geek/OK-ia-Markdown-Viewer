@@ -606,6 +606,10 @@ Mac ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
       10 s sinon ; une connexion sans chemin échoue aussitôt) ; « je ne sais pas où en est la
       synchronisation » : une barre de progression pour la synchronisation et le téléchargement
       pour lire sans le Mac, puis « À jour » et combien de documents se lisent sans lui.
+      Build 210 (30/11) : « j'ai perdu les vignettes pour les documents de l'ancien mode » — les
+      récents ouverts en autonome. Un récent qui est un document du Mac (même nom de fichier,
+      seul à le porter) prend l'aperçu reçu du Mac et s'ouvre par le Mac ; sinon, l'aperçu que le
+      cache de l'app avait gardé, sans relire le document. Vu au simulateur.
 - [ ] **8. Le site et l'aide.**
 
 ## Le coffre ouvert à vos assistants — le détail

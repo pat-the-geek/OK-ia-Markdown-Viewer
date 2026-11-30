@@ -594,6 +594,12 @@ final class DocumentStore: ObservableObject {
             openRemote(url)
             return
         }
+        // 1.6, appareil client : un récent d'avant qui est un document du Mac s'ouvre par le Mac,
+        // jamais sur le disque.
+        if ModeCoffre.courant == .client, let id = ClientMac.partage.idPourNomDeFichier(item.name) {
+            ClientMac.partage.ouvrir(id, chercher: nil, store: self)
+            return
+        }
         ouvrirHorsFil(nom: item.name, trouver: { [weak self] in
             guard let self else { return nil }
             guard let url = await self.recents.resoudrePourOuvrir(item) else {
