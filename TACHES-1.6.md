@@ -177,6 +177,13 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       document a disparu. Mesuré au simulateur (56 rapports de 50 Ko, la feuille ouverte au
       lancement) : ces quatre postes ne paraissent plus. Reste, au lancement, la vue web des
       vignettes SVG de l'accueil (`RenduSVG`, d'avant la 1.6). Pas vu sur un iPhone.
+      **« La recherche ne fonctionne plus » (Patrick, 30/11, build 206)** : pas reproduit au
+      simulateur (mots, sens, ouverture d'un résultat). Point fragile du correctif précédent : une
+      lecture tenue pour « en cours » n'était plus relancée ; bloquée (un fichier iCloud qui ne
+      vient pas), elle laissait la recherche sans fin. Maintenant une vraie marque de lecture,
+      posée au début et effacée à la fin de cette lecture-là ; au-delà de 30 s, la lecture est
+      tenue pour bloquée et repart ; une lecture annulée garde ce qu'elle a lu. À confirmer avec
+      Patrick : ce qu'il voyait exactement.
       **« Lorsque depuis un document je presse sur le bouton home : ça colle » (Patrick, 30/11)** :
       fermer un document reconstruisait l'accueil en entier (toutes ses sections et ses cartes).
       L'accueil reste maintenant vivant sous le document (`RootView`, un `ZStack`), masqué,

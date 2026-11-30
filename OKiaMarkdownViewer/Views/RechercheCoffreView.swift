@@ -74,8 +74,8 @@ struct RechercheCoffreView: View {
         .tint(orange)
         .onAppear {
             iaDisponible = DocumentSummarizer.isAvailable
-            // Une lecture déjà en cours se poursuit : la relancer la recommençait.
-            if case .lecture = recherche.etat {} else { recherche.actualiser() }
+            // Une lecture déjà en cours se poursuit : la relancer la recommençait. Bloquée, elle repart.
+            if !recherche.lectureEnCours { recherche.actualiser() }
         }
         // Une recherche par pause dans la frappe, et de nouveau quand la lecture avance.
         .task(id: Cle(requete: requete, portee: portee, documents: recherche.documents.count, sens: parLeSens)) {

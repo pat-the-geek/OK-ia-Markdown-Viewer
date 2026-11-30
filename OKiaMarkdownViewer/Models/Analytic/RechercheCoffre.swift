@@ -70,6 +70,17 @@ final class RechercheCoffre: ObservableObject {
 
     private weak var vault: VaultStore?
     private var lecture: Task<Void, Never>?
+    /// Le début de la lecture en cours, et son numéro : effacé à la fin, quelle qu'elle soit.
+    private var lectureDepuis: Date?
+    private var numeroLecture = 0
+
+    /// Une lecture tourne vraiment, depuis moins de trente secondes. Au-delà, elle est tenue pour
+    /// bloquée (un fichier iCloud qui ne vient pas) et la suivante repart : sans cela, la recherche
+    /// attendait une lecture qui ne finissait jamais (Patrick, 30/11/2026, build 206 : « La recherche
+    /// ne fonctionne plus »).
+    var lectureEnCours: Bool {
+        lectureDepuis.map { Date().timeIntervalSince($0) < 30 } ?? false
+    }
     private var spotlight: Task<Void, Never>?
 
     /// Ce que Spotlight a déjà reçu : identifiant → date de modification.
@@ -137,8 +148,14 @@ final class RechercheCoffre: ObservableObject {
     /// Met les textes à jour : relit les documents nouveaux ou modifiés, oublie ceux qui ont disparu.
     func actualiser() {
         lecture?.cancel()
+        numeroLecture += 1
+        let numero = numeroLecture
+        lectureDepuis = Date()
         lecture = Task { [weak self] in
             guard let self else { return }
+            // La marque tombe à la fin de CETTE lecture seulement (une lecture annulée finit après
+            // le début de la suivante).
+            defer { if self.numeroLecture == numero { self.lectureDepuis = nil } }
             let tous = await self.fichiers()
             let presents = Set(tous.map(\.id))
             // Ne republier que si un document a disparu : chaque publication redessine la recherche.
@@ -151,7 +168,11 @@ final class RechercheCoffre: ObservableObject {
             self.etat = .lecture(fait: 0, total: aLire.count)
             var lus: [Document] = []
             for (n, f) in aLire.enumerated() {
-                guard !Task.isCancelled else { return }
+                guard !Task.isCancelled else {
+                    // Ce qui est lu n'est pas perdu : la lecture suivante ne le relira pas.
+                    for d in lus { self.documents[d.id] = d }
+                    return
+                }
                 let doc = await Task.detached { () -> Document? in
                     guard let brut = Self.lire(f, racineCoffre: racine) else { return nil }
                     let texte = TexteAnalysable.depuis(brut)
@@ -177,8 +198,8 @@ final class RechercheCoffre: ObservableObject {
     /// leur restait invisible.
     func aJour(secondes: Double = 60) async {
         // Une lecture en cours se poursuit : la relancer perdait les documents lus mais pas encore
-        // rangés (par paquets de vingt-cinq).
-        if case .lecture = etat {} else { actualiser() }
+        // rangés (par paquets de vingt-cinq). Bloquée, elle est relancée.
+        if !lectureEnCours { actualiser() }
         guard let tache = lecture else { return }
         await withTaskGroup(of: Void.self) { groupe in
             groupe.addTask { await tache.value }
