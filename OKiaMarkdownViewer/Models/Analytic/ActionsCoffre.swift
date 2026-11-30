@@ -18,10 +18,11 @@ enum ErreurCoffreRaccourci: Error, CustomLocalizedStringResourceConvertible {
 }
 
 /// Une question à tout le coffre : Apple Intelligence répond sur l'appareil, en citant ses
-/// documents. La réponse se dit (Siri) et se rend (Raccourcis) ; rien ne quitte l'appareil.
+/// documents. ⛔ Le mot « Apple » est refusé dans les textes d'une action Siri (ITMS 90626, build
+/// 205 iOS rejeté le 30/11/2026) : la description dit « rédigée sur cet appareil ». La réponse se dit (Siri) et se rend (Raccourcis) ; rien ne quitte l'appareil.
 struct InterrogerCoffreIntent: AppIntent {
     static var title: LocalizedStringResource = "Interroger le coffre"
-    static var description = IntentDescription("Pose une question à tout le coffre. Apple Intelligence répond sur cet appareil, d’après vos documents, en les citant.")
+    static var description = IntentDescription("Pose une question à tout le coffre : la réponse est rédigée sur cet appareil, d’après vos documents, qu’elle cite.")
     static var openAppWhenRun = false
 
     @Parameter(title: "Question", requestValueDialog: "Que voulez-vous savoir ?")

@@ -72653,101 +72653,6 @@
         }
       }
     },
-    "Pose une question à tout le coffre. Apple Intelligence répond sur cet appareil, d’après vos documents, en les citant.": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pose une question à tout le coffre. Apple Intelligence répond sur cet appareil, d’après vos documents, en les citant."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Asks your whole vault a question. Apple Intelligence answers on this device from your documents, citing them."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stellt dem ganzen Store eine Frage. Apple Intelligence antwortet auf diesem Gerät anhand Ihrer Dokumente und nennt sie."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Hace una pregunta a todo el Store. Apple Intelligence responde en este dispositivo a partir de sus documentos, citándolos."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Fa una domanda a tutto lo Store. Apple Intelligence risponde su questo dispositivo dai tuoi documenti, citandoli."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "保管庫全体に質問します。Apple Intelligence がこのデバイス上で、書類をもとに出典付きで答えます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "보관함 전체에 질문합니다. Apple Intelligence가 이 기기에서 문서를 바탕으로 출처와 함께 답합니다."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "向整个资料库提问。Apple Intelligence 在本设备上根据你的文档作答，并注明出处。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Faz uma pergunta a todo o cofre. A Apple Intelligence responde neste dispositivo a partir dos seus documentos, citando-os."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Stelt de hele kluis een vraag. Apple Intelligence antwoordt op dit apparaat op basis van je documenten, met bronvermelding."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Задаёт вопрос всему хранилищу. Apple Intelligence отвечает на этом устройстве по вашим документам, со ссылками."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Ставить питання всьому сховищу. Apple Intelligence відповідає на цьому пристрої за вашими документами, з посиланнями."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Tüm kasaya bir soru sorar. Apple Intelligence bu aygıtta belgelerinize dayanarak, kaynak göstererek yanıtlar."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Đặt câu hỏi cho cả kho. Apple Intelligence trả lời trên thiết bị này dựa trên tài liệu của bạn, có trích nguồn."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "पूरे संग्रह से एक सवाल पूछता है। Apple Intelligence इसी डिवाइस पर आपके दस्तावेज़ों से, उनका हवाला देते हुए जवाब देता है।"
-          }
-        }
-      }
-    },
     "Question": {
       "extractionState": "manual",
       "localizations": {
@@ -74359,6 +74264,101 @@
           "stringUnit": {
             "state": "translated",
             "value": "एक तालिका, छोड़ी गई।"
+          }
+        }
+      }
+    },
+    "Pose une question à tout le coffre : la réponse est rédigée sur cet appareil, d’après vos documents, qu’elle cite.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pose une question à tout le coffre : la réponse est rédigée sur cet appareil, d’après vos documents, qu’elle cite."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asks your whole vault a question: the answer is written on this device from your documents, which it cites."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stellt dem ganzen Store eine Frage: Die Antwort entsteht auf diesem Gerät aus Ihren Dokumenten und nennt sie."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hace una pregunta a todo el Store: la respuesta se redacta en este dispositivo a partir de sus documentos, que cita."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fa una domanda a tutto lo Store: la risposta è scritta su questo dispositivo dai tuoi documenti, che cita."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保管庫全体に質問します。回答はこのデバイス上で書類をもとに作成され、出典が示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함 전체에 질문합니다. 답변은 이 기기에서 문서를 바탕으로 작성되며 출처를 밝힙니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向整个资料库提问：回答在本设备上根据你的文档撰写，并注明出处。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Faz uma pergunta a todo o cofre: a resposta é escrita neste dispositivo a partir dos seus documentos, que ela cita."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stelt de hele kluis een vraag: het antwoord wordt op dit apparaat opgesteld uit je documenten, met bronvermelding."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Задаёт вопрос всему хранилищу: ответ составляется на этом устройстве по вашим документам, со ссылками на них."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ставить питання всьому сховищу: відповідь складається на цьому пристрої за вашими документами, з посиланнями на них."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tüm kasaya bir soru sorar: yanıt bu aygıtta belgelerinize dayanarak, kaynak gösterilerek yazılır."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đặt câu hỏi cho cả kho: câu trả lời được soạn trên thiết bị này từ tài liệu của bạn, có trích nguồn."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पूरे संग्रह से एक सवाल पूछता है: जवाब इसी डिवाइस पर आपके दस्तावेज़ों से, उनका हवाला देते हुए लिखा जाता है।"
           }
         }
       }
