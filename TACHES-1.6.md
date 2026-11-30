@@ -182,8 +182,21 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       lecture tenue pour « en cours » n'était plus relancée ; bloquée (un fichier iCloud qui ne
       vient pas), elle laissait la recherche sans fin. Maintenant une vraie marque de lecture,
       posée au début et effacée à la fin de cette lecture-là ; au-delà de 30 s, la lecture est
-      tenue pour bloquée et repart ; une lecture annulée garde ce qu'elle a lu. À confirmer avec
-      Patrick : ce qu'il voyait exactement.
+      tenue pour bloquée et repart ; une lecture annulée garde ce qu'elle a lu.
+      Puis la capture de Patrick : « Lecture des documents… 0 sur 56 ». Reproduit au simulateur
+      (82 documents, 2,8 Mo) : 3,5 s à « 0 sur 82 », 8 s pour tout lire. Causes, mesurées :
+      (1) chaque lancement relisait tout le coffre (rien n'était gardé) ; (2) la lecture, un
+      document à la fois, ne publiait la progression que tous les dix documents et les textes
+      que par paquets de vingt-cinq ; (3) la recherche « Par les mots » se refaisait à chaque
+      fournée et comparait tous les textes sans casse ni accents ; (4) le cadrage des vignettes
+      de l'accueil (Vision, `Cadrage`) se refaisait à chaque lancement, sur quatre cœurs, en même
+      temps. Maintenant : les textes lus gardés dans les caches (`RechercheCoffre-textes.json`),
+      seuls les documents modifiés relus ; quatre lectures à la fois ; publication au fil de
+      l'eau, deux fois par seconde au plus ; un tri préalable sur le texte plié en octets
+      (`memmem`) avant la comparaison complète ; la recherche refaite toutes les vingt fournées
+      pendant la lecture ; les points de cadrage gardés d'un lancement à l'autre (avec la
+      taille de l'image). Mesuré : 82 documents lus et trouvés en 3 s au lieu de 8. Pas vu sur
+      un iPhone.
       **« Lorsque depuis un document je presse sur le bouton home : ça colle » (Patrick, 30/11)** :
       fermer un document reconstruisait l'accueil en entier (toutes ses sections et ses cartes).
       L'accueil reste maintenant vivant sous le document (`RootView`, un `ZStack`), masqué,

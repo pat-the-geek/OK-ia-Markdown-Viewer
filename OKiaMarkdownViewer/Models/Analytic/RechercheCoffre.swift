@@ -20,7 +20,7 @@ import UniformTypeIdentifiers
 final class RechercheCoffre: ObservableObject {
     static let partage = RechercheCoffre()
 
-    enum Source: String, Sendable { case coffre, analyse }
+    enum Source: String, Sendable, Codable { case coffre, analyse }
 
     /// Un document, tel que la recherche le garde.
     struct Document: Sendable {
@@ -156,6 +156,13 @@ final class RechercheCoffre: ObservableObject {
             // La marque tombe à la fin de CETTE lecture seulement (une lecture annulée finit après
             // le début de la suivante).
             defer { if self.numeroLecture == numero { self.lectureDepuis = nil } }
+            // Au premier passage, les textes gardés du lancement précédent : seuls les documents
+            // modifiés depuis seront relus (chaque lancement relisait tout le coffre).
+            if self.documents.isEmpty, !self.cacheLu {
+                self.cacheLu = true
+                let gardes = await Task.detached(priority: .userInitiated) { Self.lireCache() }.value
+                if !gardes.isEmpty, self.documents.isEmpty { self.documents = gardes }
+            }
             let tous = await self.fichiers()
             let presents = Set(tous.map(\.id))
             // Ne republier que si un document a disparu : chaque publication redessine la recherche.
@@ -166,30 +173,85 @@ final class RechercheCoffre: ObservableObject {
             guard !aLire.isEmpty else { self.etat = .pret; return }
             let racine = self.vault?.resolveFolder()
             self.etat = .lecture(fait: 0, total: aLire.count)
+            // Quatre documents à la fois : un fichier lent (iCloud qui le rapatrie) ne bloque plus
+            // les autres. Ce qui est lu devient cherchable au fil de l'eau, au plus deux fois par
+            // seconde — chaque publication redessine la recherche (Patrick, 30/11/2026, capture :
+            // « Lecture des documents… 0 sur 56 », la recherche ne trouvait rien).
             var lus: [Document] = []
-            for (n, f) in aLire.enumerated() {
-                guard !Task.isCancelled else {
-                    // Ce qui est lu n'est pas perdu : la lecture suivante ne le relira pas.
-                    for d in lus { self.documents[d.id] = d }
-                    return
-                }
-                let doc = await Task.detached { () -> Document? in
-                    guard let brut = Self.lire(f, racineCoffre: racine) else { return nil }
-                    let texte = TexteAnalysable.depuis(brut)
-                    return Document(id: f.id, source: f.source, titre: f.titre, date: f.date, modifie: f.modifie,
-                                    texte: texte, plie: Array(RechercheSens.plier(texte).utf8))
-                }.value
-                if let doc { lus.append(doc) }
-                // Par paquets : la liste se met à jour au fil de la lecture, sans republier à chaque document.
-                if lus.count >= 25 || n == aLire.count - 1 {
-                    for d in lus { self.documents[d.id] = d }
+            var fait = 0
+            var publieLe = Date()
+            @MainActor func publier(_ forcer: Bool) {
+                guard forcer || Date().timeIntervalSince(publieLe) >= 0.5 else { return }
+                if !lus.isEmpty {
+                    var copie = self.documents
+                    for d in lus { copie[d.id] = d }
+                    self.documents = copie
                     lus.removeAll()
                 }
-                // Tous les dix documents : chaque publication redessine la feuille de recherche.
-                if (n + 1) % 10 == 0 { self.etat = .lecture(fait: n + 1, total: aLire.count) }
+                self.etat = .lecture(fait: fait, total: aLire.count)
+                publieLe = Date()
             }
+            await withTaskGroup(of: Document?.self) { groupe in
+                var suivant = 0
+                func lancer() {
+                    guard suivant < aLire.count else { return }
+                    let f = aLire[suivant]
+                    suivant += 1
+                    groupe.addTask {
+                        guard let brut = Self.lire(f, racineCoffre: racine) else { return nil }
+                        let texte = TexteAnalysable.depuis(brut)
+                        return Document(id: f.id, source: f.source, titre: f.titre, date: f.date, modifie: f.modifie,
+                                        texte: texte, plie: Array(RechercheSens.plier(texte).utf8))
+                    }
+                }
+                for _ in 0..<4 { lancer() }
+                while let doc = await groupe.next() {
+                    fait += 1
+                    if let doc { lus.append(doc) }
+                    publier(false)
+                    // Annulée : ce qui est lu est gardé, rien de plus n'est lancé.
+                    if !Task.isCancelled { lancer() }
+                }
+            }
+            publier(true)
+            guard !Task.isCancelled else { return }
+            // La marque tombe avant l'annonce de la fin : la recherche se refait alors sur tout.
+            if self.numeroLecture == numero { self.lectureDepuis = nil }
             self.etat = .pret
+            // Les textes gardés pour le prochain lancement.
+            let aGarder = Array(self.documents.values)
+            Task.detached(priority: .utility) { Self.ecrireCache(aGarder) }
         }
+    }
+
+    // MARK: Les textes gardés d'un lancement à l'autre
+
+    private var cacheLu = false
+
+    private struct Garde: Codable {
+        let id: String, source: Source, titre: String, date: Date, modifie: Date, texte: String
+    }
+
+    nonisolated private static var fichierCache: URL? {
+        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("RechercheCoffre-textes.json")
+    }
+
+    nonisolated private static func lireCache() -> [String: Document] {
+        guard let f = fichierCache, let d = try? Data(contentsOf: f),
+              let gardes = try? JSONDecoder().decode([Garde].self, from: d) else { return [:] }
+        var docs: [String: Document] = [:]
+        for g in gardes {
+            docs[g.id] = Document(id: g.id, source: g.source, titre: g.titre, date: g.date, modifie: g.modifie,
+                                  texte: g.texte, plie: Array(RechercheSens.plier(g.texte).utf8))
+        }
+        return docs
+    }
+
+    nonisolated private static func ecrireCache(_ docs: [Document]) {
+        guard let f = fichierCache else { return }
+        let gardes = docs.map { Garde(id: $0.id, source: $0.source, titre: $0.titre, date: $0.date, modifie: $0.modifie, texte: $0.texte) }
+        if let d = try? JSONEncoder().encode(gardes) { try? d.write(to: f, options: .atomic) }
     }
 
     /// Relit ce qui a changé (seuls les documents nouveaux ou modifiés sont lus) et attend la fin
@@ -233,8 +295,16 @@ final class RechercheCoffre: ObservableObject {
         let options: String.CompareOptions = [.caseInsensitive, .diacriticInsensitive]
         let entiere = requete.trimmingCharacters(in: .whitespaces)
             .trimmingCharacters(in: CharacterSet(charactersIn: "«»\"“” "))
+        // D'abord le texte plié en octets (`memmem`) : seuls les documents qui portent tous les
+        // termes passent à la comparaison sans casse ni accents, lente sur de longs rapports — elle
+        // parcourait tout le coffre à chaque fournée de la lecture.
+        let aiguilles = termes.map { Array(RechercheSens.plier($0).utf8) }
+        let titresPlies = Dictionary(documents.map { ($0.id, Array(RechercheSens.plier($0.titre).utf8)) },
+                                     uniquingKeysWith: { a, _ in a })
         var trouves: [(Resultat, Int)] = []
         for d in documents {
+            let titre = titresPlies[d.id] ?? []
+            guard aiguilles.allSatisfy({ Self.contient(d.plie, $0) || Self.contient(titre, $0) }) else { continue }
             var occurrences = 0, score = 0
             var premiere: Range<String.Index>?
             var manque = false
@@ -260,6 +330,17 @@ final class RechercheCoffre: ObservableObject {
                             score + (tel ? 30 : 0)))
         }
         return trouves.sorted { ($0.1, $0.0.date) > ($1.1, $1.0.date) }.map(\.0)
+    }
+
+    /// L'aiguille est-elle dans le foin (octets du texte plié) ?
+    nonisolated static func contient(_ foin: [UInt8], _ aiguille: [UInt8]) -> Bool {
+        guard !aiguille.isEmpty, foin.count >= aiguille.count else { return aiguille.isEmpty }
+        return foin.withUnsafeBufferPointer { f in
+            aiguille.withUnsafeBufferPointer { a in
+                guard let fb = f.baseAddress, let ab = a.baseAddress else { return false }
+                return memmem(fb, f.count, ab, a.count) != nil
+            }
+        }
     }
 
     /// Le passage autour d'une occurrence, coupé aux mots, sur une ligne.

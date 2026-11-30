@@ -78,7 +78,10 @@ struct RechercheCoffreView: View {
             if !recherche.lectureEnCours { recherche.actualiser() }
         }
         // Une recherche par pause dans la frappe, et de nouveau quand la lecture avance.
-        .task(id: Cle(requete: requete, portee: portee, documents: recherche.documents.count, sens: parLeSens)) {
+        // Pendant la lecture, la recherche ne se refait que toutes les vingt fournées de documents.
+        .task(id: Cle(requete: requete, portee: portee,
+                      documents: recherche.lectureEnCours ? recherche.documents.count / 20 : recherche.documents.count,
+                      sens: parLeSens)) {
             try? await Task.sleep(for: .milliseconds(parLeSens ? 400 : 250))
             guard !Task.isCancelled else { return }
             let docs = Array(recherche.documents.values.filter { d in

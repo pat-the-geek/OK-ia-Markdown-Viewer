@@ -19,6 +19,32 @@ enum Cadrage {
         connus.object(forKey: cle as NSString)?.cgPointValue
     }
 
+    /// Les points gardés d'un lancement à l'autre (1.6) : sans eux, chaque lancement refaisait
+    /// l'analyse Vision de toutes les vignettes, sur quatre cœurs, en même temps que la lecture du
+    /// coffre — la recherche restait sur « Lecture des documents… 0 sur 56 » (Patrick, 30/11/2026).
+    /// La taille de l'image est dans la clé : une image changée est recadrée.
+    private static let cleGardes = "okia.cadrage.points"
+    private static let verrouGardes = NSLock()
+    nonisolated(unsafe) private static var gardes: [String: [Double]]?
+
+    private static func garde(_ cle: String) -> CGPoint? {
+        verrouGardes.lock(); defer { verrouGardes.unlock() }
+        if gardes == nil { gardes = UserDefaults.standard.dictionary(forKey: cleGardes) as? [String: [Double]] ?? [:] }
+        guard let v = gardes?[cle], v.count == 2 else { return nil }
+        return CGPoint(x: v[0], y: v[1])
+    }
+
+    private static func garder(_ p: CGPoint, cle: String) {
+        verrouGardes.lock()
+        if gardes == nil { gardes = UserDefaults.standard.dictionary(forKey: cleGardes) as? [String: [Double]] ?? [:] }
+        // Cinq cents points au plus : au-delà, on repart de zéro.
+        if (gardes?.count ?? 0) > 500 { gardes = [:] }
+        gardes?[cle] = [Double(p.x), Double(p.y)]
+        let copie = gardes
+        verrouGardes.unlock()
+        UserDefaults.standard.set(copie, forKey: cleGardes)
+    }
+
     /// Vision travaille sur ses propres fils, jamais sur ceux de Swift Concurrency : son appel
     /// synchrone attend un travail qu'il confie lui-même à ces fils. Vingt vignettes de l'analyse du
     /// coffre (iPad, 29/10/2026) en occupaient tous les fils : Vision attendait à jamais, et avec lui
@@ -37,11 +63,19 @@ enum Cadrage {
     @discardableResult
     static func calculer(_ image: UIImage, cle: String) async -> CGPoint {
         if let p = connu(cle) { return p }
+        let cleGarde = cle + "|\(Int(image.size.width))x\(Int(image.size.height))"
+        if let p = garde(cleGarde) {
+            connus.setObject(NSValue(cgPoint: p), forKey: cle as NSString)
+            return p
+        }
         return await withCheckedContinuation { (suite: CheckedContinuation<CGPoint, Never>) in
             let reponse = UneReponse(suite)
             file.addOperation {
-                let p = connu(cle) ?? image.cgImage.flatMap(pointFort) ?? parDefaut
+                if let p = connu(cle) { reponse.donner(p); return }
+                let calcule = image.cgImage.flatMap(pointFort)
+                let p = calcule ?? parDefaut
                 connus.setObject(NSValue(cgPoint: p), forKey: cle as NSString)
+                if calcule != nil { garder(p, cle: cleGarde) }
                 reponse.donner(p)
             }
             DispatchQueue.global().asyncAfter(deadline: .now() + 3) { reponse.donner(parDefaut) }
