@@ -1,59 +1,72 @@
 import Foundation
 import Combine
 
-/// 1.6 — Le graphe du coffre, vivant (Patrick, 30/11/2026 : « Il faut que le diagramme soit
-/// vivant »). La disposition calculée par `GrapheCoffre` est l'état de repos ; une petite physique,
-/// à la manière de d3-force, l'anime :
-/// - à l'ouverture, les noms partent du centre et rejoignent leur place ;
-/// - un nœud se prend du doigt : ses voisins suivent au bout de leurs liens (des ressorts dont la
-///   longueur de repos est celle de la disposition), les autres s'écartent, puis tout se pose ;
-///   lâché, il reste où on l'a mis.
-/// Elle s'arrête d'elle-même une fois posée (`alpha` sous un seuil) : rien ne tourne pour rien.
+/// 1.6 — Le graphe du coffre, vivant comme celui d'Obsidian (Patrick, 30/11/2026 : « Il faut que le
+/// diagramme soit vivant », « qu'il bouge comme dans Obsidian. Il ne devrait pas être bloqué dans
+/// un rectangle mais s'étendre »).
+///
+/// Une physique de graphe à la manière de d3-force, sans cadre :
+/// - les nœuds se repoussent (charge), les liens les retiennent (ressorts), une gravité douce garde
+///   les grappes ensemble, et les photos ne se recouvrent pas ;
+/// - à l'ouverture, tout part du centre et s'étend ;
+/// - un nœud se prend du doigt et entraîne le réseau ; lâché, il y retourne librement ;
+/// - l'énergie (`alpha`) décroît : le graphe se pose, puis la simulation s'arrête d'elle-même.
+/// Coordonnées « du monde » en points, l'origine au centre du graphe ; la vue les place à l'écran.
 @MainActor
 final class SimulationGraphe: ObservableObject {
     /// Change à chaque pas : la vue se redessine.
     @Published private(set) var pas = 0
     /// Le nœud tenu, pour souligner ses liens.
     @Published private(set) var tenu: Int?
+    /// La simulation tourne (l'ouverture, un nœud tenu, le retour au repos).
+    @Published private(set) var enMouvement = false
 
     private(set) var x: [Double] = []
     private(set) var y: [Double] = []
     private var vx: [Double] = [], vy: [Double] = []
-    /// La place de repos de chaque nœud (celle de la disposition, puis celle où on l'a lâché).
-    private var maisonX: [Double] = [], maisonY: [Double] = []
     private var rayon: [Double] = []
-    private var liens: [(a: Int, b: Int, longueur: Double)] = []
-    private var cadre = CGSize.zero
-    /// Les nœuds lâchés : ils restent où on les a mis, les autres s'arrangent autour.
-    private var epingles = Set<Int>()
+    private var liens: [(a: Int, b: Int, longueur: Double, force: Double, biais: Double)] = []
     private var alpha = 0.0
     private var alphaCible = 0.0
     private var minuterie: Timer?
 
-    /// Une nouvelle disposition. `entree` : les nœuds jaillissent du centre.
-    func charger(_ g: GrapheCoffre, cadre: CGSize, entree: Bool) {
+    // Les réglages, en points du monde.
+    private let charge = -420.0
+    private let distanceMaxCharge = 520.0
+    private let gravite = 0.035
+
+    /// Un nouveau graphe. Départ : la disposition de `GrapheCoffre`, resserrée au centre (`entree`)
+    /// pour l'envol, ou telle quelle.
+    func charger(_ g: GrapheCoffre, entree: Bool) {
         let n = g.noeuds.count
-        self.cadre = cadre
-        maisonX = g.noeuds.map(\.x); maisonY = g.noeuds.map(\.y)
-        rayon = g.noeuds.map { $0.diametre / 2 + 3 }
-        liens = g.liens.map { l in
-            let dx = maisonX[l.a] - maisonX[l.b], dy = maisonY[l.a] - maisonY[l.b]
-            return (l.a, l.b, sqrt(dx * dx + dy * dy))
-        }
+        guard n > 0 else { x = []; y = []; return }
+        let cx = g.noeuds.map(\.x).reduce(0, +) / Double(n)
+        let cy = g.noeuds.map(\.y).reduce(0, +) / Double(n)
+        let serre = entree ? 0.12 : 1
+        x = g.noeuds.map { ($0.x - cx) * serre }
+        y = g.noeuds.map { ($0.y - cy) * serre }
         vx = [Double](repeating: 0, count: n); vy = vx
+        rayon = g.noeuds.map { $0.diametre / 2 }
+        // d3 : la force d'un lien est l'inverse du degré du moins relié ; le biais répartit la
+        // correction selon le degré de chaque bout.
+        var degre = [Int](repeating: 0, count: n)
+        for l in g.liens { degre[l.a] += 1; degre[l.b] += 1 }
+        liens = g.liens.map { l in
+            let da = Double(degre[l.a]), db = Double(degre[l.b])
+            return (l.a, l.b, 70 + rayon[l.a] + rayon[l.b], 1 / min(da, db), da / (da + db))
+        }
         tenu = nil
-        epingles = []
+        alphaCible = 0
+        pas += 1
         if entree {
-            let cx = cadre.width / 2, cy = cadre.height / 2
-            x = maisonX.map { cx + ($0 - cx) * 0.06 }
-            y = maisonY.map { cy + ($0 - cy) * 0.06 }
-            pas += 1
             // Le temps que la feuille finisse de s'ouvrir : sinon l'envol se fait derrière elle.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) { [weak self] in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { [weak self] in
                 MainActor.assumeIsolated { self?.reveiller(1) }
             }
         } else {
-            x = maisonX; y = maisonY
+            // Mouvement réduit : la physique tourne sans rien montrer, puis on affiche le résultat.
+            alpha = 1
+            for _ in 0..<300 { avancer(montrer: false); if alpha < 0.002 { break } }
             alpha = 0
             pas += 1
         }
@@ -61,102 +74,115 @@ final class SimulationGraphe: ObservableObject {
 
     // MARK: - Le doigt
 
-    /// Le nœud `i` suit le doigt (position au zoom 1).
+    /// Le nœud `i` suit le doigt (en coordonnées du monde).
     func tenir(_ i: Int, en p: CGPoint) {
         guard x.indices.contains(i) else { return }
         if tenu != i { tenu = i }
-        x[i] = min(max(p.x, rayon[i]), cadre.width - rayon[i])
-        y[i] = min(max(p.y, rayon[i]), cadre.height - rayon[i])
+        x[i] = p.x; y[i] = p.y
         vx[i] = 0; vy[i] = 0
         alphaCible = 0.3
         reveiller(max(alpha, 0.3))
     }
 
-    /// Lâché : il reste là, et le reste se pose.
+    /// Lâché : il retourne dans le réseau, et tout se pose.
     func lacher() {
-        if let i = tenu, x.indices.contains(i) {
-            maisonX[i] = x[i]; maisonY[i] = y[i]
-            epingles.insert(i)
-        }
         tenu = nil
         alphaCible = 0
-        reveiller(max(alpha, 0.2))
+        reveiller(max(alpha, 0.1))
+    }
+
+    /// Le rectangle qu'occupent les nœuds (photo comprise, et la place du nom en dessous).
+    func emprise() -> CGRect? {
+        guard !x.isEmpty else { return nil }
+        var minX = Double.infinity, minY = Double.infinity, maxX = -Double.infinity, maxY = -Double.infinity
+        for i in x.indices {
+            minX = min(minX, x[i] - rayon[i] - 30); maxX = max(maxX, x[i] + rayon[i] + 30)
+            minY = min(minY, y[i] - rayon[i]); maxY = max(maxY, y[i] + rayon[i] + 22)
+        }
+        return CGRect(x: minX, y: minY, width: maxX - minX, height: maxY - minY)
     }
 
     // MARK: - La physique
 
-    /// Le pas où la simulation s'est réveillée : une borne, au cas où rien ne se poserait.
-    private var debut = 0
-
     private func reveiller(_ a: Double) {
         alpha = a
-        debut = pas
+        if !enMouvement { enMouvement = true }
         guard minuterie == nil else { return }
         let t = Timer(timeInterval: 1.0 / 60, repeats: true) { [weak self] _ in
-            MainActor.assumeIsolated { self?.avancer() }
+            MainActor.assumeIsolated { self?.avancer(montrer: true) }
         }
-        // `.common` : le défilement ne l'arrête pas.
+        // `.common` : un geste en cours ne l'arrête pas.
         RunLoop.main.add(t, forMode: .common)
         minuterie = t
     }
 
-    private func avancer() {
+    private func avancer(montrer: Bool) {
         let n = x.count
-        alpha += (alphaCible - alpha) * 0.03
-        // Posé : plus d'énergie, et plus rien ne bouge (la vitesse plafonnée retardait l'arrivée).
-        let bouge = vx.indices.contains { vx[$0] * vx[$0] + vy[$0] * vy[$0] > 0.0025 }
-        if alpha < 0.004 && tenu == nil && (!bouge || pas - debut > 900) {
+        alpha += (alphaCible - alpha) * 0.0228
+        if montrer, alpha < 0.002, tenu == nil {
             minuterie?.invalidate(); minuterie = nil
             alpha = 0
+            enMouvement = false
             return
         }
-        // Le retour à sa place : la disposition reste lisible.
-        // Un rappel qui ne s'éteint pas tout à fait : chacun finit à sa place.
-        let rappel = 0.015 + 0.05 * alpha
-        func fixe(_ i: Int) -> Bool { i == tenu || epingles.contains(i) }
-        for i in 0..<n where !fixe(i) {
-            vx[i] += (maisonX[i] - x[i]) * rappel
-            vy[i] += (maisonY[i] - y[i]) * rappel
-        }
-        // Les liens, des ressorts à leur longueur de repos : les voisins suivent.
+        let tenu = self.tenu
+        func libre(_ i: Int) -> Bool { i != tenu }
+
+        // Les liens : des ressorts à leur longueur (d3 forceLink).
         for l in liens {
-            let dx = x[l.b] - x[l.a], dy = y[l.b] - y[l.a]
-            let d = max(sqrt(dx * dx + dy * dy), 0.01)
-            let f = (d - l.longueur) / d * 0.25 * alpha
-            if !fixe(l.a) { vx[l.a] += dx * f; vy[l.a] += dy * f }
-            if !fixe(l.b) { vx[l.b] -= dx * f; vy[l.b] -= dy * f }
+            var dx = x[l.b] + vx[l.b] - x[l.a] - vx[l.a]
+            var dy = y[l.b] + vy[l.b] - y[l.a] - vy[l.a]
+            if dx == 0 && dy == 0 { dx = 0.01; dy = 0.01 }
+            let d = sqrt(dx * dx + dy * dy)
+            let k = (d - l.longueur) / d * alpha * l.force
+            dx *= k; dy *= k
+            if libre(l.b) { vx[l.b] -= dx * l.biais; vy[l.b] -= dy * l.biais }
+            if libre(l.a) { vx[l.a] += dx * (1 - l.biais); vy[l.a] += dy * (1 - l.biais) }
         }
-        // Le frottement, puis le mouvement.
-        for i in 0..<n where !fixe(i) {
-            vx[i] *= 0.62; vy[i] *= 0.62
-            // Une vitesse plafonnée : l'envol se voit (près d'une seconde) au lieu d'un éclair.
+        // La charge : chacun repousse les autres (d3 forceManyBody, sans approximation : 120 nœuds
+        // au plus).
+        let dmax2 = distanceMaxCharge * distanceMaxCharge
+        for i in 0..<n {
+            for j in (i + 1)..<max(i + 1, n) {
+                var dx = x[j] - x[i], dy = y[j] - y[i]
+                var d2 = dx * dx + dy * dy
+                guard d2 < dmax2 else { continue }
+                if d2 < 1 { dx = Double((i * 7 + j) % 5) - 2 + 0.5; dy = 0.5; d2 = dx * dx + dy * dy }
+                let w = charge * alpha / d2
+                if libre(j) { vx[j] -= dx * w; vy[j] -= dy * w }
+                if libre(i) { vx[i] += dx * w; vy[i] += dy * w }
+            }
+        }
+        // La gravité : rien ne s'éloigne seul (d3 forceX / forceY vers le centre).
+        for i in 0..<n where libre(i) {
+            vx[i] -= x[i] * gravite * alpha
+            vy[i] -= y[i] * gravite * alpha
+        }
+        // Le frottement, puis le mouvement (vitesse plafonnée : l'envol se voit).
+        for i in 0..<n where libre(i) {
+            vx[i] *= 0.6; vy[i] *= 0.6
             let v = sqrt(vx[i] * vx[i] + vy[i] * vy[i])
-            if v > 9 { vx[i] *= 9 / v; vy[i] *= 9 / v }
+            if v > 14 { vx[i] *= 14 / v; vy[i] *= 14 / v }
             x[i] += vx[i]; y[i] += vy[i]
         }
-        // Pas de photo sur une autre : on écarte ce qui se recouvre.
+        // Pas de photo sur une autre (d3 forceCollide, sur les positions).
         for i in 0..<n {
             for j in (i + 1)..<max(i + 1, n) {
                 let dx = x[j] - x[i], dy = y[j] - y[i]
-                let min = rayon[i] + rayon[j]
+                let r = rayon[i] + rayon[j] + 10
                 let d2 = dx * dx + dy * dy
-                guard d2 < min * min else { continue }
+                guard d2 < r * r else { continue }
                 let d = max(sqrt(d2), 0.01)
-                let recouvre = (min - d) / d * 0.5
-                let ux = d2 < 0.0001 ? 0.5 : dx * recouvre, uy = d2 < 0.0001 ? 0.5 : dy * recouvre
-                switch (fixe(i), fixe(j)) {
-                case (true, true): break
-                case (true, false): x[j] += 2 * ux; y[j] += 2 * uy
-                case (false, true): x[i] -= 2 * ux; y[i] -= 2 * uy
-                case (false, false): x[i] -= ux; y[i] -= uy; x[j] += ux; y[j] += uy
+                let k = (r - d) / d * 0.5
+                let ux = d2 < 0.0001 ? 0.5 : dx * k, uy = d2 < 0.0001 ? 0.5 : dy * k
+                switch (libre(i), libre(j)) {
+                case (false, false): break
+                case (false, true): x[j] += 2 * ux; y[j] += 2 * uy
+                case (true, false): x[i] -= 2 * ux; y[i] -= 2 * uy
+                case (true, true): x[i] -= ux; y[i] -= uy; x[j] += ux; y[j] += uy
                 }
             }
         }
-        for i in 0..<n {
-            x[i] = Swift.min(Swift.max(x[i], rayon[i]), cadre.width - rayon[i])
-            y[i] = Swift.min(Swift.max(y[i], rayon[i]), cadre.height - rayon[i])
-        }
-        pas &+= 1
+        if montrer { pas &+= 1 }
     }
-
 }

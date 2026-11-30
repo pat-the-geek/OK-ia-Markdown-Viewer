@@ -251,13 +251,18 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
         les traits d'une grappe à l'autre sont légers. Vu au simulateur avec 60 rapports d'essai en
         six sujets : six grappes nettes à 40 noms, lisible encore à 120. **Pas vu** : le Mac à
         l'écran, l'iPhone (petit cadre : la disposition se serre, les noms attendent le zoom).
-      **Vivant (Patrick, 30/11 : « Il faut que le diagramme soit vivant »)** : `SimulationGraphe`,
-      une petite physique à la d3-force dont l'état de repos est la disposition calculée. À
-      l'ouverture, les noms partent du centre et se posent (près d'une seconde, vitesse plafonnée) ;
-      un nœud se prend du doigt, ses liens s'allument en orange, ses voisins suivent (ressorts à la
-      longueur de la disposition), les photos s'écartent ; lâché, il reste épinglé là. La simulation
-      s'arrête une fois posée. Mouvement réduit : pas d'envol. Vu au simulateur (iPad) : l'envol,
-      un nœud tiré et épinglé, le toucher qui ouvre la fiche. Pas vu : le Duo, le Mac à la souris.
+      **Vivant, comme Obsidian (Patrick, 30/11 : « Il faut que le diagramme soit vivant », « qu'il
+      bouge comme dans Obsidian. Il ne devrait pas être bloqué dans un rectangle mais
+      s'étendre »)** : `SimulationGraphe`, une physique à la d3-force sans cadre — charge (les
+      nœuds se repoussent), ressorts des liens, gravité douce vers le centre, collision des photos ;
+      l'énergie décroît et la simulation s'arrête une fois posée. À l'ouverture tout part du centre
+      et s'étend ; un nœud se prend du doigt, ses liens s'allument en orange et le réseau suit ;
+      lâché, il y retourne librement. La toile n'a pas de bord : une caméra suit l'envol (tout en
+      vue, échelle entre 0,55 et 1 : au-delà, le graphe déborde), puis on la mène — glisser le fond,
+      pincer autour des doigts, + et −, « Recentrer » (cible). Dézoomé, les photos rapetissent
+      (jusqu'à la moitié). Mouvement réduit : la physique tourne sans se montrer. Vu au simulateur
+      (iPad) : l'envol filmé, un nœud tiré qui entraîne sa grappe, le fond glissé, Recentrer, le
+      toucher qui ouvre la fiche. Pas vu : le Duo, l'iPhone, le Mac à la souris, 120 noms.
 - [x] **3. La frise chronologique** (option Analytic, effort moyen ; TACHES-1.7.md, point 7). Les
       dates citées dans les documents (`NSDataDetector`, et les dates du nom des rapports) placées
       sur une frise, pour une entité ou pour tout le coffre ; chaque événement mène à sa phrase et à
