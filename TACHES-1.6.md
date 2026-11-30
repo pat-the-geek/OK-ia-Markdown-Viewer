@@ -499,6 +499,9 @@ synchronisé, exclue des sauvegardes.
       l'analyse lisent la base au lieu de les rapatrier.
 - [ ] **8. Spotlight** s'alimente depuis la base.
 
+**Build 207** (30/11/2026, TestFlight iOS et Mac : étapes 4, 5 et 5 bis, « Régénérer la base »,
+les corrections de la recherche) : Patrick, sur l'appareil, « la version 207 est hyper rapide ».
+
 ## Un Mac fournisseur, des appareils clients (décidé le 30/11/2026)
 
 Patrick, 30/11/2026 : trois modes (autonome, fournisseur, client), le Mac fournisseur joint par
