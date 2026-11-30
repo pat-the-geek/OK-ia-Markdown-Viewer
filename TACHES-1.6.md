@@ -631,6 +631,16 @@ Mac ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
       Mac… » pendant l'attente au lieu d'un silence. La liste de la base s'affiche aussi avant que
       l'option soit vérifiée. Vu au simulateur : coffre écarté → 26 documents gardés et le message ;
       remis → « À jour ».
+      **La relève régulière (Patrick, 30/11 : « Le client doit régulièrement voir si le serveur a
+      du contenu nouveau. Et le serveur doit régulièrement voir si le coffre a été modifié »)** :
+      le Mac relit son coffre de lui-même tant que le serveur tourne (`VeilleCoffreMac`, toutes
+      les 20 s ; la liste relue si elle date de 15 s, 60 s sur un partage réseau) et, s'il a
+      changé, lit les nouveaux documents dans la base (textes, vignettes) et l'analyse suit son
+      réglage — sans dépendre de la fenêtre, rangée en mode serveur. Le client relève le Mac toutes
+      les 20 s, au retour au premier plan et quand le réseau revient ; sa boucle ne meurt plus si
+      l'option n'est pas encore vérifiée au lancement (elle sortait pour de bon). Vu au
+      simulateur : un document ajouté au coffre du Mac arrive sur l'iPhone en 10 s, retiré il en
+      part en 10 s.
 - [ ] **8. Le site et l'aide.**
 
 ## Le mode serveur du Mac (demandé le 30/11/2026)

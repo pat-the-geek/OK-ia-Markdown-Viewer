@@ -108,6 +108,9 @@ final class ServeurMCPCoffre: ObservableObject {
         let assistants = UserDefaults.standard.bool(forKey: Self.cleReglage)
         let voulu = Self.possible && AchatAnalytic.partage.acces && (assistants || fournisseur)
         if voulu { demarrer() } else { arreter() }
+        // Le coffre relu de lui-même tant que le serveur tourne : les appareils et les assistants
+        // trouvent les nouveaux documents prêts (Patrick, 30/11/2026).
+        if voulu { VeilleCoffreMac.partage.demarrer() } else { VeilleCoffreMac.partage.arreter() }
         actualiserTailscale()
     }
 

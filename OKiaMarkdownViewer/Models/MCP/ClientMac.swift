@@ -108,19 +108,48 @@ final class ClientMac: ObservableObject {
 
     /// Au lancement : la synchronisation tout de suite, puis toutes les trente secondes tant que
     /// l'app est au premier plan, et au retour au premier plan.
+    /// La relève : le client demande régulièrement au Mac s'il a du nouveau (Patrick, 30/11/2026 :
+    /// « Le client doit régulièrement voir si le serveur a du contenu nouveau »). Toutes les vingt
+    /// secondes l'app ouverte, et tout de suite quand elle revient au premier plan ou que le réseau
+    /// revient. La question est légère : l'empreinte de l'état, « rien de neuf » le plus souvent.
+    ///
+    /// ⛔ La boucle ne s'arrête plus quand le client n'est pas (encore) actif : au lancement, l'option
+    ///    pas encore vérifiée la faisait sortir pour de bon, et plus rien ne relevait le Mac jusqu'au
+    ///    lancement suivant. Elle attend, et reprend dès qu'il l'est.
     func demarrer() {
-        guard actif, boucle == nil else { return }
-        boucle = Task { [weak self] in
-            while !Task.isCancelled {
-                guard let self, self.actif else { return }
-                if UIApplication.shared.applicationState != .background { await self.synchroniser() }
-                try? await Task.sleep(for: .seconds(30))
+        guard ModeCoffre.courant == .client else { return }
+        if boucle == nil {
+            boucle = Task { [weak self] in
+                while !Task.isCancelled {
+                    guard let self else { return }
+                    if self.actif, UIApplication.shared.applicationState != .background {
+                        await self.synchroniser()
+                    }
+                    try? await Task.sleep(for: .seconds(self.actif ? 20 : 5))
+                }
             }
         }
-        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
-            Task { @MainActor in await ClientMac.partage.synchroniser() }
+        guard !Self.observateursPoses else { return }
+        Self.observateursPoses = true
+        for nom in [UIApplication.willEnterForegroundNotification, UIApplication.didBecomeActiveNotification] {
+            NotificationCenter.default.addObserver(forName: nom, object: nil, queue: .main) { _ in
+                Task { @MainActor in await ClientMac.partage.synchroniser() }
+            }
         }
+        // Le réseau revient (Wi-Fi retrouvé, Tailscale reconnecté) : on relève sans attendre.
+        let suivi = NWPathMonitor()
+        suivi.pathUpdateHandler = { chemin in
+            guard chemin.status == .satisfied else { return }
+            Task { @MainActor in
+                guard ClientMac.partage.actif else { return }
+                if case .injoignable = ClientMac.partage.etat { await ClientMac.partage.synchroniser() }
+            }
+        }
+        suivi.start(queue: DispatchQueue(label: "ch.ok-ia.client.reseau"))
+        Self.suiviReseau = suivi
     }
+    private static var observateursPoses = false
+    private static var suiviReseau: NWPathMonitor?
 
     // MARK: - Les appels
 
