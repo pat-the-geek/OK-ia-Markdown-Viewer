@@ -839,6 +839,12 @@ struct OKiaMarkdownViewerApp: App {
                 NotificationCenter.default.post(name: .okiaAnnotations, object: nil)
             }
         }
+        // OKIA_INTERROGER : ouvre « Interroger le coffre » au lancement et y pose cette question (1.6).
+        if env["OKIA_INTERROGER"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                NotificationCenter.default.post(name: .okiaInterrogerCoffre, object: nil)
+            }
+        }
         // OKIA_REVISION : ouvre « Revoir » au lancement, comme le rappel du matin touché (1.6).
         if env["OKIA_REVISION"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {

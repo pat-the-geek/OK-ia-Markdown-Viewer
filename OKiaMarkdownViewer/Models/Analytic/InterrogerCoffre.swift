@@ -53,16 +53,36 @@ final class InterrogerCoffre: ObservableObject {
 
     private func executer(_ question: String) async {
         let recherche = RechercheCoffre.partage
-        await recherche.aJour(secondes: 60)
+        #if DEBUG
+        let t0 = Date()
+        #endif
+        // Les noms de l'analyse du coffre que la question cite (« Que fait Elon Musk ») : ils pèsent
+        // double, et une question aussi précise se passe des expressions proches d'Apple Intelligence.
+        let noms = Self.entitesCitees(question)
+        // 1.6 : la recherche par le sens — les voisins des mots, et les expressions proches que
+        // donne le modèle de l'appareil (celui-là même qui répondra), demandées pendant la lecture.
+        async let expressionsDemandees: [String] = noms.isEmpty ? RechercheSens.expressionsProches(question) : []
+        // Le coffre déjà lu : on cherche tout de suite, ce qui a changé a une seconde et demie pour
+        // arriver. Jamais lu : la lecture entière (la première question après le lancement).
+        await recherche.aJour(secondes: recherche.documents.isEmpty ? 60 : 1.5)
         if Task.isCancelled { return }
         let documents = Array(recherche.documents.values)
-        // 1.6 : la recherche par le sens — les voisins des mots, et les expressions proches que
-        // donne le modèle de l'appareil (celui-là même qui répondra).
-        let expressions = await RechercheSens.expressionsProches(question)
+        #if DEBUG
+        let t1 = Date()
+        #endif
+        let expressions = await expressionsDemandees
+        #if DEBUG
+        let t2 = Date()
+        #endif
         let langues = [LangueIA.code]
         let trouvees = await Task.detached {
-            Self.passages(pour: question, dans: documents, budget: Self.budget, expressions: expressions, langues: langues)
+            Self.passages(pour: question, dans: documents, budget: Self.budget, expressions: expressions,
+                          langues: langues, noms: noms)
         }.value
+        #if DEBUG
+        print(String(format: "[interroger] lecture %.2f s · expressions %.2f s · passages %.2f s · noms %@",
+                     t1.timeIntervalSince(t0), t2.timeIntervalSince(t1), Date().timeIntervalSince(t2), noms.joined(separator: ", ")))
+        #endif
         guard !Task.isCancelled else { return }
         guard !trouvees.isEmpty else { etat = .rien; return }
         sources = trouvees
@@ -108,6 +128,23 @@ final class InterrogerCoffre: ObservableObject {
     }
 
     // MARK: - Les passages
+
+    /// Les entités de l'analyse du coffre que la question nomme, mot pour mot (sans casse ni
+    /// accents) : quatre au plus, les plus présentes d'abord.
+    static func entitesCitees(_ question: String) -> [String] {
+        func mots(_ s: String) -> String {
+            " " + RechercheSens.plier(s).split(whereSeparator: { !$0.isLetter && !$0.isNumber }).joined(separator: " ") + " "
+        }
+        let q = mots(question)
+        var trouves: [String] = []
+        for e in AnalyseCoffre.partage.entites {
+            let n = mots(e.entite.nom)
+            guard n.count >= 6, q.contains(n) else { continue }
+            trouves.append(e.entite.nom)
+            if trouves.count >= 4 { break }
+        }
+        return trouves
+    }
 
     /// Les mots qui portent le sens d'une question : les noms propres (entiers), les noms
     /// communs et les nombres ; les expressions entre guillemets telles quelles. Sans étiqueteur
@@ -159,12 +196,13 @@ final class InterrogerCoffre: ObservableObject {
     /// rares de la question (ou de leurs voisins : `RechercheSens`), et dans chacun les lignes qui
     /// en portent le plus. `expressions` : les expressions proches données par Apple Intelligence.
     nonisolated static func passages(pour question: String, dans documents: [RechercheCoffre.Document],
-                                     budget: Int, expressions: [String] = [], langues: [String] = []) -> [Source] {
+                                     budget: Int, expressions: [String] = [], langues: [String] = [],
+                                     noms: [String] = []) -> [Source] {
         let cles = motsCles(question)
-        guard !cles.isEmpty, !documents.isEmpty else { return [] }
-        // Les mots de la question (poids 1), les voisins des noms communs, verbes et adjectifs,
-        // et les expressions proches (moins).
-        var formes: [(texte: String, facteur: Double, exact: Bool)] = cles.map { ($0, 1, true) }
+        guard !cles.isEmpty || !noms.isEmpty, !documents.isEmpty else { return [] }
+        // Les noms de l'analyse que la question cite (poids 2), les mots de la question (poids 1),
+        // les voisins des noms communs, verbes et adjectifs, et les expressions proches (moins).
+        var formes: [(texte: String, facteur: Double, exact: Bool)] = noms.map { ($0, 2, true) } + cles.map { ($0, 1, true) }
         let languesQ = RechercheSens.languesProbables(question, aussi: langues)
         // Le premier mot de la question porte une majuscule sans être un nom propre.
         let premier = question.split(whereSeparator: { !$0.isLetter && $0 != "-" }).first.map(String.init)

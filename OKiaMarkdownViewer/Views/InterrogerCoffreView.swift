@@ -42,6 +42,8 @@ struct InterrogerCoffreView: View {
         }
         .tint(orange)
         .onAppear {
+            // Le coffre se lit pendant qu'on tape la question : elle n'attend plus toute la lecture.
+            if RechercheCoffre.partage.documents.isEmpty { RechercheCoffre.partage.actualiser() }
             if question.trimmingCharacters(in: .whitespaces).isEmpty { saisie = true } else { demander() }
         }
         #if targetEnvironment(macCatalyst)

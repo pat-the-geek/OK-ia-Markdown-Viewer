@@ -422,6 +422,15 @@ private struct BrancheInterrogerCoffre: ViewModifier {
     let store: DocumentStore
     @State private var ouvert = false
 
+    /// Harnais : OKIA_INTERROGER pose cette question au lancement (mesurer la recherche des passages).
+    static var questionHarnais: String {
+        #if DEBUG
+        return ProcessInfo.processInfo.environment["OKIA_INTERROGER"] ?? ""
+        #else
+        return ""
+        #endif
+    }
+
     func body(content: Content) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: .okiaInterrogerCoffre)) { note in
@@ -429,7 +438,7 @@ private struct BrancheInterrogerCoffre: ViewModifier {
                 store.avecOption { ouvert = true }
             }
             .sheet(isPresented: $ouvert) {
-                InterrogerCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) }, question: "")
+                InterrogerCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) }, question: Self.questionHarnais)
                     .presentationSizing(.page)
             }
     }

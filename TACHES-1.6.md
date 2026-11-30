@@ -152,6 +152,21 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       voisins viennent de vecteurs de mots, d'où des contraires (« hausse » → « baisse ») et un peu
       de bruit ; aucune extension pour les 9 autres langues ; la documentation MCP du site
       (tableau des outils) devra citer `semantic`.
+      **« La recherche des passages est trop longue » (Patrick, 30/11, après le build 203 ;
+      « Est-ce qu'on pourrait utiliser un index Spotlight ? Ou sur les entités »)** : la recherche
+      elle-même prend une fraction de seconde (0,7 s pour 3 000 documents) ; l'attente venait
+      d'avant elle. (1) Les expressions proches d'Apple Intelligence étaient demandées *après* la
+      relecture du coffre, et leur délai de 4 s ne coupait rien : un groupe de tâches attend toutes
+      les siennes, et le modèle ne s'arrête pas toujours à l'annulation. Elles sont maintenant
+      demandées pendant la lecture, et 3 s au plus coupent vraiment (`UneSeuleFois`). (2) Les
+      entités d'abord : une question qui nomme une entité de l'analyse (« Que fait Elon Musk »)
+      s'en sert comme mot de poids double et se passe des expressions proches. (3) Le coffre déjà
+      lu, on cherche tout de suite (1,5 s au plus pour ce qui a changé) ; jamais lu, la lecture
+      commence dès l'ouverture de la feuille, pendant qu'on tape ; une lecture en cours n'est plus
+      relancée (elle perdait jusqu'à vingt-quatre documents lus). Spotlight n'aurait rien gagné : il
+      rend des documents, pas des passages, et la recherche n'était pas le goulot. Mesuré au
+      simulateur (harnais `OKIA_INTERROGER`) : « Que fait Elon musk » 0,3 s avant la rédaction ;
+      une question sans nom propre, 1,6 s d'expressions pendant la lecture. Pas vu sur un iPhone.
 - [x] **2. Le graphe du coffre** (option Analytic, effort moyen ; TACHES-1.7.md, point 8, « réseau
       des entités »). Une vue de plus dans l'analyse du coffre : personnes, organisations et lieux
       reliés par leurs documents communs (les « Souvent avec » déjà calculés), l'épaisseur du lien

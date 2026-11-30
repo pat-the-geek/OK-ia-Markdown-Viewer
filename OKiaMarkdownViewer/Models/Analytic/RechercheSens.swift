@@ -297,7 +297,12 @@ enum RechercheSens {
     @MainActor private static var gardees: [String: [String]] = [:]
 
     /// Jusqu'à huit mots ou expressions proches de la requête, par le modèle de l'appareil : vide
-    /// sans Apple Intelligence, ou s'il tarde plus de quatre secondes. Gardés pour la session.
+    /// sans Apple Intelligence, ou s'il tarde plus de trois secondes. Gardés pour la session.
+    ///
+    /// Le délai coupe vraiment : un groupe de tâches attend toutes les siennes avant de rendre la
+    /// main, et le modèle ne s'arrête pas toujours à l'annulation — la recherche des passages
+    /// attendait sa réponse entière (Patrick, 30/11/2026 : « La recherche des passages est trop
+    /// longue »). La première réponse, du modèle ou de la minuterie, l'emporte ; l'autre est oubliée.
     @MainActor
     static func expressionsProches(_ requete: String) async -> [String] {
         let q = requete.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -311,18 +316,21 @@ enum RechercheSens {
                 dans la même langue que la recherche. Un par ligne, sans numéro, sans explication, \
                 sans reprendre la recherche elle-même.
                 """
-            let trouvees: [String]? = await withTaskGroup(of: [String]?.self) { groupe in
-                groupe.addTask {
+            let trouvees: [String]? = await withCheckedContinuation { (suite: CheckedContinuation<[String]?, Never>) in
+                let une = UneSeuleFois(suite)
+                let modele = Task.detached { () -> [String]? in
                     let session = LanguageModelSession(instructions: consigne)
                     guard let texte = try? await session.respond(to: q).content else { return nil }
                     return texte.components(separatedBy: .newlines)
                         .map { $0.trimmingCharacters(in: CharacterSet(charactersIn: "-•*·0123456789.) \t\"«»“”")) }
                         .filter { (3...40).contains($0.count) && $0.split(separator: " ").count <= 4 }
                 }
-                groupe.addTask { try? await Task.sleep(for: .seconds(4)); return nil }
-                let premiere = await groupe.next() ?? nil
-                groupe.cancelAll()
-                return premiere
+                Task.detached { une.reprendre(await modele.value) }
+                Task.detached {
+                    try? await Task.sleep(for: .seconds(3))
+                    modele.cancel()
+                    une.reprendre(nil)
+                }
             }
             let plie = plier(q)
             var vus = Set<String>()
@@ -359,5 +367,19 @@ extension RechercheCoffre {
             if a.2 != b.2 { return a.2 > b.2 }
             return a.0.date > b.0.date
         }.map(\.0)
+    }
+}
+
+/// Une suite qui ne reprend qu'une fois : la première réponse l'emporte.
+final class UneSeuleFois<T: Sendable>: @unchecked Sendable {
+    private let verrou = NSLock()
+    private var suite: CheckedContinuation<T, Never>?
+    init(_ suite: CheckedContinuation<T, Never>) { self.suite = suite }
+    func reprendre(_ valeur: T) {
+        verrou.lock()
+        let s = suite
+        suite = nil
+        verrou.unlock()
+        s?.resume(returning: valeur)
     }
 }

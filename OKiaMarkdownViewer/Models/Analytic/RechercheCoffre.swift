@@ -168,7 +168,9 @@ final class RechercheCoffre: ObservableObject {
     /// MCP, « Interroger le coffre ») : sans cela, un document arrivé après la première lecture
     /// leur restait invisible.
     func aJour(secondes: Double = 60) async {
-        actualiser()
+        // Une lecture en cours se poursuit : la relancer perdait les documents lus mais pas encore
+        // rangés (par paquets de vingt-cinq).
+        if case .lecture = etat {} else { actualiser() }
         guard let tache = lecture else { return }
         await withTaskGroup(of: Void.self) { groupe in
             groupe.addTask { await tache.value }
