@@ -80157,6 +80157,196 @@
           }
         }
       }
+    },
+    "Le coffre du Mac ne se lit pas pour l’instant (le Mac démarre, ou son disque est absent). Les documents déjà reçus restent ici.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coffre du Mac ne se lit pas pour l’instant (le Mac démarre, ou son disque est absent). Les documents déjà reçus restent ici."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Mac’s vault can’t be read right now (the Mac is starting up, or its disk is missing). Documents already received stay here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ablage des Mac ist gerade nicht lesbar (der Mac startet oder sein Laufwerk fehlt). Bereits empfangene Dokumente bleiben hier."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo del Mac no se puede leer por ahora (el Mac se está iniciando o falta su disco). Los documentos ya recibidos se quedan aquí."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’archivio del Mac non è leggibile al momento (il Mac si sta avviando o manca il suo disco). I documenti già ricevuti restano qui."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac の保管庫を現在読み込めません（Mac が起動中か、ディスクが接続されていません）。受信済みの書類はここに残ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "지금은 Mac의 보관함을 읽을 수 없습니다(Mac이 시작 중이거나 디스크가 없음). 이미 받은 문서는 여기에 남아 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂时无法读取 Mac 的资料库（Mac 正在启动，或其磁盘未连接）。已收到的文稿会保留在这里。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O cofre do Mac não pode ser lido agora (o Mac está iniciando ou o disco está ausente). Os documentos já recebidos ficam aqui."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De kluis van de Mac is nu niet leesbaar (de Mac start op of zijn schijf ontbreekt). Al ontvangen documenten blijven hier."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранилище Mac сейчас не читается (Mac запускается или его диск отключён). Уже полученные документы остаются здесь."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сховище Mac зараз не читається (Mac запускається або його диск відключено). Уже отримані документи лишаються тут."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac’in kasası şu anda okunamıyor (Mac başlatılıyor veya diski takılı değil). Önceden alınan belgeler burada kalır."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hiện chưa đọc được kho của Mac (Mac đang khởi động hoặc thiếu ổ đĩa). Các tài liệu đã nhận vẫn ở đây."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac का वॉल्ट अभी पढ़ा नहीं जा सकता (Mac शुरू हो रहा है, या उसकी डिस्क नहीं लगी है)। पहले मिले दस्तावेज़ यहीं रहते हैं।"
+          }
+        }
+      }
+    },
+    "Demande au Mac…": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Demande au Mac…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asking the Mac…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anfrage an den Mac …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultando al Mac…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Richiesta al Mac…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac に問い合わせ中…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac에 요청 중…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在询问 Mac…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consultando o Mac…"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac wordt gevraagd…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запрос к Mac…"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Запит до Mac…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac’e soruluyor…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang hỏi Mac…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac से पूछा जा रहा है…"
+          }
+        }
+      }
     }
   }
 }

@@ -610,6 +610,15 @@ Mac ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
       récents ouverts en autonome. Un récent qui est un document du Mac (même nom de fichier,
       seul à le porter) prend l'aperçu reçu du Mac et s'ouvre par le Mac ; sinon, l'aperçu que le
       cache de l'app avait gardé, sans relire le document. Vu au simulateur.
+      Build 211 (30/11) : « je ne vois plus les fichiers du serveur » — l'iPhone affichait « Coffre
+      de iMac de Patrick », « Synchronisation… » et plus aucun document. Cause : un Mac dont le
+      coffre ne se lit pas (il vient de se lancer, son disque est absent) rendait une liste VIDE,
+      et l'appareil effaçait tout ce qu'il avait. Désormais le Mac répond `unavailable`, et
+      l'appareil n'efface jamais sur une liste vide (même face à un Mac d'avant le correctif) ;
+      l'accueil le dit (« Le coffre du Mac ne se lit pas pour l'instant… »), et « Demande au
+      Mac… » pendant l'attente au lieu d'un silence. La liste de la base s'affiche aussi avant que
+      l'option soit vérifiée. Vu au simulateur : coffre écarté → 26 documents gardés et le message ;
+      remis → « À jour ».
 - [ ] **8. Le site et l'aide.**
 
 ## Le mode serveur du Mac (demandé le 30/11/2026)

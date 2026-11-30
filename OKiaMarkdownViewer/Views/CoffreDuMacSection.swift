@@ -107,11 +107,20 @@ struct EtatLiaisonMac: View {
                 Text(tr("Mac injoignable depuis %@", depuis.formatted(date: .omitted, time: .shortened)))
                     .font(.footnote).foregroundStyle(orange)
                 horsConnexion
+            case .coffreIndisponible:
+                Text(tr("Le coffre du Mac ne se lit pas pour l’instant (le Mac démarre, ou son disque est absent). Les documents déjà reçus restent ici."))
+                    .font(.footnote).foregroundStyle(orange)
+                horsConnexion
             default:
                 if let t = client.telechargement {
                     Text(tr("Pour lire sans le Mac : %d sur %d documents", t.fait, t.total))
                         .font(.footnote).foregroundStyle(.secondary)
                     ProgressView(value: Double(t.fait), total: Double(max(t.total, 1))).tint(orange)
+                } else if client.demande {
+                    HStack(spacing: 6) {
+                        ProgressView().controlSize(.small)
+                        Text(tr("Demande au Mac…")).font(.footnote).foregroundStyle(.secondary)
+                    }
                 } else if let d = client.derniereSynchro {
                     Text(tr("À jour, %@", d.formatted(date: .omitted, time: .shortened)))
                         .font(.footnote).foregroundStyle(.secondary)

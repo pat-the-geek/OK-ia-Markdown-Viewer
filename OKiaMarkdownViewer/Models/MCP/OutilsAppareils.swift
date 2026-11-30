@@ -117,6 +117,16 @@ enum OutilsAppareils {
         await recherche.aJour(secondes: 2)
         let index = AnalyseCoffre.partage.index
         let fiches = recherche.documents.values.sorted { $0.id < $1.id }
+        // ⛔ **Un coffre qui ne se lit pas n'est pas un coffre vide.** Le Mac qui vient de se
+        //    lancer (sa liste pas encore chargée), un disque externe absent, un partage
+        //    déconnecté : rendre zéro document faisait tout effacer à l'appareil (Patrick,
+        //    30/11/2026 : « je ne vois plus les fichiers du serveur »). On dit « pas prêt », et
+        //    l'appareil garde ce qu'il a.
+        let vault = VaultStore.partage
+        if vault.injoignable || (fiches.isEmpty && (!vault.hasFolder || recherche.etat != .pret || vault.enLecture)) {
+            return MCP.contenuAppareil(["state": "unavailable", "mac": AppareilsRelies.nomDeCeMac,
+                                        "reason": vault.injoignable ? "unreachable" : (vault.hasFolder ? "loading" : "no_vault")])
+        }
         var lignes = ""
         var majLe = 0.0
         var tous: [(fiche: RechercheCoffre.Fiche, analyse: Double)] = []

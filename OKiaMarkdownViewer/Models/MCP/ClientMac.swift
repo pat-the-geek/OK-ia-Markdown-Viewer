@@ -28,6 +28,9 @@ final class ClientMac: ObservableObject {
         case aJour
         /// Le Mac ne répond pas, depuis cette heure.
         case injoignable(depuis: Date, message: String)
+        /// Le Mac répond, mais son coffre ne se lit pas (il démarre, son disque est absent) : les
+        /// documents déjà reçus restent.
+        case coffreIndisponible
     }
 
     @Published private(set) var lien: Lien?
@@ -35,6 +38,8 @@ final class ClientMac: ObservableObject {
     @Published private(set) var derniereSynchro: Date?
     /// La date et l'heure de la dernière mise à jour du coffre sur le Mac, telle que reçue.
     @Published private(set) var majSurLeMac: Date?
+    /// Une synchronisation attend la réponse du Mac : l'accueil le dit, plutôt qu'un silence.
+    @Published private(set) var demande = false
     /// Le téléchargement en cours des documents, pour les lire sans le Mac (`precharger`).
     @Published private(set) var telechargement: (fait: Int, total: Int)?
     /// Les documents lisibles sans le Mac (leur copie ici est à jour), sur combien.
@@ -161,12 +166,16 @@ final class ClientMac: ObservableObject {
         #if DEBUG
         print("[client] synchroniser, actif :", actif, "jeton :", Self.jeton() != nil, "option :", AchatAnalytic.partage.acces)
         #endif
+        // La liste vient de la base : au premier passage, elle s'affiche avant même que le Mac
+        // réponde — et le Mac injoignable (ou l'option pas encore vérifiée), l'appareil travaille
+        // avec elle.
+        if ModeCoffre.courant == .client, RechercheCoffre.partage.documents.isEmpty {
+            await RechercheCoffre.partage.rechargerDepuisLaBase()
+        }
         guard actif, !enCours else { return }
         enCours = true
-        defer { enCours = false }
-        // La liste vient de la base : au premier passage, elle s'affiche avant même que le Mac
-        // réponde — et le Mac injoignable, l'appareil travaille avec elle.
-        if RechercheCoffre.partage.documents.isEmpty { await RechercheCoffre.partage.rechargerDepuisLaBase() }
+        demande = true
+        defer { enCours = false; demande = false }
         do {
             // La dernière mise à jour connue : le Mac ne rend que ce qui a changé depuis (Patrick,
             // 30/11/2026 : « renseigner le client de la dernière date et heure de mise à jour dans
@@ -175,6 +184,11 @@ final class ClientMac: ObservableObject {
             let depuis = UserDefaults.standard.double(forKey: Self.cleMajLe)
             let r = try await appeler("mdviewer_app_changes", ["state": etatConnu, "since": depuis], delai: 15)
             guard let nouvelEtat = r["state"] as? String else { throw Erreur.reponse("Réponse illisible du Mac.") }
+            if nouvelEtat == "unavailable" {
+                etat = .coffreIndisponible
+                await envoyerAnnotationsEnAttente()
+                return
+            }
             let majLe = r["updated_at"] as? Double ?? 0
             // Le nom du Mac, tel qu'il se donne : un appairage fait avec un build qui disait « iPad »
             // se corrige seul.
@@ -200,6 +214,12 @@ final class ClientMac: ObservableObject {
             if let empreinte = r["ids_hash"] as? String, empreinte != OutilsAppareils.empreinte(ids: Array(locaux.union(recus))) {
                 let r2 = try await appeler("mdviewer_app_changes", ["all_ids": true])
                 let surLeMac = Set((r2["ids"] as? [String]) ?? [])
+                // ⛔ Une liste vide n'efface rien : c'est un Mac dont le coffre ne se lit pas (un
+                //    Mac d'avant le build 212 ne le disait pas), pas un coffre vidé.
+                if surLeMac.isEmpty && !locaux.isEmpty {
+                    etat = .coffreIndisponible
+                    return
+                }
                 partis = Array(locaux.subtracting(surLeMac))
                 let manquants = surLeMac.subtracting(locaux).subtracting(recus)
                 if !manquants.isEmpty {
