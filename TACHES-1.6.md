@@ -156,6 +156,25 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       glisser pour se déplacer, « Recentrer » ; toucher un nom ouvre sa fiche. Vu au simulateur
       (28 entités, 46 liens ; les voisins d'un nœud sont ceux de « Souvent avec ») ; **pas essayé** :
       le zoom et le déplacement aux doigts, un grand coffre, le Mac à l'écran.
+      **Build 201, puis deux retours de Patrick le 30/11** :
+      - « On doit pouvoir zoomer dans le diagramme » : un zoom qui écarte les nœuds (photos et noms
+        gardent leur taille, restent nets) ; pincer autour des doigts, boutons + et − (Mac, une
+        main), jusqu'à ×6 ; défiler pour se déplacer ; un nom qui en recouvrirait un plus présent
+        attend qu'on zoome pour s'afficher.
+      - « L'interface colle au téléchargement » : la vue se redessinait à chaque document lu et
+        chaque fiche Wikidata arrivée. Elle ne se redessine plus que si les entités changent
+        (`Equatable`), la disposition ne se refait que si les noms ou la taille du cadre changent ;
+        fil principal libre à 97 % graphe affiché.
+      - « Il faut un système d'auto placement des entités pour avoir un diagramme agréable à lire » :
+        chaque nom garde ses **trois** liens les plus *significatifs* (affinité : documents communs
+        rapportés à la présence de chacun — « États-Unis », cité partout, ne noue plus la pelote) ;
+        **grappes** par propagation d'étiquettes, une petite grappe plus liée à une autre la
+        rejoint ; chaque grappe se dispose seule à sa taille naturelle, puis les grappes se rangent
+        en rangées dans le cadre, à la même échelle sur les deux axes (l'ancien étirement poussait
+        tout dans les coins) ; aucun nœud ni nom ne se recouvre ; la légende garde sa place en bas ;
+        les traits d'une grappe à l'autre sont légers. Vu au simulateur avec 60 rapports d'essai en
+        six sujets : six grappes nettes à 40 noms, lisible encore à 120. **Pas vu** : le Mac à
+        l'écran, l'iPhone (petit cadre : la disposition se serre, les noms attendent le zoom).
 - [x] **3. La frise chronologique** (option Analytic, effort moyen ; TACHES-1.7.md, point 7). Les
       dates citées dans les documents (`NSDataDetector`, et les dates du nom des rapports) placées
       sur une frise, pour une entité ou pour tout le coffre ; chaque événement mène à sa phrase et à

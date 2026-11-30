@@ -88,9 +88,8 @@ struct AnalyseCoffreView: View {
                 case .galerie: galerie
                 // 1.6 : les entités reliées par leurs documents communs (`GrapheCoffre`).
                 case .graphe:
-                    GrapheCoffreView(entites: analyse.entites.filter { genre == nil || $0.entite.type == genre },
-                                     revision: analyse.revision,
-                                     ouvrir: { chemin.append($0) })
+                    GrapheCoffreView(revision: analyse.revision, genre: genre, ouvrir: { chemin.append($0) })
+                        .equatable()
                 // 1.6 : les dates citées dans les documents (`FriseCoffre`).
                 case .frise:
                     FriseView(ouvrir: { id, q in dismiss(); ouvrirSur(id, q) })

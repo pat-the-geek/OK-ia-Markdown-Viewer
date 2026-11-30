@@ -5,12 +5,17 @@ import SwiftUI
 ///
 /// Le zoom écarte les nœuds au lieu d'agrandir l'image (Patrick, 30/11/2026 : « On doit pouvoir zoomer
 /// dans le diagramme ») : photos et noms gardent leur taille et restent nets, la grappe du milieu
-/// s'ouvre ; on se déplace en faisant défiler. Pincer, ou les boutons + et − (Mac, une main).
-struct GrapheCoffreView: View {
-    /// Les entités retenues (le genre choisi), les plus présentes d'abord.
-    let entites: [AnalyseCoffre.EntiteCoffre]
-    /// Change quand les entités changent : le graphe se recalcule.
+/// s'ouvre ; on se déplace en faisant défiler. Pincer, ou les boutons + et − (Mac, une main). Un nom
+/// qui en recouvrirait un plus présent attend qu'on zoome pour s'afficher.
+///
+/// La vue ne se redessine que si les entités ou le genre changent (`Equatable`) : publiée à chaque
+/// document lu ou fiche arrivée, l'analyse la faisait redessiner sans cesse, et l'interface collait
+/// pendant le chargement (Patrick, 30/11/2026). La disposition ne se refait que si les noms changent.
+struct GrapheCoffreView: View, Equatable {
+    /// Change quand les entités changent.
     let revision: Int
+    /// Le genre choisi dans le filtre (nil : tous).
+    let genre: TypeEntite?
     var ouvrir: (AnalyseCoffre.EntiteCoffre) -> Void
     @ObservedObject private var loc = Localization.shared
     @AppStorage("okia.coffre.graphe.noms") private var nombre = 40
@@ -25,9 +30,15 @@ struct GrapheCoffreView: View {
     @State private var decalage: CGPoint = .zero
     private static let zoomMax: CGFloat = 6
 
-    private struct Cle: Equatable { let revision: Int; let ids: [String]; let nombre: Int }
+    static func == (a: GrapheCoffreView, b: GrapheCoffreView) -> Bool {
+        a.revision == b.revision && a.genre == b.genre
+    }
+
+    /// La disposition se refait si les noms, leur nombre ou la taille du cadre changent.
+    private struct Cle: Equatable { let ids: [String]; let largeur: Int; let hauteur: Int }
 
     var body: some View {
+        let entites = AnalyseCoffre.partage.entites.filter { genre == nil || $0.entite.type == genre }
         let retenues = Array(entites.filter { $0.presences.count > 0 }.prefix(nombre))
         let parId = Dictionary(retenues.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         GeometryReader { geo in
@@ -36,7 +47,7 @@ struct GrapheCoffreView: View {
             ZStack {
                 if let g = graphe, !g.noeuds.isEmpty {
                     ScrollView([.horizontal, .vertical]) {
-                        dessin(g, parId: parId, taille: taille)
+                        dessin(g, parId: parId, zoom: z)
                             .frame(width: taille.width, height: taille.height)
                     }
                     .scrollIndicators(z > 1 ? .automatic : .hidden)
@@ -66,24 +77,30 @@ struct GrapheCoffreView: View {
             }
             .frame(width: geo.size.width, height: geo.size.height)
             .overlay(alignment: .bottomLeading) { legende(taille: geo.size) }
-        }
-        .task(id: Cle(revision: revision, ids: retenues.map(\.id), nombre: nombre)) {
-            calcul = true
-            let entrees = retenues.map { GrapheCoffre.Entree(id: $0.id, documents: Set($0.presences.map(\.document))) }
-            let g = await Task.detached(priority: .userInitiated) { GrapheCoffre.construire(entrees) }.value
-            guard !Task.isCancelled else { return }
-            graphe = g
-            calcul = false
+            .task(id: Cle(ids: retenues.map(\.id), largeur: Int(geo.size.width / 20), hauteur: Int(geo.size.height / 20))) {
+                guard geo.size.width > 100, geo.size.height > 100 else { return }
+                calcul = graphe == nil
+                let entrees = retenues.map {
+                    GrapheCoffre.Entree(id: $0.id, nom: $0.entite.nom, documents: Set($0.presences.map(\.document)))
+                }
+                // En bas, la place de la légende.
+                let l = Double(geo.size.width), h = Double(geo.size.height) - 48
+                let g = await Task.detached(priority: .userInitiated) {
+                    GrapheCoffre.construire(entrees, largeur: l, hauteur: h)
+                }.value
+                guard !Task.isCancelled else { return }
+                graphe = g
+                calcul = false
+            }
         }
     }
 
-    /// Les liens dessinés d'un trait, les nœuds par-dessus, chacun un bouton.
-    private func dessin(_ g: GrapheCoffre, parId: [String: AnalyseCoffre.EntiteCoffre], taille: CGSize) -> some View {
-        let marge: CGFloat = 48
-        let w = max(taille.width - 2 * marge, 10), h = max(taille.height - 2 * marge, 10)
-        func point(_ n: GrapheCoffre.Noeud) -> CGPoint { CGPoint(x: marge + n.x * w, y: marge + n.y * h) }
-        let maxPoids = Double(g.noeuds.map(\.poids).max() ?? 1)
+    /// Les liens dessinés d'un trait, les nœuds par-dessus, chacun un bouton. Positions en points au
+    /// zoom 1, multipliées par le zoom : les nœuds s'écartent, leur taille ne change pas.
+    private func dessin(_ g: GrapheCoffre, parId: [String: AnalyseCoffre.EntiteCoffre], zoom z: CGFloat) -> some View {
+        func point(_ n: GrapheCoffre.Noeud) -> CGPoint { CGPoint(x: n.x * z, y: n.y * z) }
         let maxCommuns = Double(g.liens.map(\.communs).max() ?? 1)
+        let nomsVisibles = nomsSansConflit(g, zoom: z)
         return ZStack {
             Canvas { ctx, _ in
                 for l in g.liens {
@@ -91,16 +108,20 @@ struct GrapheCoffreView: View {
                     chemin.move(to: point(g.noeuds[l.a]))
                     chemin.addLine(to: point(g.noeuds[l.b]))
                     let force = Double(l.communs) / maxCommuns
-                    ctx.stroke(chemin, with: .color(.secondary.opacity(0.18 + 0.45 * force)),
-                               lineWidth: 0.6 + 4.4 * force)
+                    // D'une grappe à l'autre : un trait léger, qui ne brouille pas les grappes.
+                    if g.noeuds[l.a].groupe != g.noeuds[l.b].groupe {
+                        ctx.stroke(chemin, with: .color(.secondary.opacity(0.13)), lineWidth: 0.7)
+                    } else {
+                        ctx.stroke(chemin, with: .color(.secondary.opacity(0.22 + 0.45 * force)),
+                                   lineWidth: 0.8 + 4 * force)
+                    }
                 }
             }
             ForEach(g.noeuds) { n in
                 if let e = parId[n.id] {
-                    let diametre = 22 + 34 * sqrt(Double(n.poids) / maxPoids)
                     Button { ouvrir(e) } label: {
                         VStack(spacing: 3) {
-                            VignetteEntite(entite: e.entite, taille: diametre)
+                            VignetteEntite(entite: e.entite, taille: n.diametre)
                                 .overlay(Circle().strokeBorder(e.entite.type.couleur, lineWidth: 2))
                                 .shadow(color: .black.opacity(0.15), radius: 3, y: 1)
                             Text(e.entite.nom)
@@ -109,8 +130,11 @@ struct GrapheCoffreView: View {
                                 .lineLimit(1)
                                 .fixedSize()
                                 .padding(.horizontal, 4)
-                                .background(.background.opacity(0.75), in: Capsule())
+                                .background(.background.opacity(0.8), in: Capsule())
+                                .opacity(nomsVisibles.contains(n.id) ? 1 : 0)
                         }
+                        // Le centre de la photo sur le point du nœud, le nom en dessous.
+                        .offset(y: 8)
                     }
                     .buttonStyle(.plain)
                     .position(point(n))
@@ -119,6 +143,31 @@ struct GrapheCoffreView: View {
                 }
             }
         }
+    }
+
+    /// Les noms qui s'affichent à ce zoom : du plus présent au moins présent, un nom ne s'affiche
+    /// que s'il ne recouvre ni un nom déjà placé ni la photo d'un autre nœud.
+    private func nomsSansConflit(_ g: GrapheCoffre, zoom z: CGFloat) -> Set<String> {
+        let ordre = g.noeuds.indices.sorted { g.noeuds[$0].poids > g.noeuds[$1].poids }
+        func cercle(_ n: GrapheCoffre.Noeud) -> CGRect {
+            let r = n.diametre / 2
+            return CGRect(x: n.x * z - r, y: n.y * z - r, width: 2 * r, height: 2 * r)
+        }
+        func nom(_ n: GrapheCoffre.Noeud) -> CGRect {
+            CGRect(x: n.x * z - n.largeurNom / 2, y: n.y * z + n.diametre / 2 + 2, width: n.largeurNom, height: 15)
+        }
+        let cercles = g.noeuds.map(cercle)
+        var places: [CGRect] = []
+        var visibles = Set<String>()
+        for i in ordre {
+            let n = g.noeuds[i]
+            let r = nom(n).insetBy(dx: 1, dy: 1)
+            if places.contains(where: { $0.intersects(r) }) { continue }
+            if cercles.indices.contains(where: { $0 != i && cercles[$0].intersects(r) }) { continue }
+            places.append(r)
+            visibles.insert(n.id)
+        }
+        return visibles
     }
 
     /// Le zoom affiché : le retenu, multiplié par le pincement en cours.
