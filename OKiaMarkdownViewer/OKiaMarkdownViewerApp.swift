@@ -63,6 +63,11 @@ final class DocumentStore: ObservableObject {
     }
     /// Ce que le document qui s'ouvre doit chercher : un document trouvé par la recherche du coffre.
     @Published var rechercheDemandee: String?
+    /// 1.6 : la section d'un lien `mdviewer://coffre/…#section` ; le lecteur y défile une fois rendu.
+    @Published var sectionDemandee: String?
+    /// 1.6 : l'entité d'un lien `mdviewer://entite/<qid ou nom>` ; l'accueil ouvre sa fiche dans
+    /// l'analyse du coffre.
+    @Published var entiteDemandee: String?
     /// L'annotation touchée dans la liste de toutes les annotations (1.5.1) : le lecteur y défile.
     @Published var annotationDemandee: String?
     /// Une action de Raccourcis (1.4) demande au lecteur d'ouvrir les entités du document.
@@ -118,6 +123,8 @@ final class DocumentStore: ObservableObject {
     /// mdviewer://render?name=<f>&content=<percent-encoded markdown>  — render inline
     /// mdviewer://fichier?nom=<f>          — read a drop from the shared mailbox (see BoiteAuxLettres)
     /// mdviewer://partage?id=<22>&j=<22>   — un partage chiffré d'ok-ia.ch (voir `PartageOKia`)
+    /// mdviewer://coffre/<chemin>[#section] — un document du coffre (1.6, `LiensCoffre`)
+    /// mdviewer://entite/<qid ou nom>       — la fiche d'une entité de l'analyse du coffre (1.6)
     private func handleScheme(_ url: URL) {
         guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             errorMessage = tr("Lien invalide."); return
@@ -128,6 +135,13 @@ final class DocumentStore: ObservableObject {
             return nil
         }
         switch action {
+        // 1.6 : un document du coffre (`LiensCoffre`), d'un lien dans un document, Mail, Notes ou un
+        // assistant. Il ne fait qu'ouvrir : ni écriture, ni import, rien hors du coffre.
+        case "coffre":
+            ouvrirLienCoffre(chemin: comps.path, section: comps.fragment)
+        case "entite":
+            let cle = comps.path.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
+            if cle.isEmpty { errorMessage = tr("Lien invalide.") } else { entiteDemandee = cle }
         // Option Analytic (1.4) : l'extension de partage a déposé une page — ou l'on confie une adresse.
         case "pages":
             releverPages()
@@ -300,6 +314,21 @@ final class DocumentStore: ObservableObject {
         } catch {
             errorMessage = error.localizedDescription
         }
+    }
+
+    /// 1.6 : un lien `mdviewer://coffre/<chemin>` — le document par son chemin, sinon le seul de même
+    /// nom de fichier ; à sa section si le lien en nomme une. Un lien vers un document introuvable ne
+    /// dit rien de ce que contient le coffre.
+    func ouvrirLienCoffre(chemin: String, section: String?) {
+        guard vault.resolveFolder() != nil else {
+            errorMessage = tr("Le dossier du coffre n’est plus accessible."); return
+        }
+        var r = LiensCoffre.resoudre(chemin: chemin, vault: vault)
+        if r == nil { vault.refresh(); r = LiensCoffre.resoudre(chemin: chemin, vault: vault) }
+        guard let r else { errorMessage = tr("Document introuvable dans le coffre."); return }
+        let s = section?.trimmingCharacters(in: .whitespaces)
+        sectionDemandee = (s?.isEmpty ?? true) ? nil : s
+        ouvrirRapportHorsFil(r)
     }
 
     /// Option Analytic (1.4) : ouvre un document trouvé par la recherche du coffre ou par Spotlight

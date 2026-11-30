@@ -1001,6 +1001,13 @@
       post('entiteTapped', { nom: entite.textContent.trim() });
       return;
     }
+    // Un lien d'Obsidian, [[Titre]] (1.6) : l'app ouvre le document du coffre de ce nom, sinon la
+    // fiche de l'entité.
+    var wiki = t.closest('.wiki-link');
+    if (wiki && !(window.getSelection && String(window.getSelection()).length)) {
+      post('wikiLien', { nom: wiki.getAttribute('data-wiki') || wiki.textContent.trim() });
+      return;
+    }
     var bouton = t.closest('.okia-agrandir');
     if (bouton) {
       // Le bouton ouvre l'objet de son enveloppe, ou le diagramme qui le porte.
@@ -2351,8 +2358,46 @@
   }
 
   function scrollToHeading(id) {
-    var el = document.getElementById(id);
+    // Un lien mdviewer://…#section (1.6) écrit l'ancre comme il veut : « h-chiffres-cles »,
+    // « chiffres-cles », ou le titre lui-même.
+    var brut = String(id || '');
+    try { brut = decodeURIComponent(brut); } catch (e) { /* tel quel */ }
+    var el = document.getElementById(brut) || document.getElementById('h-' + brut) ||
+             document.getElementById('h-' + slugify(brut));
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  /* « Cité par » (1.6) : au pied du document, les documents du coffre qui le citent. Chaque lien
+     est un lien mdviewer://coffre/…, que l'app ouvre. */
+  function setCitePar(items, titre) {
+    var ancien = document.getElementById('okia-cite-par');
+    if (ancien) ancien.parentNode.removeChild(ancien);
+    var container = document.getElementById('content');
+    if (!container || !items || !items.length) return;
+    var s = document.createElement('section');
+    s.id = 'okia-cite-par';
+    s.className = 'okia-cite-par';
+    var h = document.createElement('div');
+    h.className = 'okia-cite-par-titre';
+    h.textContent = titre;
+    s.appendChild(h);
+    var ul = document.createElement('ul');
+    items.forEach(function (it) {
+      var li = document.createElement('li');
+      var a = document.createElement('a');
+      a.href = it.lien;
+      a.textContent = it.titre;
+      li.appendChild(a);
+      if (it.mention) {
+        var m = document.createElement('span');
+        m.className = 'okia-cite-par-mention';
+        m.textContent = ' · ' + it.mention;
+        li.appendChild(m);
+      }
+      ul.appendChild(li);
+    });
+    s.appendChild(ul);
+    container.appendChild(s);
   }
 
   /* =========================================================================
@@ -3875,6 +3920,7 @@
     coupuresLivre: coupuresLivre,
     cacheLivre: cacheLivre,
     scrollToHeading: scrollToHeading,
+    setCitePar: setCitePar,
     search: search,
     searchNext: searchNext,
     searchPrev: searchPrev,

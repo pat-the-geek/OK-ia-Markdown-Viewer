@@ -311,6 +311,10 @@ struct VaultSectionView: View {
         if report.downloaded {
             Button { envoyer(report) } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
         }
+        // 1.6 : le lien qui rouvre ce document (`LiensCoffre`).
+        Button { UIPasteboard.general.string = LiensCoffre.lien(report) } label: {
+            Label(tr("Copier le lien md Viewer"), systemImage: "link")
+        }
     }
 
     /// Tout le coffre à cocher, filtrable ; depuis une carte, ce document coché d'avance.

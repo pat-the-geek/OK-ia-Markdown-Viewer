@@ -28,7 +28,7 @@ struct MarkdownWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -135,7 +135,8 @@ struct MarkdownWebView: UIViewRepresentable {
                 decisionHandler(.allow)
                 return
             }
-            if ["http", "https", "mailto", "tel"].contains(scheme) {
+            // 1.6 : un lien vers un document du coffre ou une entité (`LiensCoffre`) passe à l'app.
+            if ["http", "https", "mailto", "tel", "mdviewer"].contains(scheme) {
                 decisionHandler(.cancel)
                 parent.onExternalLink(url)
                 return
@@ -200,6 +201,10 @@ struct MarkdownWebView: UIViewRepresentable {
             case "entiteTapped":
                 if let d = message.body as? [String: Any], let nom = d["nom"] as? String, !nom.isEmpty {
                     parent.webController.onEntite?(nom)
+                }
+            case "wikiLien":
+                if let d = message.body as? [String: Any], let nom = d["nom"] as? String, !nom.isEmpty {
+                    parent.webController.onWikiLien?(nom)
                 }
             case "annotationsPosees":
                 let orphelines = (message.body as? [String: Any])?["orphelines"] as? [String] ?? []

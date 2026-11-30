@@ -572,6 +572,14 @@ struct ReaderView: View {
             web.onAnnotationsOrphelines = { [weak annotationsDoc] in annotationsDoc?.signalerOrphelines($0) }
             annotationsDoc.charger(document)
             web.onEntite = { toucherEntite($0) }
+            // 1.6 : un [[Titre]] ouvre le document du coffre de ce nom, sinon la fiche de l'entité.
+            web.onWikiLien = { nom in
+                if let r = LiensCoffre.resoudre(nom: nom, vault: store.vault) {
+                    store.ouvrirRapportHorsFil(r)
+                } else {
+                    toucherEntite(nom)
+                }
+            }
         }
         // Un document du coffre ouvert depuis la fiche d'une entité (« Dans le coffre ») : les feuilles
         // des entités se ferment, sinon le document s'ouvre dessous, caché (Patrick, 12/11/2026 :
@@ -635,7 +643,7 @@ struct ReaderView: View {
             translator.onBloc = { [weak web] bloc in web?.appliquerTraduction(bloc) }
             translator.extras = { [weak web] in await web?.collecterExtras() ?? [] }
             translator.onExtras = { [weak web] table in web?.appliquerExtras(table) }
-            web.onRendered = { analyserPuisTraduire(); servirExportDemande() }
+            web.onRendered = { analyserPuisTraduire(); servirExportDemande(); servirLiens() }
         }
         // Changer de langue ou décocher l'option en cours de lecture doit se voir tout de
         // suite : c'est le même document, il n'y aura pas de nouveau rendu pour rattraper.
@@ -685,6 +693,33 @@ struct ReaderView: View {
 
     /// Exporte le PDF qu'une action de Raccourcis attend, si c'est bien le document affiché. Les
     /// annotations et les cartes se posent juste après le rendu : un instant de plus.
+    /// 1.6 (`LiensCoffre`) : la section d'un lien `mdviewer://coffre/…#section`, et « Cité par » au
+    /// pied d'un document du coffre.
+    private func servirLiens() {
+        if let section = store.sectionDemandee {
+            store.sectionDemandee = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { web.scrollToHeading(section) }
+        }
+        // Le document affiché maintenant : cette fonction est posée une fois, à l'apparition du
+        // lecteur, et un lien suivi change de document sans changer de lecteur — `document` serait
+        // resté le premier (« Cité par » d'un autre document, vu au simulateur).
+        guard let actuel = store.document,
+              let rapport = LiensCoffre.rapport(pour: actuel.sourceURL, vault: store.vault) else {
+            web.poserCitePar([], titre: "")
+            return
+        }
+        let vault = store.vault
+        Task { @MainActor in
+            await LiensCoffre.partage.actualiser(vault)
+            let citant = LiensCoffre.partage.citePar(rapport, vault: vault)
+            let elements = citant.prefix(50).map { r -> [String: String] in
+                ["titre": LiensCoffre.sansExtension(r.name), "lien": LiensCoffre.lien(r),
+                 "mention": DecoupageParDate.mention(pour: r.modified)]
+            }
+            web.poserCitePar(Array(elements), titre: tr("Cité par") + " · \(citant.count)")
+        }
+    }
+
     private func servirExportDemande() {
         guard let demande = store.exportPDFDemande, !demande.servie,
               demande.document == store.document?.id else { return }
@@ -1380,6 +1415,12 @@ struct ReaderView: View {
         Button { exportWord() } label: { Label(tr("Exporter en Word (.docx)"), systemImage: "doc.text") }
         Button { exportEpub() } label: { Label(tr("Exporter en ePub"), systemImage: "book") }
         Button { shareMarkdown() } label: { Label(tr("Partager le Markdown (.md)"), systemImage: "number") }
+        // 1.6 : un lien qui rouvre ce document du coffre, à coller dans un autre document, Notes ou Mail.
+        if let rapport = LiensCoffre.rapport(pour: document.sourceURL, vault: store.vault) {
+            Button { UIPasteboard.general.string = LiensCoffre.lien(rapport) } label: {
+                Label(tr("Copier le lien md Viewer"), systemImage: "link")
+            }
+        }
         Divider()
         Button { envoyerAUnAssistant() } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
     }
@@ -1588,6 +1629,8 @@ struct ReaderView: View {
 
     private func handleExternalLink(_ url: URL) {
         let scheme = url.scheme?.lowercased() ?? ""
+        // 1.6 : un lien vers un document du coffre ou une entité s'ouvre dans md Viewer.
+        if scheme == "mdviewer" { store.handleIncoming(url); return }
         #if targetEnvironment(macCatalyst)
         UIApplication.shared.open(url)                      // open in the default macOS browser
         #else

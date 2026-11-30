@@ -37,7 +37,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 5. ~~« Interroger sur l'appareil » (D)~~ : premier jet le 29/11, à essayer sur un appareil avec
    Apple Intelligence.
 6. Les dix fonctions ajoutées le 29/11 (section « Dix fonctions de plus »), dans l'ordre proposé :
-   l'exclusion et le masquage (8, premier jet le 29/11), la recherche par le sens (1, le 30/11), les liens et rétroliens (4), la
+   l'exclusion et le masquage (8, premier jet le 29/11), la recherche par le sens (1, le 30/11), les liens et rétroliens (4, premier jet le 30/11), la
    révision des surlignages (5), puis les autres.
 
 **Suivi et déclenchement de l'analyse du coffre (spécification de Patrick du 29/11, build 198)** :
@@ -149,11 +149,27 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       dates citées dans les documents (`NSDataDetector`, et les dates du nom des rapports) placées
       sur une frise, pour une entité ou pour tout le coffre ; chaque événement mène à sa phrase et à
       son document. Par MCP : `mdviewer_timeline` (entité, période).
-- [ ] **4. Les liens entre documents et les rétroliens** (pour tous, effort faible à moyen ;
+- [x] **4. Les liens entre documents et les rétroliens** (pour tous, effort faible à moyen ;
       TACHES-1.7.md, point 5, conception complète). Les liens `mdviewer://coffre/…` et
       `[[nom-du-fichier]]` deviennent cliquables dans le lecteur ; « Cité par » en bas de chaque
       document ; « Copier le lien md Viewer » ; `mdviewer_get_links` par MCP. Les synthèses de
       fornews en sont pleines et ne mènent nulle part aujourd'hui.
+      **Premier jet le 30/11 (pas encore dans un build)** : `LiensCoffre` relève les liens de chaque
+      document du coffre hors du fil principal (seuls les documents modifiés sont relus ; la section
+      « Entités » d'un rapport fornews n'en est pas) et les résout : par le chemin, sinon par le seul
+      fichier de même nom ; un `[[Titre]]` par le nom du fichier sans casse ni accents. Routes
+      `mdviewer://coffre/<chemin>[#section]` (n'ouvre que dans le coffre) et
+      `mdviewer://entite/<qid ou nom>` (la fiche dans l'analyse du coffre) ; les liens `mdviewer://`
+      d'un document passent à l'app ; un `[[Titre]]` touché ouvre le document, sinon la fiche de
+      l'entité ; l'ancre accepte « h-…», « chiffres-cles » ou le titre. « Cité par · n » au pied de
+      chaque document du coffre ; « Copier le lien md Viewer » dans Partager du lecteur et le menu
+      des documents du coffre à l'accueil ; `mdviewer_get_links` (liens sortants, rétroliens, liens
+      cassés ; dossiers exclus respectés). Corrigé en route : « Cité par » d'un document suivi par un
+      lien montrait celui du premier (le lecteur n'est pas recréé). Essayé au simulateur (curl,
+      liens depuis le système, à l'écran) ; pas sur Mac à l'écran. **Pas encore fait** : l'empreinte
+      `?id=` qui résiste aux déplacements, « Relier à un document… », « Lier un document… » dans
+      l'éditeur et `[[` qui ouvre un sélecteur, `mdviewer_insert_link`, le lien d'une section ou
+      d'une annotation, la vue « Liens » (graphe), ⌘-clic vers une nouvelle fenêtre.
 - [ ] **5. La révision des surlignages** (pour tous, effort faible). Chaque jour, quelques passages
       surlignés reviennent (tirés au sort, puis espacés : un passage revu revient plus tard), avec
       leur document et la date de l'annotation ; « Revoir » dans la liste des annotations, et une

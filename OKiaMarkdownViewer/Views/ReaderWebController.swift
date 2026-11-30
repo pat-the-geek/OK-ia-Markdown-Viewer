@@ -82,6 +82,8 @@ final class ReaderWebController: ObservableObject {
     var onCarte: ((TappedCarte) -> Void)?
     /// Une entité colorée touchée dans la page : son nom, pour ouvrir sa fiche.
     var onEntite: ((String) -> Void)?
+    /// 1.6 : un lien `[[Titre]]` touché (`LiensCoffre`) : le document de ce nom, sinon l'entité.
+    var onWikiLien: ((String) -> Void)?
 
     func suivreMiroir(_ actif: Bool) {
         eval("window.OKIA && window.OKIA.suivreMiroir(\(actif))")
@@ -122,6 +124,13 @@ final class ReaderWebController: ObservableObject {
     // MARK: TOC
     func scrollToHeading(_ id: String) {
         eval("window.OKIA && window.OKIA.scrollToHeading(\(jsString(id)))")
+    }
+
+    /// 1.6 : « Cité par », au pied du document : les documents du coffre qui le citent.
+    func poserCitePar(_ elements: [[String: String]], titre: String) {
+        guard let data = try? JSONSerialization.data(withJSONObject: elements),
+              let json = String(data: data, encoding: .utf8) else { return }
+        eval("window.OKIA && window.OKIA.setCitePar && window.OKIA.setCitePar(\(json), \(jsString(titre)))")
     }
 
     // MARK: Search

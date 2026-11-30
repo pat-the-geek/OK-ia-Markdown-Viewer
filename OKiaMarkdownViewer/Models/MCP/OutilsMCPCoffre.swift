@@ -54,6 +54,10 @@ enum OutilsMCPCoffre {
                                "folder": .texte("Ne chercher que dans ce dossier."),
                                "limit": .entier("Nombre de documents au plus.", defaut: 20)],
                   requis: ["query"]),
+        MCP.Outil("mdviewer_get_links", "Liens d'un document",
+                  "Les liens d'un document du coffre : les documents qu'il cite (liens mdviewer://coffre/… et [[Titre]]), ceux qui le citent (rétroliens), et ses liens qui ne mènent à aucun document. Pour lier un document dans un texte, écrire son `uri` (mdviewer://coffre/…) en lien Markdown.",
+                  proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre.")],
+                  requis: ["path"]),
         MCP.Outil("mdviewer_get_outline", "Plan d'un document",
                   "Le plan d'un document : ses titres, leur niveau, et la taille de chaque section en caractères.",
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre.")],
@@ -131,6 +135,7 @@ enum OutilsMCPCoffre {
         case "mdviewer_run_analysis": return (await lancerAnalyse(vault, a), nil)
         case "mdviewer_list_documents": return (await listerDocuments(vault, a), nil)
         case "mdviewer_search": return (await chercher(vault, a), nil)
+        case "mdviewer_get_links": return (await liens(vault, a), nil)
         // Le journal ne note que les documents vraiment lus : pas une demande refusée.
         case "mdviewer_get_outline":
             let chemin = a["path"]?.texteOuNil ?? ""
@@ -519,6 +524,31 @@ enum OutilsMCPCoffre {
         }
         if page.isEmpty { r["note"] = (r["note"] as? String) ?? "Aucun document ne contient cette recherche." }
         return MCP.contenu(r)
+    }
+
+    // MARK: - Les liens (1.6, `LiensCoffre`)
+
+    private static func liens(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
+        let brut = a["path"]?.texteOuNil ?? ""
+        guard let r = resoudre(vault, brut) else { return introuvable(vault, brut) }
+        let l = LiensCoffre.partage
+        await l.actualiser(vault)
+        let racine = await vault.racineHorsFil()
+        func decrire(_ d: VaultReport) async -> [String: Any] {
+            ["path": chemin(d), "uri": uri(chemin(d)), "title": await titre(d, racine: racine), "date": jour(d.modified)]
+        }
+        // Un document d'un dossier exclu n'existe pas pour un assistant (`ProtectionAssistants`).
+        var sortants: [[String: Any]] = [], entrants: [[String: Any]] = []
+        for d in l.cites(r, vault: vault) where !ProtectionAssistants.exclu(d) { sortants.append(await decrire(d)) }
+        for d in l.citePar(r, vault: vault) where !ProtectionAssistants.exclu(d) { entrants.append(await decrire(d)) }
+        var res: [String: Any] = ["path": chemin(r), "uri": uri(chemin(r)),
+                                  "links_out": sortants, "links_in": entrants]
+        let casses = l.introuvables(r, vault: vault)
+        if !casses.isEmpty { res["unresolved"] = casses }
+        if sortants.isEmpty && entrants.isEmpty && casses.isEmpty {
+            res["note"] = "Ce document ne cite aucun document du coffre, et aucun ne le cite."
+        }
+        return MCP.contenu(res)
     }
 
     // MARK: - Lire un document

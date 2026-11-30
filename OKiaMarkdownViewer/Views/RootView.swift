@@ -13,6 +13,8 @@ struct RootView: View {
     @State private var importOffice = false
     /// L'analyse de tout le coffre (option Analytic, 1.4).
     @State private var analyseCoffre = false
+    /// 1.6 : l'entité d'un lien `mdviewer://entite/…`, à ouvrir dans l'analyse du coffre.
+    @State private var entiteDuLien: String?
     /// La recherche dans tout le coffre (option Analytic, 1.4), et la requête qu'elle reçoit en
     /// s'ouvrant. Une feuille `item` : avec `isPresented`, la feuille gardait la requête d'avant.
     @State private var rechercheCoffre: DemandeRecherche?
@@ -185,7 +187,14 @@ struct RootView: View {
         // Sur Mac, toute la fenêtre, par-dessus l'accueil (Patrick, 28/10/2026 : « de la même taille que
         // l'écran d'en dessous, et se superposer ») ; ailleurs, une page entière.
         .feuilleOuFenetreEntiere(isPresented: $analyseCoffre) {
-            AnalyseCoffreView(vault: store.vault, ouvrir: { store.ouvrirTrouve($0) })
+            AnalyseCoffreView(vault: store.vault, ouvrir: { store.ouvrirTrouve($0) }, entiteInitiale: entiteDuLien)
+        }
+        // 1.6 : un lien mdviewer://entite/… ouvre la fiche de l'entité dans l'analyse du coffre.
+        .onChange(of: store.entiteDemandee) { _, cle in
+            guard let cle else { return }
+            store.entiteDemandee = nil
+            entiteDuLien = cle
+            store.avecOption { analyseCoffre = true }
         }
         // Le bilan d'un import par lot.
         .alert(tr("Import terminé"),

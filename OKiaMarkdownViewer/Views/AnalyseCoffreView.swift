@@ -10,6 +10,8 @@ struct AnalyseCoffreView: View {
     /// Ouvre un document de l'index — rapport du coffre ou document analysé —, par l'identifiant
     /// qu'`ouvrirTrouve` attend (`AnalyseCoffre.idTrouve`). La feuille se ferme.
     var ouvrir: (String) -> Void
+    /// 1.6 : l'entité d'un lien `mdviewer://entite/<qid ou nom>`, dont la fiche s'ouvre d'emblée.
+    var entiteInitiale: String? = nil
     @ObservedObject private var analyse = AnalyseCoffre.partage
     @ObservedObject private var loc = Localization.shared
     @Environment(\.dismiss) private var dismiss
@@ -109,6 +111,11 @@ struct AnalyseCoffreView: View {
         }
         .onAppear {
             analyse.analyser(vault)
+            if let cle = entiteInitiale {
+                let e = analyse.entites.first { $0.entite.qid?.caseInsensitiveCompare(cle) == .orderedSame }
+                    ?? analyse.entite(nommee: cle)
+                if let e { vue = .galerie; chemin = [e]; return }
+            }
             // Du nouveau depuis la dernière visite : l'analyse s'ouvre sur le point de la semaine.
             if !analyse.pointDeLaSemaine(depuis: derniereVisite).vide { vue = .semaine }
         }
