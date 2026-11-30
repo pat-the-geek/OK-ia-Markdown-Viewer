@@ -10,7 +10,12 @@ struct RechercheCoffreView: View {
     @Environment(\.dismiss) private var dismiss
     @State var requete = ""
     @State private var portee: Portee = .tout
+    /// Les documents trouvés, du plus récent au plus ancien (Patrick, 30/11/2026 : « on doit
+    /// afficher les documents du plus récent au plus ancien, donc par l'ordre chronologique
+    /// inverse »), par les mots comme par le sens.
     @State private var resultats: [RechercheCoffre.Resultat] = []
+    /// Les mêmes, les plus pertinents d'abord : ce qu'« Envoyer à un assistant » coche en premier.
+    @State private var pertinents: [RechercheCoffre.Resultat] = []
     @State private var cherche = false
     /// 1.6 : la recherche par le sens (`RechercheSens`), et ses termes avec leurs voisins.
     @AppStorage("okia.recherche.sens") private var parLeSens = false
@@ -92,7 +97,7 @@ struct RechercheCoffreView: View {
                 // La base locale (`BaseCoffre`) choisit les candidats ; seuls leurs textes se chargent.
                 let trouves = await recherche.chercher(q, source: source)
                 guard !Task.isCancelled else { return }
-                resultats = trouves
+                poser(trouves)
                 cherche = false
                 return
             }
@@ -103,14 +108,14 @@ struct RechercheCoffreView: View {
             let trouves = await recherche.chercher(termes: termes, source: source)
             guard !Task.isCancelled else { return }
             termesSens = termes
-            resultats = trouves
+            poser(trouves)
             let expressions = await RechercheSens.expressionsProches(q)
             if !expressions.isEmpty, !Task.isCancelled {
                 let termes2 = await Task.detached { RechercheSens.termes(q, languesAussi: langues, expressions: expressions) }.value
                 let trouves2 = await recherche.chercher(termes: termes2, source: source)
                 guard !Task.isCancelled else { return }
                 termesSens = termes2
-                resultats = trouves2
+                poser(trouves2)
             }
             cherche = false
         }
@@ -126,9 +131,17 @@ struct RechercheCoffreView: View {
         termesSens.flatMap(\.voisins)
     }
 
-    /// Les documents trouvés, dans l'ordre de la recherche ; les vingt premiers cochés.
+    /// Du plus récent au plus ancien à l'écran ; à égalité de date, le plus pertinent d'abord.
+    private func poser(_ trouves: [RechercheCoffre.Resultat]) {
+        pertinents = trouves
+        resultats = trouves.enumerated()
+            .sorted { $0.element.date != $1.element.date ? $0.element.date > $1.element.date : $0.offset < $1.offset }
+            .map(\.element)
+    }
+
+    /// Les documents trouvés, les plus pertinents d'abord ; les vingt premiers cochés.
     private func envoyer() {
-        let sources = resultats.prefix(50).compactMap { r in
+        let sources = pertinents.prefix(50).compactMap { r in
             DossierAssistant.source(id: r.id, titre: r.titre, date: r.date, vault: VaultStore.partage)
         }
         guard !sources.isEmpty else { return }

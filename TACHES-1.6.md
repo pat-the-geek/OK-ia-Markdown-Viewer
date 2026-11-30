@@ -502,6 +502,11 @@ synchronisé, exclue des sauvegardes.
 **Build 207** (30/11/2026, TestFlight iOS et Mac : étapes 4, 5 et 5 bis, « Régénérer la base »,
 les corrections de la recherche) : Patrick, sur l'appareil, « la version 207 est hyper rapide ».
 
+**La recherche du coffre, du plus récent au plus ancien** (Patrick, 30/11/2026 : « dans le panel
+de recherche par mots-clés ou par le sens, on doit afficher les documents du plus récent au plus
+ancien, donc par l'ordre chronologique inverse ») : à égalité de date, le plus pertinent d'abord ;
+« Envoyer à un assistant » coche toujours les plus pertinents. Vu au simulateur (30/11).
+
 ## Un Mac fournisseur, des appareils clients (décidé le 30/11/2026)
 
 Patrick, 30/11/2026 : trois modes (autonome, fournisseur, client), le Mac fournisseur joint par
