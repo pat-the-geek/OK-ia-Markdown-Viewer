@@ -839,6 +839,12 @@ struct OKiaMarkdownViewerApp: App {
                 NotificationCenter.default.post(name: .okiaAnnotations, object: nil)
             }
         }
+        // OKIA_REVISION : ouvre « Revoir » au lancement, comme le rappel du matin touché (1.6).
+        if env["OKIA_REVISION"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                NotificationCenter.default.post(name: .okiaRevision, object: nil)
+            }
+        }
         if env["OKIA_ANALYSE_COFFRE"] != nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
                 NotificationCenter.default.post(name: .okiaAnalyseCoffre, object: nil)

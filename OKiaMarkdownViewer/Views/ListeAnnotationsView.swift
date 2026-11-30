@@ -40,6 +40,8 @@ struct ListeAnnotationsView: View {
     @ObservedObject var recents: RecentFilesStore
     /// Ouvre le document, et y montre l'annotation (nil : le document seul).
     var ouvrir: (DocumentAnnote.Lieu, String?) -> Void
+    /// 1.6 : s'ouvrir sur « Revoir » (le rappel du matin touché).
+    var revoir = false
     @ObservedObject private var annotes = DocumentsAnnotes.partage
     @ObservedObject private var loc = Localization.shared
     @Environment(\.dismiss) private var dismiss
@@ -52,6 +54,17 @@ struct ListeAnnotationsView: View {
     @State private var aRelier: DocumentAnnote?
     @State private var choisirFichier = false
     @State private var message: String?
+    /// 1.6 : la révision des surlignages (`RevisionView`).
+    @State private var revision = false
+    @ObservedObject private var revisionDuJour = RevisionSurlignages.partage
+
+    init(vault: VaultStore, recents: RecentFilesStore, ouvrir: @escaping (DocumentAnnote.Lieu, String?) -> Void,
+         revoir: Bool = false) {
+        self.vault = vault
+        self.recents = recents
+        self.ouvrir = ouvrir
+        self.revoir = revoir
+    }
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
     var body: some View {
@@ -61,6 +74,19 @@ struct ListeAnnotationsView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Button(tr("Fermer")) { dismiss() } }
+                    // 1.6 : quelques passages surlignés chaque jour (`RevisionSurlignages`).
+                    ToolbarItem(placement: .topBarTrailing) {
+                        Button { revision = true } label: {
+                            Label(tr("Revoir"), systemImage: "rectangle.stack")
+                        }
+                        .badge(revisionDuJour.restants.count)
+                    }
+                }
+                .navigationDestination(isPresented: $revision) {
+                    RevisionView(documents: documents, lu: lu) { lieu, annotation in
+                        dismiss()
+                        ouvrir(lieu, annotation)
+                    }
                 }
                 .searchable(text: $requete, placement: .navigationBarDrawer(displayMode: .always),
                             prompt: tr("Rechercher dans les annotations"))
@@ -96,6 +122,13 @@ struct ListeAnnotationsView: View {
         .tint(orange)
         // Relue quand des annotations s'écrivent, s'effacent ou arrivent d'un autre appareil.
         .task(id: annotes.cles) { await charger() }
+        // Ouverte par le rappel du matin : « Revoir », un instant après l'apparition de la feuille
+        // (demandé plus tôt, le passage à la page se perdait).
+        .task {
+            guard revoir else { return }
+            try? await Task.sleep(for: .milliseconds(450))
+            revision = true
+        }
         #if targetEnvironment(macCatalyst)
         .frame(minWidth: 560, minHeight: 600)
         #endif

@@ -355,20 +355,31 @@ private struct BandeauOuverture: View {
 /// Toutes les annotations sur Mac. Toucher une annotation ouvre son document, qui y défile.
 private struct ListeDesAnnotations: ViewModifier {
     @ObservedObject var store: DocumentStore
-    @State private var ouverte = false
+    /// La liste ouverte, et si elle s'ouvre sur « Revoir » (1.6, le rappel du matin touché). Portée
+    /// par la présentation elle-même : avec `sheet(isPresented:)` et un second état, la feuille se
+    /// construisait avec l'ancienne valeur et restait sur la liste.
+    private struct Ouverture: Identifiable {
+        let id = UUID()
+        let revoir: Bool
+    }
+    @State private var ouverture: Ouverture?
 
     func body(content: Content) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: .okiaAnnotations)) { n in
                 guard n.estPour(store) else { return }
-                store.avecOption { ouverte = true }
+                store.avecOption { ouverture = Ouverture(revoir: false) }
             }
-            .sheet(isPresented: $ouverte) {
-                ListeAnnotationsView(vault: store.vault, recents: store.recents) { lieu, annotation in
+            .onReceive(NotificationCenter.default.publisher(for: .okiaRevision)) { n in
+                guard n.estPour(store) else { return }
+                store.avecOption { ouverture = Ouverture(revoir: true) }
+            }
+            .sheet(item: $ouverture) { o in
+                ListeAnnotationsView(vault: store.vault, recents: store.recents, ouvrir: { lieu, annotation in
                     store.ouvrirHorsFil(nom: lieu.url.lastPathComponent, annotation: annotation) {
                         (lieu.url, lieu.portee)
                     }
-                }
+                }, revoir: o.revoir)
                 // Une page entière sur iPad : les extraits ont besoin de largeur.
                 .presentationSizing(.page)
             }

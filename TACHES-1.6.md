@@ -38,7 +38,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
    Apple Intelligence.
 6. Les dix fonctions ajoutées le 29/11 (section « Dix fonctions de plus »), dans l'ordre proposé :
    l'exclusion et le masquage (8, premier jet le 29/11), la recherche par le sens (1, le 30/11), les liens et rétroliens (4, premier jet le 30/11), la
-   révision des surlignages (5), puis les autres.
+   révision des surlignages (5, premier jet le 30/11), puis les autres.
 
 **Suivi et déclenchement de l'analyse du coffre (spécification de Patrick du 29/11, build 198)** :
 - Manifeste par document dans l'index (`DocumentIndexe` : `empreinte` SHA-256 du texte sans
@@ -170,10 +170,24 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       `?id=` qui résiste aux déplacements, « Relier à un document… », « Lier un document… » dans
       l'éditeur et `[[` qui ouvre un sélecteur, `mdviewer_insert_link`, le lien d'une section ou
       d'une annotation, la vue « Liens » (graphe), ⌘-clic vers une nouvelle fenêtre.
-- [ ] **5. La révision des surlignages** (pour tous, effort faible). Chaque jour, quelques passages
+- [x] **5. La révision des surlignages** (pour tous, effort faible). Chaque jour, quelques passages
       surlignés reviennent (tirés au sort, puis espacés : un passage revu revient plus tard), avec
       leur document et la date de l'annotation ; « Revoir » dans la liste des annotations, et une
       notification locale si on la demande. Comme la revue quotidienne de Readwise, sans nuage.
+      **Premier jet le 30/11 (pas encore dans un build)** : `RevisionSurlignages` tire chaque jour
+      cinq passages surlignés ou soulignés (d'abord ceux dont le tour est venu, puis des nouveaux
+      tirés au sort, le même tirage toute la journée) ; « Revu » les espace (2, 5, 12, 30, 75, puis
+      180 jours), « Ne plus revoir ce passage » les écarte ; tout reste dans les réglages de
+      l'appareil. « Revoir » (avec le nombre du jour) dans la barre de la liste de toutes les
+      annotations ; une carte par passage, son document, sa date, « Dans le document » s'il est
+      retrouvé, « Introuvable sur cet appareil » sinon. « Me le rappeler chaque matin » : une
+      notification locale à 9 h, qui ouvre « Revoir » (délégué des notifications ajouté à
+      `AppDelegate`). Harnais `OKIA_REVISION`. Corrigé en route : la feuille ouverte par le rappel
+      restait sur la liste (`sheet(isPresented:)` prenait l'ancienne valeur ; `sheet(item:)`).
+      Essayé au simulateur : tirage, « Revu », « Ne plus revoir », fin du jour, refus des
+      notifications ; **pas essayé** : une notification acceptée qui arrive et s'ouvre, le Mac à
+      l'écran. **À décider** : la liste des annotations, donc « Revoir », est réservée à l'option ;
+      le plan disait la révision « pour tous ».
 - [ ] **6. L'écoute d'un document** (pour tous, effort moyen). La synthèse vocale de l'appareil
       (`AVSpeechSynthesizer`, voix de la langue du document) lit le rapport, la phrase lue
       surlignée ; blocs de code, tableaux et images sautés ou résumés en une phrase ; la position
