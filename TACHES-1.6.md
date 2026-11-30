@@ -177,6 +177,15 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       document a disparu. Mesuré au simulateur (56 rapports de 50 Ko, la feuille ouverte au
       lancement) : ces quatre postes ne paraissent plus. Reste, au lancement, la vue web des
       vignettes SVG de l'accueil (`RenduSVG`, d'avant la 1.6). Pas vu sur un iPhone.
+      **« Lorsque depuis un document je presse sur le bouton home : ça colle » (Patrick, 30/11)** :
+      fermer un document reconstruisait l'accueil en entier (toutes ses sections et ses cartes).
+      L'accueil reste maintenant vivant sous le document (`RootView`, un `ZStack`), masqué,
+      désactivé — ses raccourcis ⌘+ et ⌘− compris, qui doublaient ceux du lecteur sur Mac — et
+      caché à VoiceOver ; au retour, il relit le coffre et les documents analysés comme à son
+      apparition. Mesuré au simulateur : la construction de l'accueil ne paraît plus dans le
+      retour ; reste la mise en page de SwiftUI et d'UIKit (environ 0,17 s sur 5 s). Vu : le
+      lecteur sans rien de l'accueil dessous, le retour, une carte qui rouvre un document. Pas vu
+      sur un iPhone, ni sur Mac à l'écran (les raccourcis).
 - [x] **2. Le graphe du coffre** (option Analytic, effort moyen ; TACHES-1.7.md, point 8, « réseau
       des entités »). Une vue de plus dans l'analyse du coffre : personnes, organisations et lieux
       reliés par leurs documents communs (les « Souvent avec » déjà calculés), l'épaisseur du lien

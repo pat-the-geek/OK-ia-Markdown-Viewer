@@ -82,6 +82,13 @@ struct EmptyStateView: View {
         // Les documents analysés, relus à chaque retour à l'accueil (un import vient peut-être d'y entrer).
         .task(id: achat.acces) { rechargerAnalyses() }
         .onAppear { rechargerAnalyses() }
+        // L'accueil reste vivant sous un document (`RootView`) : au retour, il relit comme à
+        // l'apparition.
+        .onChange(of: store.document == nil) { _, accueil in
+            guard accueil else { return }
+            rechargerAnalyses()
+            Task { await vault.rafraichirEnArrierePlan() }
+        }
         // Revenir à l'app (sur Mac, à sa fenêtre) relit aussi : un document a pu arriver d'ailleurs.
         .onChange(of: phase) { _, p in if p == .active { rechargerAnalyses() } }
         .confirmationDialog(tr("Supprimer « %@ » ?", aSupprimer?.nom ?? ""),

@@ -38,22 +38,30 @@ struct RootView: View {
     }()
 
     var body: some View {
-        Group {
+        // L'accueil reste vivant sous le document, masqué et désactivé (ses raccourcis ⌘+ et ⌘−
+        // compris) : reconstruit à chaque retour, toutes ses sections et ses cartes, il collait
+        // (Patrick, 30/11/2026 : « Lorsque depuis un document je presse sur le bouton home : ça
+        // colle »). Au retour, il relit le coffre et les documents analysés (`EmptyStateView`).
+        let lecture = store.document != nil
+        ZStack {
+            EmptyStateView(
+                recentsStore: store.recents,
+                vault: store.vault,
+                onOpen: { importFolder = false; importOffice = false; showImporter = true },
+                onSample: { store.openSample() },
+                onRecent: { store.openRecent($0) },
+                onPickVault: { importFolder = true; importOffice = false; showImporter = true },
+                onOpenVault: { store.ouvrirRapportHorsFil($0) },
+                onOpenAnalyse: { store.ouvrirHorsFil(url: $0) }
+            )
+            .opacity(lecture ? 0 : 1)
+            .allowsHitTesting(!lecture)
+            .disabled(lecture)
+            .accessibilityHidden(lecture)
             if let doc = store.document {
                 ReaderView(document: doc,
                            onOpen: { importFolder = false; importOffice = false; showImporter = true },
                            onHome: { store.document = nil })
-            } else {
-                EmptyStateView(
-                    recentsStore: store.recents,
-                    vault: store.vault,
-                    onOpen: { importFolder = false; importOffice = false; showImporter = true },
-                    onSample: { store.openSample() },
-                    onRecent: { store.openRecent($0) },
-                    onPickVault: { importFolder = true; importOffice = false; showImporter = true },
-                    onOpenVault: { store.ouvrirRapportHorsFil($0) },
-                    onOpenAnalyse: { store.ouvrirHorsFil(url: $0) }
-                )
             }
         }
         // Un document en cours d'ouverture (lu hors du fil principal) : on le dit, au lieu d'une liste
