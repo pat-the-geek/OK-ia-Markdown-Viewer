@@ -23,14 +23,12 @@ enum ModeCoffre: String, CaseIterable, Identifiable {
         return disponibles.contains(m) ? m : .autonome
     }
 
-    /// Fournisseur : là où le serveur MCP existe (le Mac ; le simulateur avec OKIA_MCP). Client : en
-    /// développement seulement, tant que le client ne fait rien (étapes 4 à 6 du plan).
+    /// Fournisseur : là où le serveur MCP existe (le Mac ; le simulateur avec OKIA_MCP). Client :
+    /// partout, depuis le build 209 (étapes 4 à 6 du plan faites, essai réel de Patrick).
     static var disponibles: [ModeCoffre] {
         var m: [ModeCoffre] = [.autonome]
         if ServeurMCPCoffre.possible { m.append(.fournisseur) }
-        #if DEBUG
         m.append(.client)
-        #endif
         return m
     }
 
