@@ -136,8 +136,17 @@ extension AnalyseCoffre {
     /// d'images (`[img3]: data:…`). Un fichier touché sans changer (une synchronisation iCloud qui
     /// change la date) garde son empreinte.
     nonisolated static func empreinte(_ brut: String) -> String {
-        let texte = sansDefinitionsImages(AnnotationsIntegrees.sans(brut))
-        return SHA256.hash(data: Data(texte.utf8)).map { String(format: "%02x", $0) }.joined()
+        empreinteDuMarkdown(markdownAnalyse(brut))
+    }
+
+    /// Le texte que l'analyse lit et dont elle prend l'empreinte : le Markdown sans le bloc des
+    /// annotations ni les définitions d'images. 1.6 : la base locale le garde (`BaseCoffre`).
+    nonisolated static func markdownAnalyse(_ brut: String) -> String {
+        sansDefinitionsImages(AnnotationsIntegrees.sans(brut))
+    }
+
+    nonisolated static func empreinteDuMarkdown(_ texte: String) -> String {
+        SHA256.hash(data: Data(texte.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     nonisolated static func sansDefinitionsImages(_ t: String) -> String {
@@ -149,6 +158,11 @@ extension AnalyseCoffre {
             let reste = l[l.index(fin, offsetBy: 2)...].drop(while: { $0 == " " || $0 == "\t" })
             return !(reste.hasPrefix("data:") || reste.hasPrefix("<data:"))
         }.joined(separator: "\n")
+    }
+
+    /// L'identifiant d'un document dans la base locale : celui de la recherche (`RechercheCoffre`).
+    nonisolated static func cleBase(_ s: Source) -> String {
+        s.duCoffre ? "coffre:" + s.id : s.id
     }
 
     /// Le chemin d'un document de l'index, tel que le serveur MCP le montre.
@@ -207,11 +221,22 @@ extension AnalyseCoffre {
             defer { if acces { racine?.stopAccessingSecurityScopedResource() } }
             var attente: [DocumentEnAttente] = []
             var touches: [String: Date] = [:]
+            // 1.6 : les empreintes que la base locale a prises à la lecture — un document touché
+            // sans changer ne fait plus relire son fichier.
+            var deLaBase: [String: (modifie: Date, empreinte: String)]?
             for s in sources {
                 guard let c = connus[s.id] else { attente.append(.init(id: s.id, raison: .nouveau)); continue }
                 if c.version < Self.versionAnalyseur { attente.append(.init(id: s.id, raison: .version)); continue }
                 if abs(c.modifie.timeIntervalSince(s.modifie)) < 1 { continue }
-                if let e = c.empreinte, let texte = try? String(contentsOf: s.url, encoding: .utf8), Self.empreinte(texte) == e {
+                guard let e = c.empreinte else { attente.append(.init(id: s.id, raison: .modifie)); continue }
+                if deLaBase == nil { deLaBase = BaseCoffre.partage.empreintes() }
+                let actuelle: String?
+                if let b = deLaBase?[Self.cleBase(s)], abs(b.modifie.timeIntervalSince(s.modifie)) < 1 {
+                    actuelle = b.empreinte
+                } else {
+                    actuelle = (try? String(contentsOf: s.url, encoding: .utf8)).map(Self.empreinte)
+                }
+                if actuelle == e {
                     touches[s.id] = s.modifie
                 } else {
                     attente.append(.init(id: s.id, raison: .modifie))
@@ -277,6 +302,10 @@ extension AnalyseCoffre {
             }
             self.travail?.total = aLire.count
             if !aLire.isEmpty { self.etat = .lecture(fait: 0, total: aLire.count) }
+            // 1.6 : la recherche lit les fichiers et range leur Markdown dans la base locale
+            // (`BaseCoffre`) ; l'analyse l'y prend. Un seul passage sur les fichiers pour les deux —
+            // sur iPhone, chacun rapatriait d'iCloud. Ce que la base n'a pas à temps se lit ici.
+            if !aLire.isEmpty { await RechercheCoffre.partage.aJour(secondes: 120) }
             let racine = vault.resolveFolder()
             // 1.6 : les noms suivis, dont on relève la phrase dans chaque document lu.
             let cibles = NomsSuivis.partage.cibles
@@ -285,9 +314,12 @@ extension AnalyseCoffre {
             for (n, s) in aLire.enumerated() {
                 if Task.isCancelled { break }
                 let lu = await Task.detached(priority: .utility) { () -> (String, String, [String: String])? in
+                    if let b = BaseCoffre.partage.pourAnalyse(Self.cleBase(s), modifie: s.modifie) {
+                        return (b.markdown, b.empreinte, NomsSuivis.phrases(b.markdown, cibles: cibles))
+                    }
                     guard let brut = try? String(contentsOf: s.url, encoding: .utf8) else { return nil }
-                    let texte = AnnotationsIntegrees.sans(brut)
-                    return (texte, Self.empreinte(brut), NomsSuivis.phrases(texte, cibles: cibles))
+                    let texte = Self.markdownAnalyse(brut)
+                    return (texte, Self.empreinteDuMarkdown(texte), NomsSuivis.phrases(texte, cibles: cibles))
                 }.value
                 if let (texte, empreinte, phrases) = lu {
                     NomsSuivis.partage.retenir(document: s.id, phrases)

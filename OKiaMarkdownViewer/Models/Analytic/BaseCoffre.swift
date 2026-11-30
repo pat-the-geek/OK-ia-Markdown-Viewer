@@ -29,6 +29,10 @@ final class BaseCoffre: @unchecked Sendable {
         let texte: String
         /// Le texte plié (lu de la base ; à l'écriture, la base le calcule).
         var plie: String = ""
+        /// Pour l'analyse des entités : le Markdown sans annotations ni définitions d'images, et son
+        /// empreinte (`AnalyseCoffre.empreinte`). Écrits, jamais lus par `textes`.
+        var markdown: String = ""
+        var empreinte: String = ""
     }
 
     /// Pour chaque document, les aiguilles qu'il porte (titre ou texte) : de quoi noter sans charger
@@ -41,7 +45,7 @@ final class BaseCoffre: @unchecked Sendable {
     }
 
     /// La forme de la base : une autre version la refait (elle se remplit depuis les fichiers).
-    private static let version = 2
+    private static let version = 3
 
     private var db: OpaquePointer?
     private let verrou = NSLock()
@@ -55,6 +59,11 @@ final class BaseCoffre: @unchecked Sendable {
         let dossier = support.appendingPathComponent("Analytic", isDirectory: true)
         try? fm.createDirectory(at: dossier, withIntermediateDirectories: true)
         var url = dossier.appendingPathComponent("base-coffre.sqlite")
+        // Trouvée abîmée lors du dernier lancement : on repart d'une base neuve.
+        if UserDefaults.standard.bool(forKey: Self.cleARefaire) {
+            UserDefaults.standard.removeObject(forKey: Self.cleARefaire)
+            for suffixe in ["", "-wal", "-shm"] { try? fm.removeItem(atPath: url.path + suffixe) }
+        }
         if !ouvrir(url.path) {
             // Abîmée : on repart d'une base neuve, qui se remplira depuis les fichiers.
             for suffixe in ["", "-wal", "-shm"] { try? fm.removeItem(atPath: url.path + suffixe) }
@@ -78,7 +87,9 @@ final class BaseCoffre: @unchecked Sendable {
             return false
         }
         if versionLue() != Self.version {
-            // La première forme (build de développement du 30/11/2026) avait un index FTS5.
+            // La première forme (build de développement du 30/11/2026) avait un index FTS5 ; la
+            // deuxième, pas le Markdown pour l'analyse. La table `analyse` n'est jamais refaite ici :
+            // elle seule garde le travail de l'analyse des entités.
             executer("""
                 DROP TRIGGER IF EXISTS documents_ai; DROP TRIGGER IF EXISTS documents_ad;
                 DROP TRIGGER IF EXISTS documents_au; DROP TABLE IF EXISTS recherche;
@@ -89,7 +100,9 @@ final class BaseCoffre: @unchecked Sendable {
             CREATE TABLE IF NOT EXISTS documents(
                 id TEXT PRIMARY KEY, source TEXT NOT NULL, titre TEXT NOT NULL,
                 date REAL NOT NULL, modifie REAL NOT NULL, texte TEXT NOT NULL,
-                titre_plie TEXT NOT NULL, plie TEXT NOT NULL);
+                titre_plie TEXT NOT NULL, plie TEXT NOT NULL,
+                markdown TEXT NOT NULL, empreinte TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS analyse(id TEXT PRIMARY KEY, donnees BLOB NOT NULL);
             PRAGMA user_version = \(Self.version);
             """
         guard executer(schema) else {
@@ -112,13 +125,25 @@ final class BaseCoffre: @unchecked Sendable {
         return sqlite3_step(st) == SQLITE_ROW ? Int(sqlite3_column_int(st, 0)) : 0
     }
 
-    /// Une vérification rapide à l'ouverture : une base abîmée est refaite.
+    /// Une vérification légère à l'ouverture (le fichier est bien une base) : `quick_check`
+    /// parcourait toute la base, au lancement, sur le fil principal. Une base qui se révèle abîmée
+    /// plus tard est notée (`signaler`) et refaite au lancement suivant.
     private func integre() -> Bool {
         var st: OpaquePointer?
-        guard sqlite3_prepare_v2(db, "PRAGMA quick_check", -1, &st, nil) == SQLITE_OK else { return false }
+        guard sqlite3_prepare_v2(db, "SELECT count(*) FROM sqlite_master", -1, &st, nil) == SQLITE_OK else { return false }
         defer { sqlite3_finalize(st) }
-        guard sqlite3_step(st) == SQLITE_ROW, let c = sqlite3_column_text(st, 0) else { return false }
-        return String(cString: c) == "ok"
+        return sqlite3_step(st) == SQLITE_ROW
+    }
+
+    private static let cleARefaire = "okia.baseCoffre.aRefaire"
+
+    /// Après un échec : une base abîmée sera refaite au prochain lancement (elle se remplit depuis
+    /// les fichiers).
+    private func signaler() {
+        let rc = sqlite3_errcode(db) & 0xFF
+        if rc == SQLITE_CORRUPT || rc == SQLITE_NOTADB {
+            UserDefaults.standard.set(true, forKey: Self.cleARefaire)
+        }
     }
 
     // MARK: - Lire
@@ -195,6 +220,7 @@ final class BaseCoffre: @unchecked Sendable {
             if let c = sqlite3_column_text(st, 0) { ids.append(String(cString: c)) }
             r = sqlite3_step(st)
         }
+        if r != SQLITE_DONE { signaler() }
         return r == SQLITE_DONE ? ids : nil
     }
 
@@ -223,6 +249,7 @@ final class BaseCoffre: @unchecked Sendable {
                                    porte: (0..<n).map { sqlite3_column_int(st, Int32($0 + 2)) != 0 }))
             r = sqlite3_step(st)
         }
+        if r != SQLITE_DONE { signaler() }
         return r == SQLITE_DONE ? lignes : nil
     }
 
@@ -237,10 +264,12 @@ final class BaseCoffre: @unchecked Sendable {
         verrou.lock(); defer { verrou.unlock() }
         guard db != nil else { return false }
         let sql = """
-            INSERT INTO documents(id, source, titre, date, modifie, texte, titre_plie, plie) VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT INTO documents(id, source, titre, date, modifie, texte, titre_plie, plie, markdown, empreinte)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             ON CONFLICT(id) DO UPDATE SET source = excluded.source, titre = excluded.titre,
                 date = excluded.date, modifie = excluded.modifie, texte = excluded.texte,
-                titre_plie = excluded.titre_plie, plie = excluded.plie
+                titre_plie = excluded.titre_plie, plie = excluded.plie,
+                markdown = excluded.markdown, empreinte = excluded.empreinte
             """
         var st: OpaquePointer?
         guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { return false }
@@ -255,7 +284,9 @@ final class BaseCoffre: @unchecked Sendable {
             sqlite3_bind_text(st, 6, l.texte, -1, Self.transitoire)
             sqlite3_bind_text(st, 7, plies[i].0, -1, Self.transitoire)
             sqlite3_bind_text(st, 8, plies[i].1, -1, Self.transitoire)
-            guard sqlite3_step(st) == SQLITE_DONE else { executer("ROLLBACK"); return false }
+            sqlite3_bind_text(st, 9, l.markdown, -1, Self.transitoire)
+            sqlite3_bind_text(st, 10, l.empreinte, -1, Self.transitoire)
+            guard sqlite3_step(st) == SQLITE_DONE else { signaler(); executer("ROLLBACK"); return false }
             sqlite3_reset(st)
         }
         return executer("COMMIT")
@@ -276,5 +307,85 @@ final class BaseCoffre: @unchecked Sendable {
             sqlite3_reset(st)
         }
         executer("COMMIT")
+    }
+
+    // MARK: - Pour l'analyse des entités
+
+    /// Le Markdown d'un document et son empreinte, tels que lus à cette date de modification ; nil
+    /// si la base ne l'a pas, ou pas dans cette version.
+    func pourAnalyse(_ id: String, modifie: Date) -> (markdown: String, empreinte: String)? {
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return nil }
+        var st: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT modifie, markdown, empreinte FROM documents WHERE id = ?", -1, &st, nil) == SQLITE_OK else { return nil }
+        defer { sqlite3_finalize(st) }
+        sqlite3_bind_text(st, 1, id, -1, Self.transitoire)
+        guard sqlite3_step(st) == SQLITE_ROW,
+              abs(sqlite3_column_double(st, 0) - modifie.timeIntervalSinceReferenceDate) < 1,
+              let e = sqlite3_column_text(st, 2), e.pointee != 0 else { return nil }
+        return (sqlite3_column_text(st, 1).map { String(cString: $0) } ?? "", String(cString: e))
+    }
+
+    /// Les empreintes que la base connaît (identifiant → date de modification, empreinte), sans
+    /// lire un texte.
+    func empreintes() -> [String: (modifie: Date, empreinte: String)] {
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return [:] }
+        var st: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT id, modifie, empreinte FROM documents WHERE empreinte <> ''", -1, &st, nil) == SQLITE_OK else { return [:] }
+        defer { sqlite3_finalize(st) }
+        var r: [String: (modifie: Date, empreinte: String)] = [:]
+        while sqlite3_step(st) == SQLITE_ROW {
+            guard let id = sqlite3_column_text(st, 0), let e = sqlite3_column_text(st, 2) else { continue }
+            r[String(cString: id)] = (Date(timeIntervalSinceReferenceDate: sqlite3_column_double(st, 1)), String(cString: e))
+        }
+        return r
+    }
+
+    /// Ce que l'analyse a trouvé, document par document (son `DocumentIndexe` en JSON). Nil : la
+    /// base n'est pas là.
+    func analyses() -> [(id: String, donnees: Data)]? {
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return nil }
+        var st: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT id, donnees FROM analyse", -1, &st, nil) == SQLITE_OK else { return nil }
+        defer { sqlite3_finalize(st) }
+        var r: [(id: String, donnees: Data)] = []
+        while sqlite3_step(st) == SQLITE_ROW {
+            guard let id = sqlite3_column_text(st, 0) else { continue }
+            let n = Int(sqlite3_column_bytes(st, 1))
+            let donnees = sqlite3_column_blob(st, 1).map { Data(bytes: $0, count: n) } ?? Data()
+            r.append((String(cString: id), donnees))
+        }
+        return r
+    }
+
+    /// Écrit ces analyses, retire celles-là ; `tout` : la table est d'abord vidée. Faux : rien n'est
+    /// écrit.
+    @discardableResult
+    func enregistrerAnalyses(_ ecrire: [(id: String, donnees: Data)], retirer: [String], tout: Bool = false) -> Bool {
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return false }
+        var ins: OpaquePointer?, del: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "INSERT OR REPLACE INTO analyse(id, donnees) VALUES (?, ?)", -1, &ins, nil) == SQLITE_OK,
+              sqlite3_prepare_v2(db, "DELETE FROM analyse WHERE id = ?", -1, &del, nil) == SQLITE_OK else {
+            sqlite3_finalize(ins); sqlite3_finalize(del)
+            return false
+        }
+        defer { sqlite3_finalize(ins); sqlite3_finalize(del) }
+        guard executer("BEGIN") else { return false }
+        if tout, !executer("DELETE FROM analyse") { executer("ROLLBACK"); return false }
+        for id in retirer {
+            sqlite3_bind_text(del, 1, id, -1, Self.transitoire)
+            sqlite3_step(del)
+            sqlite3_reset(del)
+        }
+        for (id, donnees) in ecrire {
+            sqlite3_bind_text(ins, 1, id, -1, Self.transitoire)
+            _ = donnees.withUnsafeBytes { sqlite3_bind_blob(ins, 2, $0.baseAddress, Int32($0.count), Self.transitoire) }
+            guard sqlite3_step(ins) == SQLITE_DONE else { signaler(); executer("ROLLBACK"); return false }
+            sqlite3_reset(ins)
+        }
+        return executer("COMMIT")
     }
 }

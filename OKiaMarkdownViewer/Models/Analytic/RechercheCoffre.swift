@@ -45,6 +45,10 @@ final class RechercheCoffre: ObservableObject {
         /// 1.6 : le texte plié (sans casse ni accents), en octets, pour la recherche par le sens
         /// (`RechercheSens`).
         let plie: [UInt8]
+        /// À la lecture seulement, pour la base : le Markdown que lit l'analyse des entités, et son
+        /// empreinte (`AnalyseCoffre.empreinte`) — un seul passage sur les fichiers pour les deux.
+        var markdown: String = ""
+        var empreinte: String = ""
 
         var fiche: Fiche { Fiche(id: id, source: source, titre: titre, date: date, modifie: modifie) }
     }
@@ -252,8 +256,10 @@ final class RechercheCoffre: ObservableObject {
                         if Self.demanderSiDansICloud(f, racineCoffre: racine) { return (nil, true) }
                         guard let brut = Self.lire(f, racineCoffre: racine) else { return (nil, false) }
                         let texte = TexteAnalysable.depuis(brut)
+                        let markdown = AnalyseCoffre.markdownAnalyse(brut)
                         return (Document(id: f.id, source: f.source, titre: f.titre, date: f.date, modifie: f.modifie,
-                                         texte: texte, plie: Array(RechercheSens.plier(texte).utf8)), false)
+                                         texte: texte, plie: Array(RechercheSens.plier(texte).utf8),
+                                         markdown: markdown, empreinte: AnalyseCoffre.empreinteDuMarkdown(markdown)), false)
                     }
                 }
                 for _ in 0..<4 { lancer() }
@@ -292,7 +298,8 @@ final class RechercheCoffre: ObservableObject {
 
     nonisolated private static func ligne(_ d: Document) -> BaseCoffre.Ligne {
         BaseCoffre.Ligne(id: d.id, source: d.source.rawValue, titre: d.titre, date: d.date, modifie: d.modifie,
-                         texte: d.texte, plie: String(decoding: d.plie, as: UTF8.self))
+                         texte: d.texte, plie: String(decoding: d.plie, as: UTF8.self),
+                         markdown: d.markdown, empreinte: d.empreinte)
     }
 
     nonisolated private static func fichesDeLaBase() -> [String: Fiche] {

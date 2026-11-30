@@ -102,10 +102,35 @@ final class AnalyseCoffre: ObservableObject {
         return dossier.appendingPathComponent("Analytic/coffre-v3.json")
     }()
 
+    /// 1.6 : l'index vit dans la base locale (`BaseCoffre`, table `analyse`), un document par
+    /// ligne : il se réécrivait en entier, en JSON, tous les dix documents analysés — de plus en
+    /// plus lent sur un grand coffre. Le JSON reste pour les captures, et si la base manque.
+    private var indexDansLaBase = false
+    /// Ce que la base a déjà de chaque document (sa signature) : seuls les changements s'écrivent.
+    private var signaturesEcrites: [String: String] = [:]
+
     init() {
-        if let data = try? Data(contentsOf: fichierIndex),
+        var depuisLaBase = false
+        #if DEBUG
+        let demo = ModeDemo.dossier != nil
+        #else
+        let demo = false
+        #endif
+        if !demo, let lignes = BaseCoffre.partage.analyses() {
+            indexDansLaBase = true
+            depuisLaBase = !lignes.isEmpty
+            let dec = JSONDecoder()
+            for l in lignes { if let d = try? dec.decode(DocumentIndexe.self, from: l.donnees) { index[l.id] = d } }
+            signaturesEcrites = index.mapValues(Self.signature)
+        }
+        if !depuisLaBase, let data = try? Data(contentsOf: fichierIndex),
            let lu = try? JSONDecoder().decode([String: DocumentIndexe].self, from: data) {
             index = lu
+            // L'index JSON d'avant passe dans la base, une fois ; écrit, le fichier s'efface.
+            if indexDansLaBase {
+                enregistrer()
+                if signaturesEcrites.count == index.count { try? FileManager.default.removeItem(at: fichierIndex) }
+            }
         }
         suivi = SuiviCoffre.lire()
         // Les entités tout de suite : la fiche d'une entité montre ses documents du coffre sans
@@ -193,7 +218,30 @@ final class AnalyseCoffre: ObservableObject {
     }
     nonisolated private static let calendrierGregorien = Calendar(identifier: .gregorian)
 
+    nonisolated static func signature(_ d: DocumentIndexe) -> String {
+        "\(d.modifie.timeIntervalSinceReferenceDate)|\(d.analyseLe?.timeIntervalSinceReferenceDate ?? 0)|\(d.empreinte ?? "")|\(d.version ?? 0)|\(d.illisible ?? false)|\(d.entites.count)"
+    }
+
     func enregistrer() {
+        if indexDansLaBase {
+            let enc = JSONEncoder()
+            var ecrire: [(id: String, donnees: Data)] = []
+            var nouvelles: [String: String] = [:]
+            for (id, d) in index {
+                let sig = Self.signature(d)
+                guard signaturesEcrites[id] != sig, let data = try? enc.encode(d) else { continue }
+                ecrire.append((id, data))
+                nouvelles[id] = sig
+            }
+            let retires = signaturesEcrites.keys.filter { index[$0] == nil }
+            guard !ecrire.isEmpty || !retires.isEmpty else { return }
+            if BaseCoffre.partage.enregistrerAnalyses(ecrire, retirer: retires) {
+                for id in retires { signaturesEcrites[id] = nil }
+                signaturesEcrites.merge(nouvelles) { _, n in n }
+                return
+            }
+            // La base refuse : l'index entier en JSON, comme avant.
+        }
         try? FileManager.default.createDirectory(at: fichierIndex.deletingLastPathComponent(), withIntermediateDirectories: true)
         if let data = try? JSONEncoder().encode(index) { try? data.write(to: fichierIndex, options: .atomic) }
     }
@@ -203,6 +251,7 @@ final class AnalyseCoffre: ObservableObject {
         tache?.cancel()
         index = [:]
         try? FileManager.default.removeItem(at: fichierIndex)
+        if indexDansLaBase, BaseCoffre.partage.enregistrerAnalyses([], retirer: [], tout: true) { signaturesEcrites = [:] }
         entites = []
         etat = .inactif
         bilanGarde = nil

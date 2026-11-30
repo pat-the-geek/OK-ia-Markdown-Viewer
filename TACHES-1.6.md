@@ -438,9 +438,11 @@ référence, la base se refait depuis eux si elle manque ou s'abîme. Une par ap
 synchronisé, exclue des sauvegardes.
 
 - [x] **1. La base** (`Models/Analytic/BaseCoffre.swift`) : table `documents` (id, source, titre,
-      date, modifiée, texte prêt à chercher, titre et texte pliés sans casse ni accents) ; journal
-      WAL ; vérification à l'ouverture, refaite si abîmée ; `user_version` = 2 (une autre forme la
-      refait, elle se remplit depuis les fichiers).
+      date, modifiée, texte prêt à chercher, titre et texte pliés sans casse ni accents, Markdown
+      de l'analyse et son empreinte) ; journal WAL ; `user_version` = 3 (une autre forme refait
+      `documents`, qui se remplit depuis les fichiers, jamais `analyse`). À l'ouverture, une
+      vérification légère (`quick_check` parcourait tout le fichier au lancement) ; une base qui
+      se révèle abîmée est notée et refaite au lancement suivant.
 - [x] **2. La recherche y garde ses textes** : au lancement, les fiches viennent de la base ; seuls
       les documents modifiés sont relus et y sont écrits au fil de la lecture ; un document
       disparu en est retiré. Remplace la copie JSON du matin.
@@ -460,8 +462,18 @@ synchronisé, exclue des sauvegardes.
       0,1 à 0,2 s (« photovoltaique » sans accent, « voltaï » en milieu de mot, « 东京 »), par le
       sens 0,3 s, passages d'Interroger 0,6 s ; plus aucun texte dans le tas (109 Mo en tout) ;
       un document modifié est relu et remplacé dans la base au lancement suivant.
-- [ ] **5. L'analyse des entités** lit ses textes dans la base (plus de second passage sur les
-      fichiers) ; ses entités par document y entrent (table `entites`).
+- [x] **5. L'analyse des entités lit la base.** La lecture de la recherche y range aussi le
+      Markdown que lit l'analyse (sans annotations ni définitions d'images) et son empreinte :
+      l'analyse attend cette lecture (deux minutes au plus) puis prend ses textes dans la base,
+      et ne lit elle-même que ce qui manque. Un document touché sans changer se reconnaît à
+      l'empreinte de la base, sans relire son fichier. Son index (`DocumentIndexe` par document)
+      est dans la table `analyse`, une ligne par document : seuls les documents changés s'écrivent
+      (il se réécrivait en entier, en JSON, tous les dix documents). `coffre-v3.json` passe dans la
+      base au premier lancement, puis s'efface ; il reste pour les captures et si la base manque.
+      Vu au simulateur (30/11) : les 66 documents de l'index repris ; 200 documents nouveaux
+      lus une seule fois, analysés depuis la base (environ 5 s par document au simulateur, la
+      détection des entités ; 11 s au dernier passage noté), entités justes ; l'app arrêtée en
+      pleine analyse, rien de perdu au-delà des dix derniers documents.
 - [ ] **6. La frise, les liens, les versions lues, les noms suivis** : leurs dates, liens et
       phrases dans la base, calculés une fois par modification.
 - [ ] **7. La liste du coffre** reconnaît les fichiers restés dans iCloud (statut de
