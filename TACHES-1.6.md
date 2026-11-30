@@ -514,6 +514,12 @@ prend la largeur et défile de haut en bas. « Ajuster » bascule vers l'image e
 La hauteur se recalcule une fois connues les marges de l'écran (l'image passait sous la barre du
 zoom). Vu au simulateur, iPhone en portrait (30/11).
 
+**Les panneaux du coffre en plein écran sur iPad** (Patrick, 30/11/2026, captures d'« Interroger le
+coffre » et de l'analyse en feuille au milieu de l'écran : « Il faut ouvrir ces panels en plein
+écran ») : l'analyse du coffre, « Interroger le coffre », la recherche et la liste des annotations
+couvrent tout l'écran sur iPad, comme sur Mac ; l'iPhone garde sa feuille, qui se ferme d'un glissé.
+Vu au simulateur iPad (30/11).
+
 ## Un Mac fournisseur, des appareils clients (décidé le 30/11/2026)
 
 Patrick, 30/11/2026 : trois modes (autonome, fournisseur, client), le Mac fournisseur joint par

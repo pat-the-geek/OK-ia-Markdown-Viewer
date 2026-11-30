@@ -184,11 +184,10 @@ struct RootView: View {
         // Les modes « à l'ouverture » et « en continu » de l'analyse du coffre (1.6).
         .modifier(AnalyseAutomatique(store: store))
         .modifier(LienMacPropose())
-        .sheet(item: $rechercheCoffre) { demande in
+        // Plein écran sur iPad et Mac, une page sur iPhone : les extraits ont besoin de largeur.
+        .feuilleOuFenetreEntiere(item: $rechercheCoffre) { demande in
             RechercheCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) },
                                 requete: demande.requete)
-                // Une page entière sur iPad : les extraits ont besoin de largeur.
-                .presentationSizing(.page)
         }
         // Spotlight suit le coffre et l'option : un rapport arrivé, l'option achetée ou perdue.
         .onChange(of: store.vault.reports) { _, _ in RechercheCoffre.partage.indexerSpotlight() }
@@ -309,14 +308,30 @@ private struct RepriseApresAchat: ViewModifier {
 }
 
 extension View {
-    /// Sur Mac (l'app Mac comme l'app iPad sur Mac), une présentation qui couvre toute la fenêtre ;
-    /// ailleurs, une feuille au format page.
+    /// Les panneaux du coffre (analyse, recherche, Interroger, annotations) sur tout l'écran : sur
+    /// Mac (l'app Mac comme l'app iPad sur Mac), toute la fenêtre ; sur iPad aussi depuis le
+    /// 30/11/2026 (Patrick, captures d'« Interroger le coffre » et de l'analyse en feuille au
+    /// milieu de l'écran : « Il faut ouvrir ces panels en plein écran »). Sur iPhone, la feuille
+    /// couvre déjà l'écran et se ferme d'un glissé.
+    static var panneauxEnPleinEcran: Bool {
+        AchatAnalytic.surMac || ProcessInfo.processInfo.isiOSAppOnMac || UIDevice.current.userInterfaceIdiom == .pad
+    }
+
     @ViewBuilder func feuilleOuFenetreEntiere<Contenu: View>(isPresented: Binding<Bool>,
                                                             @ViewBuilder contenu: @escaping () -> Contenu) -> some View {
-        if AchatAnalytic.surMac || ProcessInfo.processInfo.isiOSAppOnMac {
+        if Self.panneauxEnPleinEcran {
             fullScreenCover(isPresented: isPresented, content: contenu)
         } else {
             sheet(isPresented: isPresented) { contenu().presentationSizing(.page) }
+        }
+    }
+
+    @ViewBuilder func feuilleOuFenetreEntiere<Element: Identifiable, Contenu: View>(item: Binding<Element?>,
+                                                                                @ViewBuilder contenu: @escaping (Element) -> Contenu) -> some View {
+        if Self.panneauxEnPleinEcran {
+            fullScreenCover(item: item, content: contenu)
+        } else {
+            sheet(item: item) { contenu($0).presentationSizing(.page) }
         }
     }
 }
@@ -384,14 +399,13 @@ private struct ListeDesAnnotations: ViewModifier {
                 guard n.estPour(store) else { return }
                 store.avecOption { ouverture = Ouverture(revoir: true) }
             }
-            .sheet(item: $ouverture) { o in
+            // Plein écran sur iPad et Mac : les extraits ont besoin de largeur.
+            .feuilleOuFenetreEntiere(item: $ouverture) { o in
                 ListeAnnotationsView(vault: store.vault, recents: store.recents, ouvrir: { lieu, annotation in
                     store.ouvrirHorsFil(nom: lieu.url.lastPathComponent, annotation: annotation) {
                         (lieu.url, lieu.portee)
                     }
                 }, revoir: o.revoir)
-                // Une page entière sur iPad : les extraits ont besoin de largeur.
-                .presentationSizing(.page)
             }
     }
 }
@@ -446,9 +460,8 @@ private struct BrancheInterrogerCoffre: ViewModifier {
                 guard note.estPour(store) else { return }
                 store.avecOption { ouvert = true }
             }
-            .sheet(isPresented: $ouvert) {
+            .feuilleOuFenetreEntiere(isPresented: $ouvert) {
                 InterrogerCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) }, question: Self.questionHarnais)
-                    .presentationSizing(.page)
             }
     }
 }

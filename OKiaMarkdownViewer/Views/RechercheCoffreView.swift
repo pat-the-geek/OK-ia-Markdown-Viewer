@@ -62,7 +62,7 @@ struct RechercheCoffreView: View {
                     }
                 }
                 .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
-                .sheet(item: $interroger) { d in
+                .feuilleOuFenetreEntiere(item: $interroger) { d in
                     InterrogerCoffreView(ouvrir: { r in dismiss(); ouvrir(r) }, question: d.question)
                 }
                 .searchable(text: $requete, placement: .navigationBarDrawer(displayMode: .always),
