@@ -97,22 +97,7 @@ private struct ClientMacLignes: View {
                 LabeledContent(tr("Mis à jour sur le Mac"),
                                value: maj.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Localization.shared.locale)))
             }
-            switch client.etat {
-            case .synchro(let fait, let total):
-                Text(tr("Synchronisation… %d sur %d", fait, total)).foregroundStyle(.secondary)
-            case .injoignable(let depuis, let message):
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(tr("Mac injoignable depuis %@", depuis.formatted(date: .omitted, time: .shortened)))
-                        .foregroundStyle(.orange)
-                    Text(message).font(.caption).foregroundStyle(.secondary)
-                }
-            case .aJour:
-                if let d = client.derniereSynchro {
-                    Text(tr("À jour, %@", d.formatted(date: .omitted, time: .shortened))).foregroundStyle(.secondary)
-                }
-            case .inactif:
-                EmptyView()
-            }
+            EtatLiaisonMac()
             Button(tr("Synchroniser maintenant")) { Task { await client.synchroniser() } }
             Button(tr("Se délier"), role: .destructive) { client.delier() }
         } else {

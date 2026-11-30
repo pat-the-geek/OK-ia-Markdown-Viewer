@@ -89,7 +89,7 @@ private struct RelierAppareilView: View {
                         Button(tr("Créer le code")) {
                             guard let hote = serveur.adressesTailscale.first else { return }
                             let a = AppareilsRelies.partage.ajouter(nom: nom.isEmpty ? "iPhone" : nom)
-                            lien = AppareilsRelies.lienAppairage(a, hote: hote, nomMac: UIDevice.current.name)
+                            lien = AppareilsRelies.lienAppairage(a, hote: hote, nomMac: AppareilsRelies.nomDeCeMac)
                         }
                     }
                 }

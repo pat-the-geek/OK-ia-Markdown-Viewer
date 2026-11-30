@@ -71,6 +71,11 @@ final class ApercusDocuments {
 
     /// `portee` : l'URL dont il faut ouvrir l'accès (le signet d'un récent, la racine du coffre).
     func apercu(_ url: URL, portee: URL?, carte: String? = nil) async -> ApercuDocument {
+        // 1.6, appareil client : un récent est la copie d'un document du Mac — son aperçu est dans
+        // la base sous l'identifiant du document (Patrick, 30/11/2026 : « je n'ai plus de vignette »).
+        if let id = ClientMac.idDuCache(url) {
+            return await apercu(id: id, nom: url.deletingPathExtension().lastPathComponent, carte: carte)
+        }
         let cle = url.path
         if let carte { parCarte[carte] = cle }
         if let a = memoire[cle] { return a }

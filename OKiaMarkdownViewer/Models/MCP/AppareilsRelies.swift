@@ -1,4 +1,5 @@
 import Foundation
+import UIKit
 import Network
 import Security
 
@@ -111,6 +112,25 @@ final class AppareilsRelies: ObservableObject {
     }
 
     // MARK: L'appairage
+
+    /// Le nom de ce Mac, tel que l'appareil client l'affiche (« Coffre de iMac de Patrick »).
+    /// `UIDevice.current.name` ne rend sur Mac qu'un nom générique, « iPad » (Patrick, 30/11/2026 :
+    /// « pourquoi le coffre s'appelle coffre de iPad ? alors que je suis sur le iMac ») : le nom
+    /// réseau local du Mac (« iMac-de-Patrick.local »), qui suit son nom, le redonne.
+    nonisolated static var nomDeCeMac: String {
+        #if targetEnvironment(macCatalyst)
+        var tampon = [CChar](repeating: 0, count: 256)
+        if gethostname(&tampon, tampon.count) == 0 {
+            var nom = String(cString: tampon)
+            if nom.hasSuffix(".local") { nom = String(nom.dropLast(".local".count)) }
+            nom = nom.replacingOccurrences(of: "-", with: " ").trimmingCharacters(in: .whitespaces)
+            if !nom.isEmpty, nom.lowercased() != "localhost" { return nom }
+        }
+        return "Mac"
+        #else
+        return UIDevice.current.name
+        #endif
+    }
 
     /// Le lien du code QR : l'adresse du Mac, le port, le jeton, les noms. L'appareil photo de
     /// l'iPhone l'ouvre dans md Viewer (`mdviewer://`).

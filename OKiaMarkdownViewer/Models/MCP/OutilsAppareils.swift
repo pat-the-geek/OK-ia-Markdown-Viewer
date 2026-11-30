@@ -93,7 +93,7 @@ enum OutilsAppareils {
             "protocol": versionProtocole,
             "analyzer": AnalyseCoffre.versionAnalyseur,
             "app_version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
-            "mac": UIDevice.current.name,
+            "mac": AppareilsRelies.nomDeCeMac,
             "documents": RechercheCoffre.partage.documents.count,
         ])
     }
@@ -132,7 +132,8 @@ enum OutilsAppareils {
              "analyzed": x.analyse]
         }
         let etat = empreinte(lignes)
-        var r: [String: Any] = ["state": etat, "updated_at": majLe, "ids_hash": empreinte(ids: fiches.map(\.id))]
+        var r: [String: Any] = ["state": etat, "updated_at": majLe, "ids_hash": empreinte(ids: fiches.map(\.id)),
+                                "mac": AppareilsRelies.nomDeCeMac]
         if a["all_ids"]?.booleenOuNil == true {
             r["ids"] = fiches.map(\.id)
         } else if let demandes = a["ids"]?.texteOuNil {

@@ -35,6 +35,10 @@ final class ClientMac: ObservableObject {
     @Published private(set) var derniereSynchro: Date?
     /// La date et l'heure de la dernière mise à jour du coffre sur le Mac, telle que reçue.
     @Published private(set) var majSurLeMac: Date?
+    /// Le téléchargement en cours des documents, pour les lire sans le Mac (`precharger`).
+    @Published private(set) var telechargement: (fait: Int, total: Int)?
+    /// Les documents lisibles sans le Mac (leur copie ici est à jour), sur combien.
+    @Published private(set) var horsConnexion: (disponibles: Int, total: Int)?
     /// Un lien lu dans un code QR, en attente de l'accord de l'utilisateur.
     @Published var propose: (lien: Lien, jeton: String)?
 
@@ -169,9 +173,16 @@ final class ClientMac: ObservableObject {
             // le serveur pour aller prendre les dernières modifications »).
             let etatConnu = UserDefaults.standard.string(forKey: Self.cleEtat) ?? ""
             let depuis = UserDefaults.standard.double(forKey: Self.cleMajLe)
-            let r = try await appeler("mdviewer_app_changes", ["state": etatConnu, "since": depuis])
+            let r = try await appeler("mdviewer_app_changes", ["state": etatConnu, "since": depuis], delai: 15)
             guard let nouvelEtat = r["state"] as? String else { throw Erreur.reponse("Réponse illisible du Mac.") }
             let majLe = r["updated_at"] as? Double ?? 0
+            // Le nom du Mac, tel qu'il se donne : un appairage fait avec un build qui disait « iPad »
+            // se corrige seul.
+            if let nom = r["mac"] as? String, !nom.isEmpty, var l = lien, l.nomMac != nom {
+                l.nomMac = nom
+                lien = l
+                if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: Self.cleLien) }
+            }
             if r["unchanged"] as? Bool == true {
                 etat = .aJour
                 derniereSynchro = Date()
@@ -324,10 +335,11 @@ final class ClientMac: ObservableObject {
 
     /// L'identifiant d'un document du Mac, d'après son fichier en cache ; nil hors du cache.
     nonisolated static func idDuCache(_ url: URL) -> String? {
-        let racine = dossierCache.standardizedFileURL.path + "/"
+        // Par le dossier « CoffreDuMac » des caches, quel que soit le chemin du conteneur de l'app :
+        // il change à une mise à jour, et un récent gardait l'ancien.
         let chemin = url.standardizedFileURL.path
-        guard chemin.hasPrefix(racine) else { return nil }
-        let relatif = String(chemin.dropFirst(racine.count))
+        guard let r = chemin.range(of: "/Caches/CoffreDuMac/") else { return nil }
+        let relatif = String(chemin[r.upperBound...])
         if relatif.hasPrefix("coffre/") {
             let reste = String(relatif.dropFirst("coffre/".count))
             return "coffre:" + (reste.contains("/") ? reste : "/" + reste)
@@ -345,19 +357,27 @@ final class ClientMac: ObservableObject {
         store.ouvrirHorsFil(nom: nom, echec: tr("Le Mac ne répond pas, et ce document n’a jamais été ouvert ici."),
                             chercher: chercher) { [weak self] in
             guard let self else { return nil }
-            if let modifie, let m = Self.dateDuCache(local), abs(m.timeIntervalSince(modifie)) < 1 {
-                Self.noterOuverture(id)
+            let copie = await Task.detached { Self.dateDuCache(local) }.value
+            if let modifie, let m = copie, abs(m.timeIntervalSince(modifie)) < 1 {
+                Task.detached { Self.noterOuverture(id) }
+                return (local, nil)
+            }
+            // Une copie d'une autre version, et le Mac injoignable : elle tout de suite — on
+            // n'attend pas un Mac qui ne répond pas (Patrick, 30/11/2026 : l'app « s'est bloquée »
+            // en coupant le Wi-Fi). Avec une copie, le Mac a dix secondes ; sans, trente.
+            if copie != nil, case .injoignable = self.etat {
+                Task.detached { Self.noterOuverture(id) }
                 return (local, nil)
             }
             do {
-                let r = try await self.appeler("mdviewer_app_file", ["id": id], delai: 90)
+                let r = try await self.appeler("mdviewer_app_file", ["id": id], delai: copie == nil ? 30 : 10)
                 try await Task.detached(priority: .userInitiated) { try Self.ranger(r, dans: local) }.value
                 Self.noterOuverture(id)
                 Task.detached(priority: .utility) { Self.elaguer() }
                 return (local, nil)
             } catch {
                 // Le Mac injoignable : la dernière copie reçue, s'il y en a une.
-                if FileManager.default.fileExists(atPath: local.path) { Self.noterOuverture(id); return (local, nil) }
+                if copie != nil { Task.detached { Self.noterOuverture(id) }; return (local, nil) }
                 return nil
             }
         }
@@ -449,15 +469,24 @@ final class ClientMac: ObservableObject {
             defer { Task { @MainActor in self?.prechargement = nil } }
             guard let self else { return }
             let fiches = RechercheCoffre.partage.documents.values.sorted { $0.modifie > $1.modifie }
+            // Ceux qui manquent ici, ou d'une autre version : comptés d'abord, pour la progression.
+            let aTelecharger = await Task.detached(priority: .utility) { () -> [RechercheCoffre.Fiche] in
+                fiches.filter { f in
+                    guard let local = Self.cheminCache(f.id) else { return false }
+                    return Self.dateDuCache(local).map { abs($0.timeIntervalSince(f.modifie)) >= 1 } ?? true
+                }
+            }.value
+            self.horsConnexion = (fiches.count - aTelecharger.count, fiches.count)
+            defer { self.telechargement = nil }
             var recus = 0
-            for f in fiches {
-                guard !Task.isCancelled, self.actif else { break }
-                guard let local = Self.cheminCache(f.id) else { continue }
-                if let m = Self.dateDuCache(local), abs(m.timeIntervalSince(f.modifie)) < 1 { continue }
+            for f in aTelecharger {
+                guard !Task.isCancelled, self.actif, let local = Self.cheminCache(f.id) else { break }
+                self.telechargement = (recus, aTelecharger.count)
                 if await Task.detached(operation: { Self.tailleCache() }).value > 400 << 20 { break }
                 guard let r = try? await self.appeler("mdviewer_app_file", ["id": f.id], delai: 90) else { break }
                 try? await Task.detached(priority: .utility) { try Self.ranger(r, dans: local, ouvert: .distantPast) }.value
                 recus += 1
+                self.horsConnexion = (fiches.count - aTelecharger.count + recus, fiches.count)
             }
             #if DEBUG
             if recus > 0 { print("[client] préchargés :", recus, "documents") }
@@ -597,10 +626,9 @@ enum HTTPBrut {
                         })
                     case .failed(let e): fin.terminer(.failure(e))
                     case .waiting(let e):
-                        // Injoignable (Tailscale coupé, Mac éteint) : sans attendre le délai entier.
-                        if case .posix(let c) = e, [.ECONNREFUSED, .EHOSTUNREACH, .ENETUNREACH, .EHOSTDOWN].contains(c) {
-                            fin.terminer(.failure(e))
-                        }
+                        // Pas de chemin vers le Mac (Wi-Fi coupé, Tailscale qui change de réseau, Mac
+                        // éteint) : on échoue tout de suite, plutôt que d'attendre que le réseau revienne.
+                        fin.terminer(.failure(e))
                     default: break
                     }
                 }

@@ -597,6 +597,15 @@ Mac ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
       document jamais ouvert s'ouvre sur l'iPhone et s'y surligne ; l'iPad rallumé, le surlignage
       arrive dans son fichier à la synchronisation suivante, et la file de l'iPhone se vide.
 - [ ] **7. Essais** : deux simulateurs, puis l'iMac et l'iPhone par Tailscale.
+      Build 209 chez Patrick (30/11) : l'appairage marche, le fichier « se charge rapidement ».
+      Corrigé ensuite : « Coffre de iPad » (sur Mac, `UIDevice.current.name` ne rend que
+      « iPad » ; le nom réseau local du Mac le redonne, et le client le reprend à la
+      synchronisation) ; plus de vignette sur les récents (une copie du Mac, cherchée par son
+      chemin au lieu de son identifiant) ; l'app « s'est bloquée » en coupant le Wi-Fi (une
+      ouverture attendait le Mac jusqu'à 90 s : la copie sert tout de suite s'il est injoignable,
+      10 s sinon ; une connexion sans chemin échoue aussitôt) ; « je ne sais pas où en est la
+      synchronisation » : une barre de progression pour la synchronisation et le téléchargement
+      pour lire sans le Mac, puis « À jour » et combien de documents se lisent sans lui.
 - [ ] **8. Le site et l'aide.**
 
 ## Le coffre ouvert à vos assistants — le détail

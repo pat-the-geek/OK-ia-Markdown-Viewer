@@ -20,7 +20,7 @@ struct CoffreDuMacSection: View {
             } header: { entete }
         } else if groupes.isEmpty {
             Section {
-                Text(etatTexte ?? tr("Synchronisation…")).foregroundStyle(.secondary).ligneAccueil()
+                Text(tr("Synchronisation…")).foregroundStyle(.secondary).ligneAccueil()
             } header: { entete }
         } else {
             ForEach(Array(groupes.enumerated()), id: \.element.id) { rang, groupe in
@@ -50,32 +50,17 @@ struct CoffreDuMacSection: View {
         }
     }
 
-    /// « Coffre de iMac » et l'état de la liaison.
+    /// « Coffre de iMac » et l'état de la liaison, avec la progression (Patrick, 30/11/2026 : « je
+    /// ne sais pas où en est la synchronisation, on voit juste le texte »).
     private var entete: some View {
-        HStack(spacing: 8) {
-            Image(systemName: "desktopcomputer").foregroundStyle(orange)
-            Text(tr("Coffre de %@", client.lien?.nomMac ?? "Mac")).foregroundStyle(.secondary)
-            if let t = etatTexte {
-                Text("· " + t).foregroundStyle(estInjoignable ? orange : .secondary)
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Image(systemName: "desktopcomputer").foregroundStyle(orange)
+                Text(tr("Coffre de %@", client.lien?.nomMac ?? "Mac")).foregroundStyle(.secondary)
             }
+            EtatLiaisonMac()
         }
         .enTeteAccueil()
-    }
-
-    private var estInjoignable: Bool {
-        if case .injoignable = client.etat { return true }
-        return false
-    }
-
-    private var etatTexte: String? {
-        switch client.etat {
-        case .injoignable(let depuis, _):
-            return tr("Mac injoignable depuis %@", depuis.formatted(date: .omitted, time: .shortened))
-        case .synchro(let fait, let total):
-            return tr("Synchronisation… %d sur %d", fait, total)
-        default:
-            return nil
-        }
     }
 
     private var groupes: [GroupeDate<RechercheCoffre.Fiche>] {
@@ -102,5 +87,45 @@ struct CoffreDuMacSection: View {
             }
         }
         .tint(.primary)
+    }
+}
+
+/// L'état de la liaison avec le Mac, et sa progression : la synchronisation, le téléchargement
+/// des documents pour les lire sans le Mac, ou ce qui est à jour — sur l'accueil et dans les
+/// réglages.
+struct EtatLiaisonMac: View {
+    @ObservedObject private var client = ClientMac.partage
+    private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            switch client.etat {
+            case .synchro(let fait, let total):
+                Text(tr("Synchronisation : %d sur %d", fait, total)).font(.footnote).foregroundStyle(.secondary)
+                ProgressView(value: Double(fait), total: Double(max(total, 1))).tint(orange)
+            case .injoignable(let depuis, _):
+                Text(tr("Mac injoignable depuis %@", depuis.formatted(date: .omitted, time: .shortened)))
+                    .font(.footnote).foregroundStyle(orange)
+                horsConnexion
+            default:
+                if let t = client.telechargement {
+                    Text(tr("Pour lire sans le Mac : %d sur %d documents", t.fait, t.total))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    ProgressView(value: Double(t.fait), total: Double(max(t.total, 1))).tint(orange)
+                } else if let d = client.derniereSynchro {
+                    Text(tr("À jour, %@", d.formatted(date: .omitted, time: .shortened)))
+                        .font(.footnote).foregroundStyle(.secondary)
+                    horsConnexion
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private var horsConnexion: some View {
+        if let h = client.horsConnexion, h.total > 0 {
+            Text(h.disponibles >= h.total ? tr("Tous les documents se lisent sans le Mac.")
+                                          : tr("%d documents sur %d se lisent sans le Mac.", h.disponibles, h.total))
+                .font(.footnote).foregroundStyle(.secondary)
+        }
     }
 }
