@@ -4,6 +4,7 @@ import WebKit
 /// Controls the zoom web view (fit-to-screen, double-tap toggle).
 final class ZoomController: ObservableObject {
     weak var scrollView: UIScrollView?
+    weak var webView: WKWebView?
     /// Le contenu tiré vers le bas (points) : la vue le suit, puis se ferme au-delà d'un seuil.
     @Published var tirage: CGFloat = 0
     /// Ferme la vue de zoom (le `dismiss` de la vue SwiftUI qui l'affiche).
@@ -16,6 +17,17 @@ final class ZoomController: ObservableObject {
         sv.setZoomScale(1, animated: animated)
         sv.setContentOffset(CGPoint(x: -sv.adjustedContentInset.left, y: -sv.adjustedContentInset.top),
                             animated: animated)
+    }
+
+    /// Le bouton « Ajuster » : à l'échelle d'ouverture si l'on a zoomé ; sinon, de l'image qui
+    /// remplit l'écran à l'image entière, et retour (`okiaZoomMode` dans la page).
+    func basculerAjustement() {
+        if let sv = scrollView, abs(sv.zoomScale - 1) > 0.02 {
+            fitToScreen()
+            return
+        }
+        webView?.evaluateJavaScript("window.okiaZoomMode && okiaZoomMode()")
+        fitToScreen(animated: false)
     }
 
     func zoomIn()  { zoomBy(1.4) }
@@ -98,7 +110,7 @@ struct DiagramZoomView: View {
 
     private var chrome: some View {
         HStack {
-            Button(action: { controller.fitToScreen() }) {
+            Button(action: { controller.basculerAjustement() }) {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                     .font(.system(size: 18, weight: .semibold))
                     .frame(width: 44, height: 44)
@@ -180,6 +192,7 @@ private struct ZoomWebView: UIViewRepresentable {
         // et le noir de dessous bordait la page en haut et en bas.
         webView.scrollView.contentInsetAdjustmentBehavior = .never
         controller.scrollView = webView.scrollView
+        controller.webView = webView
 
         // Double-tap toggle (added on top of the web content).
         let dbl = UITapGestureRecognizer(target: context.coordinator,
@@ -301,6 +314,53 @@ private struct ZoomWebView: UIViewRepresentable {
             ajuster();
             window.addEventListener('load', ajuster);
             window.addEventListener('resize', ajuster);
+          })();
+        </script>
+        <script>
+          // Une image ou un dessin remplit l'écran (Patrick, 30/11/2026 : « il faut zoomer en
+          // hauteur et on peut scroller dans l'image ») : plus large que l'écran, il en prend la
+          // hauteur et défile de gauche à droite ; plus haut, il en prend la largeur et défile de
+          // haut en bas. « Ajuster » bascule vers l'image entière, et retour.
+          (function () {
+            if (document.querySelector('.okia-zoom-bloc')) return;
+            var el = document.querySelector('.wrap > svg, .wrap > img, .wrap img');
+            if (!el) return;
+            var mode = 'remplir';
+            function taille() {
+              if (el.tagName.toLowerCase() === 'img') return [el.naturalWidth, el.naturalHeight];
+              var vb = el.viewBox && el.viewBox.baseVal;
+              if (vb && vb.width > 0 && vb.height > 0) return [vb.width, vb.height];
+              return [parseFloat(el.getAttribute('width')), parseFloat(el.getAttribute('height'))];
+            }
+            function poser() {
+              var d = taille();
+              if (!(d[0] > 0 && d[1] > 0)) return;
+              var cs = getComputedStyle(el.closest('.wrap'));
+              // Deux pixels de marge : les arrondis de WebKit faisaient défiler l'autre sens pour rien.
+              var W = window.innerWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 2;
+              var H = window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom) - 2;
+              if (!(W > 0 && H > 0)) return;
+              var k = mode === 'remplir' ? Math.max(W / d[0], H / d[1]) : Math.min(W / d[0], H / d[1]);
+              el.style.setProperty('width', Math.floor(d[0] * k) + 'px', 'important');
+              el.style.setProperty('height', Math.floor(d[1] * k) + 'px', 'important');
+              el.style.setProperty('max-width', 'none', 'important');
+              el.style.setProperty('max-height', 'none', 'important');
+              el.style.setProperty('flex', 'none');
+            }
+            window.okiaZoomMode = function (m) {
+              mode = m || (mode === 'remplir' ? 'entier' : 'remplir');
+              poser();
+              window.scrollTo(0, 0);
+              return mode;
+            };
+            if (el.tagName.toLowerCase() === 'img' && !el.complete) el.addEventListener('load', poser);
+            poser();
+            window.addEventListener('load', poser);
+            window.addEventListener('resize', poser);
+            // Les marges de l'écran (encoche, barre du bas : env(safe-area-inset-…)) n'arrivent
+            // qu'après le premier passage : la hauteur était prise trop grande, et l'image passait
+            // sous la barre du zoom. On recalcule une fois la mise en page posée.
+            [50, 250, 800].forEach(function (t) { setTimeout(poser, t); });
           })();
         </script></body></html>
         """
@@ -428,7 +488,7 @@ struct ImageZoomView: View {
 
     private var chrome: some View {
         HStack {
-            Button(action: { controller.fitToScreen() }) {
+            Button(action: { controller.basculerAjustement() }) {
                 Image(systemName: "arrow.up.left.and.arrow.down.right")
                     .font(.system(size: 18, weight: .semibold))
                     .frame(width: 44, height: 44)

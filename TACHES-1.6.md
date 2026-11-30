@@ -507,6 +507,13 @@ de recherche par mots-clés ou par le sens, on doit afficher les documents du pl
 ancien, donc par l'ordre chronologique inverse ») : à égalité de date, le plus pertinent d'abord ;
 « Envoyer à un assistant » coche toujours les plus pertinents. Vu au simulateur (30/11).
 
+**Le plein écran d'une image ou d'un diagramme la fait remplir l'écran** (Patrick, 30/11/2026,
+captures d'une frise Nvidia : « il faut zoomer en hauteur et on peut scroller dans l'image ») :
+plus large que l'écran, elle en prend la hauteur et défile de gauche à droite ; plus haute, elle en
+prend la largeur et défile de haut en bas. « Ajuster » bascule vers l'image entière, et retour.
+La hauteur se recalcule une fois connues les marges de l'écran (l'image passait sous la barre du
+zoom). Vu au simulateur, iPhone en portrait (30/11).
+
 ## Un Mac fournisseur, des appareils clients (décidé le 30/11/2026)
 
 Patrick, 30/11/2026 : trois modes (autonome, fournisseur, client), le Mac fournisseur joint par
