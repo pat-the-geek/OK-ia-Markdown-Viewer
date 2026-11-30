@@ -129,6 +129,9 @@ struct ReaderView: View {
     /// Faux quand le lecteur a demandé à revoir l'original. La traduction reste en
     /// mémoire : la bascule ne recalcule rien.
     @State private var afficheTraduction = true
+    /// 1.6 : ce qui a changé depuis la dernière lecture de ce document (`VersionsLues`).
+    @State private var changements: VersionsLues.Changements?
+    @State private var detailsChangements = false
     /// La langue du document, devinée dès le rendu. Elle sert à griser la langue d'arrivée
     /// qui n'aurait rien à traduire, et à annoncer d'où l'on part.
     @State private var langueDetectee: String?
@@ -337,7 +340,12 @@ struct ReaderView: View {
 
             TranslationHostView(translator: translator)
         }
-        .safeAreaInset(edge: .top, spacing: 0) { bandeauTraduction }
+        .safeAreaInset(edge: .top, spacing: 0) {
+            VStack(spacing: 0) {
+                bandeauTraduction
+                bandeauChangements
+            }
+        }
         .navigationTitle(title.isEmpty ? document.filename : title)
         .navigationBarTitleDisplayMode(.inline)
         .barreSansReduction()
@@ -520,6 +528,29 @@ struct ReaderView: View {
         #endif
         .sheet(isPresented: $showTOC) {
             TableOfContentsView(items: web.toc) { item in web.scrollToHeading(item.id) }
+        }
+        .sheet(isPresented: $detailsChangements) {
+            if let c = changements {
+                ChangementsView(changements: c) { i in
+                    detailsChangements = false
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { web.allerAuNouveau(i) }
+                }
+            }
+        }
+        // 1.6 : à l'ouverture, ce document comparé à la version lue la dernière fois (option Analytic).
+        .task(id: document.id) {
+            changements = nil
+            web.effacerNouveaux()
+            guard achat.acces, let url = document.sourceURL else { return }
+            let texte = document.text
+            let c = await Task.detached(priority: .utility) { VersionsLues.comparerEtGarder(texte, url: url) }.value
+            guard !Task.isCancelled, let c else { return }
+            changements = c
+            // La page peut ne pas être encore rendue : de nouveau un peu après.
+            marquerChangements()
+            for delai in [0.8, 2.0] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + delai) { marquerChangements() }
+            }
         }
         .sheet(isPresented: $showEntites) {
             EntitesView(document: document, analyse: analyseEntites, surChoix: chercherEntite)
@@ -731,6 +762,52 @@ struct ReaderView: View {
                     demande.servir(url)
                 }
             }
+        }
+    }
+
+    // MARK: Ce qui a changé (1.6)
+
+    private func marquerChangements() {
+        guard let c = changements else { return }
+        web.marquerNouveaux(c.ajoutes.map(VersionsLues.texteSimple))
+    }
+
+    /// « Depuis votre lecture du 28 nov. : 3 paragraphes nouveaux ou modifiés · 1 retiré ».
+    @ViewBuilder private var bandeauChangements: some View {
+        if let c = changements {
+            HStack(spacing: 10) {
+                Image(systemName: "sparkles")
+                    .font(.caption)
+                    .foregroundStyle(orange)
+                Text(ChangementsView.resume(c))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                Spacer(minLength: 8)
+                if !c.ajoutes.isEmpty {
+                    Button(tr("Aller au premier")) { web.allerAuNouveau(0) }
+                        .font(.caption.weight(.medium))
+                        .buttonStyle(.plain)
+                        .foregroundStyle(orange)
+                }
+                Button(tr("Détails")) { detailsChangements = true }
+                    .font(.caption.weight(.medium))
+                    .buttonStyle(.plain)
+                    .foregroundStyle(orange)
+                Button {
+                    changements = nil
+                    web.effacerNouveaux()
+                } label: {
+                    Image(systemName: "xmark").font(.caption)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(tr("Fermer"))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(.bar)
+            .overlay(alignment: .bottom) { Divider().opacity(0.5) }
         }
     }
 

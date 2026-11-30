@@ -254,11 +254,24 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       surlignée ; blocs de code, tableaux et images sautés ou résumés en une phrase ; la position
       d'écoute gardée par document ; lecture continue en arrière-plan et commandes de l'écran
       verrouillé. Un gain d'accessibilité aussi (voir VoiceOver, TACHES-1.7.md, point 15).
-- [ ] **7. Ce qui a changé entre deux versions** (option Analytic, effort moyen ; TACHES-1.7.md,
+- [x] **7. Ce qui a changé entre deux versions** (option Analytic, effort moyen ; TACHES-1.7.md,
       point 3). Le manifeste d'analyse garde déjà une empreinte par document ; garder aussi le texte
       de la dernière version lue (compressé, dans les caches) et montrer, à l'ouverture d'un rapport
       réécrit, les passages ajoutés et retirés depuis (« 3 paragraphes nouveaux »), avec un bouton
       pour aller au premier. Par MCP : `mdviewer_get_changes`.
+      **Premier jet le 30/11 (pas encore dans un build)** : `VersionsLues` garde le texte de chaque
+      document ouvert (zlib, dans les caches de l'app, clé = empreinte du chemin) ; à l'ouverture
+      d'un document dont le texte a changé, comparaison paragraphe par paragraphe
+      (`CollectionDifference`, déplacements ignorés ; chaque titre et chaque élément de liste à part,
+      un bloc de code entier). Bandeau du lecteur « Depuis votre lecture du … : n paragraphes
+      nouveaux ou modifiés · m retirés » avec « Aller au premier », « Détails » (feuille « Ce qui a
+      changé » : les nouveaux, à toucher pour y aller, et les retirés barrés) et une croix ; les
+      paragraphes nouveaux marqués d'un trait orange dans la page (`render.js`,
+      `marquerNouveaux`). `mdviewer_get_changes` (path, max_chars) compare sans rien changer à ce
+      que l'utilisateur verra. 10 textes en 15 langues. Essayé au simulateur : première lecture,
+      réécriture (titre et paragraphes ajoutés, élément de liste modifié, paragraphe retiré),
+      réouverture, feuille, MCP par curl. **Pas vu** : un document traduit à l'affichage (les
+      marques cherchent le texte d'origine), un très long rapport, le Mac à l'écran.
 - [x] **8. Garder des documents à l'abri des assistants** (option Analytic, Mac ; effort faible à
       moyen ; comme DEVONthink 4.3, mai 2026). Dans Réglages › Assistants (MCP) : des dossiers exclus
       (ni lus, ni cherchés, ni listés par le serveur, ni proposés par « Envoyer à un assistant ») et

@@ -133,6 +133,16 @@ final class ReaderWebController: ObservableObject {
         eval("window.OKIA && window.OKIA.setCitePar && window.OKIA.setCitePar(\(json), \(jsString(titre)))")
     }
 
+    // MARK: Ce qui a changé (1.6, `VersionsLues`)
+
+    func marquerNouveaux(_ textes: [String]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: textes),
+              let json = String(data: data, encoding: .utf8) else { return }
+        eval("window.OKIA && window.OKIA.marquerNouveaux && window.OKIA.marquerNouveaux(\(json))")
+    }
+    func allerAuNouveau(_ i: Int) { eval("window.OKIA && window.OKIA.allerAuNouveau && window.OKIA.allerAuNouveau(\(i))") }
+    func effacerNouveaux() { eval("window.OKIA && window.OKIA.effacerNouveaux && window.OKIA.effacerNouveaux()") }
+
     // MARK: Search
     func search(_ query: String) {
         evalResult("window.OKIA ? JSON.stringify(window.OKIA.search(\(jsString(query)))) : null") { [weak self] dict in

@@ -61,6 +61,11 @@ enum OutilsMCPCoffre {
                                "until": .texte("Date maximale de l'événement, AAAA-MM-JJ."),
                                "folder": .texte("Ne lire que ce dossier."),
                                "limit": .entier("Nombre d'événements au plus.", defaut: 50)]),
+        MCP.Outil("mdviewer_get_changes", "Ce qui a changé dans un document",
+                  "Ce qui a changé dans un document du coffre depuis que l'utilisateur l'a lu pour la dernière fois dans md Viewer : les paragraphes nouveaux ou modifiés, et ceux qui ont disparu (un paragraphe seulement déplacé ne compte pas). L'appel ne change rien à ce que l'utilisateur verra à sa prochaine lecture.",
+                  proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
+                               "max_chars": .entier("Taille au plus de chaque paragraphe rendu.", defaut: 600)],
+                  requis: ["path"]),
         MCP.Outil("mdviewer_list_followed", "Les noms suivis",
                   "Les noms (personnes, organisations, lieux…) que l'utilisateur suit dans md Viewer, et pour chacun les documents arrivés depuis qui le citent, avec leur phrase ; le plus récent d'abord. L'utilisateur est averti par une notification quand un nouveau document cite un nom suivi.",
                   proprietes: ["since": .texte("Ne garder que les documents arrivés depuis cette date, AAAA-MM-JJ."),
@@ -149,6 +154,10 @@ enum OutilsMCPCoffre {
         case "mdviewer_get_links": return (await liens(vault, a), nil)
         case "mdviewer_timeline": return (await frise(vault, a), nil)
         case "mdviewer_list_followed": return (await nomsSuivis(vault, a), nil)
+        case "mdviewer_get_changes":
+            let chemin = a["path"]?.texteOuNil ?? ""
+            let d = await changements(vault, a)
+            return (d, resoudre(vault, chemin) != nil ? chemin : nil)
         // Le journal ne note que les documents vraiment lus : pas une demande refusée.
         case "mdviewer_get_outline":
             let chemin = a["path"]?.texteOuNil ?? ""
@@ -583,6 +592,36 @@ enum OutilsMCPCoffre {
         if case .lecture(let fait, let total) = recherche.etat {
             res["note"] = "Le coffre est encore en lecture (\(fait) / \(total)) : des dates peuvent manquer."
         }
+        return MCP.contenu(res)
+    }
+
+    // MARK: - Ce qui a changé (1.6, `VersionsLues`)
+
+    private static func changements(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
+        let brut = a["path"]?.texteOuNil ?? ""
+        guard let (r, texte) = await texteDocument(vault, brut), let racine = await vault.racineHorsFil() else {
+            return introuvable(vault, brut)
+        }
+        let max = min(Swift.max(a["max_chars"]?.entierOuNil ?? 600, 80), 4000)
+        func couper(_ p: String) -> String { p.count > max ? String(p.prefix(max)) + "…" : p }
+        var res: [String: Any] = ["path": chemin(r), "uri": uri(chemin(r))]
+        let url = racine.appendingPathComponent(chemin(r))
+        guard let avant = await Task.detached(operation: { VersionsLues.derniere(url) }).value else {
+            res["changed"] = NSNull()
+            res["note"] = "L'utilisateur n'a pas encore lu ce document dans md Viewer depuis que l'app garde les versions lues : rien à comparer."
+            return MCP.contenu(res)
+        }
+        res["last_read"] = ISO8601DateFormatter().string(from: avant.date)
+        guard avant.texte != texte else {
+            res["changed"] = false
+            res["note"] = "Rien n'a changé depuis la dernière lecture."
+            return MCP.contenu(res)
+        }
+        let c = await Task.detached { VersionsLues.comparer(ancien: avant.texte, nouveau: texte, depuis: avant.date) }.value
+        res["changed"] = !c.vide
+        res["added"] = c.ajoutes.map(couper)
+        res["removed"] = c.retires.map(couper)
+        if c.vide { res["note"] = "Seuls l'ordre des paragraphes ou les espaces ont changé." }
         return MCP.contenu(res)
     }
 

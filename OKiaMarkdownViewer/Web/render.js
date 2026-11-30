@@ -2400,6 +2400,52 @@
     container.appendChild(s);
   }
 
+  /* Ce qui a changé depuis la dernière lecture (1.6) : l'app donne le début de chaque paragraphe
+     nouveau ou modifié (texte simple) ; le bloc de la page qui commence ainsi reçoit un trait. */
+  function normaliserNouveau(t) {
+    return String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  }
+  function marquerNouveaux(textes) {
+    effacerNouveaux();
+    var container = document.getElementById('content');
+    if (!container || !textes) return 0;
+    var blocs = Array.prototype.slice.call(container.querySelectorAll(
+      'p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, table, figure, .mermaid, .okia-map'));
+    var normaux = blocs.map(function (b) { return normaliserNouveau(b.textContent); });
+    var depart = 0, n = 0;
+    textes.forEach(function (t) {
+      var cle = normaliserNouveau(t).slice(0, 60);
+      if (cle.length < 3) return;
+      for (var k = 0; k < blocs.length; k++) {
+        var i = (depart + k) % blocs.length;
+        var b = normaux[i];
+        if (b && (b.indexOf(cle) === 0 || (b.length >= 12 && cle.indexOf(b) === 0) || b.indexOf(cle) >= 0)) {
+          // Un élément de liste plutôt que la liste entière ; le bloc le plus proche du texte.
+          blocs[i].classList.add('okia-nouveau');
+          depart = i + 1; n++;
+          return;
+        }
+      }
+    });
+    return n;
+  }
+  function allerAuNouveau(i) {
+    var m = document.querySelectorAll('.okia-nouveau');
+    if (!m.length) return 0;
+    var el = m[Math.max(0, Math.min(i || 0, m.length - 1))];
+    el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    el.classList.remove('okia-nouveau-eclat');
+    void el.offsetWidth;
+    el.classList.add('okia-nouveau-eclat');
+    return m.length;
+  }
+  function effacerNouveaux() {
+    Array.prototype.forEach.call(document.querySelectorAll('.okia-nouveau'), function (el) {
+      el.classList.remove('okia-nouveau', 'okia-nouveau-eclat');
+    });
+  }
+
   /* =========================================================================
      IN-DOCUMENT SEARCH — highlight matches, navigate between them
      ========================================================================= */
@@ -3921,6 +3967,9 @@
     cacheLivre: cacheLivre,
     scrollToHeading: scrollToHeading,
     setCitePar: setCitePar,
+    marquerNouveaux: marquerNouveaux,
+    allerAuNouveau: allerAuNouveau,
+    effacerNouveaux: effacerNouveaux,
     search: search,
     searchNext: searchNext,
     searchPrev: searchPrev,

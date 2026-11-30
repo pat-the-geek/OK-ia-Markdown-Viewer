@@ -933,3 +933,13 @@ body.okia-map-has-fullscreen { overflow: hidden; }
 @media (prefers-color-scheme: dark) {
   body:not(.present-body) .okia-math-erreur { color: #ff8a80; background: rgba(255, 138, 128, 0.12); }
 }
+
+/* Ce qui a changé depuis la dernière lecture (1.6) : un trait orange dans la marge. */
+.okia-nouveau {
+  box-shadow: -6px 0 0 -2px #E8972E;
+  background: rgba(232, 151, 46, 0.07);
+  border-radius: 3px;
+}
+li.okia-nouveau { box-shadow: -10px 0 0 -6px #E8972E; }
+@keyframes okia-eclat { from { background: rgba(232, 151, 46, 0.35); } to { background: rgba(232, 151, 46, 0.07); } }
+.okia-nouveau-eclat { animation: okia-eclat 1.6s ease-out; }
