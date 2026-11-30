@@ -10,9 +10,20 @@ struct BaseCoffreSection: View {
     @State private var taille: (octets: Int64, documents: Int, vignettes: Int)?
     @State private var confirmer = false
     @State private var enCours = false
+    /// 1.6 : autonome, fournisseur (Mac), client (PLAN-FOURNISSEUR-CLIENT.md).
+    @AppStorage(ModeCoffre.cle) private var mode = ModeCoffre.autonome.rawValue
 
     var body: some View {
         Section {
+            if ModeCoffre.disponibles.count > 1 {
+                Picker(tr("Mode"), selection: $mode) {
+                    ForEach(ModeCoffre.disponibles) { m in Text(m.libelle).tag(m.rawValue) }
+                }
+                .onChange(of: mode) { _, _ in ServeurMCPCoffre.partage.appliquerReglage() }
+                if ModeCoffre.courant == .fournisseur {
+                    NavigationLink(tr("Appareils reliés")) { AppareilsReliesView() }
+                }
+            }
             LabeledContent(tr("Taille")) {
                 if let taille {
                     Text(ByteCountFormatter.string(fromByteCount: taille.octets, countStyle: .file))
@@ -46,7 +57,12 @@ struct BaseCoffreSection: View {
         } header: {
             Text(tr("Base locale du coffre"))
         } footer: {
-            Text(tr("Une copie de travail sur cet appareil, pour chercher et afficher le coffre vite. Les fichiers du coffre restent la référence ; la base ne quitte pas l’appareil."))
+            VStack(alignment: .leading, spacing: 6) {
+                Text(tr("Une copie de travail sur cet appareil, pour chercher et afficher le coffre vite. Les fichiers du coffre restent la référence ; la base ne quitte pas l’appareil."))
+                if ModeCoffre.disponibles.count > 1 {
+                    Text(tr("Autonome : cet appareil lit le coffre lui-même. Fournisseur : ce Mac sert aussi vos autres appareils, par Tailscale. Client : cet appareil reçoit tout du Mac relié."))
+                }
+            }
         }
         // La lecture et les vignettes avancent en arrière-plan : la mesure suit, toutes les trois
         // secondes, tant que le réglage est à l'écran.

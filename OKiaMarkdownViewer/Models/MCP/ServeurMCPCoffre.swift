@@ -11,6 +11,10 @@ import Combine
 ///
 /// - **Coupé par défaut**, ouvert par l'utilisateur dans les réglages.
 /// - **Ce Mac seulement** : l'écoute se lie à `127.0.0.1`. Aucune autre machine ne le joint.
+///   Sauf en mode fournisseur (1.6, `ModeCoffre`, PLAN-FOURNISSEUR-CLIENT.md) : le même port
+///   écoute aussi sur les adresses Tailscale de ce Mac, pour les appareils reliés, chacun avec son
+///   jeton (`AppareilsRelies`) ; toute connexion qui ne vient ni de ce Mac ni de Tailscale est
+///   fermée avant d'être lue, et un jeton d'assistant n'est admis que de ce Mac.
 /// - **Un jeton** obligatoire (`Authorization: Bearer mdv_…`), gardé dans le trousseau,
 ///   renouvelable. `initialize` passe sans lui (un client doit pouvoir découvrir le serveur) ;
 ///   `tools/list` sans jeton rend une liste vide ; un jeton faux est refusé.
@@ -31,6 +35,15 @@ final class ServeurMCPCoffre: ObservableObject {
         let date: Date
         let outil: String
         let document: String?
+        /// L'appareil relié qui a lu ; nil : un assistant.
+        var appareil: String? = nil
+    }
+
+    /// Qui présente le jeton : un assistant (sur ce Mac), ou un appareil relié.
+    enum Porteur {
+        case assistant
+        case appareil(AppareilRelie)
+        var nomAppareil: String? { if case .appareil(let a) = self { return a.nom } else { return nil } }
     }
 
     @Published private(set) var actif = false
@@ -40,6 +53,12 @@ final class ServeurMCPCoffre: ObservableObject {
 
     private var listener: NWListener?
     private var suiviAchat: AnyCancellable?
+    /// Mode fournisseur : une écoute par adresse Tailscale de ce Mac, sur le même port.
+    private var ecoutesTailscale: [String: NWListener] = [:]
+    /// Les adresses Tailscale où le serveur écoute (vide : Tailscale n'est pas connecté).
+    @Published private(set) var adressesTailscale: [String] = []
+    private var suiviReseau: NWPathMonitor?
+    private var fournisseur: Bool { ModeCoffre.courant == .fournisseur }
 
     var url: String { "http://127.0.0.1:\(Self.port)/mcp" }
 
@@ -48,9 +67,9 @@ final class ServeurMCPCoffre: ObservableObject {
     /// montrent rien et ne l'ouvrent jamais (la 1.5.1 est sortie ainsi) : le remettre à faux pour
     /// un correctif 1.5.x tiré de cette branche. En DEBUG, il reste là : sur Mac, et au simulateur
     /// avec OKIA_MCP.
-    static let publie = true
+    nonisolated static let publie = true
 
-    static var possible: Bool {
+    nonisolated static var possible: Bool {
         #if DEBUG
         #if targetEnvironment(macCatalyst)
         return true
@@ -86,81 +105,152 @@ final class ServeurMCPCoffre: ObservableObject {
 
     /// Au lancement, et quand le réglage ou l'achat changent.
     func appliquerReglage() {
-        let voulu = Self.possible && AchatAnalytic.partage.acces && UserDefaults.standard.bool(forKey: Self.cleReglage)
+        let assistants = UserDefaults.standard.bool(forKey: Self.cleReglage)
+        let voulu = Self.possible && AchatAnalytic.partage.acces && (assistants || fournisseur)
         if voulu { demarrer() } else { arreter() }
+        actualiserTailscale()
+    }
+
+    /// Mode fournisseur : écouter sur chaque adresse Tailscale de ce Mac (et cesser sur celles qui
+    /// ont disparu). Rappelé quand le réseau change : Tailscale peut se connecter après md Viewer.
+    func actualiserTailscale() {
+        let voulues: [String: NWEndpoint.Host] = (listener != nil && fournisseur)
+            ? Dictionary(AdressesTailscale.locales().map { (AdressesTailscale.texte($0), $0) }, uniquingKeysWith: { a, _ in a })
+            : [:]
+        for (adresse, l) in ecoutesTailscale where voulues[adresse] == nil {
+            l.cancel()
+            ecoutesTailscale[adresse] = nil
+        }
+        for (adresse, hote) in voulues where ecoutesTailscale[adresse] == nil {
+            if let l = ecouter(sur: hote, principale: false) { ecoutesTailscale[adresse] = l }
+        }
+        adressesTailscale = ecoutesTailscale.keys.sorted()
+        if fournisseur, listener != nil, suiviReseau == nil {
+            let m = NWPathMonitor()
+            m.pathUpdateHandler = { [weak self] _ in
+                Task { @MainActor in self?.actualiserTailscale() }
+            }
+            m.start(queue: .main)
+            suiviReseau = m
+        } else if !(fournisseur && listener != nil) {
+            suiviReseau?.cancel()
+            suiviReseau = nil
+        }
     }
 
     func demarrer() {
         guard listener == nil else { return }
         if jeton.isEmpty { renouvelerJeton() }
-        guard let port = NWEndpoint.Port(rawValue: Self.port) else { return }
+        // Ce Mac seulement : la boucle locale, invisible depuis tout réseau.
+        listener = ecouter(sur: .ipv4(.loopback), principale: true)
+    }
+
+    /// Une écoute sur le port du serveur, liée à cette adresse. `principale` : la boucle locale,
+    /// dont l'état est celui du serveur.
+    private func ecouter(sur hote: NWEndpoint.Host, principale: Bool) -> NWListener? {
+        guard let port = NWEndpoint.Port(rawValue: Self.port) else { return nil }
         let p = NWParameters.tcp
         p.allowLocalEndpointReuse = true
-        // Ce Mac seulement : la boucle locale, invisible depuis tout réseau.
-        p.requiredLocalEndpoint = NWEndpoint.hostPort(host: .ipv4(.loopback), port: port)
+        p.requiredLocalEndpoint = NWEndpoint.hostPort(host: hote, port: port)
         do {
             let l = try NWListener(using: p)
-            l.stateUpdateHandler = { [weak self] etat in
-                Task { @MainActor in
-                    guard let self else { return }
-                    switch etat {
-                    case .ready: self.actif = true; self.erreur = nil
-                    case .failed(let e): self.actif = false; self.erreur = "\(e)"
-                    case .waiting(let e): self.actif = false; self.erreur = "\(e)"
-                    case .cancelled: self.actif = false
-                    default: break
+            if principale {
+                l.stateUpdateHandler = { [weak self] etat in
+                    Task { @MainActor in
+                        guard let self else { return }
+                        switch etat {
+                        case .ready: self.actif = true; self.erreur = nil
+                        case .failed(let e): self.actif = false; self.erreur = "\(e)"
+                        case .waiting(let e): self.actif = false; self.erreur = "\(e)"
+                        case .cancelled: self.actif = false
+                        default: break
+                        }
                     }
                 }
             }
             l.newConnectionHandler = { [weak self] conn in
+                // Ni de ce Mac ni de Tailscale : fermée avant d'être lue.
+                guard case .hostPort(let distant, _) = conn.endpoint, AdressesTailscale.admise(distant) else {
+                    conn.cancel()
+                    return
+                }
                 conn.start(queue: .main)
                 Task { @MainActor in await self?.gerer(conn) }
             }
             l.start(queue: .main)
-            listener = l
+            return l
         } catch {
-            self.erreur = "\(error)"
+            if principale { self.erreur = "\(error)" }
+            return nil
         }
     }
 
     func arreter() {
         listener?.cancel()
         listener = nil
+        for l in ecoutesTailscale.values { l.cancel() }
+        ecoutesTailscale = [:]
+        adressesTailscale = []
+        suiviReseau?.cancel()
+        suiviReseau = nil
         actif = false
     }
 
     /// Un nouveau jeton : l'ancien ne vaut plus rien, chaque assistant doit recevoir le nouveau.
     func renouvelerJeton() {
-        var octets = [UInt8](repeating: 0, count: 32)
-        _ = SecRandomCopyBytes(kSecRandomDefault, octets.count, &octets)
-        let j = "mdv_" + Data(octets).base64EncodedString()
-            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
-            .replacingOccurrences(of: "=", with: "")
+        let j = Self.nouveauJeton(prefixe: "mdv_")
         Trousseau.ecrire(j)
         jeton = j
     }
 
+    /// 256 bits au hasard, en base64 pour les URL.
+    nonisolated static func nouveauJeton(prefixe: String) -> String {
+        var octets = [UInt8](repeating: 0, count: 32)
+        _ = SecRandomCopyBytes(kSecRandomDefault, octets.count, &octets)
+        return prefixe + Data(octets).base64EncodedString()
+            .replacingOccurrences(of: "+", with: "-").replacingOccurrences(of: "/", with: "_")
+            .replacingOccurrences(of: "=", with: "")
+    }
+
     func viderJournal() { journal = [] }
 
-    private func noter(_ outil: String, _ document: String?) {
-        journal.insert(Lecture(date: Date(), outil: outil, document: document), at: 0)
+    private func noter(_ outil: String, _ document: String?, _ porteur: Porteur? = nil) {
+        journal.insert(Lecture(date: Date(), outil: outil, document: document, appareil: porteur?.nomAppareil), at: 0)
         if journal.count > 300 { journal.removeLast(journal.count - 300) }
     }
 
     /// Comparaison à temps constant : la durée ne trahit pas où un jeton deviné diffère.
-    private func jetonValide(_ presente: String?) -> Bool {
-        guard let presente, !jeton.isEmpty else { return false }
-        let a = Array(presente.utf8), b = Array(jeton.utf8)
-        guard a.count == b.count else { return false }
+    nonisolated static func egaux(_ x: String, _ y: String) -> Bool {
+        let a = Array(x.utf8), b = Array(y.utf8)
+        guard !b.isEmpty, a.count == b.count else { return false }
         var difference: UInt8 = 0
         for i in 0..<a.count { difference |= a[i] ^ b[i] }
         return difference == 0
+    }
+
+    /// Le porteur de ce jeton. Un assistant : de ce Mac seulement, serveur ouvert aux assistants.
+    /// Un appareil relié : en mode fournisseur seulement.
+    private func porteur(_ presente: String?, local: Bool) -> Porteur? {
+        guard let presente else { return nil }
+        if local, UserDefaults.standard.bool(forKey: Self.cleReglage), !jeton.isEmpty, Self.egaux(presente, jeton) {
+            return .assistant
+        }
+        if fournisseur, let a = AppareilsRelies.partage.appareil(jeton: presente) { return .appareil(a) }
+        return nil
     }
 
     // MARK: - Routage
 
     private func gerer(_ conn: NWConnection) async {
         defer { conn.cancel() }
+        var local = false
+        if case .hostPort(let distant, _) = conn.endpoint {
+            switch distant {
+            case .ipv4(let a): local = a.isLoopback
+            case .ipv6(let a): local = a.isLoopback || a.rawValue.elementsEqual([0,0,0,0,0,0,0,0,0,0,0xff,0xff,127,0,0,1])
+            default: break
+            }
+        }
         guard let brut = await lire(conn), let http = RequeteHTTP(data: brut) else {
             await repondre(conn, 400, MCP.Reponse.echec(.absent, MCP.Code.analyse, "Requête illisible").serialiser())
             return
@@ -171,7 +261,7 @@ final class ServeurMCPCoffre: ObservableObject {
         }
         switch (http.methode, http.chemin) {
         case ("POST", "/mcp"):
-            await gererMCP(conn, http)
+            await gererMCP(conn, http, local: local)
         case ("GET", "/sante"):
             await repondre(conn, 200, Data(#"{"service":"md Viewer — MCP du coffre","etat":"ok"}"#.utf8))
         case ("GET", "/mcp"), ("DELETE", "/mcp"):
@@ -181,7 +271,8 @@ final class ServeurMCPCoffre: ObservableObject {
         }
     }
 
-    private func gererMCP(_ conn: NWConnection, _ http: RequeteHTTP) async {
+    private func gererMCP(_ conn: NWConnection, _ http: RequeteHTTP, local: Bool) async {
+        let qui = porteur(http.jetonPorteur, local: local)
         guard let requete = MCP.Requete.depuis(http.corps) else {
             await repondre(conn, 400, MCP.Reponse.echec(.absent, MCP.Code.analyse, "JSON-RPC illisible").serialiser())
             return
@@ -204,13 +295,13 @@ final class ServeurMCPCoffre: ObservableObject {
         case "tools/list":
             if http.jetonPorteur == nil {
                 reponse = .succes(requete.id, ["tools": []])
-            } else if jetonValide(http.jetonPorteur) {
+            } else if qui != nil {
                 reponse = .succes(requete.id, ["tools": OutilsMCPCoffre.catalogue.map(\.declaration)])
             } else {
                 reponse = .echec(requete.id, MCP.Code.requeteInvalide, "Jeton refusé")
             }
         case "tools/call":
-            guard jetonValide(http.jetonPorteur) else {
+            guard qui != nil else {
                 reponse = .echec(requete.id, MCP.Code.requeteInvalide, "Jeton refusé")
                 break
             }
@@ -225,7 +316,7 @@ final class ServeurMCPCoffre: ObservableObject {
             var arguments: [String: MCP.Valeur] = [:]
             if case .objet(let o)? = requete.parametres["arguments"] { arguments = o }
             let (resultat, document) = await OutilsMCPCoffre.executer(nom, arguments)
-            noter(nom, document)
+            noter(nom, document, qui)
             reponse = .succes(requete.id, brut: resultat)
         // Les ressources et les invites : comme les outils, une liste vide sans jeton, un refus
         // avec un jeton faux.
@@ -234,7 +325,7 @@ final class ServeurMCPCoffre: ObservableObject {
                 let cle = requete.methode == "prompts/list" ? "prompts"
                     : requete.methode == "resources/list" ? "resources" : "resourceTemplates"
                 reponse = .succes(requete.id, [cle: [] as [Any]])
-            } else if !jetonValide(http.jetonPorteur) {
+            } else if qui == nil {
                 reponse = .echec(requete.id, MCP.Code.requeteInvalide, "Jeton refusé")
             } else if requete.methode == "prompts/list" {
                 reponse = .succes(requete.id, ["prompts": InvitesMCPCoffre.declarations])
@@ -244,7 +335,7 @@ final class ServeurMCPCoffre: ObservableObject {
                 reponse = .succes(requete.id, ["resourceTemplates": RessourcesMCPCoffre.modeles])
             }
         case "resources/read":
-            guard jetonValide(http.jetonPorteur) else {
+            guard qui != nil else {
                 reponse = .echec(requete.id, MCP.Code.requeteInvalide, "Jeton refusé")
                 break
             }
@@ -255,13 +346,13 @@ final class ServeurMCPCoffre: ObservableObject {
             let lu = await RessourcesMCPCoffre.lire(uri)
             if let contenu = lu.contenu {
                 // Le journal garde le document lu, comme pour mdviewer_get_document.
-                noter("mdviewer_read_resource", lu.document)
+                noter("mdviewer_read_resource", lu.document, qui)
                 reponse = .succes(requete.id, ["contents": [contenu]])
             } else {
                 reponse = .echec(requete.id, MCP.Code.ressourceIntrouvable, lu.erreur ?? "Ressource introuvable")
             }
         case "prompts/get":
-            guard jetonValide(http.jetonPorteur) else {
+            guard qui != nil else {
                 reponse = .echec(requete.id, MCP.Code.requeteInvalide, "Jeton refusé")
                 break
             }

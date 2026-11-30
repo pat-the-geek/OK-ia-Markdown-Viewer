@@ -499,6 +499,34 @@ synchronisé, exclue des sauvegardes.
       l'analyse lisent la base au lieu de les rapatrier.
 - [ ] **8. Spotlight** s'alimente depuis la base.
 
+## Un Mac fournisseur, des appareils clients (décidé le 30/11/2026)
+
+Patrick, 30/11/2026 : trois modes (autonome, fournisseur, client), le Mac fournisseur joint par
+Tailscale, « MCP pour ne pas ouvrir un autre port sur le Mac », « Dans la 1.6 », et « le client
+dispose aussi de sa base de données mais n'accède jamais directement à une lecture de disque. Il
+passe par le serveur MCP ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
+
+- [x] **1. Les modes** dans Réglages ▸ « Base locale du coffre » (`ModeCoffre`) : Autonome ;
+      Fournisseur là où le serveur MCP existe (le Mac) ; Client en développement seulement, tant
+      qu'il ne fait rien.
+- [x] **2. Le serveur ouvert aux appareils** (`ServeurMCPCoffre`, `AppareilsRelies`,
+      `AppareilsReliesView`) : en fournisseur, le port 5287 écoute aussi sur chaque adresse
+      Tailscale du Mac (suivies quand le réseau change) ; une connexion qui ne vient ni du Mac ni
+      de Tailscale est fermée avant d'être lue ; le jeton d'assistant n'est admis que du Mac ; un
+      jeton par appareil (« mdva_… », trousseau, révocable) ; « Relier un appareil » montre un
+      code QR `mdviewer://relier?h=…&p=…&j=…`. Quinze langues.
+      Vu au simulateur sur le réseau Tailscale de ce Mac (30/11) : écoute sur 127.0.0.1 et les
+      deux adresses Tailscale, rien sur le réseau local ; le jeton d'assistant refusé par
+      Tailscale ; le jeton lu dans le code QR ouvre le coffre par Tailscale ; un faux jeton
+      refusé ; en autonome, plus rien sur Tailscale.
+- [ ] **3. Les outils réservés aux appareils** (`mdviewer_app_*`).
+- [ ] **4. Le client MCP et la synchronisation** dans sa base ; plus aucune lecture du disque.
+- [ ] **5. Ouvrir un document par le Mac**, gardé en cache.
+- [ ] **6. L'app en client** : accueil, recherche, Interroger, entités, carte, frise ; « Mac
+      injoignable ».
+- [ ] **7. Essais** : deux simulateurs, puis l'iMac et l'iPhone par Tailscale.
+- [ ] **8. Le site et l'aide.**
+
 ## Le coffre ouvert à vos assistants — le détail
 
 - [ ] **Le coffre ouvert à vos assistants** — revu le 13/11/2026 (Patrick : « le point interroger

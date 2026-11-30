@@ -4,9 +4,11 @@ Le 30/11/2026, Patrick : « Est-ce qu'on peut imaginer un choix d'architecture :
 provider, client ? Un Mac serait data provider et les autres appareils client seulement :
 communication par MCP ? Le mode standalone comme actuellement. » Puis : « Je pense à un réseau
 Tailscale. Actuellement mon iPhone lit le disque externe de l'iMac », et « Je pense à MCP pour ne
-pas ouvrir un autre port sur le Mac ».
+pas ouvrir un autre port sur le Mac ». Enfin : « dans le mode client / serveur : le client dispose
+aussi de sa base de données mais n'accède jamais directement à une lecture de disque. Il passe par
+le serveur MCP. »
 
-Rien n'est commencé. Version à choisir par Patrick (voir « À décider »). Ce plan s'appuie sur la
+**Version : la 1.6** (Patrick, 30/11/2026 : « Dans la 1.6 »). Ce plan s'appuie sur la
 base locale du coffre (`BaseCoffre`, TACHES-1.6.md, « La base locale du coffre »), qui en est la
 fondation : le client remplit la même base, depuis le Mac au lieu des fichiers.
 
@@ -26,12 +28,13 @@ fondation : le client remplit la même base, depuis le Mac au lieu des fichiers.
 |---|---|---|
 | **Autonome** | tous, par défaut | comme aujourd'hui : l'appareil lit les fichiers et calcule tout lui-même |
 | **Fournisseur** | Mac seulement | l'autonome, plus : il répond aux appareils reliés, par son serveur MCP |
-| **Client** | iPhone, iPad (et un autre Mac) | il demande au Mac relié ; il garde une copie de ce qu'il a reçu, pour l'afficher sans attendre et hors connexion ; il ne lance plus l'analyse des entités |
+| **Client** | iPhone, iPad (et un autre Mac) | il a sa propre base locale, remplie par le Mac relié ; il ne lit **jamais** un fichier du disque lui-même — liste, textes, vignettes, analyse et documents à ouvrir viennent tous du serveur MCP du Mac ; il ne lance pas l'analyse des entités |
 
-Un client sans réponse du Mac (éteint, endormi, hors réseau) ne s'arrête pas : il montre ce qu'il a
-reçu, avec un bandeau « Mac injoignable depuis 10:42 », et lit lui-même les fichiers qu'il peut
-ouvrir (comme aujourd'hui). Il ne redevient pas autonome tout seul : l'analyse ne se lance pas dans
-son dos.
+Un client sans réponse du Mac (éteint, endormi, hors réseau) ne s'arrête pas : il montre ce que sa
+base a reçu (accueil, recherche, entités, carte, frise) et les documents déjà ouverts, gardés en
+cache, avec un bandeau « Mac injoignable depuis 10:42 ». Un document jamais reçu attend le Mac. Il
+ne redevient pas autonome tout seul : il ne lit pas le disque et l'analyse ne se lance pas dans son
+dos. Repasser en autonome est un choix, dans les réglages.
 
 ## Le transport : le serveur MCP du Mac, un seul port
 
@@ -68,7 +71,7 @@ semaine…). S'ajoutent des outils réservés aux jetons d'appareil — un assis
 | `mdviewer_app_previews` | les aperçus de l'accueil de ces documents (titre, extrait, origine, cadrage) et leurs vignettes, en contenu `image` de MCP (HEIC, celles de la base, déjà légères) |
 | `mdviewer_app_analysis` | l'analyse de ces documents (`DocumentIndexe`, la ligne de la table `analyse`) |
 | `mdviewer_app_texts` | leurs textes prêts à chercher, si le client garde de quoi chercher hors connexion |
-| `mdviewer_app_file` | le fichier Markdown d'un document et ses images, pour l'ouvrir sans accès au disque (étape 6) |
+| `mdviewer_app_file` | le fichier Markdown d'un document et ses images (les images à côté du fichier, ou embarquées), pour l'ouvrir : le client n'a pas d'autre accès au coffre |
 | `mdviewer_app_ask` | « Interroger le coffre » sur le Mac : la réponse de son modèle et ses sources |
 
 Pas de notification poussée : le client demande `mdviewer_app_changes` à l'ouverture, au retour au
@@ -91,13 +94,16 @@ le serveur sans l'app, est une option pour plus tard.
    (à part de « Ce que les assistants ont lu »).
 3. **Les outils du client** (`mdviewer_app_*`), réservés aux jetons d'appareil.
 4. **Le client MCP** dans l'app (JSON-RPC sur HTTP, `URLSession`) et la synchronisation : fiches,
-   aperçus et analyse rangés dans la base locale du client, au fil des changements.
-5. **L'app en client** : l'accueil depuis les aperçus reçus ; la recherche et « Interroger le
-   coffre » demandés au Mac (hors connexion, la base locale) ; entités, carte, frise et graphe depuis
-   l'analyse reçue ; le bandeau « Mac injoignable ».
-6. **Ouvrir un document sans accès au disque** : le fichier et ses images par `mdviewer_app_file`,
-   gardés en cache. Jusque-là, le client ouvre les fichiers comme aujourd'hui (le disque de l'iMac
-   par Tailscale, ou iCloud).
+   textes, aperçus et analyse rangés dans la base locale du client, au fil des changements. En
+   client, la lecture des fichiers (`RechercheCoffre.actualiser`, l'analyse, les aperçus calculés)
+   est coupée : la base ne se remplit que par le Mac.
+5. **Ouvrir un document par le Mac** : le fichier et ses images par `mdviewer_app_file`, gardés en
+   cache sur l'appareil (les derniers ouverts, une taille plafonnée) ; le lecteur les ouvre comme un
+   fichier local. Les annotations faites sur le client : à décider (voir « À décider »).
+6. **L'app en client** : l'accueil et la liste du coffre depuis la base ; la recherche et
+   « Interroger le coffre » demandés au Mac (hors connexion, la base) ; entités, carte, frise et
+   graphe depuis l'analyse reçue ; le bandeau « Mac injoignable ». Le choix d'un dossier de coffre
+   disparaît en client : le coffre est celui du Mac.
 7. **Essais** : deux simulateurs (l'un fournisseur avec `OKIA_MCP`, l'autre client), puis chez
    Patrick par TestFlight : l'iMac fournisseur, l'iPhone client en 4G par Tailscale.
 8. **Le site et l'aide** : expliquer les modes, et que rien ne passe par un serveur d'OK-ia — le
@@ -121,9 +127,13 @@ le serveur sans l'app, est une option pour plus tard.
 1. **La version** : 1.6 (la lecture), une 1.6.x, ou plus tard (1.7 est l'écriture).
 2. **Les dossiers « À l'abri des assistants »** : s'appliquent-ils aux appareils reliés ?
    Proposition : non — ce sont les appareils de l'utilisateur, pas des assistants.
-3. **Chercher hors connexion** : le client garde-t-il les textes (plus de place sur l'iPhone) ?
-   Proposition : oui, réglable.
+3. ~~Chercher hors connexion~~ : oui — le client a sa propre base, textes compris (Patrick,
+   30/11/2026).
 4. **« Interroger le coffre » depuis l'iPhone** : la réponse du modèle du Mac quand il est
    joignable, celui de l'iPhone sinon ? Proposition : oui.
 5. **Le réseau local sans Tailscale** : à proposer aussi, ou Tailscale (et toute adresse `100.x`)
    seulement au début ? Proposition : Tailscale seulement au début.
+6. **Les annotations faites sur un client** (surlignages, notes) : elles s'écrivent dans le
+   fichier. Le client ne touche pas au disque : les envoyer au Mac, qui les écrit (un outil qui
+   écrit, réservé aux appareils), ou les garder sur le client ? Proposition : les envoyer au Mac —
+   le serveur cesse alors d'être en lecture seule pour les appareils (jamais pour les assistants).
