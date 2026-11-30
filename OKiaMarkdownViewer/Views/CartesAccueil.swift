@@ -1,5 +1,7 @@
 import SwiftUI
 import CryptoKit
+import ImageIO
+import UniformTypeIdentifiers
 
 /// L'accueil en cartes : une grille, chaque carte avec la vignette de son document, à la place des
 /// lignes (1.4, Patrick, 28/10/2026 : « sur Mac, un affichage plus spectaculaire avec des
@@ -74,12 +76,76 @@ final class ApercusDocuments {
         if let a = memoire[cle] { return a }
         // Le cadrage de la vignette avec elle, hors du fil principal (`Cadrage`).
         let a = await Task.detached(priority: .utility) {
+            // 1.6 : l'aperçu que la lecture du coffre a rangé dans la base locale, s'il est à jour.
+            if let a = Self.depuisLaBase(url, portee: portee) { return a }
             let a = Self.calculer(url, portee: portee)
             if let i = a.image { await Cadrage.calculer(i, cle: cle) }
             return a
         }.value
         memoire[cle] = a
         return a
+    }
+
+    /// Un document changé : son aperçu en mémoire ne vaut plus.
+    func oublier(chemin: String) {
+        memoire[chemin] = nil
+    }
+
+    /// Tout oublier (la base régénérée).
+    func toutOublier() {
+        memoire = [:]
+        parCarte = [:]
+    }
+
+    // MARK: Dans la base locale (1.6)
+
+    /// L'aperçu de la base, si le document n'a pas changé depuis (ou ne répond pas : un partage
+    /// déconnecté garde son dernier aperçu). Sa vignette est déjà réduite : elle se décode vite.
+    nonisolated private static func depuisLaBase(_ url: URL, portee: URL?) -> ApercuDocument? {
+        guard BaseCoffre.partage.disponible, let g = BaseCoffre.partage.apercu(chemin: url.path) else { return nil }
+        let acces = portee?.startAccessingSecurityScopedResource() ?? false
+        defer { if acces { portee?.stopAccessingSecurityScopedResource() } }
+        let modif = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?
+            .timeIntervalSince1970
+        guard modif.map({ abs($0 - g.modif) < 1 }) ?? true else { return nil }
+        let image = g.image.flatMap { UIImage(data: $0) }.map(prete)
+        if image != nil, let c = g.cadre { Cadrage.poser(c, cle: url.path) }
+        return ApercuDocument(image: image, titre: g.titre, extrait: g.extrait,
+                              origine: g.origine.flatMap(ApercuDocument.Origine.init(rawValue:)),
+                              cleAnnotations: g.cle, cleAncienne: g.cleAncienne)
+    }
+
+    /// Calcule l'aperçu d'un document lu par la recherche du coffre et le range dans la base : à la
+    /// détection d'un fichier nouveau ou modifié, pas à l'affichage de sa carte (Patrick,
+    /// 30/11/2026 : « stocker un thumbnail de la vignette de chaque fichier dans la base au moment
+    /// de la détection d'un fichier modifié, afin d'accélérer l'affichage de la liste »). La
+    /// vignette : 600 pixels de large au plus, en HEIC de qualité 0,4 (une photo très détaillée, 39 Ko ;
+    /// la plupart, bien moins) — la base doit rester légère.
+    nonisolated static func rangerDansLaBase(id: String, url: URL, portee: URL?) async {
+        let acces = portee?.startAccessingSecurityScopedResource() ?? false
+        defer { if acces { portee?.stopAccessingSecurityScopedResource() } }
+        guard let modif = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?
+                .timeIntervalSince1970,
+              let donnees = try? Data(contentsOf: url), let texte = String(data: donnees, encoding: .utf8) else { return }
+        let nom = url.deletingPathExtension().lastPathComponent
+        let a = lire(texte, nom: nom)
+        var image: Data?
+        var cadre: CGPoint?
+        if let source = premiereImage(texte, dossier: url.deletingLastPathComponent()),
+           let reduite = charger(source).flatMap({ reduire($0, largeur: 600, echelle: 1) }) {
+            image = heic(reduite, qualite: 0.4) ?? reduite.jpegData(compressionQuality: 0.5)
+            if let image, let lue = UIImage(data: image) {
+                let p = await Cadrage.calculer(prete(lue), cle: url.path)
+                if p != Cadrage.parDefaut { cadre = p }
+            }
+        }
+        BaseCoffre.partage.enregistrerApercu(id: id, chemin: url.path, BaseCoffre.Apercu(
+            modif: modif, titre: a.titre, extrait: a.extrait, origine: a.origine?.rawValue,
+            cle: IdentiteDocument.cle(fichier: url, octets: donnees),
+            cleAncienne: IdentiteDocument.cleAncienne(fichier: url, octets: donnees),
+            image: image, cadre: cadre))
+        let chemin = url.path
+        await MainActor.run { ApercusDocuments.partage.oublier(chemin: chemin) }
     }
 
     private struct Fiche: Codable {
@@ -171,7 +237,7 @@ final class ApercusDocuments {
         a.cleAnnotations = IdentiteDocument.cle(fichier: url, octets: donnees)
         a.cleAncienne = IdentiteDocument.cleAncienne(fichier: url, octets: donnees)
         if let source = premiereImage(texte, dossier: url.deletingLastPathComponent()),
-           let image = charger(source).flatMap(reduire) {
+           let image = charger(source).flatMap({ reduire($0) }) {
             a.image = prete(image)
             if let vignette, let jpeg = image.jpegData(compressionQuality: 0.78) { try? jpeg.write(to: vignette) }
         }
@@ -311,14 +377,25 @@ final class ApercusDocuments {
             ?? image.preparingForDisplay() ?? image
     }
 
+    /// En HEIC (deux fois plus léger qu'en JPEG à qualité égale) ; nil si l'appareil ne sait pas.
+    nonisolated private static func heic(_ image: UIImage, qualite: Double) -> Data? {
+        guard let cg = image.cgImage else { return nil }
+        let data = NSMutableData()
+        guard let dest = CGImageDestinationCreateWithData(data, UTType.heic.identifier as CFString, 1, nil) else { return nil }
+        CGImageDestinationAddImage(dest, cg, [kCGImageDestinationLossyCompressionQuality: qualite] as CFDictionary)
+        return CGImageDestinationFinalize(dest) ? data as Data : nil
+    }
+
     /// La vignette : 640 points de large au plus ; une icône (moins de 120 points) n'en est pas une.
-    nonisolated private static func reduire(_ image: UIImage) -> UIImage? {
+    nonisolated private static func reduire(_ image: UIImage, largeur: CGFloat = 640, echelle: CGFloat = 2) -> UIImage? {
         let w = image.size.width, h = image.size.height
         guard w >= 120, h >= 80 else { return nil }
-        let k = min(1, 640 / w)
-        let taille = CGSize(width: (w * k).rounded(), height: (h * k).rounded())
+        let k = min(1, largeur / w)
+        // Des dimensions paires : le codeur HEIC laissait des lignes grises au bord d'une hauteur
+        // impaire.
+        let taille = CGSize(width: (w * k / 2).rounded() * 2, height: (h * k / 2).rounded() * 2)
         let format = UIGraphicsImageRendererFormat()
-        format.scale = 2
+        format.scale = echelle
         return UIGraphicsImageRenderer(size: taille, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: taille)) }
     }
 }

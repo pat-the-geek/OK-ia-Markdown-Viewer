@@ -459,6 +459,10 @@ private struct AnalyseAutomatique: ViewModifier {
     func body(content: Content) -> some View {
         content.onChange(of: store.vault.reports) { _, _ in
             AnalyseCoffre.partage.surChangementDuCoffre(store.vault)
+            RechercheCoffre.partage.surChangementDuCoffre()
         }
+        // Au lancement, la liste est déjà lue : les fichiers changés depuis la dernière fois se lisent
+        // aussi, en arrière-plan.
+        .onAppear { RechercheCoffre.partage.surChangementDuCoffre() }
     }
 }

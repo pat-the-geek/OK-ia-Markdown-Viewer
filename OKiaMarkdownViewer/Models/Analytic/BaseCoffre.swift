@@ -48,6 +48,7 @@ final class BaseCoffre: @unchecked Sendable {
     private static let version = 3
 
     private var db: OpaquePointer?
+    private var cheminFichier: String?
     private let verrou = NSLock()
     private static let transitoire = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
@@ -69,6 +70,7 @@ final class BaseCoffre: @unchecked Sendable {
             for suffixe in ["", "-wal", "-shm"] { try? fm.removeItem(atPath: url.path + suffixe) }
             guard ouvrir(url.path) else { return }
         }
+        cheminFichier = url.path
         var rv = URLResourceValues()
         rv.isExcludedFromBackup = true
         try? url.setResourceValues(rv)
@@ -103,6 +105,11 @@ final class BaseCoffre: @unchecked Sendable {
                 titre_plie TEXT NOT NULL, plie TEXT NOT NULL,
                 markdown TEXT NOT NULL, empreinte TEXT NOT NULL);
             CREATE TABLE IF NOT EXISTS analyse(id TEXT PRIMARY KEY, donnees BLOB NOT NULL);
+            CREATE TABLE IF NOT EXISTS apercus(
+                id TEXT PRIMARY KEY, chemin TEXT NOT NULL, modif REAL NOT NULL,
+                titre TEXT NOT NULL, extrait TEXT NOT NULL, origine TEXT,
+                cle TEXT, cle_ancienne TEXT, image BLOB, cadre_x REAL, cadre_y REAL);
+            CREATE INDEX IF NOT EXISTS apercus_chemin ON apercus(chemin);
             PRAGMA user_version = \(Self.version);
             """
         guard executer(schema) else {
@@ -298,15 +305,37 @@ final class BaseCoffre: @unchecked Sendable {
         verrou.lock(); defer { verrou.unlock() }
         guard db != nil else { return }
         var st: OpaquePointer?
-        guard sqlite3_prepare_v2(db, "DELETE FROM documents WHERE id = ?", -1, &st, nil) == SQLITE_OK else { return }
+        guard sqlite3_prepare_v2(db, "DELETE FROM documents WHERE id = ?1", -1, &st, nil) == SQLITE_OK else { return }
         defer { sqlite3_finalize(st) }
+        var ap: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "DELETE FROM apercus WHERE id = ?1", -1, &ap, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(ap) }
         executer("BEGIN")
         for id in ids {
-            sqlite3_bind_text(st, 1, id, -1, Self.transitoire)
-            sqlite3_step(st)
-            sqlite3_reset(st)
+            for x in [st, ap] {
+                sqlite3_bind_text(x, 1, id, -1, Self.transitoire)
+                sqlite3_step(x)
+                sqlite3_reset(x)
+            }
         }
         executer("COMMIT")
+        compacterSiBesoin()
+    }
+
+    /// SQLite garde la place des lignes retirées : plus d'un tiers de pages libres (et plus de 8 Mo),
+    /// la base est réécrite — elle reste légère quand une partie du coffre s'en va. Verrou tenu.
+    private func compacterSiBesoin() {
+        func valeur(_ pragma: String) -> Int64 {
+            var st: OpaquePointer?
+            guard sqlite3_prepare_v2(db, pragma, -1, &st, nil) == SQLITE_OK else { return 0 }
+            defer { sqlite3_finalize(st) }
+            return sqlite3_step(st) == SQLITE_ROW ? sqlite3_column_int64(st, 0) : 0
+        }
+        let pages = valeur("PRAGMA page_count"), libres = valeur("PRAGMA freelist_count")
+        let taillePage = valeur("PRAGMA page_size")
+        guard libres * taillePage > 8 << 20, libres * 3 > pages else { return }
+        executer("VACUUM")
+        executer("PRAGMA wal_checkpoint(TRUNCATE)")
     }
 
     // MARK: - Pour l'analyse des entités
@@ -387,5 +416,147 @@ final class BaseCoffre: @unchecked Sendable {
             sqlite3_reset(ins)
         }
         return executer("COMMIT")
+    }
+
+    // MARK: - Les aperçus de l'accueil
+
+    /// Ce qu'une carte de l'accueil montre d'un document (`ApercusDocuments`) : son titre, ses
+    /// premières lignes, son origine, les clés de ses annotations, et sa vignette — réduite (600
+    /// pixels de large au plus, HEIC) : la base reste légère.
+    struct Apercu: Sendable {
+        /// La date de modification du document lu (secondes depuis 1970).
+        let modif: Double
+        let titre: String
+        let extrait: String
+        let origine: String?
+        let cle: String?
+        let cleAncienne: String?
+        let image: Data?
+        /// Le point fort de la vignette (`Cadrage`), de 0 à 1.
+        var cadre: CGPoint?
+    }
+
+    /// L'aperçu gardé pour ce fichier (son chemin), quelle que soit sa date.
+    func apercu(chemin: String) -> Apercu? {
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return nil }
+        var st: OpaquePointer?
+        let sql = "SELECT modif, titre, extrait, origine, cle, cle_ancienne, image, cadre_x, cadre_y FROM apercus WHERE chemin = ? LIMIT 1"
+        guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { return nil }
+        defer { sqlite3_finalize(st) }
+        sqlite3_bind_text(st, 1, chemin, -1, Self.transitoire)
+        guard sqlite3_step(st) == SQLITE_ROW else { return nil }
+        func texte(_ i: Int32) -> String? { sqlite3_column_text(st, i).map { String(cString: $0) } }
+        let n = Int(sqlite3_column_bytes(st, 6))
+        let image = n > 0 ? sqlite3_column_blob(st, 6).map { Data(bytes: $0, count: n) } : nil
+        let cadre = sqlite3_column_type(st, 7) == SQLITE_NULL ? nil
+            : CGPoint(x: sqlite3_column_double(st, 7), y: sqlite3_column_double(st, 8))
+        return Apercu(modif: sqlite3_column_double(st, 0), titre: texte(1) ?? "", extrait: texte(2) ?? "",
+                      origine: texte(3), cle: texte(4), cleAncienne: texte(5), image: image, cadre: cadre)
+    }
+
+    func enregistrerApercu(id: String, chemin: String, _ a: Apercu) {
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return }
+        var st: OpaquePointer?
+        let sql = """
+            INSERT OR REPLACE INTO apercus(id, chemin, modif, titre, extrait, origine, cle, cle_ancienne, image, cadre_x, cadre_y)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            """
+        guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(st) }
+        sqlite3_bind_text(st, 1, id, -1, Self.transitoire)
+        sqlite3_bind_text(st, 2, chemin, -1, Self.transitoire)
+        sqlite3_bind_double(st, 3, a.modif)
+        sqlite3_bind_text(st, 4, a.titre, -1, Self.transitoire)
+        sqlite3_bind_text(st, 5, a.extrait, -1, Self.transitoire)
+        for (i, v) in [(6, a.origine), (7, a.cle), (8, a.cleAncienne)] as [(Int32, String?)] {
+            if let v { sqlite3_bind_text(st, i, v, -1, Self.transitoire) } else { sqlite3_bind_null(st, i) }
+        }
+        if let d = a.image {
+            _ = d.withUnsafeBytes { sqlite3_bind_blob(st, 9, $0.baseAddress, Int32($0.count), Self.transitoire) }
+        } else {
+            sqlite3_bind_null(st, 9)
+        }
+        if let c = a.cadre {
+            sqlite3_bind_double(st, 10, Double(c.x))
+            sqlite3_bind_double(st, 11, Double(c.y))
+        } else {
+            sqlite3_bind_null(st, 10)
+            sqlite3_bind_null(st, 11)
+        }
+        if sqlite3_step(st) != SQLITE_DONE { signaler() }
+    }
+
+    /// Les documents (identifiant → chemin d'aujourd'hui) dont l'aperçu manque ou date d'une autre
+    /// version : à refaire. Un aperçu dont seul le chemin a changé — le conteneur de l'app change de
+    /// chemin à une mise à jour, la racine d'un coffre déplacé — suit, sans être refait.
+    func sansApercu(_ chemins: [String: String]) -> [String] {
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return [] }
+        var st: OpaquePointer?
+        // `documents.modifie` compte depuis 2001, `apercus.modif` depuis 1970.
+        let sql = """
+            SELECT d.id, a.id IS NULL OR abs(a.modif - (d.modifie + 978307200)) >= 1, a.chemin
+            FROM documents d LEFT JOIN apercus a ON a.id = d.id
+            """
+        guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { return [] }
+        var aRefaire: [String] = []
+        var deplaces: [(String, String)] = []
+        while sqlite3_step(st) == SQLITE_ROW {
+            guard let c = sqlite3_column_text(st, 0) else { continue }
+            let id = String(cString: c)
+            guard let chemin = chemins[id] else { continue }
+            if sqlite3_column_int(st, 1) != 0 { aRefaire.append(id); continue }
+            if let a = sqlite3_column_text(st, 2), String(cString: a) != chemin { deplaces.append((id, chemin)) }
+        }
+        sqlite3_finalize(st)
+        if !deplaces.isEmpty {
+            var up: OpaquePointer?
+            if sqlite3_prepare_v2(db, "UPDATE apercus SET chemin = ? WHERE id = ?", -1, &up, nil) == SQLITE_OK {
+                executer("BEGIN")
+                for (id, chemin) in deplaces {
+                    sqlite3_bind_text(up, 1, chemin, -1, Self.transitoire)
+                    sqlite3_bind_text(up, 2, id, -1, Self.transitoire)
+                    sqlite3_step(up)
+                    sqlite3_reset(up)
+                }
+                executer("COMMIT")
+            }
+            sqlite3_finalize(up)
+        }
+        return aRefaire
+    }
+
+    // MARK: - Régénérer
+
+    /// Vide les textes et les aperçus (la lecture du coffre les refait depuis les fichiers) et rend
+    /// la place au système. L'analyse des entités est gardée : la refaire prend des heures sur un
+    /// grand coffre, et elle a son propre bouton.
+    func vider() {
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return }
+        executer("DELETE FROM documents; DELETE FROM apercus;")
+        executer("VACUUM")
+        executer("PRAGMA wal_checkpoint(TRUNCATE)")
+    }
+
+    /// La place qu'elle prend sur l'appareil, en octets (avec son journal), et ce qu'elle contient.
+    func taille() -> (octets: Int64, documents: Int, vignettes: Int) {
+        var octets: Int64 = 0
+        if let chemin = cheminFichier {
+            for suffixe in ["", "-wal"] {
+                octets += ((try? FileManager.default.attributesOfItem(atPath: chemin + suffixe)[.size]) as? NSNumber)?.int64Value ?? 0
+            }
+        }
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return (octets, 0, 0) }
+        func compter(_ sql: String) -> Int {
+            var st: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { return 0 }
+            defer { sqlite3_finalize(st) }
+            return sqlite3_step(st) == SQLITE_ROW ? Int(sqlite3_column_int64(st, 0)) : 0
+        }
+        return (octets, compter("SELECT count(*) FROM documents"), compter("SELECT count(*) FROM apercus WHERE image IS NOT NULL"))
     }
 }

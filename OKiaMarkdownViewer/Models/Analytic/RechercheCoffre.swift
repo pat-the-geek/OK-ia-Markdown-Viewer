@@ -170,11 +170,11 @@ final class RechercheCoffre: ObservableObject {
     }
 
     /// Resté dans iCloud ? Alors son téléchargement est demandé (sans l'attendre).
-    private nonisolated static func demanderSiDansICloud(_ f: Fichier, racineCoffre: URL?) -> Bool {
+    private nonisolated static func demanderSiDansICloud(_ f: Fichier, racineCoffre: URL?, rapatrier: Bool = true) -> Bool {
         let scoped = f.source == .coffre && (racineCoffre?.startAccessingSecurityScopedResource() ?? false)
         defer { if scoped { racineCoffre?.stopAccessingSecurityScopedResource() } }
         guard resteDansICloud(f.url) else { return false }
-        try? FileManager.default.startDownloadingUbiquitousItem(at: f.url)
+        if rapatrier { try? FileManager.default.startDownloadingUbiquitousItem(at: f.url) }
         return true
     }
 
@@ -187,8 +187,11 @@ final class RechercheCoffre: ObservableObject {
     // MARK: La recherche
 
     /// Met les textes à jour : relit les documents nouveaux ou modifiés, oublie ceux qui ont disparu.
-    func actualiser() {
+    /// `rapatrier` : demander à iCloud les fichiers libérés (la recherche ouverte) ; en arrière-plan,
+    /// ils sont laissés de côté — l'iPhone ne télécharge pas le coffre entier à chaque lancement.
+    func actualiser(rapatrier: Bool = true) {
         lecture?.cancel()
+        vignettes?.cancel()
         numeroLecture += 1
         let numero = numeroLecture
         lectureDepuis = Date()
@@ -214,7 +217,11 @@ final class RechercheCoffre: ObservableObject {
                 Task.detached(priority: .utility) { BaseCoffre.partage.retirer(partis) }
             }
             let aLire = tous.filter { f in self.documents[f.id].map { $0.modifie < f.modifie } ?? true }
-            guard !aLire.isEmpty else { self.etat = .pret; return }
+            guard !aLire.isEmpty else {
+                self.etat = .pret
+                self.rangerLesApercus(tous, racine: self.vault?.resolveFolder())
+                return
+            }
             let racine = self.vault?.resolveFolder()
             self.etat = .lecture(fait: 0, total: aLire.count)
             // Quatre documents à la fois : un fichier lent (iCloud qui le rapatrie) ne bloque plus
@@ -253,7 +260,7 @@ final class RechercheCoffre: ObservableObject {
                     let f = aLire[suivant]
                     suivant += 1
                     groupe.addTask {
-                        if Self.demanderSiDansICloud(f, racineCoffre: racine) { return (nil, true) }
+                        if Self.demanderSiDansICloud(f, racineCoffre: racine, rapatrier: rapatrier) { return (nil, true) }
                         guard let brut = Self.lire(f, racineCoffre: racine) else { return (nil, false) }
                         let texte = TexteAnalysable.depuis(brut)
                         let markdown = AnalyseCoffre.markdownAnalyse(brut)
@@ -279,7 +286,9 @@ final class RechercheCoffre: ObservableObject {
             self.etat = .pret
             // Des documents attendaient iCloud : une nouvelle lecture dans trente secondes prendra
             // ceux qui sont arrivés (une fois par lecture, tant qu'il en manque).
-            if dansICloud > 0, self.numeroLecture == numero {
+            // 1.6 : les aperçus de l'accueil des documents nouveaux ou modifiés, dans la base.
+            self.rangerLesApercus(tous, racine: racine)
+            if dansICloud > 0, rapatrier, self.numeroLecture == numero {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(30))
                     guard let self, self.numeroLecture == numero, !self.lectureEnCours else { return }
@@ -287,6 +296,54 @@ final class RechercheCoffre: ObservableObject {
                 }
             }
         }
+    }
+
+    // MARK: Les aperçus de l'accueil (1.6)
+
+    private var vignettes: Task<Void, Never>?
+
+    /// Range dans la base l'aperçu des documents qui n'en ont pas, ou un d'une autre version : un
+    /// à la fois, en arrière-plan, après la lecture.
+    private func rangerLesApercus(_ fichiers: [Fichier], racine: URL?) {
+        vignettes?.cancel()
+        let parId = Dictionary(fichiers.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        vignettes = Task.detached(priority: .background) {
+            guard BaseCoffre.partage.disponible else { return }
+            for id in BaseCoffre.partage.sansApercu(parId.mapValues(\.url.path)) {
+                if Task.isCancelled { return }
+                guard let f = parId[id] else { continue }
+                await ApercusDocuments.rangerDansLaBase(id: id, url: f.url, portee: f.source == .coffre ? racine : nil)
+            }
+        }
+    }
+
+    /// La liste du coffre a changé (`AnalyseAutomatique`) : les documents nouveaux ou modifiés sont
+    /// lus tout de suite, en arrière-plan — leurs textes, leur Markdown et leur aperçu dans la base —,
+    /// sans rapatrier d'iCloud ce que l'iPhone a libéré. Une lecture en cours suit son cours.
+    func surChangementDuCoffre() {
+        guard AchatAnalytic.partage.acces, BaseCoffre.partage.disponible else { return }
+        changement?.cancel()
+        changement = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(2))
+            guard let self, !Task.isCancelled, !self.lectureEnCours else { return }
+            self.actualiser(rapatrier: false)
+        }
+    }
+    private var changement: Task<Void, Never>?
+
+    /// Réglages ▸ « Régénérer la base » : textes et aperçus vidés, puis relus depuis les fichiers du
+    /// coffre. L'analyse des entités reste.
+    func regenerer() async {
+        lecture?.cancel()
+        vignettes?.cancel()
+        changement?.cancel()
+        documents = [:]
+        enAttente = [:]
+        baseLue = true
+        etat = .inactif
+        await Task.detached(priority: .userInitiated) { BaseCoffre.partage.vider() }.value
+        ApercusDocuments.partage.toutOublier()
+        actualiser()
     }
 
     // MARK: La base locale (`BaseCoffre`)

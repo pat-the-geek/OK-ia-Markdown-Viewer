@@ -474,6 +474,24 @@ synchronisé, exclue des sauvegardes.
       lus une seule fois, analysés depuis la base (environ 5 s par document au simulateur, la
       détection des entités ; 11 s au dernier passage noté), entités justes ; l'app arrêtée en
       pleine analyse, rien de perdu au-delà des dix derniers documents.
+- [x] **5 bis. Les aperçus de l'accueil dans la base** (Patrick, 30/11/2026 : « stocker un
+      thumbnail de la vignette de chaque fichier dans la base au moment de la détection d'un
+      fichier modifié afin d'accélérer l'affichage de la liste de document. La base de donnée doit
+      néanmoins rester légère. Il faut prévoir dans les réglages une option pour régénérer la base
+      de donnée depuis le coffre de fichier »). Table `apercus` : titre, premières lignes, origine,
+      clés des annotations, point fort du cadrage et vignette — 600 pixels de large au plus, HEIC
+      de qualité 0,4 (une photo très détaillée, 51 Ko ; la plupart, quelques Ko), dimensions
+      paires. Rangés après chaque lecture, un document à la fois, en arrière-plan ; la lecture se
+      lance aussi au lancement et à chaque changement de la liste du coffre, sans rapatrier
+      d'iCloud ce que l'iPhone a libéré. La carte prend l'aperçu de la base s'il est à jour, sinon
+      le calcule comme avant (le cache `Vignettes-2` reste pour les documents hors du coffre et
+      sans l'option). Un chemin qui change (le conteneur de l'app à une mise à jour) est suivi sans
+      rien refaire. La base se compacte quand plus d'un tiers est libre (plus de 8 Mo).
+      Réglages ▸ « Base locale du coffre » : taille, documents, vignettes, « Régénérer la base »
+      (textes et aperçus relus depuis les fichiers ; l'analyse des entités est gardée). Quinze
+      langues. Vu au simulateur (30/11) : 26 aperçus dont 8 vignettes (79 Ko) rangés sans ouvrir
+      la recherche ; régénérée, la base passe de 52,8 Mo à moins de 1 Mo ; réinstallée, les 26
+      aperçus suivent le nouveau chemin.
 - [ ] **6. La frise, les liens, les versions lues, les noms suivis** : leurs dates, liens et
       phrases dans la base, calculés une fois par modification.
 - [ ] **7. La liste du coffre** reconnaît les fichiers restés dans iCloud (statut de

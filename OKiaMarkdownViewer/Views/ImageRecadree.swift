@@ -14,6 +14,11 @@ enum Cadrage {
     private static let connus = NSCache<NSString, NSValue>()
     static let parDefaut = CGPoint(x: 0.5, y: 0.4)
 
+    /// Un point gardé ailleurs (la base locale du coffre, `BaseCoffre`) : la vignette le reprend.
+    static func poser(_ p: CGPoint, cle: String) {
+        connus.setObject(NSValue(cgPoint: p), forKey: cle as NSString)
+    }
+
     /// Le point déjà calculé pour cette clé (l'adresse de la photo, le chemin du document).
     static func connu(_ cle: String) -> CGPoint? {
         connus.object(forKey: cle as NSString)?.cgPointValue

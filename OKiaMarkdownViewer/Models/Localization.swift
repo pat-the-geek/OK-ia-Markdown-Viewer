@@ -253,6 +253,11 @@ struct SettingsView: View {
                     Text(tr("Lisez plus loin que le texte."))
                 }
 
+                // 1.6 : la base locale du coffre — sa taille, et la régénérer depuis les fichiers.
+                if achat.acces && BaseCoffre.partage.disponible {
+                    BaseCoffreSection()
+                }
+
                 // 1.6 : le coffre ouvert aux assistants par MCP (Mac, option Analytic).
                 if ServeurMCPCoffre.possible && achat.acces {
                     Section {
