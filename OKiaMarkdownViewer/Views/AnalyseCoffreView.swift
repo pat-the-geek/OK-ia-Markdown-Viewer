@@ -132,6 +132,10 @@ struct AnalyseCoffreView: View {
             }
             // Du nouveau depuis la dernière visite : l'analyse s'ouvre sur le point de la semaine.
             if !analyse.pointDeLaSemaine(depuis: derniereVisite).vide { vue = .semaine }
+            #if DEBUG
+            // Harnais : OKIA_VUE_COFFRE=graphe (ou une autre vue) ouvre l'analyse sur elle.
+            if let v = ProcessInfo.processInfo.environment["OKIA_VUE_COFFRE"].flatMap(Vue.init(rawValue:)) { vue = v }
+            #endif
         }
         .onDisappear { if semaineVue { PointSemaine.noterVisite() } }
         // La frise se prépare en arrière-plan : à son premier affichage, elle est déjà là.

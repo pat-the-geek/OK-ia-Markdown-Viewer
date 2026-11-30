@@ -28,6 +28,9 @@ struct GrapheCoffreView: View, Equatable {
     @State private var ancre: (contenu: CGPoint, ecran: CGPoint)?
     @State private var position = ScrollPosition()
     @State private var decalage: CGPoint = .zero
+    /// Le graphe vivant : les nœuds jaillissent, se prennent du doigt, se posent.
+    @StateObject private var sim = SimulationGraphe()
+    @Environment(\.accessibilityReduceMotion) private var mouvementReduit
     private static let zoomMax: CGFloat = 6
 
     static func == (a: GrapheCoffreView, b: GrapheCoffreView) -> Bool {
@@ -90,6 +93,7 @@ struct GrapheCoffreView: View, Equatable {
                 }.value
                 guard !Task.isCancelled else { return }
                 graphe = g
+                sim.charger(g, cadre: CGSize(width: l, height: h), entree: !mouvementReduit)
                 calcul = false
             }
         }
@@ -98,18 +102,26 @@ struct GrapheCoffreView: View, Equatable {
     /// Les liens dessinés d'un trait, les nœuds par-dessus, chacun un bouton. Positions en points au
     /// zoom 1, multipliées par le zoom : les nœuds s'écartent, leur taille ne change pas.
     private func dessin(_ g: GrapheCoffre, parId: [String: AnalyseCoffre.EntiteCoffre], zoom z: CGFloat) -> some View {
-        func point(_ n: GrapheCoffre.Noeud) -> CGPoint { CGPoint(x: n.x * z, y: n.y * z) }
+        // Les positions vivantes de la simulation (la disposition, tant qu'elle n'est pas chargée).
+        let vivant = sim.x.count == g.noeuds.count
+        let px = vivant ? sim.x : g.noeuds.map(\.x)
+        let py = vivant ? sim.y : g.noeuds.map(\.y)
+        func point(_ i: Int) -> CGPoint { CGPoint(x: px[i] * z, y: py[i] * z) }
         let maxCommuns = Double(g.liens.map(\.communs).max() ?? 1)
-        let nomsVisibles = nomsSansConflit(g, zoom: z)
+        let nomsVisibles = nomsSansConflit(g, px: px, py: py, zoom: z)
+        let tenu = sim.tenu
         return ZStack {
             Canvas { ctx, _ in
                 for l in g.liens {
                     var chemin = Path()
-                    chemin.move(to: point(g.noeuds[l.a]))
-                    chemin.addLine(to: point(g.noeuds[l.b]))
+                    chemin.move(to: point(l.a))
+                    chemin.addLine(to: point(l.b))
                     let force = Double(l.communs) / maxCommuns
-                    // D'une grappe à l'autre : un trait léger, qui ne brouille pas les grappes.
-                    if g.noeuds[l.a].groupe != g.noeuds[l.b].groupe {
+                    // Les liens du nœud tenu, soulignés : on voit qui suit.
+                    if let tenu, l.a == tenu || l.b == tenu {
+                        ctx.stroke(chemin, with: .color(orange.opacity(0.85)), lineWidth: 1.5 + 3 * force)
+                    } else if g.noeuds[l.a].groupe != g.noeuds[l.b].groupe {
+                        // D'une grappe à l'autre : un trait léger, qui ne brouille pas les grappes.
                         ctx.stroke(chemin, with: .color(.secondary.opacity(0.13)), lineWidth: 0.7)
                     } else {
                         ctx.stroke(chemin, with: .color(.secondary.opacity(0.22 + 0.45 * force)),
@@ -117,7 +129,7 @@ struct GrapheCoffreView: View, Equatable {
                     }
                 }
             }
-            ForEach(g.noeuds) { n in
+            ForEach(Array(g.noeuds.enumerated()), id: \.element.id) { i, n in
                 if let e = parId[n.id] {
                     Button { ouvrir(e) } label: {
                         VStack(spacing: 3) {
@@ -137,31 +149,42 @@ struct GrapheCoffreView: View, Equatable {
                         .offset(y: 8)
                     }
                     .buttonStyle(.plain)
-                    .position(point(n))
+                    .scaleEffect(tenu == i ? 1.15 : 1)
+                    .position(point(i))
+                    // Prendre un nœud du doigt (ailleurs, le doigt fait défiler).
+                    .highPriorityGesture(
+                        DragGesture(minimumDistance: 6, coordinateSpace: .named("graphe"))
+                            .onChanged { v in sim.tenir(i, en: CGPoint(x: v.location.x / z, y: v.location.y / z)) }
+                            .onEnded { _ in sim.lacher() }
+                    )
                     .accessibilityLabel(e.entite.nom)
                     .accessibilityHint(tr("%d documents", e.presences.count))
                 }
             }
         }
+        .coordinateSpace(.named("graphe"))
     }
+
+    private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
     /// Les noms qui s'affichent à ce zoom : du plus présent au moins présent, un nom ne s'affiche
     /// que s'il ne recouvre ni un nom déjà placé ni la photo d'un autre nœud.
-    private func nomsSansConflit(_ g: GrapheCoffre, zoom z: CGFloat) -> Set<String> {
+    private func nomsSansConflit(_ g: GrapheCoffre, px: [Double], py: [Double], zoom z: CGFloat) -> Set<String> {
         let ordre = g.noeuds.indices.sorted { g.noeuds[$0].poids > g.noeuds[$1].poids }
-        func cercle(_ n: GrapheCoffre.Noeud) -> CGRect {
-            let r = n.diametre / 2
-            return CGRect(x: n.x * z - r, y: n.y * z - r, width: 2 * r, height: 2 * r)
+        func cercle(_ i: Int) -> CGRect {
+            let r = g.noeuds[i].diametre / 2
+            return CGRect(x: px[i] * z - r, y: py[i] * z - r, width: 2 * r, height: 2 * r)
         }
-        func nom(_ n: GrapheCoffre.Noeud) -> CGRect {
-            CGRect(x: n.x * z - n.largeurNom / 2, y: n.y * z + n.diametre / 2 + 2, width: n.largeurNom, height: 15)
+        func nom(_ i: Int) -> CGRect {
+            let n = g.noeuds[i]
+            return CGRect(x: px[i] * z - n.largeurNom / 2, y: py[i] * z + n.diametre / 2 + 2, width: n.largeurNom, height: 15)
         }
-        let cercles = g.noeuds.map(cercle)
+        let cercles = g.noeuds.indices.map(cercle)
         var places: [CGRect] = []
         var visibles = Set<String>()
         for i in ordre {
             let n = g.noeuds[i]
-            let r = nom(n).insetBy(dx: 1, dy: 1)
+            let r = nom(i).insetBy(dx: 1, dy: 1)
             if places.contains(where: { $0.intersects(r) }) { continue }
             if cercles.indices.contains(where: { $0 != i && cercles[$0].intersects(r) }) { continue }
             places.append(r)
