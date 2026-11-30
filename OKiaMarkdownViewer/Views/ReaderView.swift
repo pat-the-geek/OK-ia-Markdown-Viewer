@@ -815,7 +815,7 @@ struct ReaderView: View {
                     .foregroundStyle(.secondary)
                 Menu {
                     Picker(tr("Vitesse"), selection: $ecoute.vitesse) {
-                        ForEach([Float(0.8), 1, 1.2, 1.5, 2], id: \.self) { v in
+                        ForEach(LecteurVocal.vitesses, id: \.self) { v in
                             Text(v.formatted(.number.precision(.fractionLength(0...1))) + "×").tag(v)
                         }
                     }

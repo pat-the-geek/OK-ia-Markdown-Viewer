@@ -284,6 +284,17 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       suivant et précédent). 10 textes en 15 langues. Vu au simulateur : la lecture d'un article de
       bout en bout, phrase surlignée. **Pas vu** : l'écran verrouillé et ses commandes (iPhone), un
       long rapport, une voix d'une autre langue, le Mac.
+      **Le moteur de fornews (Patrick, 30/11 : « Tu peux reprendre le lecteur de fornews qui est très
+      performant »)** : `CalibrationVoix` copiée de fornews (le débit mesuré voix par voix hors écran,
+      une fois, pour que « 1× » sonne pareil sur toutes les voix ; phrases témoins ajoutées en
+      portugais et en néerlandais) ; ses vitesses (0,8 · 1 · 1,25 · 1,5 · 2) ; la phrase suivante au
+      tour de boucle suivant ; la session audio activée une fois ; trois fins de phrase trop rapides
+      de suite mettent en pause ; un appel ou une autre app qui prend le son met en pause ; les voix
+      améliorées et premium d'abord. En plus de fornews : à chaque saut, un synthétiseur neuf (au
+      simulateur, l'ancien, arrêté puis relancé, « finissait » les phrases suivantes en quelques
+      millisecondes et la lecture filait de six phrases avant la pause de la garde) ; seuls les
+      rappels du synthétiseur en service font avancer. Vu au simulateur : un document de 33
+      phrases, sauts de paragraphe en pleine phrase, la lecture reprend juste et continue.
 - [x] **7. Ce qui a changé entre deux versions** (option Analytic, effort moyen ; TACHES-1.7.md,
       point 3). Le manifeste d'analyse garde déjà une empreinte par document ; garder aussi le texte
       de la dernière version lue (compressé, dans les caches) et montrer, à l'ouverture d'un rapport

@@ -10,6 +10,14 @@ import NaturalLanguage
 /// diagrammes sont sautés. La position est gardée par document : on reprend où l'on s'était arrêté.
 /// La lecture continue écran verrouillé, avec les commandes de l'écran verrouillé et du centre de
 /// contrôle (lecture, pause, paragraphe suivant ou précédent). Rien ne quitte l'appareil.
+///
+/// Les règles du lecteur de fornews (`LecteurAudio`, 17/11/2026), reprises (Patrick, 30/11/2026 : « Tu
+/// peux reprendre le lecteur de fornews qui est très performant ») : le débit mesuré voix par voix
+/// (`CalibrationVoix`), pour que « 1× » sonne pareil sur toutes ; après un arrêt, la phrase suivante part
+/// au tour de boucle suivant (enchaînés, `stop` puis `speak` laissent parfois tomber la phrase) ; la
+/// session audio activée une seule fois (`setActive` bloque le fil principal) ; une voix qui « finit »
+/// trois phrases de suite en moins d'un dixième de seconde met en pause au lieu de tout dérouler ; un
+/// appel ou une autre app qui prend le son met en pause.
 @MainActor
 final class LecteurVocal: NSObject, ObservableObject {
 
@@ -36,30 +44,51 @@ final class LecteurVocal: NSObject, ObservableObject {
     @Published private(set) var etat: Etat = .arret
     @Published private(set) var index = 0
     @Published private(set) var phrases: [Phrase] = []
-    @Published var vitesse: Float = UserDefaults.standard.object(forKey: "okia.ecoute.vitesse") as? Float ?? 1 {
+    /// 0,8 · 1 · 1,25 · 1,5 · 2, comme fornews ; gardée sur l'appareil.
+    @Published var vitesse: Double = UserDefaults.standard.object(forKey: "okia.ecoute.vitesse") as? Double ?? 1 {
         didSet {
             UserDefaults.standard.set(vitesse, forKey: "okia.ecoute.vitesse")
             // La nouvelle vitesse dès la phrase en cours.
             if etat == .lecture { dire(index) }
         }
     }
+    static let vitesses: [Double] = [0.8, 1, 1.25, 1.5, 2]
 
     /// La phrase lue : la page la surligne.
     var surPhrase: ((Phrase) -> Void)?
     /// La lecture s'arrête : la page efface la marque.
     var surArret: (() -> Void)?
 
-    private let synthe = AVSpeechSynthesizer()
+    private var synthe = AVSpeechSynthesizer()
     private var voix: AVSpeechSynthesisVoice?
     private var cle = ""
     private var titre = ""
-    /// L'énoncé en cours : les fins d'énoncés annulés ne font pas avancer la lecture.
-    private var enCours: AVSpeechUtterance?
+    /// Change à chaque phrase lancée : la fin d'une phrase interrompue ne fait pas avancer la lecture.
+    private var generation = 0
+    /// La génération de la phrase confiée au synthétiseur, lue par son rappel de fin (comme fornews) :
+    /// une fin qui arrive juste après un saut ne fait pas avancer la phrase d'après.
+    nonisolated(unsafe) private var generationAttendue = 0
+    private var debutPhrase = Date.distantPast
+    private var finsTropRapides = 0
+    private var sessionActive = false
     private var commandes: [Any] = []
+    private var observateurInterruption: NSObjectProtocol?
 
     override init() {
         super.init()
         synthe.delegate = self
+        #if !targetEnvironment(macCatalyst)
+        // Un appel, une autre app qui prend le son : pause ; la session se réactive à la reprise.
+        observateurInterruption = NotificationCenter.default.addObserver(
+            forName: AVAudioSession.interruptionNotification, object: nil, queue: .main) { [weak self] n in
+            let debut = (n.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt) == AVAudioSession.InterruptionType.began.rawValue
+            MainActor.assumeIsolated {
+                guard let self, debut, self.etat == .lecture else { return }
+                self.sessionActive = false
+                self.basculer()
+            }
+        }
+        #endif
     }
 
     // MARK: - Préparer
@@ -112,7 +141,10 @@ final class LecteurVocal: NSObject, ObservableObject {
         let langue = r.dominantLanguage?.rawValue ?? Localization.shared.code
         let base = String(langue.prefix(2))
         let region = Locale.current.region?.identifier
-        let candidates = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(base) }
+        // Comme fornews : les voix améliorées et premium d'abord ; à défaut, celles de base.
+        let toutes = AVSpeechSynthesisVoice.speechVoices().filter { $0.language.hasPrefix(base) }
+        let bonnes = toutes.filter { $0.quality == .enhanced || $0.quality == .premium }
+        let candidates = bonnes.isEmpty ? toutes : bonnes
         func rang(_ v: AVSpeechSynthesisVoice) -> Int {
             let q: Int = switch v.quality { case .premium: 3; case .enhanced: 2; default: 1 }
             return q * 10 + (region.map { v.language.hasSuffix("-" + $0) } == true ? 1 : 0)
@@ -130,28 +162,70 @@ final class LecteurVocal: NSObject, ObservableObject {
 
     func lire(depuis i: Int) {
         guard !phrases.isEmpty else { return }
-        let session = AVAudioSession.sharedInstance()
-        try? session.setCategory(.playback, mode: .spokenAudio)
-        try? session.setActive(true)
+        activerSession()
         brancherCommandes()
         etat = .lecture
         dire(max(0, min(i, phrases.count - 1)))
     }
 
+    /// Une fois par lecture (et à la reprise), pas à chaque phrase : `setActive` bloque le fil principal.
+    /// Sans option de mélange : une session « mixable » n'apparaît pas dans « À l'écoute » et ne reçoit
+    /// pas les commandes des écouteurs (fornews).
+    private func activerSession() {
+        guard !sessionActive else { return }
+        sessionActive = true
+        #if !targetEnvironment(macCatalyst)
+        try? AVAudioSession.sharedInstance().setCategory(.playback, mode: .spokenAudio, options: [])
+        try? AVAudioSession.sharedInstance().setActive(true)
+        #endif
+    }
+
     private func dire(_ i: Int) {
         index = i
+        generation += 1
+        let g = generation
         let p = phrases[i]
         let u = AVSpeechUtterance(string: p.texte)
         u.voice = voix
-        u.rate = min(max(AVSpeechUtteranceDefaultSpeechRate * vitesse, AVSpeechUtteranceMinimumSpeechRate),
-                     AVSpeechUtteranceMaximumSpeechRate)
-        u.postUtteranceDelay = 0.08
-        enCours = u
-        if synthe.isSpeaking { synthe.stopSpeaking(at: .immediate) }
-        synthe.speak(u)
+        u.rate = CalibrationVoix.partage.debit(vitesse: vitesse, voix: voix)
+        u.pitchMultiplier = 1
+        u.postUtteranceDelay = 0.12
+        let interrompue = synthe.isSpeaking || synthe.isPaused
+        generationAttendue = g
+        if interrompue {
+            // Un saut, une vitesse changée : un synthétiseur neuf. Arrêté puis relancé, l'ancien laissait
+            // tomber la phrase, ou « finissait » les suivantes en quelques millisecondes (vu au simulateur,
+            // comme fornews le 17/11) ; débranché, il ne rappelle plus.
+            let ancien = synthe
+            ancien.delegate = nil
+            ancien.stopSpeaking(at: .immediate)
+            synthe = AVSpeechSynthesizer()
+            synthe.delegate = self
+            // Au tour de boucle suivant, comme fornews.
+            DispatchQueue.main.async { [weak self] in
+                guard let self, self.generation == g else { return }
+                self.debutPhrase = Date()
+                self.synthe.speak(u)
+            }
+        } else {
+            debutPhrase = Date()
+            synthe.speak(u)
+        }
         surPhrase?(p)
         garder()
         infoLecture()
+    }
+
+    /// La phrase `g` est dite : la suivante, sauf si elle a été interrompue ou si la voix échoue.
+    fileprivate func phraseTerminee(generation g: Int) {
+        guard g == generation, etat == .lecture else { return }
+        if Date().timeIntervalSince(debutPhrase) < 0.1, phrases[index].texte.count > 8 {
+            finsTropRapides += 1
+            if finsTropRapides >= 3 { finsTropRapides = 0; etat = .pause; infoLecture(); return }
+        } else {
+            finsTropRapides = 0
+        }
+        if index + 1 < phrases.count { dire(index + 1) } else { fini() }
     }
 
     func basculer() {
@@ -160,8 +234,9 @@ final class LecteurVocal: NSObject, ObservableObject {
             synthe.pauseSpeaking(at: .word)
             etat = .pause
         case .pause:
-            if synthe.isPaused { synthe.continueSpeaking() } else { dire(index) }
+            activerSession()
             etat = .lecture
+            if synthe.isPaused { synthe.continueSpeaking() } else { dire(index) }
         case .arret:
             lire(depuis: positionGardee)
         }
@@ -194,14 +269,17 @@ final class LecteurVocal: NSObject, ObservableObject {
 
     func arreter() {
         guard etat != .arret || synthe.isSpeaking else { return }
-        enCours = nil
+        generation += 1
         synthe.stopSpeaking(at: .immediate)
         etat = .arret
         garder()
         surArret?()
         debrancherCommandes()
         MPNowPlayingInfoCenter.default().nowPlayingInfo = nil
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        #if !targetEnvironment(macCatalyst)
+        if sessionActive { try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation) }
+        #endif
+        sessionActive = false
     }
 
     private func fini() {
@@ -261,10 +339,12 @@ final class LecteurVocal: NSObject, ObservableObject {
 
 extension LecteurVocal: AVSpeechSynthesizerDelegate {
     nonisolated func speechSynthesizer(_ synthesizer: AVSpeechSynthesizer, didFinish utterance: AVSpeechUtterance) {
-        let id = ObjectIdentifier(utterance)
+        let g = generationAttendue
+        let source = ObjectIdentifier(synthesizer)
         Task { @MainActor in
-            guard let e = self.enCours, ObjectIdentifier(e) == id, self.etat == .lecture else { return }
-            if self.index + 1 < self.phrases.count { self.dire(self.index + 1) } else { self.fini() }
+            // Seul le synthétiseur en service fait avancer la lecture.
+            guard source == ObjectIdentifier(self.synthe) else { return }
+            self.phraseTerminee(generation: g)
         }
     }
 }
