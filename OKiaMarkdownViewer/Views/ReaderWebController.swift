@@ -133,6 +133,20 @@ final class ReaderWebController: ObservableObject {
         eval("window.OKIA && window.OKIA.setCitePar && window.OKIA.setCitePar(\(json), \(jsString(titre)))")
     }
 
+    // MARK: L'écoute (1.6, `LecteurVocal`)
+
+    func blocsLecture(_ fin: @escaping ([LecteurVocal.Bloc]) -> Void) {
+        webView?.evaluateJavaScript("window.OKIA && window.OKIA.blocsLecture ? window.OKIA.blocsLecture() : '[]'") { v, _ in
+            let blocs = (v as? String).flatMap { $0.data(using: .utf8) }
+                .flatMap { try? JSONDecoder().decode([LecteurVocal.Bloc].self, from: $0) } ?? []
+            fin(blocs)
+        }
+    }
+    func surlignerLecture(_ p: LecteurVocal.Phrase) {
+        eval("window.OKIA && window.OKIA.surlignerLecture && window.OKIA.surlignerLecture(\(p.bloc), \(p.debut), \(p.fin))")
+    }
+    func effacerLecture() { eval("window.OKIA && window.OKIA.effacerLecture && window.OKIA.effacerLecture()") }
+
     // MARK: Ce qui a changé (1.6, `VersionsLues`)
 
     func marquerNouveaux(_ textes: [String]) {

@@ -264,11 +264,26 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       notifications ; **pas essayé** : une notification acceptée qui arrive et s'ouvre, le Mac à
       l'écran. **Décidé par Patrick le 30/11** : « Revoir reste avec l'option », comme la liste
       des annotations.
-- [ ] **6. L'écoute d'un document** (pour tous, effort moyen). La synthèse vocale de l'appareil
+- [x] **6. L'écoute d'un document** (pour tous, effort moyen). La synthèse vocale de l'appareil
       (`AVSpeechSynthesizer`, voix de la langue du document) lit le rapport, la phrase lue
       surlignée ; blocs de code, tableaux et images sautés ou résumés en une phrase ; la position
       d'écoute gardée par document ; lecture continue en arrière-plan et commandes de l'écran
       verrouillé. Un gain d'accessibilité aussi (voir VoiceOver, TACHES-1.7.md, point 15).
+      **Premier jet le 30/11 (pas encore dans un build)** : `LecteurVocal` ; « Écouter le document »
+      dans le menu Aa (et le menu « … » de l'iPhone). La page donne ses blocs dans l'ordre
+      (`render.js`, `blocsLecture` : titres, paragraphes, éléments de liste, citations ; ni
+      formules, ni diagrammes, ni cartes, ni « Cité par ») ; chaque bloc se découpe en phrases ; la
+      meilleure voix de l'appareil pour la langue du document (premium, puis améliorée, la région de
+      l'appareil d'abord). La phrase dite surlignée (`CSS.highlights`), le bloc marqué d'un trait,
+      la page qui suit. Code et tableaux annoncés en une phrase (« Un tableau de 5 lignes,
+      passé. ») quand la voix parle la langue de l'app, sautés sinon ; images sautées. Un petit
+      lecteur en verre en bas : paragraphe précédent, lecture/pause, suivant, « 3 / 24 », vitesse
+      (0,8× à 2×, gardée), arrêt. Position gardée par document (on reprend où l'on s'était arrêté) ;
+      un autre document arrête l'écoute. Écran verrouillé : `UIBackgroundModes` audio, session
+      `.playback`/`.spokenAudio`, « À l'écoute » et ses commandes (lecture, pause, paragraphe
+      suivant et précédent). 10 textes en 15 langues. Vu au simulateur : la lecture d'un article de
+      bout en bout, phrase surlignée. **Pas vu** : l'écran verrouillé et ses commandes (iPhone), un
+      long rapport, une voix d'une autre langue, le Mac.
 - [x] **7. Ce qui a changé entre deux versions** (option Analytic, effort moyen ; TACHES-1.7.md,
       point 3). Le manifeste d'analyse garde déjà une empreinte par document ; garder aussi le texte
       de la dernière version lue (compressé, dans les caches) et montrer, à l'ouverture d'un rapport

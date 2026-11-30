@@ -131,6 +131,8 @@ struct ReaderView: View {
     @State private var afficheTraduction = true
     /// 1.6 : ce qui a changé depuis la dernière lecture de ce document (`VersionsLues`).
     @State private var changements: VersionsLues.Changements?
+    /// 1.6 : l'écoute du document (`LecteurVocal`).
+    @StateObject private var ecoute = LecteurVocal()
     @State private var detailsChangements = false
     /// La langue du document, devinée dès le rendu. Elle sert à griser la langue d'arrivée
     /// qui n'aurait rien à traduire, et à annoncer d'où l'on part.
@@ -537,8 +539,12 @@ struct ReaderView: View {
                 }
             }
         }
+        // 1.6 : le petit lecteur de l'écoute, en bas, tant qu'elle n'est pas arrêtée.
+        .overlay(alignment: .bottom) { barreEcoute }
         // 1.6 : à l'ouverture, ce document comparé à la version lue la dernière fois (option Analytic).
         .task(id: document.id) {
+            // Un autre document : l'écoute du précédent s'arrête (sa position est gardée).
+            ecoute.arreter()
             changements = nil
             web.effacerNouveaux()
             guard achat.acces, let url = document.sourceURL else { return }
@@ -775,6 +781,58 @@ struct ReaderView: View {
                     demande.servir(url)
                 }
             }
+        }
+    }
+
+    // MARK: L'écoute (1.6)
+
+    /// Lit le document à voix haute, depuis là où l'écoute s'était arrêtée.
+    private func ecouter() {
+        ecoute.surPhrase = { [weak web] p in web?.surlignerLecture(p) }
+        ecoute.surArret = { [weak web] in web?.effacerLecture() }
+        let cle = document.sourceURL?.standardizedFileURL.path ?? document.filename
+        let titreDoc = title.isEmpty ? document.filename : title
+        web.blocsLecture { blocs in
+            guard !blocs.isEmpty else { return }
+            ecoute.preparer(blocs, cle: cle, titre: titreDoc)
+            ecoute.lire(depuis: ecoute.positionGardee)
+        }
+    }
+
+    @ViewBuilder private var barreEcoute: some View {
+        if ecoute.etat != .arret {
+            HStack(spacing: 18) {
+                Button { ecoute.precedent() } label: { Image(systemName: "backward.fill") }
+                    .accessibilityLabel(tr("Paragraphe précédent"))
+                Button { ecoute.basculer() } label: {
+                    Image(systemName: ecoute.etat == .lecture ? "pause.fill" : "play.fill").font(.title3)
+                }
+                .accessibilityLabel(ecoute.etat == .lecture ? tr("Pause") : tr("Lecture"))
+                Button { ecoute.suivant() } label: { Image(systemName: "forward.fill") }
+                    .accessibilityLabel(tr("Paragraphe suivant"))
+                Text("\(ecoute.index + 1) / \(ecoute.phrases.count)")
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(.secondary)
+                Menu {
+                    Picker(tr("Vitesse"), selection: $ecoute.vitesse) {
+                        ForEach([Float(0.8), 1, 1.2, 1.5, 2], id: \.self) { v in
+                            Text(v.formatted(.number.precision(.fractionLength(0...1))) + "×").tag(v)
+                        }
+                    }
+                } label: {
+                    Text(ecoute.vitesse.formatted(.number.precision(.fractionLength(0...1))) + "×")
+                        .font(.callout.weight(.semibold).monospacedDigit())
+                }
+                .accessibilityLabel(tr("Vitesse"))
+                Button { ecoute.arreter() } label: { Image(systemName: "xmark") }
+                    .accessibilityLabel(tr("Arrêter l’écoute"))
+            }
+            .tint(orange)
+            .padding(.horizontal, 20)
+            .padding(.vertical, 12)
+            .glassEffect(.regular.interactive(), in: .capsule)
+            .padding(.bottom, 14)
+            .transition(.move(edge: .bottom).combined(with: .opacity))
         }
     }
 
@@ -1598,6 +1656,11 @@ struct ReaderView: View {
                 .disabled(web.toc.isEmpty)
             Button { ouvrir(.entites) } label: { Label(tr("Entités"), systemImage: "person.2") }
             Button { annoter() } label: { Label(tr("Annoter"), systemImage: "pencil.tip.crop.circle") }
+            // 1.6 : l'écoute du document.
+            Button { if ecoute.etat == .arret { ecouter() } else { ecoute.arreter() } } label: {
+                Label(ecoute.etat == .arret ? tr("Écouter le document") : tr("Arrêter l’écoute"),
+                      systemImage: ecoute.etat == .arret ? "speaker.wave.2" : "speaker.slash")
+            }
             if let source = langueDetectee {
                 Menu {
                     elementsTraduction(source)
@@ -1625,6 +1688,17 @@ struct ReaderView: View {
     /// tout ce qui touche à l'aspect de la page.
     private var appearanceControls: some View {
         VStack(alignment: .leading, spacing: 14) {
+            // 1.6 : l'écoute du document.
+            Button {
+                showTextSize = false
+                if ecoute.etat == .arret { ecouter() } else { ecoute.arreter() }
+            } label: {
+                Label(ecoute.etat == .arret ? tr("Écouter le document") : tr("Arrêter l’écoute"),
+                      systemImage: ecoute.etat == .arret ? "speaker.wave.2" : "speaker.slash")
+                    .font(.body.weight(.medium))
+            }
+            .tint(orange)
+            Divider()
             Text(tr("Thème"))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)

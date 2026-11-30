@@ -2400,6 +2400,66 @@
     container.appendChild(s);
   }
 
+  /* L'écoute (1.6) : les blocs à lire, dans l'ordre de la page, et la phrase lue surlignée. Le
+     texte d'un bloc est celui de ses nœuds de texte, sans listes imbriquées, formules ni dessins :
+     les positions que l'app renvoie (UTF-16) y tombent juste. */
+  var blocsLus = [];
+  var ECOUTE_HORS = 'ul, ol, .katex, .mermaid, svg, button, script, style, .okia-annot-ui';
+  function noeudsLecture(el) {
+    var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
+      var p = n.parentElement;
+      while (p && p !== el) { if (p.matches && p.matches(ECOUTE_HORS)) return NodeFilter.FILTER_REJECT; p = p.parentElement; }
+      return NodeFilter.FILTER_ACCEPT;
+    } });
+    var l = [], n;
+    while ((n = w.nextNode())) l.push(n);
+    return l;
+  }
+  function blocsLecture() {
+    var c = document.getElementById('content');
+    blocsLus = [];
+    if (!c) return '[]';
+    var out = [];
+    c.querySelectorAll('h1, h2, h3, h4, h5, h6, p, li, blockquote, pre, table').forEach(function (el) {
+      if (el.closest('#okia-cite-par, .mermaid, .okia-map, figure.okia-carte')) return;
+      if (el.tagName !== 'PRE' && el.closest('pre')) return;
+      if (el.tagName !== 'TABLE' && el.closest('table')) return;
+      if (el.tagName === 'P' && el.closest('li, blockquote')) return;
+      if (el.tagName === 'LI' && el.closest('blockquote')) return;
+      var g = /^H\d$/.test(el.tagName) ? 'titre' : el.tagName === 'PRE' ? 'code' : el.tagName === 'TABLE' ? 'tableau' : 'texte';
+      var t = g === 'texte' || g === 'titre' ? noeudsLecture(el).map(function (n) { return n.nodeValue; }).join('') : '';
+      if ((g === 'texte' || g === 'titre') && !/[\p{L}\p{N}]/u.test(t)) return;
+      var b = { i: blocsLus.length, t: t, g: g };
+      if (g === 'tableau') b.n = el.querySelectorAll('tr').length;
+      blocsLus.push(el);
+      out.push(b);
+    });
+    return JSON.stringify(out);
+  }
+  function surlignerLecture(i, debut, fin) {
+    effacerLecture();
+    var el = blocsLus[i];
+    if (!el) return;
+    el.classList.add('okia-lecture-bloc');
+    if (window.CSS && CSS.highlights && typeof Highlight !== 'undefined' && fin > debut) {
+      var noeuds = noeudsLecture(el), pos = 0, r = document.createRange(), debutPose = false;
+      for (var k = 0; k < noeuds.length; k++) {
+        var n = noeuds[k], len = n.nodeValue.length;
+        if (!debutPose && debut <= pos + len) { r.setStart(n, Math.max(0, debut - pos)); debutPose = true; }
+        if (debutPose && fin <= pos + len) { r.setEnd(n, Math.max(0, fin - pos)); CSS.highlights.set('okia-lecture', new Highlight(r)); break; }
+        pos += len;
+      }
+    }
+    var rect = el.getBoundingClientRect();
+    if (rect.top < 90 || rect.bottom > window.innerHeight - 110) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+  }
+  function effacerLecture() {
+    if (window.CSS && CSS.highlights) CSS.highlights.delete('okia-lecture');
+    Array.prototype.forEach.call(document.querySelectorAll('.okia-lecture-bloc'), function (el) {
+      el.classList.remove('okia-lecture-bloc');
+    });
+  }
+
   /* Ce qui a changé depuis la dernière lecture (1.6) : l'app donne le début de chaque paragraphe
      nouveau ou modifié (texte simple) ; le bloc de la page qui commence ainsi reçoit un trait. */
   function normaliserNouveau(t) {
@@ -3968,6 +4028,9 @@
     scrollToHeading: scrollToHeading,
     setCitePar: setCitePar,
     marquerNouveaux: marquerNouveaux,
+    blocsLecture: blocsLecture,
+    surlignerLecture: surlignerLecture,
+    effacerLecture: effacerLecture,
     allerAuNouveau: allerAuNouveau,
     effacerNouveaux: effacerNouveaux,
     search: search,
