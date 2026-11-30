@@ -1315,6 +1315,7 @@ struct ReaderView: View {
         } else {
             ToolbarItemGroup(placement: .primaryAction) {
                 if hasSlides { boutonDiaporama }
+                boutonEcoute
                 boutonIntelligence
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -1338,12 +1339,23 @@ struct ReaderView: View {
     /// sont en colonne et le titre garde sa rangée.
     private var titreEnVerre: Bool { tailleHorizontale != .compact && !appareilPliable && largeurTitre >= 120 }
 
-    /// Ce que la barre peut laisser au titre : maison et commandes en prennent environ 820 points.
-    /// Sur iPad tenu droit, un titre trop large faisait tomber le groupe du bouton Aa — et avec
-    /// lui la taille du texte et le livre (Patrick).
-    private var largeurTitre: CGFloat { min(360, max(0, tailleEcran.width - 820)) }
+    /// Ce que la barre peut laisser au titre : maison et commandes en prennent environ 870 points
+    /// (820 avant le bouton d'écoute). Sur iPad tenu droit, un titre trop large faisait tomber le
+    /// groupe du bouton Aa — et avec lui la taille du texte et le livre (Patrick).
+    private var largeurTitre: CGFloat { min(360, max(0, tailleEcran.width - 870)) }
 
     // MARK: Les commandes
+
+    /// 1.6 : l'écoute, à un toucher. Rangée dans le panneau Aa, elle ne se trouvait pas (Patrick,
+    /// 30/11/2026 : « Je ne vois pas comment écouter un article », sur le Duo).
+    private var boutonEcoute: some View {
+        Button { if ecoute.etat == .arret { ecouter() } else { ecoute.arreter() } } label: {
+            Label(ecoute.etat == .arret ? tr("Écouter le document") : tr("Arrêter l’écoute"),
+                  systemImage: ecoute.etat == .arret ? "speaker.wave.2" : "speaker.slash")
+        }
+        .teinteBarre()
+        .accessibilityLabel(ecoute.etat == .arret ? tr("Écouter le document") : tr("Arrêter l’écoute"))
+    }
 
     private var boutonDiaporama: some View {
         // Diaporama — present the document as full-screen slides (split on "---").
@@ -1688,17 +1700,6 @@ struct ReaderView: View {
     /// tout ce qui touche à l'aspect de la page.
     private var appearanceControls: some View {
         VStack(alignment: .leading, spacing: 14) {
-            // 1.6 : l'écoute du document.
-            Button {
-                showTextSize = false
-                if ecoute.etat == .arret { ecouter() } else { ecoute.arreter() }
-            } label: {
-                Label(ecoute.etat == .arret ? tr("Écouter le document") : tr("Arrêter l’écoute"),
-                      systemImage: ecoute.etat == .arret ? "speaker.wave.2" : "speaker.slash")
-                    .font(.body.weight(.medium))
-            }
-            .tint(orange)
-            Divider()
             Text(tr("Thème"))
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(.secondary)
