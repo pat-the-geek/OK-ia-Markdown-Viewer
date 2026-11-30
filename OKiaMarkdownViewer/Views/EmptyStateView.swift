@@ -158,7 +158,7 @@ struct EmptyStateView: View {
 
     /// Les sections de l'accueil, les mêmes en cartes et en liste.
     @ViewBuilder private var sections: some View {
-        if recents.isEmpty && !vault.hasFolder {
+        if recents.isEmpty && !vault.hasFolder && ModeCoffre.courant != .client {
             accueilVide
         }
         ForEach(Array(groupesRecents.enumerated()), id: \.element.id) { rang, groupe in
@@ -175,6 +175,22 @@ struct EmptyStateView: View {
                     .enTeteAccueil()
             }
         }
+        // 1.6, appareil client : le coffre du Mac relié, à la place de celui de l'appareil — ni
+        // dossier à choisir, ni lecture du disque (`CoffreDuMacSection`).
+        if ModeCoffre.courant == .client {
+            CoffreDuMacSection()
+        } else {
+            sectionsDuCoffre
+        }
+        Section {
+            EmptyView()
+        } footer: {
+            signature
+        }
+    }
+
+    /// Les documents analysés et le coffre de l'appareil (autonome ou fournisseur).
+    @ViewBuilder private var sectionsDuCoffre: some View {
         DocumentsAnalysesSection(documents: analyses, ouvrir: onOpenAnalyse, supprimer: { d in
             aSupprimer = Suppression(nom: d.nom, precision: dateComplete(d.date), duCoffre: false) {
                 RecentFilesStore.partage.retirer(url: d.url)
@@ -190,11 +206,6 @@ struct EmptyStateView: View {
                 try vault.supprimer(r)
             }
         }, onEnvoyer: { dossierAssistant = $0 })
-        Section {
-            EmptyView()
-        } footer: {
-            signature
-        }
     }
 
     @ToolbarContentBuilder private var barreAccueil: some ToolbarContent {

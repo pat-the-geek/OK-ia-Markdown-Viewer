@@ -160,6 +160,9 @@ final class ClientMac: ObservableObject {
         guard actif, !enCours else { return }
         enCours = true
         defer { enCours = false }
+        // La liste vient de la base : au premier passage, elle s'affiche avant même que le Mac
+        // réponde — et le Mac injoignable, l'appareil travaille avec elle.
+        if RechercheCoffre.partage.documents.isEmpty { await RechercheCoffre.partage.rechargerDepuisLaBase() }
         do {
             // La dernière mise à jour connue : le Mac ne rend que ce qui a changé depuis (Patrick,
             // 30/11/2026 : « renseigner le client de la dernière date et heure de mise à jour dans
@@ -174,6 +177,7 @@ final class ClientMac: ObservableObject {
                 derniereSynchro = Date()
                 if majLe > 0 { majSurLeMac = Date(timeIntervalSince1970: majLe) }
                 await envoyerAnnotationsEnAttente()
+                precharger()
                 return
             }
             var distants = (r["documents"] as? [[String: Any]]) ?? []
@@ -200,6 +204,7 @@ final class ClientMac: ObservableObject {
             derniereSynchro = Date()
             await RechercheCoffre.partage.rechargerDepuisLaBase()
             await envoyerAnnotationsEnAttente()
+            precharger()
             #if DEBUG
             print("[client] synchronisé :", distants.count, "documents reçus,", partis.count, "retirés")
             #endif
@@ -363,7 +368,7 @@ final class ClientMac: ObservableObject {
     }
 
     /// Écrit le fichier reçu et ses images à côté de lui ; sa date est celle du Mac.
-    nonisolated private static func ranger(_ r: [String: Any], dans local: URL) throws {
+    nonisolated private static func ranger(_ r: [String: Any], dans local: URL, ouvert: Date = Date()) throws {
         guard let markdown = r["markdown"] as? String else { throw Erreur.reponse("Réponse illisible du Mac.") }
         let fm = FileManager.default
         let dossier = local.deletingLastPathComponent()
@@ -382,7 +387,7 @@ final class ClientMac: ObservableObject {
         if let m = r["modified"] as? Double {
             try? fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: m)], ofItemAtPath: local.path)
         }
-        if let id = idDuCache(local) { retenirFichiers(id, dossier: dossier, fichiers: fichiers) }
+        if let id = idDuCache(local) { retenirFichiers(id, dossier: dossier, fichiers: fichiers, ouvert: ouvert) }
     }
 
     // MARK: Le cache, plafonné
@@ -401,12 +406,12 @@ final class ClientMac: ObservableObject {
         if let d = try? JSONEncoder().encode(i) { try? d.write(to: fichierIndex, options: .atomic) }
     }
 
-    nonisolated private static func retenirFichiers(_ id: String, dossier: URL, fichiers: [String]) {
+    nonisolated private static func retenirFichiers(_ id: String, dossier: URL, fichiers: [String], ouvert: Date) {
         verrouCache.lock(); defer { verrouCache.unlock() }
         let base = dossierCache.standardizedFileURL.path + "/"
         let rel = fichiers.map { String(dossier.appendingPathComponent($0).standardizedFileURL.path.dropFirst(base.count)) }
         var i = lireIndex()
-        i[id] = Entree(ouvert: Date(), fichiers: rel)
+        i[id] = Entree(ouvert: ouvert, fichiers: rel)
         ecrireIndex(i)
     }
 
@@ -417,6 +422,47 @@ final class ClientMac: ObservableObject {
         e.ouvert = Date()
         i[id] = e
         ecrireIndex(i)
+    }
+
+    /// La place que prennent les documents reçus.
+    nonisolated static func tailleCache() -> Int64 {
+        verrouCache.lock(); defer { verrouCache.unlock() }
+        let fm = FileManager.default
+        return lireIndex().values.reduce(Int64(0)) { t, e in
+            t + e.fichiers.reduce(Int64(0)) { $0 + (((try? fm.attributesOfItem(atPath: dossierCache.appendingPathComponent($1).path)[.size]) as? NSNumber)?.int64Value ?? 0) }
+        }
+    }
+
+    // MARK: Travailler sans le Mac
+
+    private var prechargement: Task<Void, Never>?
+
+    /// Le Mac joignable, les documents qui manquent ici (ou d'une autre version) se téléchargent en
+    /// arrière-plan, du plus récent au plus ancien, jusqu'à 400 Mo : le Mac éteint, l'appareil
+    /// travaille seul — il lit, cherche, interroge et annote — et se resynchronise à son retour
+    /// (Patrick, 30/11/2026 : « si le Mac n'est pas disponible, le client doit pouvoir travailler
+    /// seul et plus tard se synchroniser avec le Mac »). Téléchargés sans être ouverts, ils partent
+    /// les premiers quand le cache est plein.
+    func precharger() {
+        guard prechargement == nil, actif else { return }
+        prechargement = Task(priority: .utility) { [weak self] in
+            defer { Task { @MainActor in self?.prechargement = nil } }
+            guard let self else { return }
+            let fiches = RechercheCoffre.partage.documents.values.sorted { $0.modifie > $1.modifie }
+            var recus = 0
+            for f in fiches {
+                guard !Task.isCancelled, self.actif else { break }
+                guard let local = Self.cheminCache(f.id) else { continue }
+                if let m = Self.dateDuCache(local), abs(m.timeIntervalSince(f.modifie)) < 1 { continue }
+                if await Task.detached(operation: { Self.tailleCache() }).value > 400 << 20 { break }
+                guard let r = try? await self.appeler("mdviewer_app_file", ["id": f.id], delai: 90) else { break }
+                try? await Task.detached(priority: .utility) { try Self.ranger(r, dans: local, ouvert: .distantPast) }.value
+                recus += 1
+            }
+            #if DEBUG
+            if recus > 0 { print("[client] préchargés :", recus, "documents") }
+            #endif
+        }
     }
 
     /// Au-delà de 500 Mo, les documents les moins récemment ouverts partent, avec leurs images.

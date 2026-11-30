@@ -89,6 +89,26 @@ final class ApercusDocuments {
         return a
     }
 
+    /// 1.6, appareil client : l'aperçu reçu du Mac, rangé dans la base sous l'identifiant du
+    /// document (`ClientMac`) ; sans aperçu, le nom seul. Rien ne se lit sur le disque.
+    func apercu(id: String, nom: String, carte: String? = nil) async -> ApercuDocument {
+        let cle = "id:" + id
+        if let carte { parCarte[carte] = cle }
+        if let a = memoire[cle] { return a }
+        let a = await Task.detached(priority: .utility) { () -> ApercuDocument in
+            guard let g = BaseCoffre.partage.apercu(id: id) else {
+                return ApercuDocument(image: nil, titre: nom, extrait: "", origine: nil)
+            }
+            let image = g.image.flatMap { UIImage(data: $0) }.map { Self.prete($0) }
+            if image != nil, let c = g.cadre { Cadrage.poser(c, cle: cle) }
+            return ApercuDocument(image: image, titre: g.titre, extrait: g.extrait,
+                                  origine: g.origine.flatMap(ApercuDocument.Origine.init(rawValue:)),
+                                  cleAnnotations: g.cle, cleAncienne: g.cleAncienne)
+        }.value
+        memoire[cle] = a
+        return a
+    }
+
     /// Un document changé : son aperçu en mémoire ne vaut plus.
     func oublier(chemin: String) {
         memoire[chemin] = nil
@@ -515,14 +535,19 @@ struct CarteDocument<Menu: View>: View {
     var action: () -> Void
     @ViewBuilder var menu: () -> Menu
 
+    /// 1.6, appareil client : l'identifiant du document du Mac, dont l'aperçu est dans la base.
+    var apercuID: String?
+
     @State private var apercu: ApercuDocument?
     /// La clé du cadrage de la vignette : le chemin du document.
     @State private var cleCadrage = ""
 
-    init(nom: String, mention: String, resoudre: @escaping () async -> (url: URL, portee: URL?)?,
+    init(nom: String, mention: String, apercuID: String? = nil,
+         resoudre: @escaping () async -> (url: URL, portee: URL?)? = { nil },
          action: @escaping () -> Void, @ViewBuilder menu: @escaping () -> Menu) {
         self.nom = nom
         self.mention = mention
+        self.apercuID = apercuID
         self.resoudre = resoudre
         self.action = action
         self.menu = menu
@@ -565,6 +590,12 @@ struct CarteDocument<Menu: View>: View {
         .buttonStyle(.plain)
         .contextMenu(menuItems: menu)
         .task {
+            if let apercuID {
+                guard apercu == nil else { return }
+                cleCadrage = "id:" + apercuID
+                apercu = await ApercusDocuments.partage.apercu(id: apercuID, nom: nom, carte: nom + "|" + mention)
+                return
+            }
             guard apercu == nil, let (url, portee) = await resoudre() else { return }
             cleCadrage = url.path
             apercu = await ApercusDocuments.partage.apercu(url, portee: portee, carte: nom + "|" + mention)

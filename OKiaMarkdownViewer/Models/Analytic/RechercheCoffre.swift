@@ -26,7 +26,7 @@ final class RechercheCoffre: ObservableObject {
     /// Ce que la recherche garde en mémoire d'un document : sa fiche. Son texte reste dans la base
     /// locale (`BaseCoffre`) et se charge à la demande — un grand coffre tenait tout en mémoire,
     /// deux fois (le texte et sa forme pliée).
-    struct Fiche: Sendable {
+    struct Fiche: Sendable, Identifiable {
         let id: String
         let source: Source
         let titre: String

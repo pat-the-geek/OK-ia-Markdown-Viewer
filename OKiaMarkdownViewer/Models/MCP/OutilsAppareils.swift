@@ -232,8 +232,10 @@ enum OutilsAppareils {
                 }
                 resultat["written"] = true
             }
+            // La date lue sur le disque : `resourceValues` rendait celle d'avant l'écriture (mise en
+            // cache par l'URL), et l'appareil retéléchargeait le document pour rien.
             if resultat["written"] as? Bool == true,
-               let m = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate {
+               let m = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date {
                 resultat["modified"] = m.timeIntervalSince1970
             }
             return resultat

@@ -582,8 +582,20 @@ Mac ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
       surlignage fait sur l'iPhone écrit par l'iPad dans son fichier, et visible en l'y ouvrant.
       Limite qui n'est pas propre au client : une image posée à côté d'un fichier (et non intégrée
       au texte) ne s'affiche pas dans le lecteur, en client comme en autonome.
-- [ ] **6. L'app en client** : accueil, recherche, Interroger, entités, carte, frise ; « Mac
-      injoignable ».
+- [x] **6. L'app en client** (`CoffreDuMacSection`, `ClientMac.precharger`) : l'accueil montre
+      « Coffre de <Mac> » à la place du coffre de l'appareil (ni dossier à choisir, ni documents
+      analysés locaux) : les 30 documents les plus récents du Mac, avec les aperçus et vignettes
+      reçus, et dans l'en-tête l'état de la liaison (« Mac injoignable depuis 19:24 » en orange,
+      la synchronisation en cours). « Interroger le coffre » est demandé au Mac (son modèle, tout
+      son coffre) ; sans réponse, l'appareil répond seul, d'après sa base. **Le client travaille
+      seul** (Patrick, 30/11 : « si le Mac n'est pas disponible, le client doit pouvoir travailler
+      seul et plus tard se synchroniser avec le Mac ») : à chaque synchronisation réussie, les
+      documents qui manquent se téléchargent en arrière-plan, du plus récent au plus ancien,
+      jusqu'à 400 Mo ; recherche, Interroger, entités, carte et frise viennent de la base ; les
+      annotations attendent le retour du Mac. Quinze langues.
+      Vu avec deux simulateurs (30/11) : 26 documents téléchargés en avance ; l'iPad éteint, un
+      document jamais ouvert s'ouvre sur l'iPhone et s'y surligne ; l'iPad rallumé, le surlignage
+      arrive dans son fichier à la synchronisation suivante, et la file de l'iPhone se vide.
 - [ ] **7. Essais** : deux simulateurs, puis l'iMac et l'iPhone par Tailscale.
 - [ ] **8. Le site et l'aide.**
 

@@ -53,6 +53,9 @@ final class InterrogerCoffre: ObservableObject {
 
     /// La question jusqu'à la réponse ; aussi pour Siri et Raccourcis (`InterrogerCoffreIntent`).
     func executer(_ question: String) async {
+        // 1.6, appareil client : le Mac relié répond avec son modèle, sur tout son coffre ; s'il ne
+        // répond pas, l'appareil répond seul, d'après sa propre base (`ClientMac`).
+        if ModeCoffre.courant == .client, ClientMac.partage.actif, await interrogerLeMac(question) { return }
         let recherche = RechercheCoffre.partage
         #if DEBUG
         let t0 = Date()
@@ -209,6 +212,30 @@ final class InterrogerCoffre: ObservableObject {
             if vus.insert(plier(m)).inserted { mots.append(m) }
         }
         return mots
+    }
+
+    /// La question posée au Mac relié (`mdviewer_app_ask`). Faux : il n'a pas répondu, ou n'a pas
+    /// pu rédiger — l'appareil s'en charge.
+    private func interrogerLeMac(_ question: String) async -> Bool {
+        guard let r = try? await ClientMac.partage.appeler("mdviewer_app_ask", ["question": question], delai: 120) else { return false }
+        switch r["state"] as? String {
+        case "answer":
+            sources = ((r["sources"] as? [[String: Any]]) ?? []).compactMap { o in
+                guard let id = o["id"] as? String, let n = o["number"] as? Int else { return nil }
+                return Source(numero: n, id: id, origine: id.hasPrefix("analyse:") ? .analyse : .coffre,
+                              titre: o["title"] as? String ?? id,
+                              date: Date(timeIntervalSince1970: o["date"] as? Double ?? 0),
+                              aChercher: o["find"] as? String ?? "", passage: o["passage"] as? String ?? "")
+            }
+            reponse = r["answer"] as? String
+            etat = .reponse
+            return true
+        case "nothing":
+            etat = .rien
+            return true
+        default:
+            return false
+        }
     }
 
     /// Les passages à donner au modèle, numérotés : les documents qui portent le plus de mots
