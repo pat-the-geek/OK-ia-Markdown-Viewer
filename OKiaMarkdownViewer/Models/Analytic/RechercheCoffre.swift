@@ -98,14 +98,18 @@ final class RechercheCoffre: ObservableObject {
     /// Les rapports du coffre et les documents analysés (sans l'option : aucun).
     private func fichiers() async -> [Fichier] {
         guard AchatAnalytic.partage.acces else { return [] }
+        // La liste du coffre se met en forme hors du fil principal (dates des noms, chemins).
         var liste: [Fichier] = []
         if let vault, let racine = vault.resolveFolder() {
-            for r in vault.reports where r.downloaded {
-                liste.append(Fichier(id: "coffre:" + r.id, source: .coffre,
-                                     url: racine.appendingPathComponent(r.subfolder).appendingPathComponent(r.name),
-                                     titre: (r.name as NSString).deletingPathExtension,
-                                     date: AnalyseCoffre.dateDuNom(r.name) ?? r.modified, modifie: r.modified))
-            }
+            let rapports = vault.reports.filter(\.downloaded)
+            liste = await Task.detached { () -> [Fichier] in
+                rapports.map { r in
+                    Fichier(id: "coffre:" + r.id, source: .coffre,
+                            url: racine.appendingPathComponent(r.subfolder).appendingPathComponent(r.name),
+                            titre: (r.name as NSString).deletingPathExtension,
+                            date: AnalyseCoffre.dateDuNom(r.name) ?? r.modified, modifie: r.modified)
+                }
+            }.value
         }
         // Le conteneur iCloud se lit hors du fil principal.
         let analyses = await Task.detached { () -> [Fichier] in
@@ -137,7 +141,10 @@ final class RechercheCoffre: ObservableObject {
             guard let self else { return }
             let tous = await self.fichiers()
             let presents = Set(tous.map(\.id))
-            self.documents = self.documents.filter { presents.contains($0.key) }
+            // Ne republier que si un document a disparu : chaque publication redessine la recherche.
+            if self.documents.keys.contains(where: { !presents.contains($0) }) {
+                self.documents = self.documents.filter { presents.contains($0.key) }
+            }
             let aLire = tous.filter { f in self.documents[f.id].map { $0.modifie < f.modifie } ?? true }
             guard !aLire.isEmpty else { self.etat = .pret; return }
             let racine = self.vault?.resolveFolder()
@@ -157,7 +164,8 @@ final class RechercheCoffre: ObservableObject {
                     for d in lus { self.documents[d.id] = d }
                     lus.removeAll()
                 }
-                self.etat = .lecture(fait: n + 1, total: aLire.count)
+                // Tous les dix documents : chaque publication redessine la feuille de recherche.
+                if (n + 1) % 10 == 0 { self.etat = .lecture(fait: n + 1, total: aLire.count) }
             }
             self.etat = .pret
         }

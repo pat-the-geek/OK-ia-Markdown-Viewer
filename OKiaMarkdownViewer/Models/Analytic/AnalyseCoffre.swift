@@ -175,14 +175,23 @@ final class AnalyseCoffre: ObservableObject {
     }
 
     /// « 2026-10-27 rapport.md » → le 27 octobre 2026.
+    ///
+    /// Lue chiffre par chiffre : un `DateFormatter` neuf pour chaque document (et une expression
+    /// régulière) pesait sur le fil principal à chaque relecture du coffre (Patrick, 30/11/2026 :
+    /// « L'écran se bloque au démarrage » de la recherche).
     nonisolated static func dateDuNom(_ nom: String) -> Date? {
-        guard let r = nom.range(of: #"^\d{4}-\d{2}-\d{2}"#, options: .regularExpression) else { return nil }
-        let f = DateFormatter()
-        f.calendar = Calendar(identifier: .gregorian)
-        f.locale = Locale(identifier: "en_US_POSIX")
-        f.dateFormat = "yyyy-MM-dd"
-        return f.date(from: String(nom[r]))
+        let u = Array(nom.utf8.prefix(10))
+        guard u.count == 10, u[4] == UInt8(ascii: "-"), u[7] == UInt8(ascii: "-") else { return nil }
+        func nombre(_ r: Range<Int>) -> Int? {
+            var n = 0
+            for i in r { guard (48...57).contains(u[i]) else { return nil }; n = n * 10 + Int(u[i] - 48) }
+            return n
+        }
+        guard let a = nombre(0..<4), let m = nombre(5..<7), let j = nombre(8..<10),
+              (1...12).contains(m), (1...31).contains(j) else { return nil }
+        return Self.calendrierGregorien.date(from: DateComponents(year: a, month: m, day: j))
     }
+    nonisolated private static let calendrierGregorien = Calendar(identifier: .gregorian)
 
     func enregistrer() {
         try? FileManager.default.createDirectory(at: fichierIndex.deletingLastPathComponent(), withIntermediateDirectories: true)

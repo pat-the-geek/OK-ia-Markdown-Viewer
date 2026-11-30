@@ -167,6 +167,16 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       rend des documents, pas des passages, et la recherche n'était pas le goulot. Mesuré au
       simulateur (harnais `OKIA_INTERROGER`) : « Que fait Elon musk » 0,3 s avant la rédaction ;
       une question sans nom propre, 1,6 s d'expressions pendant la lecture. Pas vu sur un iPhone.
+      **« L'écran se bloque au démarrage » de la recherche du coffre (Patrick, 30/11)** : à
+      l'ouverture, la feuille relançait la lecture du coffre même en cours ; la date de chaque
+      document se lisait dans son nom avec un `DateFormatter` neuf et une expression régulière, sur
+      le fil principal ; la feuille demandait à chaque dessin si Apple Intelligence était là, et se
+      redessinait à chaque document lu. Maintenant : la date lue chiffre par chiffre, la liste des
+      fichiers préparée hors du fil principal, la question posée une fois, la progression publiée
+      tous les dix documents, une lecture en cours poursuivie, la liste republiée seulement si un
+      document a disparu. Mesuré au simulateur (56 rapports de 50 Ko, la feuille ouverte au
+      lancement) : ces quatre postes ne paraissent plus. Reste, au lancement, la vue web des
+      vignettes SVG de l'accueil (`RenduSVG`, d'avant la 1.6). Pas vu sur un iPhone.
 - [x] **2. Le graphe du coffre** (option Analytic, effort moyen ; TACHES-1.7.md, point 8, « réseau
       des entités »). Une vue de plus dans l'analyse du coffre : personnes, organisations et lieux
       reliés par leurs documents communs (les « Souvent avec » déjà calculés), l'épaisseur du lien

@@ -21,6 +21,8 @@ struct RechercheCoffreView: View {
     @State private var interroger: DemandeInterrogation?
     struct DemandeInterrogation: Identifiable { let id = UUID(); let question: String }
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
+    /// Apple Intelligence est-elle là : demandé une fois, pas à chaque dessin de la feuille.
+    @State private var iaDisponible = false
 
     enum Portee: Hashable { case tout, coffre, analyse }
 
@@ -42,7 +44,7 @@ struct RechercheCoffreView: View {
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Button(tr("Fermer")) { dismiss() } }
-                    if DocumentSummarizer.isAvailable {
+                    if iaDisponible {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button { interroger = DemandeInterrogation(question: requete) } label: {
                                 Label(tr("Interroger le coffre"), systemImage: "sparkles")
@@ -70,7 +72,11 @@ struct RechercheCoffreView: View {
                 }
         }
         .tint(orange)
-        .onAppear { recherche.actualiser() }
+        .onAppear {
+            iaDisponible = DocumentSummarizer.isAvailable
+            // Une lecture déjà en cours se poursuit : la relancer la recommençait.
+            if case .lecture = recherche.etat {} else { recherche.actualiser() }
+        }
         // Une recherche par pause dans la frappe, et de nouveau quand la lecture avance.
         .task(id: Cle(requete: requete, portee: portee, documents: recherche.documents.count, sens: parLeSens)) {
             try? await Task.sleep(for: .milliseconds(parLeSens ? 400 : 250))
