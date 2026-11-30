@@ -176,6 +176,42 @@ enum FriseCoffre {
     }
 }
 
+/// Les dernières frises calculées, gardées le temps de la session : rouverte, la frise s'affiche
+/// tout de suite et se met à jour sans roue (Patrick, 30/11/2026 : « Ne doit pas se recharger à
+/// chaque affichage »). Le calcul continue si on quitte la frise, et deux demandes en même temps
+/// n'en font qu'une.
+@MainActor
+final class MemoireFrise {
+    static let partage = MemoireFrise()
+    private var derniers: [String: [FriseCoffre.Evenement]] = [:]
+    private var enCours: [String: Task<[FriseCoffre.Evenement], Never>] = [:]
+
+    private static func cle(_ noms: [String]?) -> String { noms?.joined(separator: "\u{1F}") ?? "" }
+
+    /// La dernière frise calculée pour ces noms (nil : tout le coffre), s'il y en a une.
+    func derniere(noms: [String]?) -> [FriseCoffre.Evenement]? { derniers[Self.cle(noms)] }
+
+    /// Relit les documents qui ont changé, puis la frise (seuls les documents changés sont relus).
+    func calculer(noms: [String]?) async -> [FriseCoffre.Evenement] {
+        let cle = Self.cle(noms)
+        if let t = enCours[cle] { return await t.value }
+        let t = Task { @MainActor () -> [FriseCoffre.Evenement] in
+            let recherche = RechercheCoffre.partage
+            await recherche.aJour(secondes: 60)
+            let documents = Array(recherche.documents.values)
+            return await Task.detached(priority: .userInitiated) {
+                let e = FriseCoffre.evenements(documents)
+                return noms.map { FriseCoffre.filtrer(e, noms: $0) } ?? e
+            }.value
+        }
+        enCours[cle] = t
+        let resultat = await t.value
+        enCours[cle] = nil
+        derniers[cle] = resultat
+        return resultat
+    }
+}
+
 extension FriseCoffre.Evenement {
     /// La date à afficher : le jour, ou l'année seule.
     var libelleDate: String {

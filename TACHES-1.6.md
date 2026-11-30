@@ -192,6 +192,13 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       dates par curl, la frise et l'ouverture d'un document à l'écran ; **pas essayé** : la frise
       d'une entité à l'écran (le même filtre que `entity`, vérifié par curl), un grand coffre, le
       Mac à l'écran.
+      **Après le build 202 (Patrick, 30/11, iPhone, 56 documents : « Ne doit pas se recharger à
+      chaque affichage »)** : la frise relisait le coffre et recalculait tout, roue comprise, à
+      chaque fois qu'on y revenait. `MemoireFrise` garde la dernière frise de la session (tout le
+      coffre, et chaque entité) : rouverte, elle s'affiche tout de suite et se met à jour sans roue ;
+      le calcul continue si on la quitte, deux demandes n'en font qu'une ; celle du coffre se
+      prépare en arrière-plan trois secondes après l'ouverture de l'analyse. Vu au simulateur :
+      frise déjà là au premier affichage, et au retour depuis le graphe.
 - [x] **4. Les liens entre documents et les rétroliens** (pour tous, effort faible à moyen ;
       TACHES-1.7.md, point 5, conception complète). Les liens `mdviewer://coffre/…` et
       `[[nom-du-fichier]]` deviennent cliquables dans le lecteur ; « Cité par » en bas de chaque

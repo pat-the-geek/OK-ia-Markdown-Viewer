@@ -8,7 +8,6 @@ struct FriseView: View {
     var noms: [String]? = nil
     /// Ouvre un document (identifiant de la recherche) et y cherche le texte donné.
     var ouvrir: (String, String) -> Void
-    @ObservedObject private var recherche = RechercheCoffre.partage
     @ObservedObject private var loc = Localization.shared
     @State private var evenements: [FriseCoffre.Evenement] = []
     @State private var lu = false
@@ -59,19 +58,21 @@ struct FriseView: View {
             }
         }
         .task {
-            await recherche.aJour(secondes: 60)
-            let documents = Array(recherche.documents.values)
-            let noms = self.noms
-            let tous = await Task.detached(priority: .userInitiated) { () -> [FriseCoffre.Evenement] in
-                let e = FriseCoffre.evenements(documents)
-                return noms.map { FriseCoffre.filtrer(e, noms: $0) } ?? e
-            }.value
-            evenements = tous
-            lu = true
-            // Rien à venir : le passé d'emblée.
-            if !sensChoisi, !tous.contains(where: { $0.date >= debutDuJour }) { sens = .passe }
+            // La dernière frise tout de suite ; la mise à jour arrive sans roue.
+            if let garde = MemoireFrise.partage.derniere(noms: noms) { montrer(garde) }
+            let tous = await MemoireFrise.partage.calculer(noms: noms)
+            guard !Task.isCancelled, !lu || tous != evenements else { return }
+            montrer(tous)
         }
         .onChange(of: sens) { _, _ in sensChoisi = true }
+    }
+
+    private func montrer(_ tous: [FriseCoffre.Evenement]) {
+        evenements = tous
+        lu = true
+        // Rien à venir : le passé d'emblée.
+        let debutDuJour = Calendar.current.startOfDay(for: Date())
+        if !sensChoisi, !tous.contains(where: { $0.date >= debutDuJour }) { sens = .passe }
     }
 
     /// Par mois ; une année seule (« en 2019 ») a son propre groupe.

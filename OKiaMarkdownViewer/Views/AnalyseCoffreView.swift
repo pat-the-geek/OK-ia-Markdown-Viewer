@@ -134,6 +134,12 @@ struct AnalyseCoffreView: View {
             if !analyse.pointDeLaSemaine(depuis: derniereVisite).vide { vue = .semaine }
         }
         .onDisappear { if semaineVue { PointSemaine.noterVisite() } }
+        // La frise se prépare en arrière-plan : à son premier affichage, elle est déjà là.
+        .task {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            _ = await MemoireFrise.partage.calculer(noms: nil)
+        }
         #if targetEnvironment(macCatalyst)
         .frame(minWidth: 640, minHeight: 620)
         #endif
