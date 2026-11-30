@@ -569,7 +569,19 @@ Mac ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
       26 documents, 26 aperçus (8 vignettes), 26 analyses reçus ; la recherche du client trouve
       « Merkel » dans les documents du Mac ; une modification arrive en moins de 45 s (un seul
       document envoyé) ; un fichier daté de 2020 arrive, puis disparaît quand il est retiré.
-- [ ] **5. Ouvrir un document par le Mac**, gardé en cache.
+- [x] **5. Ouvrir un document par le Mac**, gardé en cache (`ClientMac.ouvrir`) : la recherche,
+      Interroger, les entités, la frise et les liens `mdviewer://coffre` ouvrent, en client, le
+      fichier et ses images voisines reçus du Mac (`mdviewer_app_file`), rangés dans les caches
+      comme dans le coffre ; la copie sert tant qu'elle est de la version que la base connaît, et
+      quand le Mac ne répond pas ; 500 Mo au plus, les moins récemment ouverts partent d'abord.
+      **Les annotations faites ici partent au Mac** (Patrick, 30/11 : « Envoyées au Mac ») :
+      `mdviewer_app_set_annotations`, le seul outil qui écrit, réservé aux appareils — le Mac relit
+      le bloc et le réécrit lui-même, seulement si le texte est celui que l'appareil a annoté ; le
+      Mac injoignable, elles attendent la prochaine synchronisation. Harnais `OKIA_ANNOTER=<mot>`.
+      Vu avec deux simulateurs par Tailscale (30/11) : le document et son image voisine reçus ; un
+      surlignage fait sur l'iPhone écrit par l'iPad dans son fichier, et visible en l'y ouvrant.
+      Limite qui n'est pas propre au client : une image posée à côté d'un fichier (et non intégrée
+      au texte) ne s'affiche pas dans le lecteur, en client comme en autonome.
 - [ ] **6. L'app en client** : accueil, recherche, Interroger, entités, carte, frise ; « Mac
       injoignable ».
 - [ ] **7. Essais** : deux simulateurs, puis l'iMac et l'iPhone par Tailscale.

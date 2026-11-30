@@ -83,6 +83,23 @@ enum AnnotationsIntegrees {
         return joindre(sans(texte), b)
     }
 
+    /// 1.6, le Mac fournisseur : le bloc qu'un appareil relié envoie, relu (un bloc qui ne se lit
+    /// pas n'est pas écrit) et réécrit par l'app elle-même — rien d'autre n'entre dans le fichier.
+    /// Nil : ce n'est pas un bloc d'annotations.
+    static func blocRecu(_ texte: String) -> Bloc? {
+        let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard t.hasPrefix(entete) else { return nil }
+        return separer("x\n\n" + t + "\n").bloc
+    }
+
+    /// `texte` avec ce bloc à la place du sien ; sans annotations, le texte seul.
+    static func remplacer(_ texte: String, par bloc: Bloc) -> String? {
+        let reste = sans(texte)
+        if bloc.annotations.isEmpty { return reste }
+        guard let b = texteDuBloc(bloc) else { return nil }
+        return joindre(reste, b)
+    }
+
     /// Une écriture à la fois, dans l'ordre.
     private static let file = DispatchQueue(label: "ch.ok-ia.annotations-integrees", qos: .utility)
 
@@ -96,6 +113,11 @@ enum AnnotationsIntegrees {
         let cle = IdentiteDocument(d).cle
         let nouveau = bloc(annotations, ecrit: ecrit)
         guard let texteBloc = texteDuBloc(nouveau) else { return }
+        // 1.6, appareil client : un document du Mac (sa copie en cache) — les annotations partent
+        // aussi au Mac, qui les écrit dans son fichier (`ClientMac`). La copie d'ici les garde.
+        if ClientMac.idDuCache(u) != nil {
+            ClientMac.partage.envoyerAnnotations(fichier: u, cle: cle, bloc: texteBloc)
+        }
         let racine = VaultStore.partage.resolveFolder()
         file.async {
             let fichier = u.startAccessingSecurityScopedResource()

@@ -173,6 +173,7 @@ final class ClientMac: ObservableObject {
                 etat = .aJour
                 derniereSynchro = Date()
                 if majLe > 0 { majSurLeMac = Date(timeIntervalSince1970: majLe) }
+                await envoyerAnnotationsEnAttente()
                 return
             }
             var distants = (r["documents"] as? [[String: Any]]) ?? []
@@ -198,6 +199,7 @@ final class ClientMac: ObservableObject {
             etat = .aJour
             derniereSynchro = Date()
             await RechercheCoffre.partage.rechargerDepuisLaBase()
+            await envoyerAnnotationsEnAttente()
             #if DEBUG
             print("[client] synchronisé :", distants.count, "documents reçus,", partis.count, "retirés")
             #endif
@@ -291,6 +293,193 @@ final class ClientMac: ObservableObject {
         if !partis.isEmpty || !aAnalyser.isEmpty {
             AnalyseCoffre.partage.enregistrer()
             AnalyseCoffre.partage.rassembler()
+        }
+    }
+
+    // MARK: - Ouvrir un document du Mac (étape 5)
+
+    /// Les documents reçus du Mac, rangés comme dans son coffre (« coffre/… », « analyse/… ») : leurs
+    /// images voisines s'y retrouvent par leur chemin relatif. Dans les caches de l'app (le système
+    /// peut les vider), plafonnés à 500 Mo : les moins récemment ouverts partent d'abord.
+    nonisolated static var dossierCache: URL {
+        let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first ?? FileManager.default.temporaryDirectory
+        return caches.appendingPathComponent("CoffreDuMac", isDirectory: true)
+    }
+
+    /// Le fichier en cache d'un document du Mac. Nil : un identifiant qui sortirait du cache.
+    nonisolated static func cheminCache(_ id: String) -> URL? {
+        let relatif: String
+        if id.hasPrefix("coffre:") { relatif = "coffre/" + id.dropFirst("coffre:".count) }
+        else if id.hasPrefix("analyse:") { relatif = "analyse/" + id.dropFirst("analyse:".count) }
+        else { return nil }
+        let morceaux = relatif.split(separator: "/").map(String.init)
+        guard !morceaux.contains(".."), !morceaux.isEmpty else { return nil }
+        return morceaux.reduce(dossierCache) { $0.appendingPathComponent($1) }
+    }
+
+    /// L'identifiant d'un document du Mac, d'après son fichier en cache ; nil hors du cache.
+    nonisolated static func idDuCache(_ url: URL) -> String? {
+        let racine = dossierCache.standardizedFileURL.path + "/"
+        let chemin = url.standardizedFileURL.path
+        guard chemin.hasPrefix(racine) else { return nil }
+        let relatif = String(chemin.dropFirst(racine.count))
+        if relatif.hasPrefix("coffre/") {
+            let reste = String(relatif.dropFirst("coffre/".count))
+            return "coffre:" + (reste.contains("/") ? reste : "/" + reste)
+        }
+        if relatif.hasPrefix("analyse/") { return "analyse:/" + relatif.dropFirst("analyse/".count) }
+        return nil
+    }
+
+    /// Ouvre un document du Mac : la copie en cache si elle est de la version que la base connaît,
+    /// sinon le fichier (et ses images) demandé au Mac ; le Mac injoignable, la dernière copie.
+    func ouvrir(_ id: String, chercher: String?, store: DocumentStore) {
+        guard let local = Self.cheminCache(id) else { store.errorMessage = tr("Document introuvable dans le coffre."); return }
+        let modifie = RechercheCoffre.partage.documents[id]?.modifie
+        let nom = local.lastPathComponent
+        store.ouvrirHorsFil(nom: nom, echec: tr("Le Mac ne répond pas, et ce document n’a jamais été ouvert ici."),
+                            chercher: chercher) { [weak self] in
+            guard let self else { return nil }
+            if let modifie, let m = Self.dateDuCache(local), abs(m.timeIntervalSince(modifie)) < 1 {
+                Self.noterOuverture(id)
+                return (local, nil)
+            }
+            do {
+                let r = try await self.appeler("mdviewer_app_file", ["id": id], delai: 90)
+                try await Task.detached(priority: .userInitiated) { try Self.ranger(r, dans: local) }.value
+                Self.noterOuverture(id)
+                Task.detached(priority: .utility) { Self.elaguer() }
+                return (local, nil)
+            } catch {
+                // Le Mac injoignable : la dernière copie reçue, s'il y en a une.
+                if FileManager.default.fileExists(atPath: local.path) { Self.noterOuverture(id); return (local, nil) }
+                return nil
+            }
+        }
+    }
+
+    nonisolated private static func dateDuCache(_ url: URL) -> Date? {
+        (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+    }
+
+    /// Écrit le fichier reçu et ses images à côté de lui ; sa date est celle du Mac.
+    nonisolated private static func ranger(_ r: [String: Any], dans local: URL) throws {
+        guard let markdown = r["markdown"] as? String else { throw Erreur.reponse("Réponse illisible du Mac.") }
+        let fm = FileManager.default
+        let dossier = local.deletingLastPathComponent()
+        try fm.createDirectory(at: dossier, withIntermediateDirectories: true)
+        try markdown.write(to: local, atomically: true, encoding: .utf8)
+        var fichiers = [local.lastPathComponent]
+        for i in (r["images"] as? [[String: Any]]) ?? [] {
+            guard let chemin = i["path"] as? String, let b = i["data"] as? String, let d = Data(base64Encoded: b),
+                  !chemin.split(separator: "/").contains(".."), !chemin.hasPrefix("/") else { continue }
+            let cible = dossier.appendingPathComponent(chemin)
+            guard cible.standardizedFileURL.path.hasPrefix(dossierCache.standardizedFileURL.path + "/") else { continue }
+            try? fm.createDirectory(at: cible.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try? d.write(to: cible, options: .atomic)
+            fichiers.append(chemin)
+        }
+        if let m = r["modified"] as? Double {
+            try? fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: m)], ofItemAtPath: local.path)
+        }
+        if let id = idDuCache(local) { retenirFichiers(id, dossier: dossier, fichiers: fichiers) }
+    }
+
+    // MARK: Le cache, plafonné
+
+    private static let verrouCache = NSLock()
+    /// identifiant → dernière ouverture et fichiers (relatifs au cache).
+    private struct Entree: Codable { var ouvert: Date; var fichiers: [String] }
+    nonisolated private static var fichierIndex: URL { dossierCache.appendingPathComponent(".index.json") }
+
+    nonisolated private static func lireIndex() -> [String: Entree] {
+        (try? Data(contentsOf: fichierIndex)).flatMap { try? JSONDecoder().decode([String: Entree].self, from: $0) } ?? [:]
+    }
+
+    nonisolated private static func ecrireIndex(_ i: [String: Entree]) {
+        try? FileManager.default.createDirectory(at: dossierCache, withIntermediateDirectories: true)
+        if let d = try? JSONEncoder().encode(i) { try? d.write(to: fichierIndex, options: .atomic) }
+    }
+
+    nonisolated private static func retenirFichiers(_ id: String, dossier: URL, fichiers: [String]) {
+        verrouCache.lock(); defer { verrouCache.unlock() }
+        let base = dossierCache.standardizedFileURL.path + "/"
+        let rel = fichiers.map { String(dossier.appendingPathComponent($0).standardizedFileURL.path.dropFirst(base.count)) }
+        var i = lireIndex()
+        i[id] = Entree(ouvert: Date(), fichiers: rel)
+        ecrireIndex(i)
+    }
+
+    nonisolated private static func noterOuverture(_ id: String) {
+        verrouCache.lock(); defer { verrouCache.unlock() }
+        var i = lireIndex()
+        guard var e = i[id] else { return }
+        e.ouvert = Date()
+        i[id] = e
+        ecrireIndex(i)
+    }
+
+    /// Au-delà de 500 Mo, les documents les moins récemment ouverts partent, avec leurs images.
+    nonisolated static func elaguer(plafond: Int64 = 500 << 20) {
+        verrouCache.lock(); defer { verrouCache.unlock() }
+        let fm = FileManager.default
+        var i = lireIndex()
+        func taille(_ rel: String) -> Int64 {
+            ((try? fm.attributesOfItem(atPath: dossierCache.appendingPathComponent(rel).path)[.size]) as? NSNumber)?.int64Value ?? 0
+        }
+        var total = i.values.reduce(Int64(0)) { $0 + $1.fichiers.reduce(0) { $0 + taille($1) } }
+        guard total > plafond else { return }
+        for (id, e) in i.sorted(by: { $0.value.ouvert < $1.value.ouvert }) where total > plafond {
+            for rel in e.fichiers {
+                total -= taille(rel)
+                try? fm.removeItem(at: dossierCache.appendingPathComponent(rel))
+            }
+            i[id] = nil
+        }
+        ecrireIndex(i)
+    }
+
+    // MARK: - Les annotations faites ici, envoyées au Mac
+
+    private static let cleAnnotations = "okia.client.annotationsEnAttente"
+    private struct AEnvoyer: Codable { var cle: String; var bloc: String }
+
+    /// Les annotations d'un document du Mac (son fichier en cache) partent au Mac, qui les écrit
+    /// dans son fichier (Patrick, 30/11/2026 : « Envoyées au Mac »). Le Mac injoignable, elles
+    /// attendent la prochaine synchronisation ; la dernière version d'un document l'emporte.
+    func envoyerAnnotations(fichier: URL, cle: String, bloc: String) {
+        guard let id = Self.idDuCache(fichier) else { return }
+        var attente = Self.annotationsEnAttente()
+        attente[id] = AEnvoyer(cle: cle, bloc: bloc)
+        Self.garderAnnotations(attente)
+        Task { await envoyerAnnotationsEnAttente() }
+    }
+
+    private static func annotationsEnAttente() -> [String: AEnvoyer] {
+        (UserDefaults.standard.data(forKey: cleAnnotations)).flatMap { try? JSONDecoder().decode([String: AEnvoyer].self, from: $0) } ?? [:]
+    }
+
+    private static func garderAnnotations(_ a: [String: AEnvoyer]) {
+        if a.isEmpty { UserDefaults.standard.removeObject(forKey: cleAnnotations) }
+        else if let d = try? JSONEncoder().encode(a) { UserDefaults.standard.set(d, forKey: cleAnnotations) }
+    }
+
+    /// Envoie ce qui attend ; ce que le Mac a écrit, ou refusé (le texte a changé là-bas), quitte la
+    /// file ; ce qui n'a pas pu partir (Mac injoignable) y reste.
+    func envoyerAnnotationsEnAttente() async {
+        guard actif else { return }
+        for (id, a) in Self.annotationsEnAttente() {
+            guard let r = try? await appeler("mdviewer_app_set_annotations", ["id": id, "key": a.cle, "block": a.bloc]) else { return }
+            var attente = Self.annotationsEnAttente()
+            if attente[id]?.bloc == a.bloc { attente[id] = nil }
+            Self.garderAnnotations(attente)
+            // Écrit là-bas : la copie d'ici porte le même texte ; elle prend la date du Mac.
+            if r["written"] as? Bool == true, let m = r["modified"] as? Double, let local = Self.cheminCache(id) {
+                try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: m)], ofItemAtPath: local.path)
+            }
+            #if DEBUG
+            print("[client] annotations de", id, ":", r)
+            #endif
         }
     }
 

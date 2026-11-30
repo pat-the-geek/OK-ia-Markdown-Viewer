@@ -329,6 +329,14 @@ final class DocumentStore: ObservableObject {
     /// nom de fichier ; à sa section si le lien en nomme une. Un lien vers un document introuvable ne
     /// dit rien de ce que contient le coffre.
     func ouvrirLienCoffre(chemin: String, section: String?) {
+        // 1.6, appareil client : le document vient du Mac (`ClientMac`).
+        if ModeCoffre.courant == .client {
+            let c = chemin.hasPrefix("/") ? String(chemin.dropFirst()) : chemin
+            let s = section?.trimmingCharacters(in: .whitespaces)
+            sectionDemandee = (s?.isEmpty ?? true) ? nil : s
+            ClientMac.partage.ouvrir("coffre:" + (c.contains("/") ? c : "/" + c), chercher: nil, store: self)
+            return
+        }
         guard vault.resolveFolder() != nil else {
             errorMessage = tr("Le dossier du coffre n’est plus accessible."); return
         }
@@ -343,6 +351,11 @@ final class DocumentStore: ObservableObject {
     /// Option Analytic (1.4) : ouvre un document trouvé par la recherche du coffre ou par Spotlight
     /// (`RechercheCoffre`), et y cherche `chercher`.
     func ouvrirTrouve(_ id: String, chercher: String? = nil) {
+        // 1.6, appareil client : le document vient du Mac, jamais du disque (`ClientMac`).
+        if ModeCoffre.courant == .client {
+            ClientMac.partage.ouvrir(id, chercher: chercher, store: self)
+            return
+        }
         if id.hasPrefix("coffre:") {
             let rapport = String(id.dropFirst("coffre:".count))
             if !vault.reports.contains(where: { $0.id == rapport }) { vault.refresh() }
@@ -606,7 +619,7 @@ final class DocumentStore: ObservableObject {
     /// son signet pour les récents, puis l'affiche. `portee` : le dossier qui détient l'accès (le
     /// coffre), ouvert le temps de lire. Le bandeau n'apparaît qu'après un instant : un fichier local
     /// s'ouvre avant, sans clignoter.
-    func ouvrirHorsFil(nom: String, echec: String? = nil, annotation: String? = nil,
+    func ouvrirHorsFil(nom: String, echec: String? = nil, annotation: String? = nil, chercher: String? = nil,
                        trouver: @escaping () async -> (url: URL, portee: URL?)?) {
         let jeton = UUID()
         jetonOuverture = jeton
@@ -657,6 +670,7 @@ final class DocumentStore: ObservableObject {
                 if let s = lu.1 { self.recents.add(url: url, signet: s) }
                 self.errorMessage = nil
                 self.annotationDemandee = annotation
+                if let chercher { self.rechercheDemandee = chercher }
             case .failure(let e):
                 self.errorMessage = echec ?? e.localizedDescription
             }
@@ -837,6 +851,17 @@ struct OKiaMarkdownViewerApp: App {
         }
         if let id = env["OKIA_TROUVE"], !id.isEmpty {
             DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { store.ouvrirTrouve(id) }
+        }
+        // OKIA_ANNOTER=<mot> : surligne ce mot dans le document ouvert, huit secondes après le
+        // lancement — comme un surlignage fait à la main (1.6 : un client l'envoie au Mac).
+        if let mot = env["OKIA_ANNOTER"], !mot.isEmpty {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
+                guard let d = store.document else { return }
+                let a = Annotation(type: .surligne, couleur: .jaune, ancre: AncreAnnotation(exact: mot, prefix: "", suffix: ""))
+                let identite = IdentiteDocument(d)
+                AnnotationsStore.ecrire([a], pour: identite)
+                AnnotationsIntegrees.inscrire([a], document: d, ecrit: Date())
+            }
         }
         // OKIA_RELIER=<clé>|<fichier> : relie les annotations d'un document introuvable à un fichier,
         // comme « Relier à un document… » (le sélecteur de fichiers ne se manie pas au simulateur).

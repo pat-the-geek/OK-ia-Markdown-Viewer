@@ -38,6 +38,12 @@ enum OutilsAppareils {
         MCP.Outil("mdviewer_app_file", "Un fichier",
                   "Pour les appareils reliés : le fichier Markdown d'un document, et les images posées à côté de lui qu'il cite (base64).",
                   proprietes: ["id": .texte("L'identifiant du document.")], requis: ["id"]),
+        MCP.Outil("mdviewer_app_set_annotations", "Écrire des annotations",
+                  "Pour les appareils reliés : les annotations faites sur l'appareil, écrites dans le fichier du Mac — si son texte est celui que l'appareil a annoté (`key`). Le seul outil qui écrit ; jamais pour un assistant.",
+                  proprietes: ["id": .texte("L'identifiant du document."),
+                               "key": .texte("La clé du document annoté (IdentiteDocument)."),
+                               "block": .texte("Le bloc d'annotations (commentaire md-viewer-annotations).")],
+                  requis: ["id", "key", "block"], ecrit: true),
         MCP.Outil("mdviewer_app_ask", "Interroger le coffre",
                   "Pour les appareils reliés : « Interroger le coffre » sur le Mac, avec son modèle ; la réponse et ses sources.",
                   proprietes: ["question": .texte("La question.")], requis: ["question"]),
@@ -55,6 +61,11 @@ enum OutilsAppareils {
         case "mdviewer_app_file":
             guard let id = a["id"]?.texteOuNil else { return (MCP.erreurOutil("Paramètre « id » manquant."), nil) }
             return (await fichier(id), id)
+        case "mdviewer_app_set_annotations":
+            guard let id = a["id"]?.texteOuNil, let cle = a["key"]?.texteOuNil, let bloc = a["block"]?.texteOuNil else {
+                return (MCP.erreurOutil("Paramètres « id », « key » et « block » requis."), nil)
+            }
+            return (await ecrireAnnotations(id, cle: cle, bloc: bloc), id)
         case "mdviewer_app_ask":
             guard let q = a["question"]?.texteOuNil, !q.trimmingCharacters(in: .whitespaces).isEmpty else {
                 return (MCP.erreurOutil("Paramètre « question » manquant."), nil)
@@ -186,24 +197,54 @@ enum OutilsAppareils {
         return MCP.contenuAppareil(["analyses": lignes])
     }
 
+    /// Le fichier d'un document que le coffre liste, et le dossier qui en détient l'accès. Un
+    /// document tout juste arrivé : la liste du coffre est relue une fois.
+    private static func emplacement(_ id: String) async -> (url: URL, racine: URL)? {
+        let vault = VaultStore.partage
+        if id.hasPrefix("analyse:") {
+            guard let u = RechercheCoffre.urlAnalyse(id) else { return nil }
+            return (u, RangementDocuments.dossierAnalyses())
+        }
+        if !vault.reports.contains(where: { "coffre:" + $0.id == id }) { await listeAJour(force: true) }
+        guard let r = vault.reports.first(where: { "coffre:" + $0.id == id }), let base = await vault.racineHorsFil() else { return nil }
+        return (base.appendingPathComponent(r.subfolder).appendingPathComponent(r.name), base)
+    }
+
+    /// Les annotations d'un appareil client (Patrick, 30/11/2026 : « Envoyées au Mac ») : écrites
+    /// dans le fichier si son texte est celui que l'appareil a annoté ; sinon rien, et l'appareil
+    /// reçoit la nouvelle version à sa prochaine ouverture. Le bloc est relu puis réécrit par l'app.
+    private static func ecrireAnnotations(_ id: String, cle: String, bloc texteBloc: String) async -> Data {
+        guard let bloc = AnnotationsIntegrees.blocRecu(texteBloc) else { return MCP.erreurOutil("Bloc d'annotations illisible.") }
+        guard let (url, racine) = await emplacement(id) else { return MCP.erreurOutil("Document inconnu.") }
+        let r = await Task.detached(priority: .userInitiated) { () -> [String: Any] in
+            let acces = racine.startAccessingSecurityScopedResource()
+            defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+            var resultat: [String: Any] = ["written": false]
+            var erreur: NSError?
+            NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &erreur) { cible in
+                guard let donnees = try? Data(contentsOf: cible), let texte = String(data: donnees, encoding: .utf8) else {
+                    resultat["reason"] = "unreadable"; return
+                }
+                guard IdentiteDocument.cle(fichier: url, octets: donnees) == cle else { resultat["reason"] = "changed"; return }
+                guard let nouveau = AnnotationsIntegrees.remplacer(texte, par: bloc) else { resultat["reason"] = "unreadable"; return }
+                if nouveau != texte {
+                    do { try nouveau.write(to: cible, atomically: true, encoding: .utf8) } catch { resultat["reason"] = "write"; return }
+                }
+                resultat["written"] = true
+            }
+            if resultat["written"] as? Bool == true,
+               let m = (try? url.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate {
+                resultat["modified"] = m.timeIntervalSince1970
+            }
+            return resultat
+        }.value
+        return MCP.contenuAppareil(r)
+    }
+
     /// Le fichier et ses images voisines. Seuls les documents que le coffre liste se lisent, et une
     /// image ne sort pas du dossier du coffre (ni `..`, ni chemin absolu).
     private static func fichier(_ id: String) async -> Data {
-        let vault = VaultStore.partage
-        var url: URL?
-        var racine: URL?
-        if id.hasPrefix("analyse:") {
-            url = RechercheCoffre.urlAnalyse(id)
-            racine = RangementDocuments.dossierAnalyses()
-        } else {
-            // Un document tout juste arrivé : la liste du coffre relue une fois.
-            if !vault.reports.contains(where: { "coffre:" + $0.id == id }) { await listeAJour(force: true) }
-        }
-        if url == nil, let r = vault.reports.first(where: { "coffre:" + $0.id == id }), let base = await vault.racineHorsFil() {
-            url = base.appendingPathComponent(r.subfolder).appendingPathComponent(r.name)
-            racine = base
-        }
-        guard let url, let racine else { return MCP.erreurOutil("Document inconnu.") }
+        guard let (url, racine) = await emplacement(id) else { return MCP.erreurOutil("Document inconnu.") }
         let lu = await Task.detached(priority: .userInitiated) { () -> [String: Any]? in
             let acces = racine.startAccessingSecurityScopedResource()
             defer { if acces { racine.stopAccessingSecurityScopedResource() } }

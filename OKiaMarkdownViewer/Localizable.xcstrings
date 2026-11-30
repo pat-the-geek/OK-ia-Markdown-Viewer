@@ -78447,6 +78447,101 @@
           }
         }
       }
+    },
+    "Le Mac ne répond pas, et ce document n’a jamais été ouvert ici.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Mac ne répond pas, et ce document n’a jamais été ouvert ici."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Mac is not responding, and this document has never been opened here."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Mac antwortet nicht, und dieses Dokument wurde hier noch nie geöffnet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Mac no responde y este documento nunca se ha abierto aquí."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il Mac non risponde e questo documento non è mai stato aperto qui."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac が応答せず、この書類はこのデバイスで一度も開かれていません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac이 응답하지 않으며, 이 문서는 이 기기에서 열린 적이 없습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 没有响应,且此文稿从未在这里打开过。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Mac não responde, e este documento nunca foi aberto aqui."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De Mac reageert niet en dit document is hier nog nooit geopend."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac не отвечает, а этот документ здесь ещё не открывали."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac не відповідає, а цей документ тут ще не відкривали."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac yanıt vermiyor ve bu belge burada hiç açılmadı."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy Mac không phản hồi và tài liệu này chưa từng được mở ở đây."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac जवाब नहीं दे रहा, और यह दस्तावेज़ यहाँ कभी नहीं खोला गया।"
+          }
+        }
+      }
     }
   }
 }
