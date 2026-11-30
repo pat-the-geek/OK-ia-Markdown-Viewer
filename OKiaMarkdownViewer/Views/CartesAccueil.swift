@@ -75,9 +75,12 @@ final class ApercusDocuments {
         if let carte { parCarte[carte] = cle }
         if let a = memoire[cle] { return a }
         // Le cadrage de la vignette avec elle, hors du fil principal (`Cadrage`).
+        let client = ModeCoffre.courant == .client
         let a = await Task.detached(priority: .utility) {
             // 1.6 : l'aperçu que la lecture du coffre a rangé dans la base locale, s'il est à jour.
             if let a = Self.depuisLaBase(url, portee: portee) { return a }
+            // Un appareil client ne lit pas le disque : sans aperçu reçu du Mac, le nom seul.
+            if client { return ApercuDocument(image: nil, titre: url.deletingPathExtension().lastPathComponent, extrait: "", origine: nil) }
             let a = Self.calculer(url, portee: portee)
             if let i = a.image { await Cadrage.calculer(i, cle: cle) }
             return a

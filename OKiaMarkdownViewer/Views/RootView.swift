@@ -183,6 +183,7 @@ struct RootView: View {
         .modifier(BrancheInterrogerCoffre(store: store))
         // Les modes « à l'ouverture » et « en continu » de l'analyse du coffre (1.6).
         .modifier(AnalyseAutomatique(store: store))
+        .modifier(LienMacPropose())
         .sheet(item: $rechercheCoffre) { demande in
             RechercheCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) },
                                 requete: demande.requete)
@@ -449,6 +450,25 @@ private struct BrancheInterrogerCoffre: ViewModifier {
                 InterrogerCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) }, question: Self.questionHarnais)
                     .presentationSizing(.page)
             }
+    }
+}
+
+/// 1.6 : le code QR d'un Mac fournisseur a été visé (`mdviewer://relier`) : se relier, avec
+/// l'accord de l'utilisateur.
+private struct LienMacPropose: ViewModifier {
+    @ObservedObject private var client = ClientMac.partage
+
+    func body(content: Content) -> some View {
+        // La proposition passe au bouton (`presenting`) : SwiftUI efface la liaison avant d'exécuter
+        // l'action, et « Se relier » ne trouvait plus rien.
+        content.alert(tr("Se relier à %@ ?", client.propose?.lien.nomMac ?? "Mac"),
+                      isPresented: Binding(get: { client.propose != nil }, set: { if !$0 { client.propose = nil } }),
+                      presenting: client.propose) { p in
+            Button(tr("Se relier")) { client.relier(p.lien, jeton: p.jeton) }
+            Button(tr("Annuler"), role: .cancel) {}
+        } message: { _ in
+            Text(tr("Cet appareil devient client de ce Mac : il reçoit du Mac le coffre, ses vignettes et son analyse, et ne lit plus le coffre lui-même."))
+        }
     }
 }
 

@@ -19,9 +19,12 @@ struct BaseCoffreSection: View {
                 Picker(tr("Mode"), selection: $mode) {
                     ForEach(ModeCoffre.disponibles) { m in Text(m.libelle).tag(m.rawValue) }
                 }
-                .onChange(of: mode) { _, _ in ServeurMCPCoffre.partage.appliquerReglage() }
+                .onChange(of: mode) { _, _ in ServeurMCPCoffre.partage.appliquerReglage(); ClientMac.partage.demarrer() }
                 if ModeCoffre.courant == .fournisseur {
                     NavigationLink(tr("Appareils reliés")) { AppareilsReliesView() }
+                }
+                if ModeCoffre.courant == .client {
+                    ClientMacLignes()
                 }
             }
             LabeledContent(tr("Taille")) {
@@ -76,5 +79,82 @@ struct BaseCoffreSection: View {
 
     private func mesurer() async {
         taille = await Task.detached(priority: .utility) { BaseCoffre.partage.taille() }.value
+    }
+}
+
+/// 1.6 — L'appareil client : son Mac, l'état de la synchronisation, et se relier ou se délier
+/// (`ClientMac`).
+private struct ClientMacLignes: View {
+    @ObservedObject private var client = ClientMac.partage
+    @State private var saisir = false
+
+    var body: some View {
+        if let lien = client.lien {
+            LabeledContent(tr("Mac relié"), value: lien.nomMac)
+            LabeledContent(tr("Adresse"), value: lien.hote)
+            // La dernière mise à jour du coffre sur le Mac : ce que l'appareil a reçu.
+            if let maj = client.majSurLeMac {
+                LabeledContent(tr("Mis à jour sur le Mac"),
+                               value: maj.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Localization.shared.locale)))
+            }
+            switch client.etat {
+            case .synchro(let fait, let total):
+                Text(tr("Synchronisation… %d sur %d", fait, total)).foregroundStyle(.secondary)
+            case .injoignable(let depuis, let message):
+                VStack(alignment: .leading, spacing: 2) {
+                    Text(tr("Mac injoignable depuis %@", depuis.formatted(date: .omitted, time: .shortened)))
+                        .foregroundStyle(.orange)
+                    Text(message).font(.caption).foregroundStyle(.secondary)
+                }
+            case .aJour:
+                if let d = client.derniereSynchro {
+                    Text(tr("À jour, %@", d.formatted(date: .omitted, time: .shortened))).foregroundStyle(.secondary)
+                }
+            case .inactif:
+                EmptyView()
+            }
+            Button(tr("Synchroniser maintenant")) { Task { await client.synchroniser() } }
+            Button(tr("Se délier"), role: .destructive) { client.delier() }
+        } else {
+            Button(tr("Se relier à un Mac…")) { saisir = true }
+                .sheet(isPresented: $saisir) { SaisieLienMac() }
+        }
+    }
+}
+
+/// Se relier sans code QR : l'adresse du Mac et le code de l'appareil, tels que les montre le Mac.
+private struct SaisieLienMac: View {
+    @Environment(\.dismiss) private var dismiss
+    @State private var adresse = ""
+    @State private var code = ""
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(tr("Adresse du Mac"), text: $adresse)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.URL)
+                    SecureField(tr("Code de l’appareil"), text: $code)
+                } footer: {
+                    Text(tr("Sur le Mac : Réglages ▸ Base locale du coffre ▸ Appareils reliés ▸ Relier un appareil."))
+                }
+            }
+            .navigationTitle(tr("Se relier à un Mac…"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { dismiss() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(tr("Se relier")) {
+                        let h = adresse.trimmingCharacters(in: .whitespaces)
+                        ClientMac.partage.relier(.init(hote: h, port: Int(ServeurMCPCoffre.port), nomMac: h),
+                                                 jeton: code.trimmingCharacters(in: .whitespacesAndNewlines))
+                        dismiss()
+                    }
+                    .disabled(adresse.isEmpty || !code.hasPrefix("mdva_"))
+                }
+            }
+        }
     }
 }

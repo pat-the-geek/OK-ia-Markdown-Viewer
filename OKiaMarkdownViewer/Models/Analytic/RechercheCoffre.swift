@@ -190,6 +190,11 @@ final class RechercheCoffre: ObservableObject {
     /// `rapatrier` : demander à iCloud les fichiers libérés (la recherche ouverte) ; en arrière-plan,
     /// ils sont laissés de côté — l'iPhone ne télécharge pas le coffre entier à chaque lancement.
     func actualiser(rapatrier: Bool = true) {
+        // 1.6 : un appareil client ne lit jamais le disque (`ClientMac`) : sa base vient du Mac.
+        if ModeCoffre.courant == .client {
+            Task { await rechargerDepuisLaBase() }
+            return
+        }
         lecture?.cancel()
         vignettes?.cancel()
         numeroLecture += 1
@@ -321,7 +326,7 @@ final class RechercheCoffre: ObservableObject {
     /// lus tout de suite, en arrière-plan — leurs textes, leur Markdown et leur aperçu dans la base —,
     /// sans rapatrier d'iCloud ce que l'iPhone a libéré. Une lecture en cours suit son cours.
     func surChangementDuCoffre() {
-        guard AchatAnalytic.partage.acces, BaseCoffre.partage.disponible else { return }
+        guard AchatAnalytic.partage.acces, BaseCoffre.partage.disponible, ModeCoffre.courant != .client else { return }
         changement?.cancel()
         changement = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2))
@@ -330,6 +335,15 @@ final class RechercheCoffre: ObservableObject {
         }
     }
     private var changement: Task<Void, Never>?
+
+    /// 1.6, appareil client : les fiches de la base, que la synchronisation avec le Mac vient de
+    /// remplir (`ClientMac`).
+    func rechargerDepuisLaBase() async {
+        let fiches = await Task.detached(priority: .userInitiated) { Self.fichesDeLaBase() }.value
+        documents = fiches
+        baseLue = true
+        etat = .pret
+    }
 
     /// Réglages ▸ « Régénérer la base » : textes et aperçus vidés, puis relus depuis les fichiers du
     /// coffre. L'analyse des entités reste.
@@ -565,6 +579,8 @@ final class RechercheCoffre: ObservableObject {
     /// Envoie à Spotlight les documents nouveaux ou modifiés, retire ceux qui ont disparu. Sans
     /// l'option, vide l'index. Peu après l'appel : un lot d'imports n'envoie qu'une fois.
     func indexerSpotlight() {
+        // Un appareil client ne lit pas les fichiers : Spotlight attendra la base (étape 8).
+        if ModeCoffre.courant == .client { return }
         #if DEBUG
         // Les documents de démonstration des captures n'ont rien à faire dans Spotlight.
         if ModeDemo.actif { return }

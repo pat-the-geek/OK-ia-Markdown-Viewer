@@ -1,0 +1,419 @@
+import Foundation
+import Network
+import Security
+import UIKit
+
+/// 1.6 — L'appareil client d'un Mac fournisseur (PLAN-FOURNISSEUR-CLIENT.md, étape 4 ; Patrick,
+/// 30/11/2026 : « le client dispose aussi de sa base de données mais n'accède jamais directement à
+/// une lecture de disque. Il passe par le serveur MCP »).
+///
+/// Le lien (l'adresse du Mac, son port, son nom ; le jeton dans le trousseau) vient du code QR que
+/// montre le Mac (`mdviewer://relier`), ou se tape dans les réglages. La synchronisation remplit la
+/// base locale (`BaseCoffre` : fiches et textes, aperçus) et l'index de l'analyse des entités
+/// (`AnalyseCoffre`) avec ce que le Mac a déjà calculé : au lancement, au retour au premier plan,
+/// puis toutes les trente secondes tant que l'app est active. Rien ne se lit sur le disque.
+@MainActor
+final class ClientMac: ObservableObject {
+    static let partage = ClientMac()
+
+    struct Lien: Codable, Equatable {
+        var hote: String
+        var port: Int
+        var nomMac: String
+    }
+
+    enum Etat: Equatable {
+        case inactif
+        case synchro(fait: Int, total: Int)
+        case aJour
+        /// Le Mac ne répond pas, depuis cette heure.
+        case injoignable(depuis: Date, message: String)
+    }
+
+    @Published private(set) var lien: Lien?
+    @Published private(set) var etat: Etat = .inactif
+    @Published private(set) var derniereSynchro: Date?
+    /// La date et l'heure de la dernière mise à jour du coffre sur le Mac, telle que reçue.
+    @Published private(set) var majSurLeMac: Date?
+    /// Un lien lu dans un code QR, en attente de l'accord de l'utilisateur.
+    @Published var propose: (lien: Lien, jeton: String)?
+
+    private static let cleLien = "okia.client.lien"
+    private static let cleEtat = "okia.client.etat"
+    private static let cleMajLe = "okia.client.majLe"
+    private var boucle: Task<Void, Never>?
+    private var enCours = false
+
+    private init() {
+        if let d = UserDefaults.standard.data(forKey: Self.cleLien) {
+            lien = try? JSONDecoder().decode(Lien.self, from: d)
+        }
+        let maj = UserDefaults.standard.double(forKey: Self.cleMajLe)
+        if maj > 0 { majSurLeMac = Date(timeIntervalSince1970: maj) }
+    }
+
+    /// Client d'un Mac : l'option Analytic seulement (Patrick, 30/11/2026 : « le mode client
+    /// serveur n'est possible qu'avec l'option payante »).
+    var actif: Bool {
+        AchatAnalytic.partage.acces && ModeCoffre.courant == .client && lien != nil && Self.jeton() != nil
+    }
+
+    // MARK: - Se relier
+
+    /// `mdviewer://relier?h=<adresse>&p=<port>&j=<jeton>&n=<appareil>&m=<Mac>` : proposé, pas appliqué.
+    func proposer(_ comps: URLComponents) {
+        func v(_ n: String) -> String? { comps.queryItems?.first { $0.name == n }?.value }
+        guard ModeCoffre.disponibles.contains(.client), AchatAnalytic.partage.acces,
+              let h = v("h"), !h.isEmpty, let j = v("j"), j.hasPrefix("mdva_") else { return }
+        propose = (Lien(hote: h, port: Int(v("p") ?? "") ?? Int(ServeurMCPCoffre.port), nomMac: v("m") ?? "Mac"), j)
+    }
+
+    func relier(_ l: Lien, jeton: String) {
+        Self.ecrireJeton(jeton)
+        lien = l
+        if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: Self.cleLien) }
+        UserDefaults.standard.removeObject(forKey: Self.cleEtat)
+        UserDefaults.standard.removeObject(forKey: Self.cleMajLe)
+        majSurLeMac = nil
+        UserDefaults.standard.set(ModeCoffre.client.rawValue, forKey: ModeCoffre.cle)
+        ServeurMCPCoffre.partage.appliquerReglage()
+        demarrer()
+    }
+
+    /// Se délier : le lien et le jeton oubliés, l'appareil redevient autonome. Sa base reste ; la
+    /// lecture du coffre la remettra à jour s'il en a un.
+    func delier() {
+        boucle?.cancel()
+        boucle = nil
+        Self.ecrireJeton(nil)
+        lien = nil
+        etat = .inactif
+        UserDefaults.standard.removeObject(forKey: Self.cleLien)
+        UserDefaults.standard.removeObject(forKey: Self.cleEtat)
+        UserDefaults.standard.removeObject(forKey: Self.cleMajLe)
+        majSurLeMac = nil
+        UserDefaults.standard.set(ModeCoffre.autonome.rawValue, forKey: ModeCoffre.cle)
+    }
+
+    // MARK: - La boucle
+
+    /// Au lancement : la synchronisation tout de suite, puis toutes les trente secondes tant que
+    /// l'app est au premier plan, et au retour au premier plan.
+    func demarrer() {
+        guard actif, boucle == nil else { return }
+        boucle = Task { [weak self] in
+            while !Task.isCancelled {
+                guard let self, self.actif else { return }
+                if UIApplication.shared.applicationState != .background { await self.synchroniser() }
+                try? await Task.sleep(for: .seconds(30))
+            }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification, object: nil, queue: .main) { _ in
+            Task { @MainActor in await ClientMac.partage.synchroniser() }
+        }
+    }
+
+    // MARK: - Les appels
+
+    enum Erreur: LocalizedError {
+        case pasDeLien, reponse(String)
+        var errorDescription: String? {
+            switch self {
+            case .pasDeLien: return tr("Aucun Mac relié.")
+            case .reponse(let m): return m
+            }
+        }
+    }
+
+    /// Un outil du Mac : sa réponse JSON.
+    func appeler(_ outil: String, _ arguments: [String: Any] = [:], delai: TimeInterval = 30) async throws -> [String: Any] {
+        guard let lien, let jeton = Self.jeton() else { throw Erreur.pasDeLien }
+        let corps = try JSONSerialization.data(withJSONObject: [
+            "jsonrpc": "2.0", "id": 1, "method": "tools/call",
+            "params": ["name": outil, "arguments": arguments],
+        ])
+        let data = try await HTTPBrut.post(hote: lien.hote, port: lien.port, chemin: "/mcp", jeton: jeton,
+                                           corps: corps, delai: delai)
+        guard let o = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw Erreur.reponse("Réponse illisible du Mac.")
+        }
+        if let e = o["error"] as? [String: Any] { throw Erreur.reponse(e["message"] as? String ?? "Erreur du Mac.") }
+        guard let res = o["result"] as? [String: Any],
+              let texte = ((res["content"] as? [[String: Any]])?.first)?["text"] as? String else {
+            throw Erreur.reponse("Réponse illisible du Mac.")
+        }
+        if res["isError"] as? Bool == true { throw Erreur.reponse(texte) }
+        guard let d = texte.data(using: .utf8), let objet = try JSONSerialization.jsonObject(with: d) as? [String: Any] else {
+            throw Erreur.reponse("Réponse illisible du Mac.")
+        }
+        return objet
+    }
+
+    // MARK: - La synchronisation
+
+    /// Ce que le Mac a de nouveau, rangé dans la base : les fiches et textes des documents changés,
+    /// leurs aperçus, leur analyse ; ceux qui ont disparu, retirés.
+    func synchroniser() async {
+        #if DEBUG
+        print("[client] synchroniser, actif :", actif, "jeton :", Self.jeton() != nil, "option :", AchatAnalytic.partage.acces)
+        #endif
+        guard actif, !enCours else { return }
+        enCours = true
+        defer { enCours = false }
+        do {
+            // La dernière mise à jour connue : le Mac ne rend que ce qui a changé depuis (Patrick,
+            // 30/11/2026 : « renseigner le client de la dernière date et heure de mise à jour dans
+            // le serveur pour aller prendre les dernières modifications »).
+            let etatConnu = UserDefaults.standard.string(forKey: Self.cleEtat) ?? ""
+            let depuis = UserDefaults.standard.double(forKey: Self.cleMajLe)
+            let r = try await appeler("mdviewer_app_changes", ["state": etatConnu, "since": depuis])
+            guard let nouvelEtat = r["state"] as? String else { throw Erreur.reponse("Réponse illisible du Mac.") }
+            let majLe = r["updated_at"] as? Double ?? 0
+            if r["unchanged"] as? Bool == true {
+                etat = .aJour
+                derniereSynchro = Date()
+                if majLe > 0 { majSurLeMac = Date(timeIntervalSince1970: majLe) }
+                return
+            }
+            var distants = (r["documents"] as? [[String: Any]]) ?? []
+            // Les disparus, et les fichiers arrivés avec une date ancienne : l'empreinte de la liste
+            // le dit ; la liste entière n'est demandée qu'alors.
+            let locaux = Set(await Task.detached { BaseCoffre.partage.fiches().map(\.id) }.value)
+            let recus = Set(distants.compactMap { $0["id"] as? String })
+            var partis: [String] = []
+            if let empreinte = r["ids_hash"] as? String, empreinte != OutilsAppareils.empreinte(ids: Array(locaux.union(recus))) {
+                let r2 = try await appeler("mdviewer_app_changes", ["all_ids": true])
+                let surLeMac = Set((r2["ids"] as? [String]) ?? [])
+                partis = Array(locaux.subtracting(surLeMac))
+                let manquants = surLeMac.subtracting(locaux).subtracting(recus)
+                if !manquants.isEmpty {
+                    let r3 = try await appeler("mdviewer_app_changes", ["ids": manquants.sorted().joined(separator: "\n")], delai: 60)
+                    distants += (r3["documents"] as? [[String: Any]]) ?? []
+                }
+            }
+            try await ranger(distants, partis: partis)
+            UserDefaults.standard.set(nouvelEtat, forKey: Self.cleEtat)
+            UserDefaults.standard.set(majLe, forKey: Self.cleMajLe)
+            if majLe > 0 { majSurLeMac = Date(timeIntervalSince1970: majLe) }
+            etat = .aJour
+            derniereSynchro = Date()
+            await RechercheCoffre.partage.rechargerDepuisLaBase()
+            #if DEBUG
+            print("[client] synchronisé :", distants.count, "documents reçus,", partis.count, "retirés")
+            #endif
+        } catch {
+            let depuis: Date
+            if case .injoignable(let d, _) = etat { depuis = d } else { depuis = Date() }
+            etat = .injoignable(depuis: depuis, message: error.localizedDescription)
+            #if DEBUG
+            print("[client] échec :", error)
+            #endif
+        }
+    }
+
+    private struct Distant {
+        let id: String, source: String, titre: String
+        let date: Date, modifie: Date, analyse: Double
+    }
+
+    private func ranger(_ brut: [[String: Any]], partis: [String]) async throws {
+        let distants: [Distant] = brut.compactMap { o in
+            guard let id = o["id"] as? String, let m = o["modified"] as? Double else { return nil }
+            return Distant(id: id, source: o["source"] as? String ?? "coffre", titre: o["title"] as? String ?? id,
+                           date: Date(timeIntervalSince1970: o["date"] as? Double ?? m),
+                           modifie: Date(timeIntervalSince1970: m), analyse: o["analyzed"] as? Double ?? 0)
+        }
+        let parId = Dictionary(distants.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        let locales = await Task.detached { BaseCoffre.partage.fiches() }.value
+        let modifiesLocaux = Dictionary(locales.map { ($0.id, $0.modifie) }, uniquingKeysWith: { a, _ in a })
+
+        // Disparus du Mac : retirés d'ici.
+        if !partis.isEmpty {
+            await Task.detached { BaseCoffre.partage.retirer(partis) }.value
+            for id in partis { AnalyseCoffre.partage.index[OutilsAppareils.idAnalyse(id)] = nil }
+        }
+
+        // Les textes des documents nouveaux ou modifiés.
+        let aLire = distants.filter { d in modifiesLocaux[d.id].map { abs($0.timeIntervalSince(d.modifie)) >= 1 } ?? true }.map(\.id)
+        let index = AnalyseCoffre.partage.index
+        let aAnalyser = distants.filter { d in
+            d.analyse > 0 && abs((index[OutilsAppareils.idAnalyse(d.id)]?.analyseLe?.timeIntervalSince1970 ?? 0) - d.analyse) >= 1
+        }.map(\.id)
+        let total = aLire.count + aAnalyser.count
+        var fait = 0
+        if total > 0 { etat = .synchro(fait: 0, total: total) }
+
+        for lot in stride(from: 0, to: aLire.count, by: 100).map({ Array(aLire[$0..<min($0 + 100, aLire.count)]) }) {
+            let r = try await appeler("mdviewer_app_texts", ["ids": lot.joined(separator: "\n")], delai: 60)
+            let lignes: [BaseCoffre.Ligne] = ((r["texts"] as? [[String: Any]]) ?? []).compactMap { t in
+                guard let id = t["id"] as? String, let d = parId[id] else { return nil }
+                return BaseCoffre.Ligne(id: id, source: d.source, titre: d.titre, date: d.date, modifie: d.modifie,
+                                        texte: t["text"] as? String ?? "")
+            }
+            await Task.detached { BaseCoffre.partage.enregistrer(lignes) }.value
+            fait += lot.count
+            etat = .synchro(fait: fait, total: total)
+        }
+
+        // Les aperçus qui manquent ou ont changé (après les fiches : la base compare leurs dates).
+        let chemins = Dictionary(distants.map { ($0.id, Self.chemin($0.id)) }, uniquingKeysWith: { a, _ in a })
+        let sansApercu = await Task.detached { BaseCoffre.partage.sansApercu(chemins) }.value
+        for lot in stride(from: 0, to: sansApercu.count, by: 50).map({ Array(sansApercu[$0..<min($0 + 50, sansApercu.count)]) }) {
+            let r = try await appeler("mdviewer_app_previews", ["ids": lot.joined(separator: "\n")], delai: 60)
+            let apercus = (r["previews"] as? [[String: Any]]) ?? []
+            await Task.detached {
+                for a in apercus {
+                    guard let id = a["id"] as? String else { continue }
+                    let focus = a["focus"] as? [Double]
+                    BaseCoffre.partage.enregistrerApercu(id: id, chemin: Self.chemin(id), BaseCoffre.Apercu(
+                        modif: a["modified"] as? Double ?? 0, titre: a["title"] as? String ?? "",
+                        extrait: a["excerpt"] as? String ?? "", origine: a["origin"] as? String,
+                        cle: a["key"] as? String, cleAncienne: a["old_key"] as? String,
+                        image: (a["image"] as? String).flatMap { Data(base64Encoded: $0) },
+                        cadre: focus.flatMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil }))
+                }
+            }.value
+        }
+
+        // L'analyse des entités, faite par le Mac.
+        let dec = JSONDecoder()
+        for lot in stride(from: 0, to: aAnalyser.count, by: 200).map({ Array(aAnalyser[$0..<min($0 + 200, aAnalyser.count)]) }) {
+            let r = try await appeler("mdviewer_app_analysis", ["ids": lot.joined(separator: "\n")], delai: 60)
+            for a in (r["analyses"] as? [[String: Any]]) ?? [] {
+                guard let id = a["id"] as? String, let objet = a["analysis"],
+                      let data = try? JSONSerialization.data(withJSONObject: objet),
+                      let d = try? dec.decode(AnalyseCoffre.DocumentIndexe.self, from: data) else { continue }
+                AnalyseCoffre.partage.index[OutilsAppareils.idAnalyse(id)] = d
+            }
+            fait += lot.count
+            etat = .synchro(fait: fait, total: total)
+        }
+        if !partis.isEmpty || !aAnalyser.isEmpty {
+            AnalyseCoffre.partage.enregistrer()
+            AnalyseCoffre.partage.rassembler()
+        }
+    }
+
+    /// Le « chemin » d'un document du Mac dans la base du client : il n'a pas de fichier ici.
+    nonisolated static func chemin(_ id: String) -> String { "mac:" + id }
+
+    // MARK: - Le jeton
+
+    private static let service = "ch.ok-ia.markdownviewer.mcp"
+    private static let compte = "client"
+
+    static func jeton() -> String? {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: compte, kSecReturnData as String: true,
+                                kSecMatchLimit as String: kSecMatchLimitOne]
+        var r: AnyObject?
+        guard SecItemCopyMatching(q as CFDictionary, &r) == errSecSuccess, let d = r as? Data else { return nil }
+        return String(data: d, encoding: .utf8)
+    }
+
+    private static func ecrireJeton(_ j: String?) {
+        let q: [String: Any] = [kSecClass as String: kSecClassGenericPassword, kSecAttrService as String: service,
+                                kSecAttrAccount as String: compte]
+        SecItemDelete(q as CFDictionary)
+        guard let j else { return }
+        var n = q
+        n[kSecValueData as String] = Data(j.utf8)
+        n[kSecAttrAccessible as String] = kSecAttrAccessibleAfterFirstUnlockThisDeviceOnly
+        SecItemAdd(n as CFDictionary, nil)
+    }
+}
+
+/// Un POST HTTP/1.1 par Network.framework, comme le serveur l'écoute (`ServeurMCPCoffre`).
+/// `URLSession` refusait `http://100.x…` : App Transport Security exige HTTPS hors du réseau local,
+/// même dans le tunnel chiffré de Tailscale ; Network.framework n'y est pas soumis, et l'app n'a
+/// pas à demander d'exception à ATS. Le serveur répond avec `Content-Length` et ferme.
+enum HTTPBrut {
+    enum Erreur: LocalizedError {
+        case delai, ferme, reponse(Int)
+        var errorDescription: String? {
+            switch self {
+            case .delai: return tr("Le Mac ne répond pas.")
+            case .ferme: return tr("Le Mac a fermé la connexion.")
+            case .reponse(let c): return tr("Le Mac a répondu %d.", c)
+            }
+        }
+    }
+
+    static func post(hote: String, port: Int, chemin: String, jeton: String, corps: Data, delai: TimeInterval) async throws -> Data {
+        guard let p = NWEndpoint.Port(rawValue: UInt16(clamping: port)) else { throw Erreur.ferme }
+        let conn = NWConnection(host: NWEndpoint.Host(hote), port: p, using: .tcp)
+        let hoteEntete = hote.contains(":") ? "[\(hote)]" : hote
+        var requete = "POST \(chemin) HTTP/1.1\r\nHost: \(hoteEntete):\(port)\r\n"
+        requete += "Content-Type: application/json\r\nAuthorization: Bearer \(jeton)\r\n"
+        requete += "Content-Length: \(corps.count)\r\nConnection: close\r\n\r\n"
+        var paquet = Data(requete.utf8)
+        paquet.append(corps)
+        let file = DispatchQueue(label: "ch.ok-ia.client-mac")
+        return try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { (suite: CheckedContinuation<Data, Error>) in
+                let fin = UneFin(suite, conn)
+                file.asyncAfter(deadline: .now() + delai) { fin.terminer(.failure(Erreur.delai)) }
+                conn.stateUpdateHandler = { etat in
+                    switch etat {
+                    case .ready:
+                        conn.send(content: paquet, completion: .contentProcessed { e in
+                            if let e { fin.terminer(.failure(e)); return }
+                            lire(conn, Data(), fin)
+                        })
+                    case .failed(let e): fin.terminer(.failure(e))
+                    case .waiting(let e):
+                        // Injoignable (Tailscale coupé, Mac éteint) : sans attendre le délai entier.
+                        if case .posix(let c) = e, [.ECONNREFUSED, .EHOSTUNREACH, .ENETUNREACH, .EHOSTDOWN].contains(c) {
+                            fin.terminer(.failure(e))
+                        }
+                    default: break
+                    }
+                }
+                conn.start(queue: file)
+            }
+        } onCancel: { conn.cancel() }
+    }
+
+    private static func lire(_ conn: NWConnection, _ deja: Data, _ fin: UneFin) {
+        conn.receive(minimumIncompleteLength: 1, maximumLength: 1 << 20) { data, _, complet, erreur in
+            var tout = deja
+            if let data { tout.append(data) }
+            if let r = analyser(tout) { fin.terminer(r); return }
+            if let erreur { fin.terminer(.failure(erreur)); return }
+            if complet { fin.terminer(analyser(tout, fini: true) ?? .failure(Erreur.ferme)); return }
+            lire(conn, tout, fin)
+        }
+    }
+
+    /// Le corps, une fois arrivé en entier (`Content-Length`, ou la connexion fermée).
+    private static func analyser(_ d: Data, fini: Bool = false) -> Result<Data, Error>? {
+        guard let sep = d.range(of: Data("\r\n\r\n".utf8)) else { return nil }
+        let entete = String(decoding: d[..<sep.lowerBound], as: UTF8.self)
+        let lignes = entete.components(separatedBy: "\r\n")
+        let statut = lignes.first?.split(separator: " ").dropFirst().first.flatMap { Int($0) } ?? 0
+        let longueur = lignes.first { $0.lowercased().hasPrefix("content-length:") }
+            .flatMap { Int($0.dropFirst("content-length:".count).trimmingCharacters(in: .whitespaces)) }
+        let corps = d[sep.upperBound...]
+        if let longueur {
+            guard corps.count >= longueur else { return nil }
+            return statut == 200 ? .success(Data(corps.prefix(longueur))) : .failure(Erreur.reponse(statut))
+        }
+        guard fini else { return nil }
+        return statut == 200 ? .success(Data(corps)) : .failure(Erreur.reponse(statut))
+    }
+
+    /// Une seule réponse : la première (le corps, une erreur ou le délai) ; la connexion fermée.
+    private final class UneFin: @unchecked Sendable {
+        private var suite: CheckedContinuation<Data, Error>?
+        private let conn: NWConnection
+        private let verrou = NSLock()
+        init(_ s: CheckedContinuation<Data, Error>, _ c: NWConnection) { suite = s; conn = c }
+        func terminer(_ r: Result<Data, Error>) {
+            verrou.lock(); let s = suite; suite = nil; verrou.unlock()
+            guard let s else { return }
+            conn.cancel()
+            s.resume(with: r)
+        }
+    }
+}
+

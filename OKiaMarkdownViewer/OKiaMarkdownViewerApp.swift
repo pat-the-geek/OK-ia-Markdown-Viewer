@@ -127,6 +127,7 @@ final class DocumentStore: ObservableObject {
     /// mdviewer://partage?id=<22>&j=<22>   — un partage chiffré d'ok-ia.ch (voir `PartageOKia`)
     /// mdviewer://coffre/<chemin>[#section] — un document du coffre (1.6, `LiensCoffre`)
     /// mdviewer://entite/<qid ou nom>       — la fiche d'une entité de l'analyse du coffre (1.6)
+    /// mdviewer://relier?h=…&p=…&j=…&n=…&m=… — le code QR d'un Mac fournisseur (1.6, `ClientMac`)
     private func handleScheme(_ url: URL) {
         guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             errorMessage = tr("Lien invalide."); return
@@ -137,6 +138,9 @@ final class DocumentStore: ObservableObject {
             return nil
         }
         switch action {
+        // 1.6 : le code QR d'un Mac fournisseur (`ClientMac`) : proposé, jamais appliqué sans accord.
+        case "relier":
+            ClientMac.partage.proposer(comps)
         // 1.6 : un document du coffre (`LiensCoffre`), d'un lien dans un document, Mail, Notes ou un
         // assistant. Il ne fait qu'ouvrir : ni écriture, ni import, rien hors du coffre.
         case "coffre":
@@ -770,6 +774,8 @@ struct OKiaMarkdownViewerApp: App {
         RechercheCoffre.partage.brancher(store.vault)
         // 1.6 : le serveur MCP du coffre (Mac, option Analytic), s'il est ouvert.
         ServeurMCPCoffre.partage.brancher()
+        // 1.6 : l'appareil client d'un Mac fournisseur se synchronise.
+        ClientMac.partage.demarrer()
         // Une page partagée depuis Safari pendant que md Viewer est à l'écran : la fenêtre active la
         // prend tout de suite (sinon, au prochain passage au premier plan).
         BoitePages.ecouter { MainActor.assumeIsolated { (DocumentStore.actif ?? DocumentStore.principal)?.releverPages() } }

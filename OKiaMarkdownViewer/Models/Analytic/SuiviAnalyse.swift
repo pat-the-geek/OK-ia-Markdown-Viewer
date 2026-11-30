@@ -276,6 +276,8 @@ extension AnalyseCoffre {
     @discardableResult
     func lancer(_ portee: PorteeAnalyse, origine: TravailAnalyse.Origine, vault: VaultStore) -> TravailAnalyse? {
         if let t = travail, t.etat == .enCours { return t }
+        // 1.6 : un appareil client reçoit l'analyse du Mac (`ClientMac`) ; il ne lit pas le disque.
+        if ModeCoffre.courant == .client { return nil }
         let nouveau = TravailAnalyse(id: String(format: "%04x", Int.random(in: 0..<0x10000)), portee: portee.nom,
                                      origine: origine, debut: Date())
         travail = nouveau
@@ -405,6 +407,7 @@ extension AnalyseCoffre {
     /// trois minutes après le dernier changement, et sur iPhone et iPad seulement sur secteur.
     func surChangementDuCoffre(_ vault: VaultStore) {
         bilanGarde = nil
+        if ModeCoffre.courant == .client { return }
         guard AchatAnalytic.partage.acces, vault.hasFolder, !vault.reports.isEmpty else { return }
         switch ModeAnalyse.courant {
         case .manuelle:

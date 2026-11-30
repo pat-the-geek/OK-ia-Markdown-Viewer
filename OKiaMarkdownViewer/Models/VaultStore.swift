@@ -382,6 +382,8 @@ final class VaultStore: ObservableObject {
     /// après. Un dossier réseau, jamais sur le fil principal : la relecture part en arrière-plan, et
     /// l'appelant lit la dernière liste connue.
     func refresh() {
+        // 1.6 : un appareil client ne lit jamais le disque (`ClientMac`).
+        if ModeCoffre.courant == .client { return }
         if reseau {
             Task { await rafraichirEnArrierePlan() }
             return
@@ -401,6 +403,7 @@ final class VaultStore: ObservableObject {
     /// suit au lieu d'être perdue ; et un partage déconnecté est remonté, si le système le peut
     /// (une lecture ordinaire ne monte jamais rien).
     func rafraichirEnArrierePlan(forcee: Bool = false) async {
+        if ModeCoffre.courant == .client { return }
         guard !enLecture else {
             if forcee { relireEnsuite = true }
             return

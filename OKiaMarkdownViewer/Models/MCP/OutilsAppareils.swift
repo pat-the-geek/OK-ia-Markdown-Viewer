@@ -21,8 +21,11 @@ enum OutilsAppareils {
         MCP.Outil("mdviewer_app_info", "Le Mac fournisseur",
                   "Pour les appareils reliés : la version du protocole et de l'analyseur, le nom du Mac, le nombre de documents."),
         MCP.Outil("mdviewer_app_changes", "Ce qui a changé",
-                  "Pour les appareils reliés : l'état du coffre (`state`) ; s'il diffère de celui donné, la liste des documents (identifiant, source, titre, dates, analyse).",
-                  proprietes: ["state": .texte("L'état reçu la dernière fois.")]),
+                  "Pour les appareils reliés : l'état du coffre (`state`), la date de sa dernière mise à jour (`updated_at`) et l'empreinte de ses identifiants (`ids_hash`) ; s'il a changé, les documents modifiés ou analysés depuis `since`.",
+                  proprietes: ["state": .texte("L'état reçu la dernière fois."),
+                               "since": .entier("La dernière mise à jour reçue (`updated_at`, secondes depuis 1970)."),
+                               "all_ids": .booleen("Rendre tous les identifiants (`ids`)."),
+                               "ids": .texte("Rendre les fiches de ces documents (un identifiant par ligne).")]),
         MCP.Outil("mdviewer_app_texts", "Les textes",
                   "Pour les appareils reliés : le texte prêt à chercher de ces documents (100 au plus).",
                   proprietes: ["ids": .texte("Les identifiants, séparés par des retours à la ligne.")], requis: ["ids"]),
@@ -45,7 +48,7 @@ enum OutilsAppareils {
     static func executer(_ nom: String, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
         switch nom {
         case "mdviewer_app_info": return (info(), nil)
-        case "mdviewer_app_changes": return (await changements(a["state"]?.texteOuNil), nil)
+        case "mdviewer_app_changes": return (await changements(a), nil)
         case "mdviewer_app_texts": return (await textes(ids(a, max: 100)), nil)
         case "mdviewer_app_previews": return (await apercus(ids(a, max: 50)), nil)
         case "mdviewer_app_analysis": return (analyses(ids(a, max: 200)), nil)
@@ -84,10 +87,18 @@ enum OutilsAppareils {
         ])
     }
 
-    /// La liste des documents, si elle a changé depuis `etat`. L'état : l'empreinte des
-    /// identifiants, dates de modification et dates d'analyse — une analyse refaite change l'état
-    /// sans qu'un fichier change.
-    private static func changements(_ etatConnu: String?) async -> Data {
+    /// Ce qui a changé depuis la dernière mise à jour que l'appareil connaît (Patrick, 30/11/2026 :
+    /// « renseigner le client de la dernière date et heure de mise à jour dans le serveur pour aller
+    /// prendre les dernières modifications »).
+    ///
+    /// - `state` : l'empreinte des identifiants et de leurs dates ; la même, rien n'a changé.
+    /// - `updated_at` : la date et l'heure de la dernière mise à jour du coffre sur le Mac (la plus
+    ///   récente modification ou analyse) ; avec `since`, seuls les documents modifiés ou analysés
+    ///   après cette heure sont rendus.
+    /// - `ids_hash` : l'empreinte de la liste des identifiants ; différente de celle de l'appareil,
+    ///   il demande `all_ids` (des documents ont disparu, ou un fichier copié garde une date
+    ///   ancienne), puis les fiches qui lui manquent par `ids`.
+    private static func changements(_ a: [String: MCP.Valeur]) async -> Data {
         let recherche = RechercheCoffre.partage
         // La liste du coffre au rythme du veilleur (5 s, 60 s sur un partage réseau), puis ce qui
         // vient de changer, sans faire attendre l'appareil.
@@ -96,23 +107,44 @@ enum OutilsAppareils {
         let index = AnalyseCoffre.partage.index
         let fiches = recherche.documents.values.sorted { $0.id < $1.id }
         var lignes = ""
-        var documents: [[String: Any]] = []
+        var majLe = 0.0
+        var tous: [(fiche: RechercheCoffre.Fiche, analyse: Double)] = []
         for f in fiches {
             let analyse = index[idAnalyse(f.id)]?.analyseLe?.timeIntervalSince1970 ?? 0
             lignes += "\(f.id)|\(f.modifie.timeIntervalSince1970)|\(analyse)\n"
-            documents.append(["id": f.id, "source": f.source.rawValue, "title": f.titre,
-                              "date": f.date.timeIntervalSince1970, "modified": f.modifie.timeIntervalSince1970,
-                              "analyzed": analyse])
+            majLe = max(majLe, f.modifie.timeIntervalSince1970, analyse)
+            tous.append((f, analyse))
         }
-        let etat = SHA256.hash(data: Data(lignes.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
-        var r: [String: Any] = ["state": etat]
-        if etatConnu == etat {
+        func fiche(_ x: (fiche: RechercheCoffre.Fiche, analyse: Double)) -> [String: Any] {
+            ["id": x.fiche.id, "source": x.fiche.source.rawValue, "title": x.fiche.titre,
+             "date": x.fiche.date.timeIntervalSince1970, "modified": x.fiche.modifie.timeIntervalSince1970,
+             "analyzed": x.analyse]
+        }
+        let etat = empreinte(lignes)
+        var r: [String: Any] = ["state": etat, "updated_at": majLe, "ids_hash": empreinte(ids: fiches.map(\.id))]
+        if a["all_ids"]?.booleenOuNil == true {
+            r["ids"] = fiches.map(\.id)
+        } else if let demandes = a["ids"]?.texteOuNil {
+            let voulus = Set(demandes.split(whereSeparator: \.isNewline).map(String.init))
+            r["documents"] = tous.filter { voulus.contains($0.fiche.id) }.map(fiche)
+        } else if a["state"]?.texteOuNil == etat {
             r["unchanged"] = true
         } else {
-            r["documents"] = documents
+            let depuis = a["since"].flatMap { v -> Double? in if case .nombre(let n) = v { return n }; return nil } ?? 0
+            // Une seconde de marge : deux modifications dans la même seconde ne se perdent pas.
+            r["documents"] = tous.filter { max($0.fiche.modifie.timeIntervalSince1970, $0.analyse) > depuis - 1 }.map(fiche)
         }
         if case .lecture(let fait, let total) = recherche.etat { r["reading"] = ["done": fait, "total": total] }
         return MCP.contenuAppareil(r)
+    }
+
+    nonisolated static func empreinte(_ texte: String) -> String {
+        SHA256.hash(data: Data(texte.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
+    }
+
+    /// L'empreinte d'une liste d'identifiants (triés), la même sur le Mac et l'appareil.
+    nonisolated static func empreinte(ids: [String]) -> String {
+        empreinte(ids.sorted().joined(separator: "\n"))
     }
 
     /// La liste du coffre relue si elle date (comme `AnalyseCoffre.bilan`).

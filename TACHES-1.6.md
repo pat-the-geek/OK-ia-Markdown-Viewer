@@ -534,7 +534,23 @@ Mac ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
       Vu par Tailscale au simulateur (30/11) : chaque outil répond ; l'état inchangé ne renvoie pas
       la liste ; `../../etc/passwd` refusé ; un fichier tout juste posé est trouvé, avec son image
       voisine (647 Ko), l'image `../` écartée ; un assistant ne voit ni n'appelle ces outils.
-- [ ] **4. Le client MCP et la synchronisation** dans sa base ; plus aucune lecture du disque.
+- [x] **4. Le client MCP et la synchronisation** (`ClientMac`) : appairage par le code QR
+      (`mdviewer://relier`, confirmé par l'utilisateur, même au démarrage à froid) ou par
+      l'adresse et le code tapés ; jeton dans le trousseau. HTTP par Network.framework
+      (`HTTPBrut`) : `URLSession` refusait `http://100.x` (App Transport Security), et l'app n'a
+      pas à demander d'exception. Au lancement, au retour au premier plan, toutes les 30 s : le Mac
+      rend la date et l'heure de sa dernière mise à jour (`updated_at`) et seulement ce qui a
+      changé depuis (Patrick, 30/11 : « renseigner le client de la dernière date et heure de mise à
+      jour dans le serveur pour aller prendre les dernières modifications ») ; une empreinte de la
+      liste repère les disparus et les fichiers à date ancienne. Fiches et textes, aperçus et
+      analyse rangés dans la base du client. En client : ni lecture du coffre, ni analyse, ni
+      aperçu calculé, ni Spotlight. Réglages : le Mac relié, « Mis à jour sur le Mac », l'état,
+      « Synchroniser maintenant », « Se délier ». Réservé à l'option Analytic (Patrick, 30/11 :
+      « le mode client serveur n'est possible qu'avec l'option payante »). Quinze langues.
+      Vu avec deux simulateurs, l'iPad fournisseur et l'iPhone client par Tailscale (30/11) :
+      26 documents, 26 aperçus (8 vignettes), 26 analyses reçus ; la recherche du client trouve
+      « Merkel » dans les documents du Mac ; une modification arrive en moins de 45 s (un seul
+      document envoyé) ; un fichier daté de 2020 arrive, puis disparaît quand il est retiré.
 - [ ] **5. Ouvrir un document par le Mac**, gardé en cache.
 - [ ] **6. L'app en client** : accueil, recherche, Interroger, entités, carte, frise ; « Mac
       injoignable ».
