@@ -504,7 +504,8 @@ synchronisé, exclue des sauvegardes.
 Patrick, 30/11/2026 : trois modes (autonome, fournisseur, client), le Mac fournisseur joint par
 Tailscale, « MCP pour ne pas ouvrir un autre port sur le Mac », « Dans la 1.6 », et « le client
 dispose aussi de sa base de données mais n'accède jamais directement à une lecture de disque. Il
-passe par le serveur MCP ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
+passe par le serveur MCP », puis, pour les annotations faites sur un client : « Envoyées au
+Mac ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
 
 - [x] **1. Les modes** dans Réglages ▸ « Base locale du coffre » (`ModeCoffre`) : Autonome ;
       Fournisseur là où le serveur MCP existe (le Mac) ; Client en développement seulement, tant
@@ -519,7 +520,17 @@ passe par le serveur MCP ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
       deux adresses Tailscale, rien sur le réseau local ; le jeton d'assistant refusé par
       Tailscale ; le jeton lu dans le code QR ouvre le coffre par Tailscale ; un faux jeton
       refusé ; en autonome, plus rien sur Tailscale.
-- [ ] **3. Les outils réservés aux appareils** (`mdviewer_app_*`).
+- [x] **3. Les outils réservés aux appareils** (`OutilsAppareils`) : `mdviewer_app_info`,
+      `_changes` (un état, l'empreinte des dates de modification et d'analyse ; la liste seulement
+      s'il a changé), `_texts`, `_previews` (vignette HEIC en base64), `_analysis`, `_file` (le
+      fichier et les images voisines qu'il cite, sans sortir du coffre ; 25 Mo d'images au plus),
+      `_ask` (« Interroger le coffre » sur le Mac). Invisibles et refusés pour un assistant ;
+      réponses non masquées. La liste du coffre est relue quand un appareil la demande.
+      `mdviewer_app_set_annotations` (Patrick, 30/11 : les annotations d'un client « envoyées au
+      Mac ») vient avec l'étape 5.
+      Vu par Tailscale au simulateur (30/11) : chaque outil répond ; l'état inchangé ne renvoie pas
+      la liste ; `../../etc/passwd` refusé ; un fichier tout juste posé est trouvé, avec son image
+      voisine (647 Ko), l'image `../` écartée ; un assistant ne voit ni n'appelle ces outils.
 - [ ] **4. Le client MCP et la synchronisation** dans sa base ; plus aucune lecture du disque.
 - [ ] **5. Ouvrir un document par le Mac**, gardé en cache.
 - [ ] **6. L'app en client** : accueil, recherche, Interroger, entités, carte, frise ; « Mac

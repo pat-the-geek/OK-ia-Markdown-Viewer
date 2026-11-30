@@ -295,8 +295,11 @@ final class ServeurMCPCoffre: ObservableObject {
         case "tools/list":
             if http.jetonPorteur == nil {
                 reponse = .succes(requete.id, ["tools": []])
-            } else if qui != nil {
-                reponse = .succes(requete.id, ["tools": OutilsMCPCoffre.catalogue.map(\.declaration)])
+            } else if let qui {
+                // Les outils des appareils reliés : à eux seuls (`OutilsAppareils`).
+                var outils = OutilsMCPCoffre.catalogue
+                if case .appareil = qui { outils += OutilsAppareils.catalogue }
+                reponse = .succes(requete.id, ["tools": outils.map(\.declaration)])
             } else {
                 reponse = .echec(requete.id, MCP.Code.requeteInvalide, "Jeton refusé")
             }
@@ -309,13 +312,18 @@ final class ServeurMCPCoffre: ObservableObject {
                 reponse = .echec(requete.id, MCP.Code.parametresInvalides, "Paramètre « name » manquant")
                 break
             }
-            guard OutilsMCPCoffre.catalogue.contains(where: { $0.nom == nom }) else {
+            var estAppareil = false
+            if case .appareil? = qui { estAppareil = true }
+            let pourAppareil = estAppareil && OutilsAppareils.contient(nom)
+            guard pourAppareil || OutilsMCPCoffre.catalogue.contains(where: { $0.nom == nom }) else {
                 reponse = .echec(requete.id, MCP.Code.methodeInconnue, "Outil inconnu : \(nom)")
                 break
             }
             var arguments: [String: MCP.Valeur] = [:]
             if case .objet(let o)? = requete.parametres["arguments"] { arguments = o }
-            let (resultat, document) = await OutilsMCPCoffre.executer(nom, arguments)
+            let (resultat, document) = pourAppareil
+                ? await OutilsAppareils.executer(nom, arguments)
+                : await OutilsMCPCoffre.executer(nom, arguments)
             noter(nom, document, qui)
             reponse = .succes(requete.id, brut: resultat)
         // Les ressources et les invites : comme les outils, une liste vide sans jeton, un refus

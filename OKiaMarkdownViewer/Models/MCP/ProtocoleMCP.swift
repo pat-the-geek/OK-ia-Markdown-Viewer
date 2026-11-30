@@ -186,6 +186,14 @@ enum MCP {
         return serialiser(["content": [["type": "text", "text": json]]])
     }
 
+    /// 1.6 : le résultat pour un appareil relié (`OutilsAppareils`) : compact, sans masquage —
+    /// ce sont les appareils de l'utilisateur, pas des assistants.
+    static func contenuAppareil(_ objet: [String: Any]) -> Data {
+        let json = (try? JSONSerialization.data(withJSONObject: objet, options: [.withoutEscapingSlashes]))
+            .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
+        return serialiser(["content": [["type": "text", "text": json]]])
+    }
+
     /// Une erreur d'outil n'est pas une erreur de protocole : elle se rend dans le résultat, avec
     /// `isError`, et le client garde sa session.
     static func erreurOutil(_ message: String) -> Data {

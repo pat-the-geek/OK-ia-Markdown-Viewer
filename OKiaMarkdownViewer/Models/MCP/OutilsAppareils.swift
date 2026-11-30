@@ -1,0 +1,235 @@
+import Foundation
+import CryptoKit
+import UIKit
+
+/// 1.6 — Les outils du Mac fournisseur pour ses appareils reliés (PLAN-FOURNISSEUR-CLIENT.md,
+/// étape 3). Réservés aux jetons d'appareil : un assistant ne les voit pas dans `tools/list`, et
+/// un jeton d'assistant est refusé. Le client n'a pas d'autre accès au coffre : la liste, les
+/// textes, les aperçus, l'analyse, les fichiers et « Interroger le coffre » passent tous par ici.
+///
+/// Les identifiants sont ceux de la recherche et de la base locale : « coffre:<dossier>/<nom> » et
+/// « analyse:<chemin> ». Les réponses ne sont pas masquées (`MCP.contenuAppareil`) : ce sont les
+/// appareils de l'utilisateur.
+@MainActor
+enum OutilsAppareils {
+
+    /// La version du protocole entre le Mac et ses appareils : un client d'une autre version le
+    /// voit dans `mdviewer_app_info`.
+    static let versionProtocole = 1
+
+    static let catalogue: [MCP.Outil] = [
+        MCP.Outil("mdviewer_app_info", "Le Mac fournisseur",
+                  "Pour les appareils reliés : la version du protocole et de l'analyseur, le nom du Mac, le nombre de documents."),
+        MCP.Outil("mdviewer_app_changes", "Ce qui a changé",
+                  "Pour les appareils reliés : l'état du coffre (`state`) ; s'il diffère de celui donné, la liste des documents (identifiant, source, titre, dates, analyse).",
+                  proprietes: ["state": .texte("L'état reçu la dernière fois.")]),
+        MCP.Outil("mdviewer_app_texts", "Les textes",
+                  "Pour les appareils reliés : le texte prêt à chercher de ces documents (100 au plus).",
+                  proprietes: ["ids": .texte("Les identifiants, séparés par des retours à la ligne.")], requis: ["ids"]),
+        MCP.Outil("mdviewer_app_previews", "Les aperçus",
+                  "Pour les appareils reliés : l'aperçu de l'accueil de ces documents, vignette comprise (HEIC en base64 ; 50 au plus).",
+                  proprietes: ["ids": .texte("Les identifiants, séparés par des retours à la ligne.")], requis: ["ids"]),
+        MCP.Outil("mdviewer_app_analysis", "L'analyse",
+                  "Pour les appareils reliés : l'analyse des entités de ces documents (200 au plus).",
+                  proprietes: ["ids": .texte("Les identifiants, séparés par des retours à la ligne.")], requis: ["ids"]),
+        MCP.Outil("mdviewer_app_file", "Un fichier",
+                  "Pour les appareils reliés : le fichier Markdown d'un document, et les images posées à côté de lui qu'il cite (base64).",
+                  proprietes: ["id": .texte("L'identifiant du document.")], requis: ["id"]),
+        MCP.Outil("mdviewer_app_ask", "Interroger le coffre",
+                  "Pour les appareils reliés : « Interroger le coffre » sur le Mac, avec son modèle ; la réponse et ses sources.",
+                  proprietes: ["question": .texte("La question.")], requis: ["question"]),
+    ]
+
+    static func contient(_ nom: String) -> Bool { catalogue.contains { $0.nom == nom } }
+
+    static func executer(_ nom: String, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
+        switch nom {
+        case "mdviewer_app_info": return (info(), nil)
+        case "mdviewer_app_changes": return (await changements(a["state"]?.texteOuNil), nil)
+        case "mdviewer_app_texts": return (await textes(ids(a, max: 100)), nil)
+        case "mdviewer_app_previews": return (await apercus(ids(a, max: 50)), nil)
+        case "mdviewer_app_analysis": return (analyses(ids(a, max: 200)), nil)
+        case "mdviewer_app_file":
+            guard let id = a["id"]?.texteOuNil else { return (MCP.erreurOutil("Paramètre « id » manquant."), nil) }
+            return (await fichier(id), id)
+        case "mdviewer_app_ask":
+            guard let q = a["question"]?.texteOuNil, !q.trimmingCharacters(in: .whitespaces).isEmpty else {
+                return (MCP.erreurOutil("Paramètre « question » manquant."), nil)
+            }
+            return (await interroger(q), nil)
+        default: return (MCP.erreurOutil("Outil inconnu : \(nom)"), nil)
+        }
+    }
+
+    private static func ids(_ a: [String: MCP.Valeur], max: Int) -> [String] {
+        let brut = a["ids"]?.texteOuNil ?? ""
+        return Array(brut.split(whereSeparator: \.isNewline).map(String.init).filter { !$0.isEmpty }.prefix(max))
+    }
+
+    /// L'identifiant de l'analyse des entités : celui du rapport (« <dossier>/<nom> »), sans le
+    /// préfixe de la recherche.
+    static func idAnalyse(_ id: String) -> String {
+        id.hasPrefix("coffre:") ? String(id.dropFirst("coffre:".count)) : id
+    }
+
+    // MARK: - Les outils
+
+    private static func info() -> Data {
+        MCP.contenuAppareil([
+            "protocol": versionProtocole,
+            "analyzer": AnalyseCoffre.versionAnalyseur,
+            "app_version": Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "",
+            "mac": UIDevice.current.name,
+            "documents": RechercheCoffre.partage.documents.count,
+        ])
+    }
+
+    /// La liste des documents, si elle a changé depuis `etat`. L'état : l'empreinte des
+    /// identifiants, dates de modification et dates d'analyse — une analyse refaite change l'état
+    /// sans qu'un fichier change.
+    private static func changements(_ etatConnu: String?) async -> Data {
+        let recherche = RechercheCoffre.partage
+        // La liste du coffre au rythme du veilleur (5 s, 60 s sur un partage réseau), puis ce qui
+        // vient de changer, sans faire attendre l'appareil.
+        await listeAJour()
+        await recherche.aJour(secondes: 2)
+        let index = AnalyseCoffre.partage.index
+        let fiches = recherche.documents.values.sorted { $0.id < $1.id }
+        var lignes = ""
+        var documents: [[String: Any]] = []
+        for f in fiches {
+            let analyse = index[idAnalyse(f.id)]?.analyseLe?.timeIntervalSince1970 ?? 0
+            lignes += "\(f.id)|\(f.modifie.timeIntervalSince1970)|\(analyse)\n"
+            documents.append(["id": f.id, "source": f.source.rawValue, "title": f.titre,
+                              "date": f.date.timeIntervalSince1970, "modified": f.modifie.timeIntervalSince1970,
+                              "analyzed": analyse])
+        }
+        let etat = SHA256.hash(data: Data(lignes.utf8)).prefix(12).map { String(format: "%02x", $0) }.joined()
+        var r: [String: Any] = ["state": etat]
+        if etatConnu == etat {
+            r["unchanged"] = true
+        } else {
+            r["documents"] = documents
+        }
+        if case .lecture(let fait, let total) = recherche.etat { r["reading"] = ["done": fait, "total": total] }
+        return MCP.contenuAppareil(r)
+    }
+
+    /// La liste du coffre relue si elle date (comme `AnalyseCoffre.bilan`).
+    private static func listeAJour(force: Bool = false) async {
+        let vault = VaultStore.partage
+        let age = Date().timeIntervalSince(vault.derniereLecture)
+        if force || age > (vault.reseau ? 60 : 5) { await vault.rafraichirEnArrierePlan(forcee: force) }
+    }
+
+    private static func textes(_ ids: [String]) async -> Data {
+        let docs = await RechercheCoffre.partage.charger(ids)
+        return MCP.contenuAppareil(["texts": docs.map { ["id": $0.id, "text": $0.texte, "modified": $0.modifie.timeIntervalSince1970] }])
+    }
+
+    private static func apercus(_ ids: [String]) async -> Data {
+        let lignes = await Task.detached(priority: .userInitiated) { () -> [[String: Any]] in
+            ids.compactMap { id -> [String: Any]? in
+                guard let a = BaseCoffre.partage.apercu(id: id) else { return nil }
+                var o: [String: Any] = ["id": id, "modified": a.modif, "title": a.titre, "excerpt": a.extrait]
+                if let v = a.origine { o["origin"] = v }
+                if let v = a.cle { o["key"] = v }
+                if let v = a.cleAncienne { o["old_key"] = v }
+                if let c = a.cadre { o["focus"] = [Double(c.x), Double(c.y)] }
+                if let i = a.image { o["image"] = i.base64EncodedString() }
+                return o
+            }
+        }.value
+        return MCP.contenuAppareil(["previews": lignes])
+    }
+
+    private static func analyses(_ ids: [String]) -> Data {
+        let index = AnalyseCoffre.partage.index
+        let enc = JSONEncoder()
+        let lignes: [[String: Any]] = ids.compactMap { id in
+            guard let d = index[idAnalyse(id)], let data = try? enc.encode(d),
+                  let objet = try? JSONSerialization.jsonObject(with: data) else { return nil }
+            return ["id": id, "analysis": objet]
+        }
+        return MCP.contenuAppareil(["analyses": lignes])
+    }
+
+    /// Le fichier et ses images voisines. Seuls les documents que le coffre liste se lisent, et une
+    /// image ne sort pas du dossier du coffre (ni `..`, ni chemin absolu).
+    private static func fichier(_ id: String) async -> Data {
+        let vault = VaultStore.partage
+        var url: URL?
+        var racine: URL?
+        if id.hasPrefix("analyse:") {
+            url = RechercheCoffre.urlAnalyse(id)
+            racine = RangementDocuments.dossierAnalyses()
+        } else {
+            // Un document tout juste arrivé : la liste du coffre relue une fois.
+            if !vault.reports.contains(where: { "coffre:" + $0.id == id }) { await listeAJour(force: true) }
+        }
+        if url == nil, let r = vault.reports.first(where: { "coffre:" + $0.id == id }), let base = await vault.racineHorsFil() {
+            url = base.appendingPathComponent(r.subfolder).appendingPathComponent(r.name)
+            racine = base
+        }
+        guard let url, let racine else { return MCP.erreurOutil("Document inconnu.") }
+        let lu = await Task.detached(priority: .userInitiated) { () -> [String: Any]? in
+            let acces = racine.startAccessingSecurityScopedResource()
+            defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+            guard let donnees = try? Data(contentsOf: url), let texte = String(data: donnees, encoding: .utf8) else { return nil }
+            let modifie = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? Date()
+            var images: [[String: Any]] = []
+            var total = 0
+            let dossier = url.deletingLastPathComponent().standardizedFileURL
+            let racinePath = racine.standardizedFileURL.path
+            for chemin in imagesVoisines(texte) {
+                let cible = dossier.appendingPathComponent(chemin).standardizedFileURL
+                guard cible.path.hasPrefix(racinePath + "/"),
+                      let d = try? Data(contentsOf: cible), total + d.count <= 25_000_000 else { continue }
+                total += d.count
+                images.append(["path": chemin, "data": d.base64EncodedString()])
+            }
+            return ["id": id, "markdown": texte, "modified": modifie.timeIntervalSince1970, "images": images]
+        }.value
+        guard let lu else { return MCP.erreurOutil("Le fichier ne se lit pas sur le Mac.") }
+        return MCP.contenuAppareil(lu)
+    }
+
+    /// Les images que le document cite par un chemin relatif : `![](…)`, `<img src="…">`, et les
+    /// définitions `[ref]: …`. Ni les adresses web, ni les images embarquées.
+    nonisolated static func imagesVoisines(_ texte: String) -> [String] {
+        let motifs = [#"!\[[^\]\n]*\]\(\s*<?([^)\s>]+)>?"#, #"<img\b[^>]*\bsrc="([^"]+)""#,
+                      #"(?m)^\s{0,3}\[[^\]\n]+\]:\s*<?([^\s>]+)>?"#]
+        let ns = texte as NSString
+        var vus = Set<String>()
+        var r: [String] = []
+        for m in motifs {
+            guard let re = try? NSRegularExpression(pattern: m) else { continue }
+            for x in re.matches(in: texte, range: NSRange(location: 0, length: ns.length)) {
+                var v = ns.substring(with: x.range(at: 1))
+                let bas = v.lowercased()
+                guard !bas.hasPrefix("http:"), !bas.hasPrefix("https:"), !bas.hasPrefix("data:"),
+                      !bas.hasPrefix("/"), !v.contains("..") else { continue }
+                v = v.removingPercentEncoding ?? v
+                let ext = (v as NSString).pathExtension.lowercased()
+                guard ["png", "jpg", "jpeg", "gif", "webp", "heic", "svg", "tif", "tiff", "bmp"].contains(ext) else { continue }
+                if vus.insert(v).inserted { r.append(v) }
+            }
+        }
+        return r
+    }
+
+    private static func interroger(_ question: String) async -> Data {
+        let moteur = InterrogerCoffre()
+        await moteur.executer(question.trimmingCharacters(in: .whitespacesAndNewlines))
+        let sources: [[String: Any]] = moteur.sources.map {
+            ["number": $0.numero, "id": $0.id, "title": $0.titre,
+             "date": $0.date.timeIntervalSince1970, "find": $0.aChercher, "passage": $0.passage]
+        }
+        switch moteur.etat {
+        case .reponse: return MCP.contenuAppareil(["state": "answer", "answer": moteur.reponse ?? "", "sources": sources])
+        case .rien: return MCP.contenuAppareil(["state": "nothing"])
+        case .echec(let m): return MCP.contenuAppareil(["state": "failed", "message": m])
+        default: return MCP.contenuAppareil(["state": "failed", "message": "La réponse n'a pas pu être générée."])
+        }
+    }
+}

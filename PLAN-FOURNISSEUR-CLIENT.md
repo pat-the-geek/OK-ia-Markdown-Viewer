@@ -73,6 +73,7 @@ semaine…). S'ajoutent des outils réservés aux jetons d'appareil — un assis
 | `mdviewer_app_texts` | leurs textes prêts à chercher, si le client garde de quoi chercher hors connexion |
 | `mdviewer_app_file` | le fichier Markdown d'un document et ses images (les images à côté du fichier, ou embarquées), pour l'ouvrir : le client n'a pas d'autre accès au coffre |
 | `mdviewer_app_ask` | « Interroger le coffre » sur le Mac : la réponse de son modèle et ses sources |
+| `mdviewer_app_set_annotations` | écrire les annotations faites sur le client dans le fichier du Mac (le seul outil qui écrit ; jamais pour un assistant) |
 
 Pas de notification poussée : le client demande `mdviewer_app_changes` à l'ouverture, au retour au
 premier plan, puis toutes les trente secondes tant qu'il est à l'écran. Les réponses sont paginées
@@ -133,7 +134,9 @@ le serveur sans l'app, est une option pour plus tard.
    joignable, celui de l'iPhone sinon ? Proposition : oui.
 5. **Le réseau local sans Tailscale** : à proposer aussi, ou Tailscale (et toute adresse `100.x`)
    seulement au début ? Proposition : Tailscale seulement au début.
-6. **Les annotations faites sur un client** (surlignages, notes) : elles s'écrivent dans le
-   fichier. Le client ne touche pas au disque : les envoyer au Mac, qui les écrit (un outil qui
-   écrit, réservé aux appareils), ou les garder sur le client ? Proposition : les envoyer au Mac —
-   le serveur cesse alors d'être en lecture seule pour les appareils (jamais pour les assistants).
+6. ~~Les annotations faites sur un client~~ : **envoyées au Mac**, qui les écrit dans le fichier
+   (Patrick, 30/11/2026). Un outil qui écrit, réservé aux jetons d'appareil — jamais aux
+   assistants, pour qui le serveur reste en lecture seule : `mdviewer_app_set_annotations` remplace
+   le seul bloc des annotations d'un document, si le texte n'a pas changé depuis que le client l'a
+   reçu (son empreinte) ; sinon le client reçoit la nouvelle version et refait ses annotations
+   dessus. Hors connexion, elles attendent sur le client et partent au retour du Mac.

@@ -437,14 +437,19 @@ final class BaseCoffre: @unchecked Sendable {
     }
 
     /// L'aperçu gardé pour ce fichier (son chemin), quelle que soit sa date.
-    func apercu(chemin: String) -> Apercu? {
+    func apercu(chemin: String) -> Apercu? { apercu(ou: "chemin", chemin) }
+
+    /// L'aperçu gardé pour ce document (son identifiant) : ce que le Mac fournisseur envoie.
+    func apercu(id: String) -> Apercu? { apercu(ou: "id", id) }
+
+    private func apercu(ou colonne: String, _ valeur: String) -> Apercu? {
         verrou.lock(); defer { verrou.unlock() }
         guard db != nil else { return nil }
         var st: OpaquePointer?
-        let sql = "SELECT modif, titre, extrait, origine, cle, cle_ancienne, image, cadre_x, cadre_y FROM apercus WHERE chemin = ? LIMIT 1"
+        let sql = "SELECT modif, titre, extrait, origine, cle, cle_ancienne, image, cadre_x, cadre_y FROM apercus WHERE \(colonne) = ? LIMIT 1"
         guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { return nil }
         defer { sqlite3_finalize(st) }
-        sqlite3_bind_text(st, 1, chemin, -1, Self.transitoire)
+        sqlite3_bind_text(st, 1, valeur, -1, Self.transitoire)
         guard sqlite3_step(st) == SQLITE_ROW else { return nil }
         func texte(_ i: Int32) -> String? { sqlite3_column_text(st, i).map { String(cString: $0) } }
         let n = Int(sqlite3_column_bytes(st, 6))
