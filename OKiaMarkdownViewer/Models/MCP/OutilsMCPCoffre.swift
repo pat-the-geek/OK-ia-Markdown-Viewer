@@ -61,6 +61,10 @@ enum OutilsMCPCoffre {
                                "until": .texte("Date maximale de l'événement, AAAA-MM-JJ."),
                                "folder": .texte("Ne lire que ce dossier."),
                                "limit": .entier("Nombre d'événements au plus.", defaut: 50)]),
+        MCP.Outil("mdviewer_list_followed", "Les noms suivis",
+                  "Les noms (personnes, organisations, lieux…) que l'utilisateur suit dans md Viewer, et pour chacun les documents arrivés depuis qui le citent, avec leur phrase ; le plus récent d'abord. L'utilisateur est averti par une notification quand un nouveau document cite un nom suivi.",
+                  proprietes: ["since": .texte("Ne garder que les documents arrivés depuis cette date, AAAA-MM-JJ."),
+                               "limit": .entier("Nombre de documents au plus par nom.", defaut: 10)]),
         MCP.Outil("mdviewer_get_links", "Liens d'un document",
                   "Les liens d'un document du coffre : les documents qu'il cite (liens mdviewer://coffre/… et [[Titre]]), ceux qui le citent (rétroliens), et ses liens qui ne mènent à aucun document. Pour lier un document dans un texte, écrire son `uri` (mdviewer://coffre/…) en lien Markdown.",
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre.")],
@@ -144,6 +148,7 @@ enum OutilsMCPCoffre {
         case "mdviewer_search": return (await chercher(vault, a), nil)
         case "mdviewer_get_links": return (await liens(vault, a), nil)
         case "mdviewer_timeline": return (await frise(vault, a), nil)
+        case "mdviewer_list_followed": return (await nomsSuivis(vault, a), nil)
         // Le journal ne note que les documents vraiment lus : pas une demande refusée.
         case "mdviewer_get_outline":
             let chemin = a["path"]?.texteOuNil ?? ""
@@ -579,6 +584,38 @@ enum OutilsMCPCoffre {
             res["note"] = "Le coffre est encore en lecture (\(fait) / \(total)) : des dates peuvent manquer."
         }
         return MCP.contenu(res)
+    }
+
+    // MARK: - Les noms suivis (1.6, `NomsSuivis`)
+
+    private static func nomsSuivis(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
+        let suivis = NomsSuivis.partage.suivis
+        guard !suivis.isEmpty else {
+            return MCP.contenu(["followed": [] as [Any],
+                                "note": "Aucun nom n'est suivi. Dans md Viewer, « Suivre » sur la fiche d'une entité de l'analyse du coffre."])
+        }
+        let limite = min(max(a["limit"]?.entierOuNil ?? 10, 1), 30)
+        let depuis = dateDe(a["since"]?.texteOuNil)
+        let parId = Dictionary(vault.reports.map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x })
+        // Un nom que seuls des documents exclus citent n'est pas montré (`ProtectionAssistants`).
+        let visibles = entitesVisibles()
+        let racine = await vault.racineHorsFil()
+        var lignes: [[String: Any]] = []
+        for s in suivis {
+            let e = visibles.first { $0.id == s.id } ?? AnalyseCoffre.partage.entite(nommee: s.nom).flatMap { t in visibles.first { $0.id == t.id } }
+            guard let e else { continue }
+            var documents: [[String: Any]] = []
+            for arr in s.arrivees where depuis.map({ arr.le >= $0 }) ?? true {
+                guard documents.count < limite, let r = parId[arr.document], !ProtectionAssistants.exclu(r) else { continue }
+                var d: [String: Any] = ["path": chemin(r), "uri": uri(chemin(r)), "title": await titre(r, racine: racine),
+                                        "arrived": jour(arr.le)]
+                if let p = arr.phrase { d["text"] = p }
+                documents.append(d)
+            }
+            lignes.append(["name": e.entite.nom, "kind": e.entite.type.rawValue, "followed_since": jour(s.depuis),
+                           "documents_total": e.presences.count, "new_documents": documents])
+        }
+        return MCP.contenu(["followed": lignes])
     }
 
     // MARK: - Les liens (1.6, `LiensCoffre`)

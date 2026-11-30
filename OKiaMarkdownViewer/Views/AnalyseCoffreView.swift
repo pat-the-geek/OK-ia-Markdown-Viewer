@@ -456,6 +456,9 @@ private struct DetailEntiteCoffre: View {
     /// 1.6 : la frise de l'entité ouvre un document sur une date.
     var ouvrirSur: (String, String) -> Void
     @ObservedObject private var analyse = AnalyseCoffre.partage
+    /// 1.6 : suivre ce nom (`NomsSuivis`).
+    @ObservedObject private var suivis = NomsSuivis.partage
+    @State private var notificationsRefusees = false
     @State private var autreFiche = false
     @State private var memeQue = false
     @Environment(\.dismiss) private var dismiss
@@ -528,6 +531,21 @@ private struct DetailEntiteCoffre: View {
         // Les corrections, comme sur la fiche d'un document (1.5). Une entité retirée ou réunie à
         // une autre : retour à la galerie.
         .toolbar {
+            // 1.6 : une notification quand un nouveau document cite ce nom.
+            ToolbarItem(placement: .topBarTrailing) {
+                let suivi = suivis.suit(entite)
+                Button {
+                    if suivi { suivis.arreter(entite.id) } else {
+                        Task { notificationsRefusees = !(await suivis.suivre(entite)) }
+                    }
+                } label: {
+                    Label(suivi ? tr("Ne plus suivre") : tr("Suivre"),
+                          systemImage: suivi ? "bell.fill" : "bell")
+                }
+                .labelStyle(.titleAndIcon)
+                .tint(orange)
+                .accessibilityHint(tr("Une notification quand un nouveau document cite ce nom."))
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 MenuSignalerErreur(entite: entite.entite, analyse: analyse,
                                    autreFiche: { autreFiche = true }, memeQue: { memeQue = true },
@@ -538,5 +556,10 @@ private struct DetailEntiteCoffre: View {
         }
         .sheet(isPresented: $autreFiche) { ChoixFicheView(entite: entite.entite, analyse: analyse) }
         .sheet(isPresented: $memeQue) { ChoixMemeEntiteView(entite: entite.entite, analyse: analyse, reunie: { dismiss() }) }
+        .alert(tr("Notifications désactivées"), isPresented: $notificationsRefusees) {
+            Button(tr("OK"), role: .cancel) {}
+        } message: {
+            Text(tr("Le nom est suivi : le point de la semaine montre ses nouveaux documents. Pour être averti, autorisez les notifications de md Viewer dans les Réglages."))
+        }
     }
 }

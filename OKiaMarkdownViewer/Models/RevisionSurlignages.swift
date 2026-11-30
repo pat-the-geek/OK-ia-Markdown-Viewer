@@ -182,6 +182,15 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     }
 
     nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
+        // 1.6, un nom suivi : son document, par son lien md Viewer (`NomsSuivis`).
+        if response.notification.request.identifier.hasPrefix(NomsSuivis.prefixeNotification) {
+            guard let lien = response.notification.request.content.userInfo["lien"] as? String,
+                  let url = URL(string: lien) else { return }
+            await MainActor.run {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { UIApplication.shared.open(url) }
+            }
+            return
+        }
         guard response.notification.request.identifier == RevisionSurlignages.identifiantRappel else { return }
         await MainActor.run {
             // Un instant : au lancement par la notification, l'accueil doit d'abord être là.

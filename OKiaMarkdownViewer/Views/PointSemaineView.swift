@@ -24,6 +24,8 @@ struct PointSemaineView: View {
     @State private var enRedaction = false
     @State private var montres = 20
     @ObservedObject private var loc = Localization.shared
+    /// 1.6 : les noms suivis (`NomsSuivis`).
+    @ObservedObject private var suivis = NomsSuivis.partage
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
     private var depuis: Date {
@@ -73,6 +75,35 @@ struct PointSemaineView: View {
                         Button(tr("Voir les %d autres", point.documents.count - montres)) { montres = .max }
                             .tint(orange)
                     }
+                }
+            }
+            // 1.6 : les noms suivis, et ce qui les cite depuis.
+            if !suivis.suivis.isEmpty {
+                Section {
+                    ForEach(suivis.suivis) { s in
+                        let arrivees = s.arrivees.filter { $0.le >= depuis }
+                        let e = analyse.entites.first { $0.id == s.id } ?? analyse.entite(nommee: s.nom)
+                        if let e {
+                            NavigationLink(value: e) {
+                                ligne(e, detail: arrivees.isEmpty ? tr("Rien de nouveau")
+                                      : (arrivees.count == 1 ? tr("Un nouveau document") : tr("%d nouveaux documents", arrivees.count)))
+                            }
+                        }
+                        ForEach(arrivees.prefix(3)) { a in
+                            Button { ouvrir(AnalyseCoffre.idTrouve(a.document)) } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(a.titre).lineLimit(1)
+                                    if let p = a.phrase {
+                                        Text(p).font(.caption).foregroundStyle(.secondary).lineLimit(2)
+                                    }
+                                }
+                                .padding(.leading, 46)
+                            }
+                            .tint(.primary)
+                        }
+                    }
+                } header: {
+                    Text(tr("Vos noms suivis") + " · \(suivis.suivis.count)")
                 }
             }
             if !point.nouvelles.isEmpty {

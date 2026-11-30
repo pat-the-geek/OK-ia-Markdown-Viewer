@@ -278,15 +278,19 @@ extension AnalyseCoffre {
             self.travail?.total = aLire.count
             if !aLire.isEmpty { self.etat = .lecture(fait: 0, total: aLire.count) }
             let racine = vault.resolveFolder()
+            // 1.6 : les noms suivis, dont on relève la phrase dans chaque document lu.
+            let cibles = NomsSuivis.partage.cibles
             let scoped = racine?.startAccessingSecurityScopedResource() ?? false
             defer { if scoped { racine?.stopAccessingSecurityScopedResource() } }
             for (n, s) in aLire.enumerated() {
                 if Task.isCancelled { break }
-                let lu = await Task.detached(priority: .utility) { () -> (String, String)? in
+                let lu = await Task.detached(priority: .utility) { () -> (String, String, [String: String])? in
                     guard let brut = try? String(contentsOf: s.url, encoding: .utf8) else { return nil }
-                    return (AnnotationsIntegrees.sans(brut), Self.empreinte(brut))
+                    let texte = AnnotationsIntegrees.sans(brut)
+                    return (texte, Self.empreinte(brut), NomsSuivis.phrases(texte, cibles: cibles))
                 }.value
-                if let (texte, empreinte) = lu {
+                if let (texte, empreinte, phrases) = lu {
+                    NomsSuivis.partage.retenir(document: s.id, phrases)
                     var d = await Self.indexer(texte, source: s)
                     d.empreinte = empreinte
                     d.analyseLe = Date()
@@ -305,6 +309,8 @@ extension AnalyseCoffre {
             let annulee = Task.isCancelled
             self.enregistrer()
             self.rassembler()
+            // 1.6 : un nom suivi cité par un document nouveau, une notification.
+            NomsSuivis.partage.verifier(self, vault: vault)
             let apres = self.photo()
             self.travail?.ajoutees = apres.keys.filter { avant[$0] == nil }.count
             self.travail?.retirees = avant.keys.filter { apres[$0] == nil }.count

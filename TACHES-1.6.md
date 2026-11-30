@@ -263,11 +263,25 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       Section « À l'abri des assistants » dans Réglages › Assistants (MCP), et dans les Réglages
       sur iPhone et iPad (pour « Envoyer à un assistant »), en 15 langues. Essayé au simulateur par
       curl et à l'écran. Le masquage se marque « [masqué] » dans toutes les langues.
-- [ ] **9. Les noms suivis et leurs alertes** (option Analytic, effort moyen ; TACHES-1.7.md, point
+- [x] **9. Les noms suivis et leurs alertes** (option Analytic, effort moyen ; TACHES-1.7.md, point
       6, « surveiller un nom »). « Suivre » sur la fiche d'une entité ; quand un nouveau document le
       cite, une notification locale avec la phrase ; une rubrique « Vos noms suivis » dans le point
       de la semaine ; par MCP, `mdviewer_list_followed`. S'appuie sur le suivi de l'analyse (build
       198) : les documents nouveaux sont connus, il suffit de les lire pour ces noms.
+      **Premier jet le 30/11 (pas encore dans un build)** : `NomsSuivis` (réglages de l'appareil).
+      Une cloche « Suivre » dans la barre de la fiche d'une entité ; les documents qui la citent
+      déjà sont « vus » et ne disent rien. Pendant l'analyse, la phrase de chaque document lu qui
+      nomme un nom suivi est relevée (hors du fil principal, sans Markdown, 200 caractères au plus) ;
+      à la fin, chaque document nouveau pour ce nom donne une notification (le nom, le titre, la
+      phrase ; trois au plus par nom, puis « Et n autres… ») ; la toucher ouvre le document par son
+      lien md Viewer. Un document réécrit qui citait déjà le nom ne dit rien. Notifications
+      refusées : le nom est suivi quand même, un message le dit. « Vos noms suivis » dans le point
+      de la semaine (nouveaux documents de la période, leur phrase, les trois derniers à toucher).
+      MCP `mdviewer_list_followed` (since, limit ; dossiers exclus et noms qu'eux seuls citent
+      respectés). 11 textes en 15 langues. Essayé au simulateur : suivre, un rapport ajouté qui
+      cite le nom, la rubrique du point de la semaine, `mdviewer_list_followed` par curl ; **pas
+      vu** : la notification elle-même (refusée dans ce simulateur depuis l'essai de la révision)
+      et son ouverture du document, le Mac à l'écran.
 - [ ] **10. Le coffre dans Siri, les widgets et Raccourcis** (widget pour tous, actions avec l'option ;
       effort moyen). « Interroger le coffre » et « Envoyer à un assistant » en App Intents (Siri :
       « Demande à md Viewer ce que disent mes rapports sur l'IA ») ; un widget du point de la semaine
