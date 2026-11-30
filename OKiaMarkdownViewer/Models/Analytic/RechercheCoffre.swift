@@ -20,7 +20,7 @@ import UniformTypeIdentifiers
 final class RechercheCoffre: ObservableObject {
     static let partage = RechercheCoffre()
 
-    enum Source: String, Sendable, Codable { case coffre, analyse }
+    enum Source: String, Sendable { case coffre, analyse }
 
     /// Un document, tel que la recherche le garde.
     struct Document: Sendable {
@@ -179,18 +179,20 @@ final class RechercheCoffre: ObservableObject {
             // La marque tombe à la fin de CETTE lecture seulement (une lecture annulée finit après
             // le début de la suivante).
             defer { if self.numeroLecture == numero { self.lectureDepuis = nil } }
-            // Au premier passage, les textes gardés du lancement précédent : seuls les documents
+            // Au premier passage, les textes de la base locale (`BaseCoffre`) : seuls les documents
             // modifiés depuis seront relus (chaque lancement relisait tout le coffre).
-            if self.documents.isEmpty, !self.cacheLu {
-                self.cacheLu = true
-                let gardes = await Task.detached(priority: .userInitiated) { Self.lireCache() }.value
+            if self.documents.isEmpty, !self.baseLue {
+                self.baseLue = true
+                let gardes = await Task.detached(priority: .userInitiated) { Self.depuisBase() }.value
                 if !gardes.isEmpty, self.documents.isEmpty { self.documents = gardes }
             }
             let tous = await self.fichiers()
             let presents = Set(tous.map(\.id))
             // Ne republier que si un document a disparu : chaque publication redessine la recherche.
-            if self.documents.keys.contains(where: { !presents.contains($0) }) {
+            let partis = self.documents.keys.filter { !presents.contains($0) }
+            if !partis.isEmpty {
                 self.documents = self.documents.filter { presents.contains($0.key) }
+                Task.detached(priority: .utility) { BaseCoffre.partage.retirer(partis) }
             }
             let aLire = tous.filter { f in self.documents[f.id].map { $0.modifie < f.modifie } ?? true }
             guard !aLire.isEmpty else { self.etat = .pret; return }
@@ -209,6 +211,13 @@ final class RechercheCoffre: ObservableObject {
                     var copie = self.documents
                     for d in lus { copie[d.id] = d }
                     self.documents = copie
+                    // Dans la base locale aussi, au fil de l'eau : une lecture interrompue ne perd rien.
+                    let lignes = lus.map(Self.ligne)
+                    self.ecritures += 1
+                    Task.detached(priority: .utility) {
+                        BaseCoffre.partage.enregistrer(lignes)
+                        await MainActor.run { self.ecritures -= 1 }
+                    }
                     lus.removeAll()
                 }
                 self.etat = .lecture(fait: fait, total: aLire.count)
@@ -253,40 +262,35 @@ final class RechercheCoffre: ObservableObject {
                     self.actualiser()
                 }
             }
-            // Les textes gardés pour le prochain lancement.
-            let aGarder = Array(self.documents.values)
-            Task.detached(priority: .utility) { Self.ecrireCache(aGarder) }
         }
     }
 
-    // MARK: Les textes gardés d'un lancement à l'autre
+    // MARK: La base locale (`BaseCoffre`)
 
-    private var cacheLu = false
+    private var baseLue = false
+    /// Des écritures dans la base pas encore faites : l'index n'a pas encore tout.
+    private var ecritures = 0
 
-    private struct Garde: Codable {
-        let id: String, source: Source, titre: String, date: Date, modifie: Date, texte: String
+    /// La base sait tout ce que la recherche a en mémoire : on peut lui demander les candidats.
+    var baseAJour: Bool { baseLue && ecritures == 0 && !lectureEnCours && BaseCoffre.partage.disponible }
+
+    nonisolated private static func ligne(_ d: Document) -> BaseCoffre.Ligne {
+        BaseCoffre.Ligne(id: d.id, source: d.source.rawValue, titre: d.titre, date: d.date, modifie: d.modifie, texte: d.texte)
     }
 
-    nonisolated private static var fichierCache: URL? {
-        FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
-            .appendingPathComponent("RechercheCoffre-textes.json")
-    }
-
-    nonisolated private static func lireCache() -> [String: Document] {
-        guard let f = fichierCache, let d = try? Data(contentsOf: f),
-              let gardes = try? JSONDecoder().decode([Garde].self, from: d) else { return [:] }
+    nonisolated private static func depuisBase() -> [String: Document] {
+        // L'ancienne copie (un JSON dans les caches, quelques heures en développement) n'a plus lieu d'être.
+        if let ancien = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
+            .appendingPathComponent("RechercheCoffre-textes.json") {
+            try? FileManager.default.removeItem(at: ancien)
+        }
         var docs: [String: Document] = [:]
-        for g in gardes {
-            docs[g.id] = Document(id: g.id, source: g.source, titre: g.titre, date: g.date, modifie: g.modifie,
-                                  texte: g.texte, plie: Array(RechercheSens.plier(g.texte).utf8))
+        for l in BaseCoffre.partage.tous() {
+            guard let source = Source(rawValue: l.source) else { continue }
+            docs[l.id] = Document(id: l.id, source: source, titre: l.titre, date: l.date, modifie: l.modifie,
+                                  texte: l.texte, plie: Array(RechercheSens.plier(l.texte).utf8))
         }
         return docs
-    }
-
-    nonisolated private static func ecrireCache(_ docs: [Document]) {
-        guard let f = fichierCache else { return }
-        let gardes = docs.map { Garde(id: $0.id, source: $0.source, titre: $0.titre, date: $0.date, modifie: $0.modifie, texte: $0.texte) }
-        if let d = try? JSONEncoder().encode(gardes) { try? d.write(to: f, options: .atomic) }
     }
 
     /// Relit ce qui a changé (seuls les documents nouveaux ou modifiés sont lus) et attend la fin

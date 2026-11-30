@@ -424,6 +424,42 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       **À vérifier au prochain build** : la nouvelle extension a un identifiant à elle
       (`ch.ok-ia.markdownviewer.widget`), que la signature automatique doit enregistrer chez Apple.
 
+## La base locale du coffre (décidée le 30/11/2026)
+
+Patrick, 30/11/2026 : « Est-ce intéressant d'avoir une base locale de référence des documents ? »,
+puis « On fait ces travaux pour la 1.6 qui est dédiée à la lecture des documents. La 1.7 est dédiée
+à la création de document. »
+
+Chaque fonction relisait les fichiers de son côté et gardait sa copie (la recherche, « Interroger
+le coffre », l'analyse des entités, la frise, les liens, les versions lues, Spotlight, le MCP) :
+sur iPhone, chaque lecture rapatriait d'iCloud des fichiers libérés, et la recherche ramait. Une
+seule base locale (`BaseCoffre`, SQLite et son index plein texte FTS5, sans casse ni accents),
+copie de travail : les fichiers Markdown restent la référence, la base se refait depuis eux si
+elle manque ou s'abîme. Une par appareil, rien n'est synchronisé, exclue des sauvegardes.
+
+- [x] **1. La base** (`Models/Analytic/BaseCoffre.swift`) : table `documents` (id, source, titre,
+      date, modifiée, texte prêt à chercher), index `recherche` tenu à jour par déclencheurs ;
+      journal WAL ; vérification à l'ouverture, refaite si abîmée.
+- [x] **2. La recherche y garde ses textes** : au lancement, les textes viennent de la base ; seuls
+      les documents modifiés sont relus et y sont écrits au fil de la lecture ; un document
+      disparu en est retiré. Remplace la copie JSON du matin.
+- [x] **3. « Par les mots » interroge l'index** (début de mot, sans casse ni accents, BM25 avec
+      le titre dix fois plus fort), puis note ses seuls candidats ; pendant une lecture, ou si la
+      base ne répond pas, tous les documents en mémoire comme avant.
+      Vu au simulateur (30/11) : 82 documents, 2,75 Mo, dans la base au premier lancement ; au
+      second, trouvés dès l'ouverture de la recherche, sans relire un fichier.
+- [ ] **4. Les textes hors de la mémoire** : la recherche, « Interroger le coffre » et le MCP
+      lisent la base au lieu de tout garder en mémoire (les extraits par `snippet()`, les
+      passages par l'index).
+- [ ] **5. L'analyse des entités** lit ses textes dans la base (plus de second passage sur les
+      fichiers) ; ses entités par document y entrent (table `entites`).
+- [ ] **6. La frise, les liens, les versions lues, les noms suivis** : leurs dates, liens et
+      phrases dans la base, calculés une fois par modification.
+- [ ] **7. La liste du coffre** reconnaît les fichiers restés dans iCloud (statut de
+      téléchargement, plus seulement l'étiquette « .nom.icloud ») ; l'aperçu de l'accueil et
+      l'analyse lisent la base au lieu de les rapatrier.
+- [ ] **8. Spotlight** s'alimente depuis la base.
+
 ## Le coffre ouvert à vos assistants — le détail
 
 - [ ] **Le coffre ouvert à vos assistants** — revu le 13/11/2026 (Patrick : « le point interroger

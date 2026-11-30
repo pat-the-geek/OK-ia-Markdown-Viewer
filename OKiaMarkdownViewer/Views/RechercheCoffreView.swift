@@ -91,7 +91,17 @@ struct RechercheCoffreView: View {
             cherche = true
             guard parLeSens else {
                 termesSens = []
-                let trouves = await Task.detached { RechercheCoffre.chercher(q, dans: docs) }.value
+                // L'index de la base locale d'abord (`BaseCoffre`) : seuls ses candidats sont notés.
+                // Pendant une lecture, ou s'il ne répond pas, tous les documents en mémoire.
+                let parIndex = recherche.baseAJour
+                let termes = RechercheCoffre.termes(q)
+                let trouves = await Task.detached { () -> [RechercheCoffre.Resultat] in
+                    if parIndex, let ids = BaseCoffre.partage.correspondances(termes) {
+                        let candidats = Set(ids)
+                        return RechercheCoffre.chercher(q, dans: docs.filter { candidats.contains($0.id) })
+                    }
+                    return RechercheCoffre.chercher(q, dans: docs)
+                }.value
                 guard !Task.isCancelled else { return }
                 resultats = trouves
                 cherche = false
