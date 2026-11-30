@@ -225,6 +225,13 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       le calcul continue si on la quitte, deux demandes n'en font qu'une ; celle du coffre se
       prépare en arrière-plan trois secondes après l'ouverture de l'analyse. Vu au simulateur :
       frise déjà là au premier affichage, et au retour depuis le graphe.
+      **« Quand je presse sur passé ça colle » (Patrick, 30/11, 949 événements passés)** : la vue
+      regroupait par mois, mettait en forme chaque date et cherchait les noms de chaque phrase à
+      chaque affichage, et le passage d'un sens à l'autre comparait et animait deux listes d'un
+      millier de lignes. Les lignes sont maintenant prêtes une fois, hors du fil principal (date
+      écrite, phrase en gras, noms) ; changer de sens donne une liste neuve ; 150 événements, puis
+      « Voir les n autres ». Mesuré au simulateur (296 à venir, 837 passés) : le code de la frise ne
+      paraît plus dans l'échantillonnage du toucher sur « Passé ».
 - [x] **4. Les liens entre documents et les rétroliens** (pour tous, effort faible à moyen ;
       TACHES-1.7.md, point 5, conception complète). Les liens `mdviewer://coffre/…` et
       `[[nom-du-fichier]]` deviennent cliquables dans le lecteur ; « Cité par » en bas de chaque
