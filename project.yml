@@ -15,7 +15,7 @@ options:
 settings:
   base:
     MARKETING_VERSION: "1.6"
-    CURRENT_PROJECT_VERSION: "204"
+    CURRENT_PROJECT_VERSION: "205"
     DEVELOPMENT_TEAM: "PU9BSXN2V5"      # Paid Apple Developer Program team (auto-signing) — used for TestFlight/App Store.
                                         # (Build 14 and the store provisioning profile are under this team;
                                         #  72NVM63N83 was the cert-name suffix, not the team id.)
@@ -90,8 +90,10 @@ targets:
     dependencies:
       # Option Analytic (1.4) : « md Viewer » dans le menu Partager de Safari.
       - target: Partage
-      # 1.6 (point 10) : le widget du point de la semaine.
-      - target: WidgetCoffre
+      # 1.6 (point 10) : le widget du point de la semaine. ⏸ Pas embarqué au build 205 (30/11/2026) :
+      # sa nouvelle extension ne peut être enregistrée chez Apple (identifiant, groupe d'apps, profil)
+      # qu'avec un compte connecté dans Xcode (Réglages ▸ Comptes). Le compte connecté, remettre :
+      # - target: WidgetCoffre
       # Option Analytic (1.4) : les Services macOS. Un module AppKit, embarqué dans le Mac seulement.
       - target: ServicesMac
         platformFilter: macOS        # Mac Catalyst seulement (« maccatalyst » dans le projet)
