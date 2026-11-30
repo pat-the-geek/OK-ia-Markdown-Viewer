@@ -1,0 +1,187 @@
+import Foundation
+import NaturalLanguage
+
+/// 1.6 — La frise chronologique (TACHES-1.6.md, « Dix fonctions de plus », point 3 ; conception
+/// dans TACHES-1.7.md, point 7 ; option Analytic) : les dates citées dans les documents du coffre,
+/// chacune avec sa phrase, son document et les entités de la même phrase.
+///
+/// - **Une date complète** (« le 12 mars 2026 », « 2026-11-13 ») : telle quelle (`NSDataDetector`).
+/// - **Un jour sans année** (« le 12 mars ») : l'année du document.
+/// - **Un mot relatif** (« hier », « demain ») : rapporté à la date du document, pas à aujourd'hui.
+/// - **Une année seule** (« en 2019 ») : l'année entière.
+/// Un jour de la semaine seul (« lundi ») ou une heure ne disent pas quand : laissés de côté.
+///
+/// Les textes sont ceux que la recherche du coffre garde déjà (`RechercheCoffre`) ; chaque document
+/// n'est relu que s'il a changé. Rien ne s'écrit.
+enum FriseCoffre {
+
+    enum Precision: String, Sendable { case jour, annee }
+
+    struct Evenement: Identifiable, Sendable, Hashable {
+        let id: String
+        let date: Date
+        let precision: Precision
+        /// La date telle qu'écrite (« 12 mars 2026 ») : ce que le document cherchera une fois ouvert.
+        let texteDate: String
+        let phrase: String
+        /// L'identifiant de la recherche du coffre (« coffre:… », « analyse:… »).
+        let document: String
+        let titre: String
+        let dateDocument: Date
+    }
+
+    // MARK: - Le cache, document par document
+
+    private final class Cache: @unchecked Sendable {
+        let verrou = NSLock()
+        var parDocument: [String: (modifie: Date, evenements: [Evenement])] = [:]
+    }
+    nonisolated(unsafe) private static let cache = Cache()
+
+    /// Les événements de ces documents, les plus anciens d'abord, sans doublon (la même phrase et la
+    /// même date reprises d'un rapport à l'autre ne comptent qu'une fois : la plus ancienne mention).
+    static func evenements(_ documents: [RechercheCoffre.Document]) -> [Evenement] {
+        var tous: [Evenement] = []
+        for d in documents {
+            cache.verrou.lock()
+            let garde = cache.parDocument[d.id]
+            cache.verrou.unlock()
+            if let garde, garde.modifie == d.modifie {
+                tous += garde.evenements
+                continue
+            }
+            let e = extraire(d)
+            cache.verrou.lock()
+            cache.parDocument[d.id] = (d.modifie, e)
+            cache.verrou.unlock()
+            tous += e
+        }
+        let calendrier = Calendar(identifier: .gregorian)
+        var vus = Set<String>()
+        return tous.sorted { ($0.date, $0.dateDocument) < ($1.date, $1.dateDocument) }
+            .filter { e in
+                let jour = calendrier.dateComponents([.year, .month, .day], from: e.date)
+                let cle = "\(jour.year ?? 0)-\(jour.month ?? 0)-\(jour.day ?? 0)|" + plier(e.phrase)
+                return vus.insert(cle).inserted
+            }
+    }
+
+    /// Ceux dont la phrase nomme l'entité (sans casse ni accents).
+    static func filtrer(_ evenements: [Evenement], noms: [String]) -> [Evenement] {
+        let cherches = noms.map(plier).filter { $0.count >= 2 }
+        guard !cherches.isEmpty else { return evenements }
+        return evenements.filter { e in
+            let p = plier(e.phrase)
+            return cherches.contains { p.contains($0) }
+        }
+    }
+
+    static func plier(_ s: String) -> String {
+        s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+
+    // MARK: - L'extraction
+
+    private static let relatifs: [String: Int] = [
+        "avant-hier": -2, "hier": -1, "aujourd'hui": 0, "aujourd’hui": 0, "demain": 1, "après-demain": 2,
+        "yesterday": -1, "today": 0, "tomorrow": 1,
+        "vorgestern": -2, "gestern": -1, "heute": 0, "morgen": 1, "übermorgen": 2,
+        "anteayer": -2, "ayer": -1, "hoy": 0, "mañana": 1, "pasado mañana": 2,
+        "l'altro ieri": -2, "ieri": -1, "oggi": 0, "domani": 1, "dopodomani": 2,
+        "anteontem": -2, "ontem": -1, "hoje": 0, "amanhã": 1,
+        "eergisteren": -2, "gisteren": -1, "vandaag": 0, "overmorgen": 2,
+    ]
+    /// Les plus longs d'abord : « après-demain » avant « demain », « vorgestern » avant « gestern ».
+    private static let relatifsOrdonnes = relatifs.sorted { $0.key.count > $1.key.count }
+
+    private static let annee = try! NSRegularExpression(pattern: #"(?<![\d.,])(1[89]\d{2}|20\d{2}|21\d{2})(?![\d.,])"#)
+    private static let anneeSeule = try! NSRegularExpression(
+        pattern: #"(?i)\b(?:en|in|im|dans|depuis|dès|d'ici|since|seit|bis|desde|hasta|nel|dal|entro|em|até|sinds|tot)\s+((?:1[89]|20|21)\d{2})\b(?![./-]\d)"#)
+    private static let heureSeule = try! NSRegularExpression(pattern: #"^\D*\d{1,2}\s*[:h]\s*\d{2}\D*$"#)
+
+    static func extraire(_ d: RechercheCoffre.Document) -> [Evenement] {
+        let texte = d.texte
+        guard !texte.isEmpty else { return [] }
+        let ns = texte as NSString
+        let tout = NSRange(location: 0, length: ns.length)
+        let phrases = NLTokenizer(unit: .sentence)
+        phrases.string = texte
+        let calendrier = Calendar(identifier: .gregorian)
+        let anneeDoc = calendrier.component(.year, from: d.date)
+        var evenements: [Evenement] = []
+        var vues = Set<NSRange>()
+
+        func phrase(autour r: NSRange) -> String {
+            guard let debut = Range(r, in: texte) else { return "" }
+            let p = phrases.tokenRange(at: debut.lowerBound)
+            var s = String(texte[p]).replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+            if s.count > 320 {
+                // Une phrase très longue (un tableau aplati) : autour de la date.
+                let centre = texte.distance(from: p.lowerBound, to: debut.lowerBound)
+                let depart = max(0, min(centre - 140, s.count - 320))
+                let a = s.index(s.startIndex, offsetBy: depart)
+                let b = s.index(a, offsetBy: 320, limitedBy: s.endIndex) ?? s.endIndex
+                s = (depart > 0 ? "…" : "") + s[a..<b] + (b < s.endIndex ? "…" : "")
+            }
+            return s
+        }
+
+        func ajouter(_ date: Date, _ precision: Precision, _ r: NSRange) {
+            let an = calendrier.component(.year, from: date)
+            guard (1800...2150).contains(an), !vues.contains(r) else { return }
+            vues.insert(r)
+            let p = phrase(autour: r)
+            guard p.count >= 12 else { return }
+            evenements.append(Evenement(id: d.id + "#\(r.location)", date: date, precision: precision,
+                                        texteDate: ns.substring(with: r), phrase: p, document: d.id,
+                                        titre: d.titre, dateDocument: d.date))
+        }
+
+        // Les dates que le système reconnaît.
+        if let detecteur = try? NSDataDetector(types: NSTextCheckingResult.CheckingType.date.rawValue) {
+            for m in detecteur.matches(in: texte, range: tout) {
+                guard var date = m.date else { continue }
+                let brut = ns.substring(with: m.range)
+                let bas = brut.lowercased()
+                let r = NSRange(location: 0, length: (brut as NSString).length)
+                if annee.firstMatch(in: brut, range: r) != nil {
+                    // Complète : telle quelle.
+                } else if let decalage = relatifsOrdonnes.first(where: { bas.contains($0.key) })?.value {
+                    // Relative : à partir de la date du document.
+                    guard let rebase = calendrier.date(byAdding: .day, value: decalage, to: calendrier.startOfDay(for: d.date)) else { continue }
+                    date = rebase
+                } else if brut.rangeOfCharacter(from: .decimalDigits) != nil,
+                          heureSeule.firstMatch(in: brut, range: r) == nil {
+                    // Un jour sans année : l'année du document.
+                    var c = calendrier.dateComponents([.month, .day], from: date)
+                    c.year = anneeDoc
+                    guard let d2 = calendrier.date(from: c) else { continue }
+                    date = d2
+                } else {
+                    continue   // « lundi », « à 10 h » : pas une date qu'on puisse placer
+                }
+                ajouter(date, .jour, m.range)
+            }
+        }
+        // Les années seules (« en 2019 »), que le détecteur ne voit pas.
+        for m in anneeSeule.matches(in: texte, range: tout) {
+            let r = m.range(at: 1)
+            guard let an = Int(ns.substring(with: r)),
+                  !vues.contains(where: { NSIntersectionRange($0, m.range).length > 0 }),
+                  let date = calendrier.date(from: DateComponents(year: an, month: 1, day: 1)) else { continue }
+            ajouter(date, .annee, m.range)
+        }
+        return evenements
+    }
+}
+
+extension FriseCoffre.Evenement {
+    /// La date à afficher : le jour, ou l'année seule.
+    var libelleDate: String {
+        switch precision {
+        case .annee: return String(Calendar(identifier: .gregorian).component(.year, from: date))
+        case .jour: return date.formatted(.dateTime.day().month(.wide).year().locale(Localization.shared.locale))
+        }
+    }
+}

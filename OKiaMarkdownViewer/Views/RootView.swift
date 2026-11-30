@@ -187,7 +187,8 @@ struct RootView: View {
         // Sur Mac, toute la fenêtre, par-dessus l'accueil (Patrick, 28/10/2026 : « de la même taille que
         // l'écran d'en dessous, et se superposer ») ; ailleurs, une page entière.
         .feuilleOuFenetreEntiere(isPresented: $analyseCoffre) {
-            AnalyseCoffreView(vault: store.vault, ouvrir: { store.ouvrirTrouve($0) }, entiteInitiale: entiteDuLien)
+            AnalyseCoffreView(vault: store.vault, ouvrir: { store.ouvrirTrouve($0) },
+                              ouvrirPhrase: { store.ouvrirTrouve($0, chercher: $1) }, entiteInitiale: entiteDuLien)
         }
         // 1.6 : un lien mdviewer://entite/… ouvre la fiche de l'entité dans l'analyse du coffre.
         .onChange(of: store.entiteDemandee) { _, cle in

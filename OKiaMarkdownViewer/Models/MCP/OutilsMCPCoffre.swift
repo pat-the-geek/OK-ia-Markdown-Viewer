@@ -54,6 +54,13 @@ enum OutilsMCPCoffre {
                                "folder": .texte("Ne chercher que dans ce dossier."),
                                "limit": .entier("Nombre de documents au plus.", defaut: 20)],
                   requis: ["query"]),
+        MCP.Outil("mdviewer_timeline", "Frise chronologique",
+                  "Les dates citées dans les documents du coffre, chacune avec sa phrase et son document, de la plus ancienne à la plus récente. « Hier » ou « le 12 mars » sont comptés depuis la date du document ; « en 2019 » vaut l'année (precision: year). Filtrer par entité (les phrases qui la nomment) et par période.",
+                  proprietes: ["entity": .texte("Ne garder que les phrases qui nomment ce nom (personne, organisation, lieu…)."),
+                               "since": .texte("Date minimale de l'événement, AAAA-MM-JJ."),
+                               "until": .texte("Date maximale de l'événement, AAAA-MM-JJ."),
+                               "folder": .texte("Ne lire que ce dossier."),
+                               "limit": .entier("Nombre d'événements au plus.", defaut: 50)]),
         MCP.Outil("mdviewer_get_links", "Liens d'un document",
                   "Les liens d'un document du coffre : les documents qu'il cite (liens mdviewer://coffre/… et [[Titre]]), ceux qui le citent (rétroliens), et ses liens qui ne mènent à aucun document. Pour lier un document dans un texte, écrire son `uri` (mdviewer://coffre/…) en lien Markdown.",
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre.")],
@@ -136,6 +143,7 @@ enum OutilsMCPCoffre {
         case "mdviewer_list_documents": return (await listerDocuments(vault, a), nil)
         case "mdviewer_search": return (await chercher(vault, a), nil)
         case "mdviewer_get_links": return (await liens(vault, a), nil)
+        case "mdviewer_timeline": return (await frise(vault, a), nil)
         // Le journal ne note que les documents vraiment lus : pas une demande refusée.
         case "mdviewer_get_outline":
             let chemin = a["path"]?.texteOuNil ?? ""
@@ -524,6 +532,53 @@ enum OutilsMCPCoffre {
         }
         if page.isEmpty { r["note"] = (r["note"] as? String) ?? "Aucun document ne contient cette recherche." }
         return MCP.contenu(r)
+    }
+
+    // MARK: - La frise (1.6, `FriseCoffre`)
+
+    private static func frise(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
+        let recherche = RechercheCoffre.partage
+        await recherche.aJour(secondes: 60)
+        let limite = min(max(a["limit"]?.entierOuNil ?? 50, 1), 500)
+        let dossier = a["folder"]?.texteOuNil
+        let depuis = dateDe(a["since"]?.texteOuNil)
+        let jusqua = dateDe(a["until"]?.texteOuNil).map { $0.addingTimeInterval(86_399) }
+        let entite = a["entity"]?.texteOuNil?.trimmingCharacters(in: .whitespaces)
+        // Les documents du coffre seulement, sans ceux des dossiers exclus.
+        let parId = Dictionary(vault.reports.map { ("coffre:" + $0.id, $0) }, uniquingKeysWith: { x, _ in x })
+        let docs = recherche.documents.values.filter { d in
+            guard let r = parId[d.id] else { return false }
+            return dansDossier(r, dossier) && !ProtectionAssistants.exclu(r)
+        }
+        var evenements = await Task.detached { FriseCoffre.evenements(Array(docs)) }.value
+        if let entite, !entite.isEmpty { evenements = FriseCoffre.filtrer(evenements, noms: [entite]) }
+        evenements = evenements.filter { e in
+            (depuis.map { e.date >= $0 } ?? true) && (jusqua.map { e.date <= $0 } ?? true)
+        }
+        let iso = DateFormatter()
+        iso.locale = Locale(identifier: "en_US_POSIX")
+        iso.calendar = Calendar(identifier: .gregorian)
+        iso.dateFormat = "yyyy-MM-dd"
+        let racine = await vault.racineHorsFil()
+        var lignes: [[String: Any]] = []
+        for e in evenements.prefix(limite) {
+            guard let r = parId[e.document] else { continue }
+            lignes.append(["date": e.precision == .annee ? String(iso.string(from: e.date).prefix(4)) : iso.string(from: e.date),
+                           "precision": e.precision == .annee ? "year" : "day",
+                           "date_text": e.texteDate, "text": e.phrase,
+                           "path": chemin(r), "uri": uri(chemin(r)), "title": await titre(r, racine: racine),
+                           "document_date": jour(e.dateDocument)])
+        }
+        var res: [String: Any] = ["events": lignes, "total": evenements.count]
+        if evenements.count > limite {
+            res["truncated"] = true
+            res["note"] = "Plus d'événements que `limit` : resserrer avec since, until ou entity."
+        }
+        if lignes.isEmpty { res["note"] = "Aucune date citée ne correspond." }
+        if case .lecture(let fait, let total) = recherche.etat {
+            res["note"] = "Le coffre est encore en lecture (\(fait) / \(total)) : des dates peuvent manquer."
+        }
+        return MCP.contenu(res)
     }
 
     // MARK: - Les liens (1.6, `LiensCoffre`)

@@ -38,8 +38,8 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
    Apple Intelligence.
 6. Les dix fonctions ajoutées le 29/11 (section « Dix fonctions de plus »), dans l'ordre proposé :
    l'exclusion et le masquage (8, premier jet le 29/11), la recherche par le sens (1, le 30/11), les liens et rétroliens (4, premier jet le 30/11), la
-   révision des surlignages (5, premier jet le 30/11), le graphe (2, premier jet le 30/11), puis
-   les autres.
+   révision des surlignages (5, premier jet le 30/11), le graphe (2) et la frise (3), premiers jets
+   le 30/11, puis les autres.
 
 **Suivi et déclenchement de l'analyse du coffre (spécification de Patrick du 29/11, build 198)** :
 - Manifeste par document dans l'index (`DocumentIndexe` : `empreinte` SHA-256 du texte sans
@@ -156,10 +156,23 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       glisser pour se déplacer, « Recentrer » ; toucher un nom ouvre sa fiche. Vu au simulateur
       (28 entités, 46 liens ; les voisins d'un nœud sont ceux de « Souvent avec ») ; **pas essayé** :
       le zoom et le déplacement aux doigts, un grand coffre, le Mac à l'écran.
-- [ ] **3. La frise chronologique** (option Analytic, effort moyen ; TACHES-1.7.md, point 7). Les
+- [x] **3. La frise chronologique** (option Analytic, effort moyen ; TACHES-1.7.md, point 7). Les
       dates citées dans les documents (`NSDataDetector`, et les dates du nom des rapports) placées
       sur une frise, pour une entité ou pour tout le coffre ; chaque événement mène à sa phrase et à
       son document. Par MCP : `mdviewer_timeline` (entité, période).
+      **Premier jet le 30/11 (pas encore dans un build)** : `FriseCoffre` relève les dates des textes
+      que la recherche du coffre garde déjà (un document n'est relu que s'il a changé) : une date
+      complète telle quelle (`NSDataDetector`), un jour sans année avec l'année du document, « hier »,
+      « demain »… depuis la date du document (six langues), « en 2019 » pour l'année entière ;
+      « lundi » ou une heure seule sont écartés ; la même phrase à la même date ne compte qu'une
+      fois. Vue « Frise » dans l'analyse du coffre (À venir · n / Passé · n, groupés par mois, la
+      date en gras dans sa phrase, le document et les entités de la phrase) ; « Frise
+      chronologique » sur la fiche de chaque entité (les phrases qui la nomment) ; toucher un
+      événement ouvre le document sur cette date, surlignée. `mdviewer_timeline` (entity, since,
+      until, folder, limit ; dossiers exclus respectés). Essayé au simulateur : toutes les formes de
+      dates par curl, la frise et l'ouverture d'un document à l'écran ; **pas essayé** : la frise
+      d'une entité à l'écran (le même filtre que `entity`, vérifié par curl), un grand coffre, le
+      Mac à l'écran.
 - [x] **4. Les liens entre documents et les rétroliens** (pour tous, effort faible à moyen ;
       TACHES-1.7.md, point 5, conception complète). Les liens `mdviewer://coffre/…` et
       `[[nom-du-fichier]]` deviennent cliquables dans le lecteur ; « Cité par » en bas de chaque

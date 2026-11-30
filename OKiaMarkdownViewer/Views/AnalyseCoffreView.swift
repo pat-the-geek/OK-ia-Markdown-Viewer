@@ -10,6 +10,8 @@ struct AnalyseCoffreView: View {
     /// Ouvre un document de l'index — rapport du coffre ou document analysé —, par l'identifiant
     /// qu'`ouvrirTrouve` attend (`AnalyseCoffre.idTrouve`). La feuille se ferme.
     var ouvrir: (String) -> Void
+    /// 1.6 : ouvre un document et y cherche un texte (la date d'un événement de la frise).
+    var ouvrirPhrase: ((String, String) -> Void)? = nil
     /// 1.6 : l'entité d'un lien `mdviewer://entite/<qid ou nom>`, dont la fiche s'ouvre d'emblée.
     var entiteInitiale: String? = nil
     @ObservedObject private var analyse = AnalyseCoffre.partage
@@ -41,7 +43,7 @@ struct AnalyseCoffreView: View {
     /// 28/10/2026 : « groupées par genre, triées dans l'ordre alphabétique ou du nombre d'occurrences,
     /// en mode galerie avec une image plus grande »).
     enum Vue: String, CaseIterable, Identifiable {
-        case semaine, liste, galerie, graphe, carte
+        case semaine, liste, galerie, graphe, frise, carte
         var id: String { rawValue }
         var libelle: String {
             switch self {
@@ -49,6 +51,7 @@ struct AnalyseCoffreView: View {
             case .liste: return tr("Liste")
             case .galerie: return tr("Galerie")
             case .graphe: return tr("Graphe")
+            case .frise: return tr("Frise")
             case .carte: return tr("Carte")
             }
         }
@@ -60,6 +63,7 @@ struct AnalyseCoffreView: View {
             case .liste: return "list.bullet"
             case .galerie: return "square.grid.2x2"
             case .graphe: return "point.3.connected.trianglepath.dotted"
+            case .frise: return "calendar.day.timeline.left"
             case .carte: return "map"
             }
         }
@@ -87,6 +91,9 @@ struct AnalyseCoffreView: View {
                     GrapheCoffreView(entites: analyse.entites.filter { genre == nil || $0.entite.type == genre },
                                      revision: analyse.revision,
                                      ouvrir: { chemin.append($0) })
+                // 1.6 : les dates citées dans les documents (`FriseCoffre`).
+                case .frise:
+                    FriseView(ouvrir: { id, q in dismiss(); ouvrirSur(id, q) })
                 case .carte: carte
                 }
             }
@@ -100,7 +107,8 @@ struct AnalyseCoffreView: View {
             .toolbar { barre }
             .safeAreaInset(edge: .top, spacing: 0) { resume }
             .navigationDestination(for: AnalyseCoffre.EntiteCoffre.self) { e in
-                DetailEntiteCoffre(entite: e, ouvrir: { id in dismiss(); ouvrir(id) })
+                DetailEntiteCoffre(entite: e, ouvrir: { id in dismiss(); ouvrir(id) },
+                                   ouvrirSur: { id, q in dismiss(); ouvrirSur(id, q) })
             }
         }
         .sheet(item: $autreFiche) { e in ChoixFicheView(entite: e, analyse: analyse) }
@@ -130,6 +138,11 @@ struct AnalyseCoffreView: View {
         #if targetEnvironment(macCatalyst)
         .frame(minWidth: 640, minHeight: 620)
         #endif
+    }
+
+    /// Un document, et le texte à y chercher ; sans `ouvrirPhrase`, le document seul.
+    private func ouvrirSur(_ id: String, _ texte: String) {
+        if let ouvrirPhrase { ouvrirPhrase(id, texte) } else { ouvrir(id) }
     }
 
     private var carteWikidata: some View {
@@ -435,6 +448,8 @@ private struct LigneEntiteCoffre: View {
 private struct DetailEntiteCoffre: View {
     let entite: AnalyseCoffre.EntiteCoffre
     var ouvrir: (String) -> Void
+    /// 1.6 : la frise de l'entité ouvre un document sur une date.
+    var ouvrirSur: (String, String) -> Void
     @ObservedObject private var analyse = AnalyseCoffre.partage
     @State private var autreFiche = false
     @State private var memeQue = false
@@ -477,6 +492,15 @@ private struct DetailEntiteCoffre: View {
                         }
                     }
                     .tint(.primary)
+                }
+            }
+            // 1.6 : les dates des phrases qui la nomment (`FriseCoffre`).
+            Section {
+                NavigationLink {
+                    FriseView(noms: [entite.entite.nom], ouvrir: ouvrirSur)
+                        .navigationTitle(entite.entite.nom)
+                } label: {
+                    Label(tr("Frise chronologique"), systemImage: "calendar.day.timeline.left")
                 }
             }
             let compagnons = analyse.compagnons(de: entite)
