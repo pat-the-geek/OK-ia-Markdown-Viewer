@@ -178,6 +178,8 @@ extension DocumentStore {
         do { try module.loadAndReturnError() } catch { Self.tracer("module pas chargé : \(error)"); return }
         guard let classe = module.principalClass as? NSObject.Type else { Self.tracer("classe introuvable"); return }
         Self.fournisseurServices = classe.init()
+        // 1.6 : le mode serveur (icône dans la barre des menus), dans le même module AppKit.
+        ModeServeurMac.brancher(module)
         let centre = NotificationCenter.default
         centre.addObserver(forName: Notification.Name("okia.service.fichiers"), object: nil, queue: .main) { [weak self] n in
             guard let urls = n.userInfo?["urls"] as? [URL] else { return }

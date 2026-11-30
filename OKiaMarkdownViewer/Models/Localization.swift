@@ -286,6 +286,11 @@ struct SettingsView: View {
                     }
                 }
 
+                // 1.6 : le mode serveur — md Viewer rangé dans la barre des menus (Mac).
+                if ModeServeurMac.possible && achat.acces {
+                    ModeServeurSection()
+                }
+
                 Section {
                     Toggle(tr("Traduire les documents"), isOn: $autoTranslate)
                 } header: {

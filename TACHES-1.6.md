@@ -612,6 +612,36 @@ Mac ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
       cache de l'app avait gardé, sans relire le document. Vu au simulateur.
 - [ ] **8. Le site et l'aide.**
 
+## Le mode serveur du Mac (demandé le 30/11/2026)
+
+Patrick : « que md Viewer dispose d'un mode serveur comme pour la version agence de fornews.
+L'application masque son interface et laisse juste un logo dans la barre de menu. Ainsi l'app ne
+se ferme jamais. » Le serveur MCP et les appareils reliés vivent tant que l'app vit : la fermer
+par mégarde coupait l'iPhone de son coffre.
+
+- [x] **Réglages ▸ Mode serveur** (Mac, option Analytic), `ModeServeurMac.swift`. Clé
+      `okia.modeServeur`.
+- [x] **L'icône** : `ServicesMac/BarreDeMenus.swift` (`BarreDeMenusMd`, dans le module AppKit déjà
+      chargé pour les Services). `NSStatusItem` (pas `MenuBarExtra`, leçon de fornews), logo
+      « md » dessiné en gabarit. Menu reconstruit à chaque ouverture : l'état (serveur, port,
+      appareils reliés, Tailscale, assistants), Ouvrir md Viewer, Ranger dans la barre des menus,
+      Ouvrir à la connexion (`SMAppService.mainApp`), Quitter md Viewer — arrête le serveur. Les
+      libellés viennent de l'app (`okia.barre.etat`), en quinze langues.
+- [x] **Ranger** : `orderOut` des fenêtres (jamais `close`), sortie du plein écran d'abord,
+      politique accessoire (ni Dock ni menus). L'état rangé survit au redémarrage
+      (`okia.modeServeur.masquee`). Au lancement, la fenêtre qu'UIKit crée en retard est re-rangée
+      pendant 6 s ; ensuite, une fenêtre qui devient clé (un fichier ouvert du Finder, un Service)
+      rend l'interface.
+- [x] **Ne jamais se fermer** (mode actif seulement) : `performClose:` sur la dernière fenêtre (bouton
+      rouge, ⌘W) range au lieu de fermer ; `applicationShouldTerminate:` (⌘Q, Quitter du Dock) range
+      et annule ; `applicationShouldTerminateAfterLastWindowClosed:` rend `false`. Seul « Quitter »
+      du menu de l'icône arrête l'app ; fermeture de session et extinction ne sont jamais retenues.
+      Sans fenêtre à remonter, « Ouvrir md Viewer » en demande une (`requestSceneSessionActivation`).
+- [ ] **À vérifier sur le Mac (TestFlight)** : compilé, pas lancé (pas d'app de développement sur
+      le Mac). Les remplacements de méthodes visent les classes d'UIKit sur Mac (`UINSWindow`, le
+      délégué de `NSApplication`) : à essayer — bouton rouge, ⌘W, ⌘Q, Quitter du Dock, relance
+      rangée, ouverture d'un .md depuis le Finder pendant que l'app est rangée.
+
 ## Le coffre ouvert à vos assistants — le détail
 
 - [ ] **Le coffre ouvert à vos assistants** — revu le 13/11/2026 (Patrick : « le point interroger
