@@ -715,6 +715,19 @@ struct ReaderView: View {
         .onChange(of: store.entitesDemandees) { _, demande in
             if demande { store.entitesDemandees = false; ouvrir(.entites) }
         }
+        // 1.6 : « Envoyer à un assistant » demandé par Raccourcis ou Siri.
+        .onAppear {
+            if store.envoiAssistantDemande {
+                store.envoiAssistantDemande = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { envoyerAUnAssistant() }
+            }
+        }
+        .onChange(of: store.envoiAssistantDemande) { _, demande in
+            if demande {
+                store.envoiAssistantDemande = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { envoyerAUnAssistant() }
+            }
+        }
         .onChange(of: store.exportPDFDemande?.id) { _, id in
             // Le document déjà affiché ne se rend pas de nouveau : passé ce délai, il est prêt.
             guard id != nil else { return }

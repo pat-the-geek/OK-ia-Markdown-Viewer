@@ -311,6 +311,8 @@ extension AnalyseCoffre {
             self.rassembler()
             // 1.6 : un nom suivi cité par un document nouveau, une notification.
             NomsSuivis.partage.verifier(self, vault: vault)
+            // 1.6 : le widget du point de la semaine.
+            WidgetCoffre.publier()
             let apres = self.photo()
             self.travail?.ajoutees = apres.keys.filter { avant[$0] == nil }.count
             self.travail?.retirees = avant.keys.filter { apres[$0] == nil }.count

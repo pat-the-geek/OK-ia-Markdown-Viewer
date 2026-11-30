@@ -51,7 +51,8 @@ final class InterrogerCoffre: ObservableObject {
         tache = Task { await executer(question) }
     }
 
-    private func executer(_ question: String) async {
+    /// La question jusqu'à la réponse ; aussi pour Siri et Raccourcis (`InterrogerCoffreIntent`).
+    func executer(_ question: String) async {
         let recherche = RechercheCoffre.partage
         #if DEBUG
         let t0 = Date()

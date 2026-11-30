@@ -72,6 +72,8 @@ final class DocumentStore: ObservableObject {
     @Published var annotationDemandee: String?
     /// Une action de Raccourcis (1.4) demande au lecteur d'ouvrir les entités du document.
     @Published var entitesDemandees = false
+    /// 1.6 : Raccourcis (`EnvoyerAssistantIntent`) demande le dossier d'un document pour un assistant.
+    @Published var envoiAssistantDemande = false
     /// Une action de Raccourcis (1.4) attend le PDF du document : le lecteur l'exporte une fois rendu.
     @Published var exportPDFDemande: DemandeExportPDF?
 
@@ -139,6 +141,9 @@ final class DocumentStore: ObservableObject {
         // assistant. Il ne fait qu'ouvrir : ni écriture, ni import, rien hors du coffre.
         case "coffre":
             ouvrirLienCoffre(chemin: comps.path, section: comps.fragment)
+        // 1.6 : le widget du point de la semaine ouvre l'analyse du coffre.
+        case "analyse":
+            NotificationCenter.default.post(name: .okiaAnalyseCoffre, object: self)
         case "entite":
             let cle = comps.path.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
             if cle.isEmpty { errorMessage = tr("Lien invalide.") } else { entiteDemandee = cle }
@@ -1093,6 +1098,20 @@ struct MdViewerShortcuts: AppShortcutsProvider {
                               "Analyze the document in \(.applicationName)"],
                     shortTitle: "Analyser",
                     systemImageName: "person.2")
+        // 1.6 (point 10) : le coffre dans Siri.
+        AppShortcut(intent: InterrogerCoffreIntent(),
+                    phrases: ["Demande à \(.applicationName)",
+                              "Interroge le coffre de \(.applicationName)",
+                              "Pose une question à \(.applicationName)",
+                              "Ask \(.applicationName)",
+                              "Ask my vault in \(.applicationName)"],
+                    shortTitle: "Interroger le coffre",
+                    systemImageName: "sparkles")
+        AppShortcut(intent: EnvoyerAssistantIntent(),
+                    phrases: ["Envoie le document à un assistant avec \(.applicationName)",
+                              "Send the document to an assistant with \(.applicationName)"],
+                    shortTitle: "Envoyer à un assistant",
+                    systemImageName: "paperplane")
         AppShortcut(intent: ExporterPDFAnnoteIntent(),
                     phrases: ["Exporte en PDF avec \(.applicationName)",
                               "Export to PDF with \(.applicationName)"],

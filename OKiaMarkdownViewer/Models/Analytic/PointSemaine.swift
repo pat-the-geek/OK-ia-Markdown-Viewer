@@ -33,7 +33,11 @@ struct PointSemaine {
     static let cleVisite = "okia.semaine.derniereVisite"
 
     static var derniereVisite: Date? { UserDefaults.standard.object(forKey: cleVisite) as? Date }
-    static func noterVisite() { UserDefaults.standard.set(Date(), forKey: cleVisite) }
+    static func noterVisite() {
+        UserDefaults.standard.set(Date(), forKey: cleVisite)
+        // Le widget repart de cette visite (1.6).
+        Task { @MainActor in WidgetCoffre.publier() }
+    }
 
     /// La phrase composée ici, sans modèle : combien de documents, et les noms qui ressortent.
     var phrase: String {

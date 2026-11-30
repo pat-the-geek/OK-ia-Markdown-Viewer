@@ -90,6 +90,8 @@ targets:
     dependencies:
       # Option Analytic (1.4) : « md Viewer » dans le menu Partager de Safari.
       - target: Partage
+      # 1.6 (point 10) : le widget du point de la semaine.
+      - target: WidgetCoffre
       # Option Analytic (1.4) : les Services macOS. Un module AppKit, embarqué dans le Mac seulement.
       - target: ServicesMac
         platformFilter: macOS        # Mac Catalyst seulement (« maccatalyst » dans le projet)
@@ -139,6 +141,31 @@ targets:
         CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Partage/Partage-macOS.entitlements
         CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]: Partage/Partage-iOS.entitlements
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Partage/Partage-iOS.entitlements
+
+  # 1.6 (point 10) : le widget du point de la semaine, qui lit ce que l'app écrit dans le groupe
+  # partagé (`InstantaneCoffre`) ; le toucher ouvre l'analyse du coffre.
+  WidgetCoffre:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "26.4"
+    sources:
+      - path: Widget
+      - path: OKiaMarkdownViewer/Models/Analytic/InstantaneCoffre.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.ok-ia.markdownviewer.widget
+        PRODUCT_NAME: WidgetCoffre
+        INFOPLIST_FILE: Widget/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2,6"
+        SUPPORTS_MACCATALYST: YES
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        MACOSX_DEPLOYMENT_TARGET: "26.4"
+        IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]: "26.4"
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Widget/Widget-macOS.entitlements
+        CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]: Widget/Widget-iOS.entitlements
+        CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Widget/Widget-iOS.entitlements
 
 # Scheme named "md Viewer" so archives are filed under that name in the Organizer
 # (the archive's Name = scheme name). The target keeps its internal id.

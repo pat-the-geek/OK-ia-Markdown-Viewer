@@ -321,11 +321,25 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       cite le nom, la rubrique du point de la semaine, `mdviewer_list_followed` par curl ; **pas
       vu** : la notification elle-même (refusée dans ce simulateur depuis l'essai de la révision)
       et son ouverture du document, le Mac à l'écran.
-- [ ] **10. Le coffre dans Siri, les widgets et Raccourcis** (widget pour tous, actions avec l'option ;
+- [x] **10. Le coffre dans Siri, les widgets et Raccourcis** (widget pour tous, actions avec l'option ;
       effort moyen). « Interroger le coffre » et « Envoyer à un assistant » en App Intents (Siri :
       « Demande à md Viewer ce que disent mes rapports sur l'IA ») ; un widget du point de la semaine
       ou des documents en attente d'analyse. Les commandes de Siri suivent la langue du système (voir
       la base d'aide).
+      **Premier jet le 30/11 (pas encore dans un build)** : `InterrogerCoffreIntent` (« Demande à
+      md Viewer », « Interroge le coffre de md Viewer », « Ask md Viewer ») répond sans ouvrir
+      l'app : la même recherche des passages et la même réponse d'Apple Intelligence que la feuille,
+      dite sans Markdown ni renvois, et rendue avec ses sources pour Raccourcis ; sans l'option, une
+      erreur qui le dit. `EnvoyerAssistantIntent` ouvre l'app et prépare le dossier d'un document
+      (donné, sinon celui qui est ouvert) comme le bouton du lecteur. Le widget « Point de la
+      semaine » (nouvelle extension `WidgetCoffre`, petit et moyen, iPhone, iPad et Mac) : les
+      documents entrés depuis la dernière visite, les noms qui ressortent, les noms suivis ; l'app
+      écrit `InstantaneCoffre` dans le groupe partagé après chaque analyse et chaque visite du point
+      de la semaine, le toucher ouvre l'analyse (`mdviewer://analyse`). Textes en 15 langues.
+      Essayé au simulateur : le widget dans la galerie, petit et moyen, avec les vraies données.
+      **Pas essayé** : Siri à voix haute et les actions dans Raccourcis ; le widget sur Mac.
+      **À vérifier au prochain build** : la nouvelle extension a un identifiant à elle
+      (`ch.ok-ia.markdownviewer.widget`), que la signature automatique doit enregistrer chez Apple.
 
 ## Le coffre ouvert à vos assistants — le détail
 
