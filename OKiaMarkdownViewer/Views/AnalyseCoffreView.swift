@@ -26,6 +26,10 @@ struct AnalyseCoffreView: View {
     @State private var recherche = ""
     @State private var genre: TypeEntite?
     @State private var chemin: [AnalyseCoffre.EntiteCoffre] = []
+    /// Les entités retenues, par genre, triées : recalculées quand elles changent (entités, genre,
+    /// tri, recherche), pas à chaque dessin de la vue.
+    @State private var groupes: [(type: TypeEntite, entites: [AnalyseCoffre.EntiteCoffre])] = []
+    private struct CleGroupes: Equatable { let revision: Int; let genre: TypeEntite?; let tri: Tri; let recherche: String }
     /// Les deux corrections qui demandent une liste (1.5), ouvertes depuis le menu contextuel.
     @State private var autreFiche: EntiteDocument?
     @State private var memeQue: EntiteDocument?
@@ -99,6 +103,9 @@ struct AnalyseCoffreView: View {
                !analyse.entites.isEmpty {
                 carteWikidata
             }
+        }
+        .onChange(of: CleGroupes(revision: analyse.revision, genre: genre, tri: tri, recherche: recherche), initial: true) {
+            groupes = calculerGroupes()
         }
         .onAppear {
             analyse.analyser(vault)
@@ -202,9 +209,7 @@ struct AnalyseCoffreView: View {
                         Text("· " + tr("%d dans iCloud, pas téléchargés", analyse.nonTelecharges))
                     }
                     // Les fiches Wikidata qui arrivent (1.6) : les photos de la galerie avec elles.
-                    if let f = analyse.fiches, !f.muet {
-                        Text("· " + tr("Wikidata complète %d sur %d…", f.fait, f.total))
-                    }
+                    MentionFichesCoffre()
                 }
                 Spacer()
                 if analyse.travail?.etat == .enCours {
@@ -245,7 +250,7 @@ struct AnalyseCoffreView: View {
     }
 
     /// Les entités retenues, par genre (dans l'ordre des genres), triées dans chacun.
-    private var groupes: [(type: TypeEntite, entites: [AnalyseCoffre.EntiteCoffre])] {
+    private func calculerGroupes() -> [(type: TypeEntite, entites: [AnalyseCoffre.EntiteCoffre])] {
         let parType = Dictionary(grouping: filtrees, by: \.entite.type)
         return TypeEntite.allCases.compactMap { t in
             guard let liste = parType[t], !liste.isEmpty else { return nil }
@@ -351,6 +356,19 @@ struct AnalyseCoffreView: View {
                         .padding(12)
                         .padding(.bottom, EntitesView.margeSources)
                 }
+        }
+    }
+}
+
+/// « Wikidata complète … sur … » : seule à observer le progrès des fiches, pour que la galerie ne se
+/// redessine pas à chaque réponse.
+private struct MentionFichesCoffre: View {
+    @ObservedObject private var progres = ProgresFichesCoffre.partage
+    @ObservedObject private var loc = Localization.shared
+
+    var body: some View {
+        if let f = progres.valeur, !f.muet {
+            Text("· " + tr("Wikidata complète %d sur %d…", f.fait, f.total))
         }
     }
 }

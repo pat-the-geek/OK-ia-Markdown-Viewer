@@ -76,6 +76,16 @@ appareils, arrêt net si Wikidata ne répond pas ; la galerie se complète par p
 « Wikidata complète … sur … ». Si l'accord n'a jamais été demandé sur l'appareil, l'analyse du coffre
 pose la question (la même carte que les entités d'un document). Vu au simulateur.
 
+**La galerie figée pendant que Wikidata complète (Patrick, 30/11, sur l'iPhone : « L'affichage se
+fige au chargement initial »)** : le compteur « Wikidata complète » était publié par l'analyse du
+coffre ; chaque réponse faisait recalculer toute la vue (filtre, regroupement et tri localisé de plus
+de mille entités), et tout se rassemblait toutes les douze réponses. Mesuré au simulateur avec 1 117
+entités, par échantillonnage du fil principal : occupé 10,7 % du temps avant, 1,2 % après. Le
+compteur a son propre objet (`ProgresFichesCoffre`), que seul le bandeau observe ; le rassemblement
+se fait au plus toutes les cinq secondes, ne republie que si les entités changent et retient les
+noms déjà cherchés ; les groupes de la galerie ne se recalculent qu'à un changement (entités,
+genre, tri, recherche). Pas encore vu sur un iPhone.
+
 **Aussi le 29/11 (proposé par Patrick)** : la vignette d'une carte de l'accueil montre la
 première illustration SVG du document (en base64 par référence, en ligne, ou `<svg>` en clair),
 comme elle montrait déjà une photo. `UIImage` ne lit pas le SVG : une page WebKit invisible le

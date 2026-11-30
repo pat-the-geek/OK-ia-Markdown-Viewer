@@ -76,7 +76,13 @@ final class AnalyseCoffre: ObservableObject {
     var continuEnAttente: Task<Void, Never>?
     /// 1.6 : les fiches Wikidata des entités du coffre qui n'en ont pas (`FichesCoffre`).
     var fichesTache: Task<Void, Never>?
-    @Published var fiches: ProgresFiches?
+    var fiches: ProgresFiches? {
+        get { ProgresFichesCoffre.partage.valeur }
+        set { if ProgresFichesCoffre.partage.valeur != newValue { ProgresFichesCoffre.partage.valeur = newValue } }
+    }
+    /// Change à chaque rassemblement qui change les entités : la galerie ne regroupe et ne trie
+    /// qu'alors (`AnalyseCoffreView`).
+    private(set) var revision = 0
     let fichierIndex: URL = {
         let dossier = (try? FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask,
                                                      appropriateFor: nil, create: true))
@@ -201,12 +207,29 @@ final class AnalyseCoffre: ObservableObject {
     func rassembler() {
         var parNom: [String: EntiteCoffre] = [:]
         let wikidataAccepte = UserDefaults.standard.string(forKey: ConsentementWikidata.cle) == ConsentementWikidata.accepte.rawValue
+        // Un même nom revient dans beaucoup de documents : sa correction et sa fiche se cherchent
+        // une fois (chaque recherche replie le nom).
+        var correctionsVues: [String: CorrectionEntite?] = [:]
+        var resolutionsVues: [String: ResolutionEntite?] = [:]
+        func correction(_ nom: String) -> CorrectionEntite? {
+            if let c = correctionsVues[nom] { return c }
+            let c = CorrectionsEntites.partage.correction(nom)
+            correctionsVues[nom] = c
+            return c
+        }
+        func resolution(_ nom: String, _ type: TypeEntite, _ langue: String) -> ResolutionEntite? {
+            let cle = langue + "|" + type.rawValue + "|" + nom
+            if let r = resolutionsVues[cle] { return r }
+            let r = CacheEntites.partage.resolution(nom, type: type, langue: langue)
+            resolutionsVues[cle] = r
+            return r
+        }
         for doc in index.values {
             let corrigees = CorrectionsEntites.partage.appliquer(doc.entites).filter { !$0.source }
             for var e in corrigees {
                 // La fiche choisie par l'utilisateur l'emporte ; sinon le cache, sauf une fiche
                 // refusée ou « aucune fiche » (comme `AnalyseEntites.completer`).
-                let c = CorrectionsEntites.partage.correction(e.nom)
+                let c = correction(e.nom)
                 if let f = c?.fiche, c?.sansFiche != true {
                     e.qid = f.qid
                     e.description = f.description ?? e.description
@@ -214,7 +237,7 @@ final class AnalyseCoffre: ObservableObject {
                     if let lat = f.latitude, let lon = f.longitude { e.latitude = lat; e.longitude = lon }
                     if c?.type == nil, let t = f.type { e.type = t }
                 } else if c?.sansFiche != true,
-                          let r = CacheEntites.partage.resolution(e.nom, type: e.type, langue: doc.langue),
+                          let r = resolution(e.nom, e.type, doc.langue),
                           !(r.qid.map { c?.qidsRefuses.contains($0) == true } ?? false) {
                     e = AnalyseEntites.appliquer(r, a: e)
                 }
@@ -222,7 +245,8 @@ final class AnalyseCoffre: ObservableObject {
                 // Un mot seul que Wikidata n'a pas confirmé ne se montre pas (`AnalyseEntites.douteuse`).
                 if AnalyseEntites.douteuse(e, langue: doc.langue, wikidataAccepte: wikidataAccepte) { continue }
                 let p = Presence(document: doc.id, nom: doc.nom, date: doc.date, mentions: max(e.mentions, 1))
-                if var deja = parNom[e.id] {
+                let id = e.id
+                if var deja = parNom[id] {
                     if !deja.presences.contains(where: { $0.document == doc.id }) { deja.presences.append(p) }
                     // Ce qu'un document sait de plus (position, fiche, photo) profite à l'entité.
                     if !deja.entite.aDesCoordonnees, e.aDesCoordonnees {
@@ -231,16 +255,20 @@ final class AnalyseCoffre: ObservableObject {
                     deja.entite.qid = deja.entite.qid ?? e.qid
                     deja.entite.image = deja.entite.image ?? e.image
                     deja.entite.description = deja.entite.description ?? e.description
-                    parNom[e.id] = deja
+                    parNom[id] = deja
                 } else {
-                    parNom[e.id] = EntiteCoffre(entite: e, presences: [p])
+                    parNom[id] = EntiteCoffre(entite: e, presences: [p])
                 }
             }
         }
-        nombreDocuments = index.count
-        entites = parNom.values
+        if nombreDocuments != index.count { nombreDocuments = index.count }
+        let nouvelles = parNom.values
             .map { var x = $0; x.presences.sort { $0.date > $1.date }; return x }
             .sorted { ($0.presences.count, $0.mentions, $1.entite.nom) > ($1.presences.count, $1.mentions, $0.entite.nom) }
+        // Rien de changé (des noms sans fiche, par exemple) : rien à republier ni à redessiner.
+        guard nouvelles != entites else { return }
+        revision += 1
+        entites = nouvelles
     }
 
     /// Les noms qui apparaissent le plus souvent dans les mêmes documents qu'une entité.

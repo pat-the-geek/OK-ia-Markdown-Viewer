@@ -8,6 +8,15 @@ struct ProgresFiches: Equatable {
     var muet = false
 }
 
+/// Le progrès des fiches, à part : publié par `AnalyseCoffre`, il faisait recalculer toute la galerie
+/// (filtre, regroupement, tri des centaines d'entités) à chaque réponse de Wikidata ; l'affichage se
+/// figeait pendant le chargement (Patrick, 30/11/2026, sur l'iPhone). Seul le bandeau l'observe.
+@MainActor
+final class ProgresFichesCoffre: ObservableObject {
+    static let partage = ProgresFichesCoffre()
+    @Published var valeur: ProgresFiches?
+}
+
 /// 1.6 — Les fiches Wikidata des entités du coffre (Patrick, 29/11/2026 : « les images des entités
 /// détectées ne s'affichent pas dans la galerie »). L'analyse du coffre ne prenait que ce que les
 /// caches savaient déjà — celui de md Viewer, rempli en ouvrant les documents, et celui de fornews :
@@ -63,6 +72,7 @@ extension AnalyseCoffre {
                 }
                 for _ in 0..<3 { lancer() }
                 var fait = 0, echecs = 0
+                var rassembleLe = Date()
                 while let (e, langue, issue) = await groupe.next() {
                     guard let self, !Task.isCancelled else { groupe.cancelAll(); return }
                     fait += 1
@@ -77,8 +87,12 @@ extension AnalyseCoffre {
                         return
                     }
                     self.fiches = ProgresFiches(fait: fait, total: liste.count)
-                    // La galerie se complète par paquets, sans tout recalculer à chaque nom.
-                    if fait % 12 == 0 { self.rassembler() }
+                    // La galerie se complète par paquets, sans tout recalculer à chaque nom : toutes
+                    // les cinq secondes au plus (toutes les douze réponses, c'était trop souvent).
+                    if Date().timeIntervalSince(rassembleLe) >= 5 {
+                        self.rassembler()
+                        rassembleLe = Date()
+                    }
                     lancer()
                 }
             }
