@@ -197,6 +197,17 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       pendant la lecture ; les points de cadrage gardés d'un lancement à l'autre (avec la
       taille de l'image). Mesuré : 82 documents lus et trouvés en 3 s au lieu de 8. Pas vu sur
       un iPhone.
+      Puis « Recherche qui rame » (build 206 : 10 documents sur 56 en cinq minutes, en 5G). La
+      préparation du texte est rapide (1,5 Mo avec images : quelques centièmes de seconde) ; la
+      lenteur est la lecture du fichier : l'iPhone libère les fichiers d'iCloud Drive, qui gardent
+      leur nom sans leur contenu (le coffre ne reconnaît que l'ancienne étiquette « .nom.icloud ») ;
+      les lire les rapatriait d'un bloc, un à la fois. Maintenant la recherche demande d'abord à
+      iCloud si le document est là ; sinon elle en demande le téléchargement sans l'attendre, passe
+      au suivant, et relit trente secondes plus tard ceux qui sont arrivés. Avec les textes gardés,
+      un document libéré mais inchangé n'est plus retéléchargé. Spotlight suit la même règle.
+      **Reste** : la liste du coffre (`VaultStore`) croit encore « téléchargés » ces fichiers ;
+      l'analyse du coffre et les aperçus de l'accueil les rapatrient en les lisant. Pas vu sur un
+      iPhone (le simulateur n'a pas iCloud).
       **« Lorsque depuis un document je presse sur le bouton home : ça colle » (Patrick, 30/11)** :
       fermer un document reconstruisait l'accueil en entier (toutes ses sections et ses cartes).
       L'accueil reste maintenant vivant sous le document (`RootView`, un `ZStack`), masqué,

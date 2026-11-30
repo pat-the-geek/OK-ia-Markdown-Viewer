@@ -139,8 +139,31 @@ final class RechercheCoffre: ObservableObject {
     private nonisolated static func lire(_ f: Fichier, racineCoffre: URL?) -> String? {
         let scoped = f.source == .coffre && (racineCoffre?.startAccessingSecurityScopedResource() ?? false)
         defer { if scoped { racineCoffre?.stopAccessingSecurityScopedResource() } }
+        // Resté dans iCloud (l'iPhone libère les fichiers ; ils gardent leur nom, sans le contenu) :
+        // le lire le rapatriait d'un bloc, un document à la fois — une demi-minute chacun en 5G
+        // (Patrick, 30/11/2026 : « Recherche qui rame », 10 documents sur 56 en cinq minutes). Le
+        // téléchargement est demandé, sans l'attendre ; une lecture suivante le prendra.
+        if Self.resteDansICloud(f.url) {
+            try? FileManager.default.startDownloadingUbiquitousItem(at: f.url)
+            return nil
+        }
         // Sans le bloc des annotations inscrites : la recherche porte sur le document.
         return (try? String(contentsOf: f.url, encoding: .utf8)).map(AnnotationsIntegrees.sans)
+    }
+
+    /// Resté dans iCloud ? Alors son téléchargement est demandé (sans l'attendre).
+    private nonisolated static func demanderSiDansICloud(_ f: Fichier, racineCoffre: URL?) -> Bool {
+        let scoped = f.source == .coffre && (racineCoffre?.startAccessingSecurityScopedResource() ?? false)
+        defer { if scoped { racineCoffre?.stopAccessingSecurityScopedResource() } }
+        guard resteDansICloud(f.url) else { return false }
+        try? FileManager.default.startDownloadingUbiquitousItem(at: f.url)
+        return true
+    }
+
+    nonisolated static func resteDansICloud(_ url: URL) -> Bool {
+        guard let v = try? url.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]),
+              v.isUbiquitousItem == true else { return false }
+        return v.ubiquitousItemDownloadingStatus == .notDownloaded
     }
 
     // MARK: La recherche
@@ -191,22 +214,25 @@ final class RechercheCoffre: ObservableObject {
                 self.etat = .lecture(fait: fait, total: aLire.count)
                 publieLe = Date()
             }
-            await withTaskGroup(of: Document?.self) { groupe in
+            var dansICloud = 0
+            await withTaskGroup(of: (Document?, Bool).self) { groupe in
                 var suivant = 0
                 func lancer() {
                     guard suivant < aLire.count else { return }
                     let f = aLire[suivant]
                     suivant += 1
                     groupe.addTask {
-                        guard let brut = Self.lire(f, racineCoffre: racine) else { return nil }
+                        if Self.demanderSiDansICloud(f, racineCoffre: racine) { return (nil, true) }
+                        guard let brut = Self.lire(f, racineCoffre: racine) else { return (nil, false) }
                         let texte = TexteAnalysable.depuis(brut)
-                        return Document(id: f.id, source: f.source, titre: f.titre, date: f.date, modifie: f.modifie,
-                                        texte: texte, plie: Array(RechercheSens.plier(texte).utf8))
+                        return (Document(id: f.id, source: f.source, titre: f.titre, date: f.date, modifie: f.modifie,
+                                         texte: texte, plie: Array(RechercheSens.plier(texte).utf8)), false)
                     }
                 }
                 for _ in 0..<4 { lancer() }
-                while let doc = await groupe.next() {
+                while let (doc, iCloud) = await groupe.next() {
                     fait += 1
+                    if iCloud { dansICloud += 1 }
                     if let doc { lus.append(doc) }
                     publier(false)
                     // Annulée : ce qui est lu est gardé, rien de plus n'est lancé.
@@ -218,6 +244,15 @@ final class RechercheCoffre: ObservableObject {
             // La marque tombe avant l'annonce de la fin : la recherche se refait alors sur tout.
             if self.numeroLecture == numero { self.lectureDepuis = nil }
             self.etat = .pret
+            // Des documents attendaient iCloud : une nouvelle lecture dans trente secondes prendra
+            // ceux qui sont arrivés (une fois par lecture, tant qu'il en manque).
+            if dansICloud > 0, self.numeroLecture == numero {
+                Task { [weak self] in
+                    try? await Task.sleep(for: .seconds(30))
+                    guard let self, self.numeroLecture == numero, !self.lectureEnCours else { return }
+                    self.actualiser()
+                }
+            }
             // Les textes gardés pour le prochain lancement.
             let aGarder = Array(self.documents.values)
             Task.detached(priority: .utility) { Self.ecrireCache(aGarder) }
