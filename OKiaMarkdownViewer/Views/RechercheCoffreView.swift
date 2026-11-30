@@ -84,24 +84,13 @@ struct RechercheCoffreView: View {
                       sens: parLeSens)) {
             try? await Task.sleep(for: .milliseconds(parLeSens ? 400 : 250))
             guard !Task.isCancelled else { return }
-            let docs = Array(recherche.documents.values.filter { d in
-                switch portee { case .tout: true; case .coffre: d.source == .coffre; case .analyse: d.source == .analyse }
-            })
+            let source: RechercheCoffre.Source? = switch portee { case .tout: nil; case .coffre: .coffre; case .analyse: .analyse }
             let q = requete
             cherche = true
             guard parLeSens else {
                 termesSens = []
-                // L'index de la base locale d'abord (`BaseCoffre`) : seuls ses candidats sont notés.
-                // Pendant une lecture, ou s'il ne répond pas, tous les documents en mémoire.
-                let parIndex = recherche.baseAJour
-                let termes = RechercheCoffre.termes(q)
-                let trouves = await Task.detached { () -> [RechercheCoffre.Resultat] in
-                    if parIndex, let ids = BaseCoffre.partage.correspondances(termes) {
-                        let candidats = Set(ids)
-                        return RechercheCoffre.chercher(q, dans: docs.filter { candidats.contains($0.id) })
-                    }
-                    return RechercheCoffre.chercher(q, dans: docs)
-                }.value
+                // La base locale (`BaseCoffre`) choisit les candidats ; seuls leurs textes se chargent.
+                let trouves = await recherche.chercher(q, source: source)
                 guard !Task.isCancelled else { return }
                 resultats = trouves
                 cherche = false
@@ -111,14 +100,14 @@ struct RechercheCoffreView: View {
             // Apple Intelligence, les expressions proches de la requête entière.
             let langues = [loc.code]
             let termes = await Task.detached { RechercheSens.termes(q, languesAussi: langues) }.value
-            let trouves = await Task.detached { RechercheCoffre.chercher(termes: termes, dans: docs) }.value
+            let trouves = await recherche.chercher(termes: termes, source: source)
             guard !Task.isCancelled else { return }
             termesSens = termes
             resultats = trouves
             let expressions = await RechercheSens.expressionsProches(q)
             if !expressions.isEmpty, !Task.isCancelled {
                 let termes2 = await Task.detached { RechercheSens.termes(q, languesAussi: langues, expressions: expressions) }.value
-                let trouves2 = await Task.detached { RechercheCoffre.chercher(termes: termes2, dans: docs) }.value
+                let trouves2 = await recherche.chercher(termes: termes2, source: source)
                 guard !Task.isCancelled else { return }
                 termesSens = termes2
                 resultats = trouves2

@@ -6,8 +6,9 @@ import UniformTypeIdentifiers
 /// Spotlight (Patrick, 27/10/2026, fonction Mac n° 5).
 ///
 /// - **La recherche** lit le texte des documents (la prose, sans la syntaxe Markdown :
-///   `TexteAnalysable`) et le garde en mémoire tant que l'app est ouverte ; seuls les documents
-///   nouveaux ou modifiés sont relus. Plusieurs mots : chacun doit y être, où que ce soit ; entre
+///   `TexteAnalysable`) et le range dans la base locale (`BaseCoffre`, 1.6) ; seuls les documents
+///   nouveaux ou modifiés sont relus. En mémoire, une fiche par document : la base choisit les
+///   candidats, et seuls leurs textes se chargent. Plusieurs mots : chacun doit y être, où que ce soit ; entre
 ///   guillemets, l'expression exacte. Sans tenir compte de la casse ni des accents.
 /// - **Spotlight** reçoit chaque document — titre, début, texte entier, et les entités que
 ///   l'analyse du coffre y a trouvées en mots-clés —, et le retrouve depuis le Mac, l'iPhone ou
@@ -22,7 +23,18 @@ final class RechercheCoffre: ObservableObject {
 
     enum Source: String, Sendable { case coffre, analyse }
 
-    /// Un document, tel que la recherche le garde.
+    /// Ce que la recherche garde en mémoire d'un document : sa fiche. Son texte reste dans la base
+    /// locale (`BaseCoffre`) et se charge à la demande — un grand coffre tenait tout en mémoire,
+    /// deux fois (le texte et sa forme pliée).
+    struct Fiche: Sendable {
+        let id: String
+        let source: Source
+        let titre: String
+        let date: Date
+        let modifie: Date
+    }
+
+    /// Un document avec son texte, chargé de la base pour une recherche.
     struct Document: Sendable {
         let id: String
         let source: Source
@@ -33,6 +45,8 @@ final class RechercheCoffre: ObservableObject {
         /// 1.6 : le texte plié (sans casse ni accents), en octets, pour la recherche par le sens
         /// (`RechercheSens`).
         let plie: [UInt8]
+
+        var fiche: Fiche { Fiche(id: id, source: source, titre: titre, date: date, modifie: modifie) }
     }
 
     /// Un document trouvé.
@@ -66,7 +80,7 @@ final class RechercheCoffre: ObservableObject {
     }
 
     @Published private(set) var etat: Etat = .inactif
-    @Published private(set) var documents: [String: Document] = [:]
+    @Published private(set) var documents: [String: Fiche] = [:]
 
     private weak var vault: VaultStore?
     private var lecture: Task<Void, Never>?
@@ -183,7 +197,7 @@ final class RechercheCoffre: ObservableObject {
             // modifiés depuis seront relus (chaque lancement relisait tout le coffre).
             if self.documents.isEmpty, !self.baseLue {
                 self.baseLue = true
-                let gardes = await Task.detached(priority: .userInitiated) { Self.depuisBase() }.value
+                let gardes = await Task.detached(priority: .userInitiated) { Self.fichesDeLaBase() }.value
                 if !gardes.isEmpty, self.documents.isEmpty { self.documents = gardes }
             }
             let tous = await self.fichiers()
@@ -192,6 +206,7 @@ final class RechercheCoffre: ObservableObject {
             let partis = self.documents.keys.filter { !presents.contains($0) }
             if !partis.isEmpty {
                 self.documents = self.documents.filter { presents.contains($0.key) }
+                for id in partis { self.enAttente[id] = nil }
                 Task.detached(priority: .utility) { BaseCoffre.partage.retirer(partis) }
             }
             let aLire = tous.filter { f in self.documents[f.id].map { $0.modifie < f.modifie } ?? true }
@@ -209,14 +224,17 @@ final class RechercheCoffre: ObservableObject {
                 guard forcer || Date().timeIntervalSince(publieLe) >= 0.5 else { return }
                 if !lus.isEmpty {
                     var copie = self.documents
-                    for d in lus { copie[d.id] = d }
+                    for d in lus { copie[d.id] = d.fiche; self.enAttente[d.id] = d }
                     self.documents = copie
-                    // Dans la base locale aussi, au fil de l'eau : une lecture interrompue ne perd rien.
-                    let lignes = lus.map(Self.ligne)
-                    self.ecritures += 1
+                    // Dans la base locale, au fil de l'eau : une lecture interrompue ne perd rien. Le
+                    // texte ne quitte la mémoire qu'une fois écrit (la même version : relu entre-temps,
+                    // le document attend sa propre écriture).
+                    let ecrits = lus
                     Task.detached(priority: .utility) {
-                        BaseCoffre.partage.enregistrer(lignes)
-                        await MainActor.run { self.ecritures -= 1 }
+                        guard BaseCoffre.partage.enregistrer(ecrits.map(Self.ligne)) else { return }
+                        await MainActor.run {
+                            for d in ecrits where self.enAttente[d.id]?.modifie == d.modifie { self.enAttente[d.id] = nil }
+                        }
                     }
                     lus.removeAll()
                 }
@@ -268,29 +286,112 @@ final class RechercheCoffre: ObservableObject {
     // MARK: La base locale (`BaseCoffre`)
 
     private var baseLue = false
-    /// Des écritures dans la base pas encore faites : l'index n'a pas encore tout.
-    private var ecritures = 0
-
-    /// La base sait tout ce que la recherche a en mémoire : on peut lui demander les candidats.
-    var baseAJour: Bool { baseLue && ecritures == 0 && !lectureEnCours && BaseCoffre.partage.disponible }
+    /// Les documents lus, pas encore écrits dans la base : la recherche les prend ici. La base
+    /// absente (impossible à ouvrir), toute la lecture y reste — la recherche d'avant la 1.6.
+    private var enAttente: [String: Document] = [:]
 
     nonisolated private static func ligne(_ d: Document) -> BaseCoffre.Ligne {
-        BaseCoffre.Ligne(id: d.id, source: d.source.rawValue, titre: d.titre, date: d.date, modifie: d.modifie, texte: d.texte)
+        BaseCoffre.Ligne(id: d.id, source: d.source.rawValue, titre: d.titre, date: d.date, modifie: d.modifie,
+                         texte: d.texte, plie: String(decoding: d.plie, as: UTF8.self))
     }
 
-    nonisolated private static func depuisBase() -> [String: Document] {
+    nonisolated private static func fichesDeLaBase() -> [String: Fiche] {
         // L'ancienne copie (un JSON dans les caches, quelques heures en développement) n'a plus lieu d'être.
         if let ancien = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first?
             .appendingPathComponent("RechercheCoffre-textes.json") {
             try? FileManager.default.removeItem(at: ancien)
         }
-        var docs: [String: Document] = [:]
-        for l in BaseCoffre.partage.tous() {
+        var fiches: [String: Fiche] = [:]
+        for l in BaseCoffre.partage.fiches() {
             guard let source = Source(rawValue: l.source) else { continue }
-            docs[l.id] = Document(id: l.id, source: source, titre: l.titre, date: l.date, modifie: l.modifie,
-                                  texte: l.texte, plie: Array(RechercheSens.plier(l.texte).utf8))
+            fiches[l.id] = Fiche(id: l.id, source: source, titre: l.titre, date: l.date, modifie: l.modifie)
         }
-        return docs
+        return fiches
+    }
+
+    /// Ces documents, textes compris : de la base, ou de la lecture qui attend d'y être écrite.
+    /// Dans l'ordre demandé ; ceux qui ne sont plus dans le coffre sont laissés de côté.
+    func charger(_ ids: [String]) async -> [Document] {
+        let attente = enAttente
+        let fiches = documents
+        let deBase = ids.filter { attente[$0] == nil && fiches[$0] != nil }
+        let lignes = await Task.detached(priority: .userInitiated) { BaseCoffre.partage.textes(deBase) }.value
+        var parId: [String: Document] = [:]
+        for l in lignes {
+            guard let f = fiches[l.id] else { continue }
+            parId[l.id] = Document(id: f.id, source: f.source, titre: f.titre, date: f.date, modifie: f.modifie,
+                                   texte: l.texte, plie: Array(l.plie.utf8))
+        }
+        for id in ids { if let d = attente[id] { parId[id] = d } }
+        return ids.compactMap { parId[$0] }
+    }
+
+    /// Les identifiants qui attendent d'être écrits (d'une source, ou de toutes).
+    private func idsEnAttente(_ source: Source?) -> [String] {
+        enAttente.values.filter { d in source.map { d.source == $0 } ?? true }.map(\.id)
+    }
+
+    /// Les candidats de la base, et ceux qui attendent d'y être : sans doublon, dans l'ordre.
+    func avecAttente(_ ids: [String], _ source: Source?) -> [String] {
+        var vus = Set<String>()
+        return (ids + idsEnAttente(source)).filter { documents[$0] != nil && vus.insert($0).inserted }
+    }
+
+    /// La recherche par les mots dans tout le coffre (d'une source, ou des deux) : la base trouve
+    /// les documents qui portent tous les termes, seuls les 300 plus riches sont chargés et notés.
+    func chercher(_ requete: String, source: Source?) async -> [Resultat] {
+        let aiguilles = Self.termes(requete).map(RechercheSens.plier).filter { !$0.isEmpty }
+        guard !aiguilles.isEmpty else { return [] }
+        let src = source?.rawValue
+        let trouves = await Task.detached(priority: .userInitiated) {
+            BaseCoffre.partage.portantTous(aiguilles, source: src, limite: 300)
+        }.value
+        let docs = await charger(avecAttente(trouves ?? [], source))
+        return await Task.detached(priority: .userInitiated) { Self.chercher(requete, dans: docs) }.value
+    }
+
+    /// Ce que la base dit de ces formes dans tout le coffre (d'une source, ou des deux) : combien
+    /// de documents portent chacune, la longueur moyenne, et la présence de chacune dans chaque
+    /// document. Nil : la base n'a pas pu répondre.
+    func presences(_ formes: [String], source: Source?) async -> [BaseCoffre.Presence]? {
+        let aiguilles = formes.map(RechercheSens.plier)
+        let src = source?.rawValue
+        return await Task.detached(priority: .userInitiated) { BaseCoffre.partage.presences(aiguilles, source: src) }.value
+    }
+
+    /// La recherche par le sens dans tout le coffre : la base pèse chaque variante par sa rareté
+    /// dans tout le coffre, et choisit les `limite` documents qui en portent le plus ; seuls ceux-là
+    /// sont chargés et notés (BM25, avec les raretés du coffre entier).
+    func chercher(termes: [RechercheSens.Terme], source: Source?, limite: Int = 300) async -> [Resultat] {
+        guard !termes.isEmpty else { return [] }
+        let variantes = termes.map(\.variantes)
+        let presences = await presences(variantes.flatMap { $0.map(\.texte) }, source: source)
+        var ids: [String] = []
+        var global: RechercheSens.Global?
+        if let presences, !presences.isEmpty {
+            let total = Double(presences.count)
+            var presents: [[Int]] = variantes.map { [Int](repeating: 0, count: $0.count) }
+            // La n-ième forme envoyée à la base : son terme, sa variante.
+            let positions: [(Int, Int)] = variantes.enumerated().flatMap { t, vs in vs.indices.map { (t, $0) } }
+            for p in presences { for (n, porte) in p.porte.enumerated() where porte { presents[positions[n].0][positions[n].1] += 1 } }
+            let poids = positions.map { t, j in
+                variantes[t][j].poids * log(1 + (total - Double(presents[t][j]) + 0.5) / (Double(presents[t][j]) + 0.5))
+            }
+            let notes: [(String, Double)] = presences.compactMap { p in
+                var parTerme = [Double](repeating: 0, count: variantes.count)
+                for (n, porte) in p.porte.enumerated() where porte {
+                    parTerme[positions[n].0] = max(parTerme[positions[n].0], poids[n])
+                }
+                let s = parTerme.reduce(0, +)
+                return s > 0 ? (p.id, s) : nil
+            }
+            ids = notes.sorted { $0.1 > $1.1 }.prefix(limite).map(\.0)
+            let longueur = Double(presences.reduce(0) { $0 + $1.longueur }) / total
+            global = RechercheSens.Global(total: total, presents: presents, longueurMoyenne: max(1, longueur))
+        }
+        let docs = await charger(avecAttente(ids, source))
+        let g = global
+        return await Task.detached(priority: .userInitiated) { Self.chercher(termes: termes, dans: docs, global: g) }.value
     }
 
     /// Relit ce qui a changé (seuls les documents nouveaux ou modifiés sont lus) et attend la fin

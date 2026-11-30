@@ -119,16 +119,19 @@ extension OutilsMCPCoffre {
         let analyse = AnalyseCoffre.partage
         let b = await analyse.bilan(vault)
         guard !b.enAttente.isEmpty, !nom.trimmingCharacters(in: .whitespaces).isEmpty else { return [] }
-        let recherche = RechercheCoffre.partage.documents
         let parId = Dictionary(vault.reports.map { ($0.id, $0) }, uniquingKeysWith: { x, _ in x })
         let racine = await vault.racineHorsFil()
+        let choisis = b.enAttente.prefix(500).filter { !ProtectionAssistants.exclu(id: $0.id) }
+        let cles = choisis.map { $0.id.hasPrefix("analyse:") ? $0.id : "coffre:" + $0.id }
+        // Les textes que la base locale a gardés (`BaseCoffre`) : le fichier ne se lit pas toujours.
+        let gardes = Dictionary(await RechercheCoffre.partage.charger(cles).map { ($0.id, $0.texte) },
+                                uniquingKeysWith: { x, _ in x })
         var lus: [(String, String?, URL?)] = []
-        for d in b.enAttente.prefix(500) where !ProtectionAssistants.exclu(id: d.id) {
-            let cleRecherche = d.id.hasPrefix("analyse:") ? d.id : "coffre:" + d.id
+        for (d, cle) in zip(choisis, cles) {
             var url: URL?
             if d.id.hasPrefix("analyse:") { url = RechercheCoffre.urlAnalyse(d.id) }
             else if let r = parId[d.id], let racine { url = racine.appendingPathComponent(r.subfolder).appendingPathComponent(r.name) }
-            lus.append((d.id, recherche[cleRecherche]?.texte, url))
+            lus.append((d.id, gardes[cle], url))
         }
         let trouves = await Task.detached(priority: .utility) { () -> [(String, Int)] in
             let acces = racine?.startAccessingSecurityScopedResource() ?? false

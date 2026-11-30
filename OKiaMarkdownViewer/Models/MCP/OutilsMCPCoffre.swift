@@ -516,16 +516,14 @@ enum OutilsMCPCoffre {
         let limite = min(max(a["limit"]?.entierOuNil ?? 20, 1), 100)
         let dossier = a["folder"]?.texteOuNil
         let parId = Dictionary(vault.reports.map { ("coffre:" + $0.id, $0) }, uniquingKeysWith: { x, _ in x })
-        let docs = Array(recherche.documents.values).filter { $0.source == .coffre }
         // 1.6 : par le sens, les voisins des mots seulement — jamais Apple Intelligence pour le
-        // compte d'un assistant.
+        // compte d'un assistant. La base locale choisit les candidats (`BaseCoffre`).
         let sens = a["semantic"]?.booleenOuNil ?? false
         let langues = [Localization.shared.code]
         let termes: [RechercheSens.Terme] = sens
             ? await Task.detached { RechercheSens.termes(requete, languesAussi: langues) }.value : []
-        let resultats = await Task.detached {
-            sens ? RechercheCoffre.chercher(termes: termes, dans: docs) : RechercheCoffre.chercher(requete, dans: docs)
-        }.value
+        let resultats = sens ? await recherche.chercher(termes: termes, source: .coffre)
+                             : await recherche.chercher(requete, source: .coffre)
         var page: [[String: Any]] = []
         let racine = await vault.racineHorsFil()
         for res in resultats {
@@ -560,11 +558,11 @@ enum OutilsMCPCoffre {
         let entite = a["entity"]?.texteOuNil?.trimmingCharacters(in: .whitespaces)
         // Les documents du coffre seulement, sans ceux des dossiers exclus.
         let parId = Dictionary(vault.reports.map { ("coffre:" + $0.id, $0) }, uniquingKeysWith: { x, _ in x })
-        let docs = recherche.documents.values.filter { d in
+        let fiches = recherche.documents.values.filter { d in
             guard let r = parId[d.id] else { return false }
             return dansDossier(r, dossier) && !ProtectionAssistants.exclu(r)
         }
-        var evenements = await Task.detached { FriseCoffre.evenements(Array(docs)) }.value
+        var evenements = await FriseCoffre.evenements(Array(fiches))
         if let entite, !entite.isEmpty { evenements = FriseCoffre.filtrer(evenements, noms: [entite]) }
         evenements = evenements.filter { e in
             (depuis.map { e.date >= $0 } ?? true) && (jusqua.map { e.date <= $0 } ?? true)

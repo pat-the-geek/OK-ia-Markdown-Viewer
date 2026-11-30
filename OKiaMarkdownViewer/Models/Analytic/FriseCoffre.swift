@@ -11,8 +11,8 @@ import NaturalLanguage
 /// - **Une année seule** (« en 2019 ») : l'année entière.
 /// Un jour de la semaine seul (« lundi ») ou une heure ne disent pas quand : laissés de côté.
 ///
-/// Les textes sont ceux que la recherche du coffre garde déjà (`RechercheCoffre`) ; chaque document
-/// n'est relu que s'il a changé. Rien ne s'écrit.
+/// Les textes sont ceux de la base locale du coffre (`BaseCoffre`, via `RechercheCoffre`) ; chaque
+/// document n'est relu que s'il a changé. Rien ne s'écrit.
 enum FriseCoffre {
 
     enum Precision: String, Sendable { case jour, annee }
@@ -38,6 +38,26 @@ enum FriseCoffre {
     }
     nonisolated(unsafe) private static let cache = Cache()
 
+    /// Les événements de ces documents de la recherche : seuls ceux qui ont changé depuis le dernier
+    /// calcul chargent leur texte de la base locale, cinquante à la fois (`BaseCoffre`) — un grand
+    /// coffre ne tient plus en mémoire d'un bloc.
+    static func evenements(_ fiches: [RechercheCoffre.Fiche]) async -> [Evenement] {
+        cache.verrou.lock()
+        let manquent = fiches.filter { cache.parDocument[$0.id]?.modifie != $0.modifie }.map(\.id)
+        cache.verrou.unlock()
+        for debut in stride(from: 0, to: manquent.count, by: 50) {
+            let lot = await RechercheCoffre.partage.charger(Array(manquent[debut..<min(debut + 50, manquent.count)]))
+            await Task.detached(priority: .userInitiated) { _ = evenements(lot) }.value
+            if Task.isCancelled { break }
+        }
+        return await Task.detached(priority: .userInitiated) { () -> [Evenement] in
+            cache.verrou.lock()
+            let gardes = fiches.compactMap { f in cache.parDocument[f.id].flatMap { $0.modifie == f.modifie ? $0.evenements : nil } }
+            cache.verrou.unlock()
+            return dedoublonner(gardes.flatMap { $0 })
+        }.value
+    }
+
     /// Les événements de ces documents, les plus anciens d'abord, sans doublon (la même phrase et la
     /// même date reprises d'un rapport à l'autre ne comptent qu'une fois : la plus ancienne mention).
     static func evenements(_ documents: [RechercheCoffre.Document]) -> [Evenement] {
@@ -56,6 +76,10 @@ enum FriseCoffre {
             cache.verrou.unlock()
             tous += e
         }
+        return dedoublonner(tous)
+    }
+
+    private static func dedoublonner(_ tous: [Evenement]) -> [Evenement] {
         let calendrier = Calendar(identifier: .gregorian)
         var vus = Set<String>()
         return tous.sorted { ($0.date, $0.dateDocument) < ($1.date, $1.dateDocument) }
@@ -198,10 +222,9 @@ final class MemoireFrise {
         let t = Task { @MainActor () -> [FriseCoffre.Evenement] in
             let recherche = RechercheCoffre.partage
             await recherche.aJour(secondes: 60)
-            let documents = Array(recherche.documents.values)
+            let e = await FriseCoffre.evenements(Array(recherche.documents.values))
             return await Task.detached(priority: .userInitiated) {
-                let e = FriseCoffre.evenements(documents)
-                return noms.map { FriseCoffre.filtrer(e, noms: $0) } ?? e
+                noms.map { FriseCoffre.filtrer(e, noms: $0) } ?? e
             }.value
         }
         enCours[cle] = t

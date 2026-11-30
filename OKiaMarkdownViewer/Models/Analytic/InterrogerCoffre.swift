@@ -67,7 +67,6 @@ final class InterrogerCoffre: ObservableObject {
         // arriver. Jamais lu : la lecture entière (la première question après le lancement).
         await recherche.aJour(secondes: recherche.documents.isEmpty ? 60 : 1.5)
         if Task.isCancelled { return }
-        let documents = Array(recherche.documents.values)
         #if DEBUG
         let t1 = Date()
         #endif
@@ -76,9 +75,28 @@ final class InterrogerCoffre: ObservableObject {
         let t2 = Date()
         #endif
         let langues = [LangueIA.code]
+        let formes = await Task.detached {
+            Self.formes(pour: question, expressions: expressions, langues: langues, noms: noms)
+        }.value
+        // 1.6 : la base locale (`BaseCoffre`) dit quels documents portent chaque forme, sans charger
+        // les textes ; seuls les quarante qui en portent le plus (pesées par leur rareté) se chargent.
+        var ids: [String] = []
+        var global: (total: Double, presents: [Int])?
+        if !formes.isEmpty, let presences = await recherche.presences(formes.map(\.texte), source: nil), !presences.isEmpty {
+            let total = Double(presences.count)
+            var presents = [Int](repeating: 0, count: formes.count)
+            for p in presences { for (k, porte) in p.porte.enumerated() where porte { presents[k] += 1 } }
+            let poids = presents.enumerated().map { k, n in n == 0 ? 0 : log(1 + total / Double(n)) * formes[k].facteur }
+            ids = presences.compactMap { p -> (String, Double)? in
+                let s = p.porte.enumerated().reduce(0.0) { $0 + ($1.element ? poids[$1.offset] : 0) }
+                return s > 0 ? (p.id, s) : nil
+            }.sorted { $0.1 > $1.1 }.prefix(40).map(\.0)
+            global = (total, presents)
+        }
+        let documents = await recherche.charger(recherche.avecAttente(ids, nil))
+        let g = global
         let trouvees = await Task.detached {
-            Self.passages(pour: question, dans: documents, budget: Self.budget, expressions: expressions,
-                          langues: langues, noms: noms)
+            Self.passages(pour: question, dans: documents, budget: Self.budget, formes: formes, global: g)
         }.value
         #if DEBUG
         print(String(format: "[interroger] lecture %.2f s · expressions %.2f s · passages %.2f s · noms %@",
@@ -196,11 +214,13 @@ final class InterrogerCoffre: ObservableObject {
     /// Les passages à donner au modèle, numérotés : les documents qui portent le plus de mots
     /// rares de la question (ou de leurs voisins : `RechercheSens`), et dans chacun les lignes qui
     /// en portent le plus. `expressions` : les expressions proches données par Apple Intelligence.
-    nonisolated static func passages(pour question: String, dans documents: [RechercheCoffre.Document],
-                                     budget: Int, expressions: [String] = [], langues: [String] = [],
-                                     noms: [String] = []) -> [Source] {
+    typealias Forme = (texte: String, facteur: Double, exact: Bool)
+
+    /// Les formes cherchées pour une question, chacune avec son facteur.
+    nonisolated static func formes(pour question: String, expressions: [String] = [], langues: [String] = [],
+                                   noms: [String] = []) -> [Forme] {
         let cles = motsCles(question)
-        guard !cles.isEmpty || !noms.isEmpty, !documents.isEmpty else { return [] }
+        guard !cles.isEmpty || !noms.isEmpty else { return [] }
         // Les noms de l'analyse que la question cite (poids 2), les mots de la question (poids 1),
         // les voisins des noms communs, verbes et adjectifs, et les expressions proches (moins).
         var formes: [(texte: String, facteur: Double, exact: Bool)] = noms.map { ($0, 2, true) } + cles.map { ($0, 1, true) }
@@ -212,7 +232,15 @@ final class InterrogerCoffre: ObservableObject {
         }
         formes += expressions.map { ($0, 0.6, false) }
         var vus = Set<String>()
-        formes = formes.filter { vus.insert(RechercheSens.plier($0.texte)).inserted }
+        return formes.filter { vus.insert(RechercheSens.plier($0.texte)).inserted }
+    }
+
+    /// `global` : ce que la base sait du coffre entier — combien de documents, et combien portent
+    /// chaque forme ; sans elle, les raretés se comptent sur ces documents.
+    nonisolated static func passages(pour question: String, dans documents: [RechercheCoffre.Document],
+                                     budget: Int, formes: [Forme],
+                                     global: (total: Double, presents: [Int])? = nil) -> [Source] {
+        guard !formes.isEmpty, !documents.isEmpty else { return [] }
         let mots = formes.map(\.texte)
         let aiguilles = mots.map { Array(RechercheSens.plier($0).utf8) }
         // Combien de documents portent chaque mot : un mot présent partout ne départage rien.
@@ -229,7 +257,11 @@ final class InterrogerCoffre: ObservableObject {
             }
             occurrences.append(ligne)
         }
-        let total = Double(documents.count)
+        var total = Double(documents.count)
+        if let g = global, g.presents.count == presents.count {
+            total = max(total, g.total)
+            presents = zip(g.presents, presents).map(max)
+        }
         let poids = presents.enumerated().map { k, p in p == 0 ? 0 : log(1 + total / Double(p)) * formes[k].facteur }
         var classes: [(Int, Double)] = []
         for (i, ligne) in occurrences.enumerated() {

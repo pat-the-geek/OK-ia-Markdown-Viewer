@@ -21,7 +21,8 @@ import FoundationModels
 ///
 /// Un document n'a plus besoin de porter tous les mots : il compte pour chacun la meilleure de ses
 /// variantes (le mot lui-même vaut 1, un voisin moins), pondérée par sa rareté dans le coffre. Rien
-/// n'est indexé ni écrit : la recherche lit les textes que `RechercheCoffre` garde déjà.
+/// n'est indexé ni écrit : la base locale (`BaseCoffre`) choisit les candidats et donne les raretés
+/// du coffre entier ; seuls les textes des candidats sont lus.
 enum RechercheSens {
 
     /// Une forme cherchée : le mot de la requête (poids 1) ou l'un de ses voisins.
@@ -182,6 +183,15 @@ enum RechercheSens {
 
     // MARK: - La notation
 
+    /// Ce que la base locale sait du coffre entier (`BaseCoffre.presences`) : la notation des seuls
+    /// candidats garde les raretés de tout le coffre.
+    struct Global: Sendable {
+        let total: Double
+        /// Pour chaque terme, chaque variante : combien de documents la portent.
+        let presents: [[Int]]
+        let longueurMoyenne: Double
+    }
+
     /// Ce qu'un document porte des termes.
     struct Note: Sendable {
         let score: Double
@@ -242,12 +252,10 @@ enum RechercheSens {
     /// Note des documents (BM25) : pour chaque terme, la meilleure de ses variantes — son poids, sa
     /// rareté, ses occurrences rapportées à la longueur du document ; trouvée dans le titre, elle
     /// compte davantage. `titres` et `plies` (les textes pliés) vont ensemble.
-    static func noter(_ termes: [Terme], titres: [String], plies: [[UInt8]]) -> [Note?] {
-        let total = Double(plies.count)
-        guard total > 0, !termes.isEmpty else { return [] }
+    static func noter(_ termes: [Terme], titres: [String], plies: [[UInt8]], global: Global? = nil) -> [Note?] {
+        guard !plies.isEmpty, !termes.isEmpty else { return [] }
         let aiguilles = termes.map { $0.variantes.map { Array(plier($0.texte).utf8) } }
         let titresPlies = titres.map { Array(plier($0).utf8) }
-        let longueurMoyenne = max(1, Double(plies.reduce(0) { $0 + $1.count }) / total)
         // Pour chaque document, chaque terme, chaque variante : les occurrences ; -1 : le titre seul.
         var comptes: [[[Int]]] = []
         comptes.reserveCapacity(plies.count)
@@ -267,6 +275,13 @@ enum RechercheSens {
             }
             comptes.append(parTerme)
         }
+        // Les raretés du coffre entier quand la base les donne ; sinon, celles de ces documents.
+        let total = max(global?.total ?? 0, Double(plies.count))
+        if let g = global, g.presents.count == presents.count,
+           zip(g.presents, presents).allSatisfy({ $0.count == $1.count }) {
+            presents = zip(g.presents, presents).map { zip($0, $1).map(max) }
+        }
+        let longueurMoyenne = global?.longueurMoyenne ?? max(1, Double(plies.reduce(0) { $0 + $1.count }) / total)
         let k1 = 1.2, b = 0.75
         return comptes.enumerated().map { i, parTerme -> Note? in
             let norme = k1 * (1 - b + b * Double(plies[i].count) / longueurMoyenne)
@@ -349,9 +364,11 @@ enum RechercheSens {
 extension RechercheCoffre {
     /// La recherche par le sens : les documents qui portent le plus de termes de la requête (ou de
     /// leurs voisins), les plus pertinents d'abord ; à égalité, le plus récent.
-    nonisolated static func chercher(termes: [RechercheSens.Terme], dans documents: [Document]) -> [Resultat] {
+    nonisolated static func chercher(termes: [RechercheSens.Terme], dans documents: [Document],
+                                     global: RechercheSens.Global? = nil) -> [Resultat] {
         guard !termes.isEmpty, !documents.isEmpty else { return [] }
-        let notes = RechercheSens.noter(termes, titres: documents.map(\.titre), plies: documents.map(\.plie))
+        let plies = documents.map { $0.plie.isEmpty ? Array(RechercheSens.plier($0.texte).utf8) : $0.plie }
+        let notes = RechercheSens.noter(termes, titres: documents.map(\.titre), plies: plies, global: global)
         var trouves: [(Resultat, Int, Double)] = []
         for (d, note) in zip(documents, notes) {
             guard let note else { continue }

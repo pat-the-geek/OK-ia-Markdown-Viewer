@@ -433,24 +433,33 @@ puis « On fait ces travaux pour la 1.6 qui est dédiée à la lecture des docum
 Chaque fonction relisait les fichiers de son côté et gardait sa copie (la recherche, « Interroger
 le coffre », l'analyse des entités, la frise, les liens, les versions lues, Spotlight, le MCP) :
 sur iPhone, chaque lecture rapatriait d'iCloud des fichiers libérés, et la recherche ramait. Une
-seule base locale (`BaseCoffre`, SQLite et son index plein texte FTS5, sans casse ni accents),
-copie de travail : les fichiers Markdown restent la référence, la base se refait depuis eux si
-elle manque ou s'abîme. Une par appareil, rien n'est synchronisé, exclue des sauvegardes.
+seule base locale (`BaseCoffre`, SQLite), copie de travail : les fichiers Markdown restent la
+référence, la base se refait depuis eux si elle manque ou s'abîme. Une par appareil, rien n'est
+synchronisé, exclue des sauvegardes.
 
 - [x] **1. La base** (`Models/Analytic/BaseCoffre.swift`) : table `documents` (id, source, titre,
-      date, modifiée, texte prêt à chercher), index `recherche` tenu à jour par déclencheurs ;
-      journal WAL ; vérification à l'ouverture, refaite si abîmée.
-- [x] **2. La recherche y garde ses textes** : au lancement, les textes viennent de la base ; seuls
+      date, modifiée, texte prêt à chercher, titre et texte pliés sans casse ni accents) ; journal
+      WAL ; vérification à l'ouverture, refaite si abîmée ; `user_version` = 2 (une autre forme la
+      refait, elle se remplit depuis les fichiers).
+- [x] **2. La recherche y garde ses textes** : au lancement, les fiches viennent de la base ; seuls
       les documents modifiés sont relus et y sont écrits au fil de la lecture ; un document
       disparu en est retiré. Remplace la copie JSON du matin.
-- [x] **3. « Par les mots » interroge l'index** (début de mot, sans casse ni accents, BM25 avec
-      le titre dix fois plus fort), puis note ses seuls candidats ; pendant une lecture, ou si la
-      base ne répond pas, tous les documents en mémoire comme avant.
-      Vu au simulateur (30/11) : 82 documents, 2,75 Mo, dans la base au premier lancement ; au
-      second, trouvés dès l'ouverture de la recherche, sans relire un fichier.
-- [ ] **4. Les textes hors de la mémoire** : la recherche, « Interroger le coffre » et le MCP
-      lisent la base au lieu de tout garder en mémoire (les extraits par `snippet()`, les
-      passages par l'index).
+- [x] **3. « Par les mots » interroge la base**, puis note ses seuls candidats.
+- [x] **4. Les textes hors de la mémoire** : en mémoire, une fiche par document (id, source,
+      titre, dates). La base choisit les candidats en SQLite et seuls leurs textes se chargent :
+      « par les mots » (`portantTous` : tous les termes, n'importe où dans un mot, les 300 plus
+      riches), « par le sens » et « Interroger le coffre » (`presences` : en un passage, quelles
+      formes chaque document porte ; la rareté de chaque mot se compte sur tout le coffre, puis les
+      300 — ou 40 pour Interroger — meilleurs candidats sont notés comme avant). La frise charge
+      les textes des seuls documents changés, cinquante à la fois ; le MCP passe par les mêmes
+      fonctions. Un document lu attend en mémoire d'être écrit ; la base absente, tout y reste
+      (la recherche d'avant). Abandonné : l'index FTS5 de l'étape 3 — il ne trouve qu'au début
+      des mots et coupe mal le chinois et le japonais ; `instr` sur le texte plié garde les
+      résultats d'avant, dans les quinze langues.
+      Vu au simulateur (30/11) : 600 documents de 40 Ko (24 Mo) — recherche par les mots en
+      0,1 à 0,2 s (« photovoltaique » sans accent, « voltaï » en milieu de mot, « 东京 »), par le
+      sens 0,3 s, passages d'Interroger 0,6 s ; plus aucun texte dans le tas (109 Mo en tout) ;
+      un document modifié est relu et remplacé dans la base au lancement suivant.
 - [ ] **5. L'analyse des entités** lit ses textes dans la base (plus de second passage sur les
       fichiers) ; ses entités par document y entrent (table `entites`).
 - [ ] **6. La frise, les liens, les versions lues, les noms suivis** : leurs dates, liens et
