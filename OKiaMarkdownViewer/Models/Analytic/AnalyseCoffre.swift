@@ -283,6 +283,25 @@ final class AnalyseCoffre: ObservableObject {
         .prefix(limite).map { $0 }
     }
 
+    /// Les « souvent avec » de toutes les entités d'un coup (les indices dans `entites`) : document par
+    /// document, chaque paire d'entités qui s'y croisent compte un document commun. Au lieu de
+    /// chaque entité contre toutes les autres (le carré du nombre d'entités, plusieurs secondes sur
+    /// le fil principal pour un grand coffre) ; sans état, il tourne hors du fil principal.
+    nonisolated static func compagnonsDeTous(_ entites: [EntiteCoffre], limite: Int) -> [[Int]] {
+        var parDocument: [String: [Int]] = [:]
+        for (i, e) in entites.enumerated() {
+            for p in e.presences { parDocument[p.document, default: []].append(i) }
+        }
+        var communs = [[Int: Int]](repeating: [:], count: entites.count)
+        for ids in parDocument.values where ids.count > 1 {
+            for a in ids { for b in ids where b != a { communs[a][b, default: 0] += 1 } }
+        }
+        return communs.map { c in
+            c.sorted { ($0.value, entites[$0.key].presences.count, -$0.key) > ($1.value, entites[$1.key].presences.count, -$1.key) }
+                .prefix(limite).map(\.key)
+        }
+    }
+
     /// La langue d'un document de l'index.
     func indexLangue(_ id: String) -> String? { index[id]?.langue }
 

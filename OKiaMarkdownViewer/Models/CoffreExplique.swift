@@ -68,10 +68,14 @@ enum CoffreExplique {
         enCours = true
         // Les dossiers exclus des assistants n'entrent pas dans l'index (1.6, `ProtectionAssistants`).
         let rapports = vault.reports.filter { !ProtectionAssistants.exclu($0) }
-        let entites = indexEntites(AnalyseCoffre.partage, documents: Set(rapports.map(\.id)))
+        let documents = Set(rapports.map(\.id))
+        // Une copie des entités : l'index se calcule hors du fil principal (il y prenait plusieurs
+        // secondes sur un grand coffre, à chaque analyse et à chaque annotation).
+        let tout = AnalyseCoffre.partage.entites
         // La langue de l'app : AGENTS.md, CLAUDE.md et les index sont écrits dans celle de l'utilisateur.
         let langue = Localization.shared.code
         Task {
+            let entites = await Task.detached(priority: .utility) { indexEntites(tout, documents: documents) }.value
             if let racine = await vault.racineHorsFil() {
                 await Task.detached(priority: .utility) {
                     ecrire(racine: racine, rapports: rapports, entites: entites, langue: langue)
@@ -84,12 +88,13 @@ enum CoffreExplique {
 
     /// Les entités de l'analyse, réduites aux documents de ce coffre : l'analyse compte aussi les
     /// documents analysés hors du coffre, et peut dater d'un autre coffre.
-    @MainActor private static func indexEntites(_ analyse: AnalyseCoffre, documents: Set<String>) -> [EntiteIndex] {
+    nonisolated private static func indexEntites(_ tout: [AnalyseCoffre.EntiteCoffre], documents: Set<String>) -> [EntiteIndex] {
         let jour = DateFormatter()
         jour.locale = Locale(identifier: "en_US_POSIX")
         jour.dateFormat = "yyyy-MM-dd"
+        let voisins = AnalyseCoffre.compagnonsDeTous(tout, limite: 6)
         var liste: [EntiteIndex] = []
-        for e in analyse.entites {
+        for (i, e) in tout.enumerated() {
             let ici = e.presences.filter { documents.contains($0.document) }
             guard !ici.isEmpty else { continue }
             let dates = ici.map(\.date)
@@ -98,7 +103,7 @@ enum CoffreExplique {
                                      premiere: jour.string(from: dates.min() ?? .distantPast),
                                      derniere: jour.string(from: dates.max() ?? .distantPast),
                                      documents: ici.map(\.document).map(cheminDocument),
-                                     voisins: analyse.compagnons(de: e, limite: 6).map { $0.0.entite.nom }))
+                                     voisins: voisins[i].map { tout[$0].entite.nom }))
             if liste.count >= 500 { break }
         }
         return liste

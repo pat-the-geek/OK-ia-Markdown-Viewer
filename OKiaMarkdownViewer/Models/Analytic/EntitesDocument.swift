@@ -52,11 +52,30 @@ struct EntiteDocument: Identifiable, Hashable, Codable, Sendable {
         return r.isEmpty ? nom : r
     }
 
+    /// La clé d'un nom (sans article, casse, accents) : l'identifiant d'une entité. Gardée une fois
+    /// calculée : appelée des millions de fois sur un grand coffre (chaque `id`), elle compilait une
+    /// expression régulière et repliait le nom à chaque appel — l'interface collait par à-coups
+    /// (Patrick, 30/11/2026 : « Les écrans collent un peu partout », 1 152 entités).
     static func cle(_ nom: String) -> String {
-        sansArticle(nom).folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
+        CacheCles.partage.verrou.lock()
+        if let c = CacheCles.partage.cles[nom] { CacheCles.partage.verrou.unlock(); return c }
+        CacheCles.partage.verrou.unlock()
+        let c = sansArticle(nom).folding(options: [.caseInsensitive, .diacriticInsensitive, .widthInsensitive], locale: nil)
             .replacingOccurrences(of: "’", with: "'")
             .trimmingCharacters(in: .whitespacesAndNewlines)
+        CacheCles.partage.verrou.lock()
+        if CacheCles.partage.cles.count > 50_000 { CacheCles.partage.cles.removeAll() }
+        CacheCles.partage.cles[nom] = c
+        CacheCles.partage.verrou.unlock()
+        return c
     }
+}
+
+/// Les clés déjà calculées, partagées entre les fils.
+private final class CacheCles: @unchecked Sendable {
+    static let partage = CacheCles()
+    let verrou = NSLock()
+    var cles: [String: String] = [:]
 }
 
 // MARK: - Rapport fornews

@@ -87,6 +87,17 @@ se fait au plus toutes les cinq secondes, ne republie que si les entités change
 noms déjà cherchés ; les groupes de la galerie ne se recalculent qu'à un changement (entités,
 genre, tri, recherche). Pas encore vu sur un iPhone.
 
+**Les écrans qui collent un peu partout (Patrick, 30/11, après le build 203 ; 56 documents, 1 152
+entités)** : après chaque analyse, et quelques secondes après chaque annotation posée ou effacée, la
+mise à jour du coffre expliqué (`CoffreExplique`, l'index des entités pour les assistants) cherchait
+les « souvent avec » de chaque entité contre toutes les autres, sur le fil principal — le carré du
+nombre d'entités ; et la clé d'un nom (`EntiteDocument.cle`, chaque `id`) compilait une expression
+régulière à chaque appel. Mesuré au simulateur avec un index de 83 documents et environ 920 entités :
+fil principal libre 55,7 % du temps avant (2,8 s bloquées sur 8 s), 97,8 % après. Les voisins de
+toutes les entités se comptent maintenant d'un seul passage, document par document
+(`AnalyseCoffre.compagnonsDeTous`), hors du fil principal ; les clés se gardent une fois calculées.
+L'index écrit est le même (voisins vérifiés). Pas encore vu sur un iPhone.
+
 **Aussi le 29/11 (proposé par Patrick)** : la vignette d'une carte de l'accueil montre la
 première illustration SVG du document (en base64 par référence, en ligne, ou `<svg>` en clair),
 comme elle montrait déjà une photo. `UIImage` ne lit pas le SVG : une page WebKit invisible le
