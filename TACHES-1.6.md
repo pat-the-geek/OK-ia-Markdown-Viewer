@@ -264,6 +264,12 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       (jusqu'à la moitié). Mouvement réduit : la physique tourne sans se montrer. Vu au simulateur
       (iPad) : l'envol filmé, un nœud tiré qui entraîne sa grappe, le fond glissé, Recentrer, le
       toucher qui ouvre la fiche. Pas vu : le Duo, l'iPhone, le Mac à la souris, 120 noms.
+      **Le graphe retrouvé (Patrick, 1/12 : « si je choisis une entité pour l'afficher et que je
+      reviens sur le graphe, le graphe se recalcule et je perds l'affichage que j'avais avant »)** :
+      la vue relançait sa tâche à chaque retour (envol, caméra recadrée). Le graphe, sa simulation
+      et la caméra sont gardés le temps de la session (`MemoireGraphe`) ; il ne se refait que si les
+      noms changent (analyse, genre, nombre de noms). Vu au simulateur (iPad) : zoomé deux fois,
+      fiche d'Elon Musk ouverte puis refermée, et passage par la liste : le graphe identique.
 - [x] **3. La frise chronologique** (option Analytic, effort moyen ; TACHES-1.7.md, point 7). Les
       dates citées dans les documents (`NSDataDetector`, et les dates du nom des rapports) placées
       sur une frise, pour une entité ou pour tout le coffre ; chaque événement mène à sa phrase et à

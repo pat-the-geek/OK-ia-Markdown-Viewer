@@ -24,22 +24,24 @@ struct GrapheCoffreView: View, Equatable {
     var ouvrir: (AnalyseCoffre.EntiteCoffre) -> Void
     @ObservedObject private var loc = Localization.shared
     @AppStorage("okia.coffre.graphe.noms") private var nombre = 40
-    @State private var graphe: GrapheCoffre?
+    // Repris de la mémoire de la session (`MemoireGraphe`) : revenu d'une fiche, le graphe est tel
+    // qu'on l'a laissé.
+    @State private var graphe: GrapheCoffre? = MemoireGraphe.partage.graphe
     @State private var calcul = false
-    /// Le graphe vivant.
-    @StateObject private var sim = SimulationGraphe()
+    /// Le graphe vivant, gardé le temps de la session.
+    @ObservedObject private var sim = MemoireGraphe.partage.sim
     @Environment(\.accessibilityReduceMotion) private var mouvementReduit
 
     // La caméra : écran = centre + translation + monde × échelle.
-    @State private var echelle: CGFloat = 1
-    @State private var translation: CGSize = .zero
+    @State private var echelle: CGFloat = MemoireGraphe.partage.echelle
+    @State private var translation: CGSize = MemoireGraphe.partage.translation
     /// Le glissement du fond en cours.
     @State private var glisse: CGSize = .zero
     /// Le pincement en cours, et le point du monde qui reste sous les doigts.
     @State private var pincement: CGFloat = 1
     @State private var ancre: (monde: CGPoint, ecran: CGPoint)?
     /// Tant qu'on n'a pas touché la caméra, elle suit le graphe qui s'étend.
-    @State private var suivre = true
+    @State private var suivre = MemoireGraphe.partage.suivre
     private static let zoomMin: CGFloat = 0.2, zoomMax: CGFloat = 5
 
     /// Le graphe se recalcule si les noms changent, ou quand la vue a enfin sa taille (la première
@@ -71,6 +73,15 @@ struct GrapheCoffreView: View, Equatable {
             .overlay(alignment: .bottomLeading) { legende(vue: vue) }
             .task(id: Cle(ids: retenues.map(\.id), mesuree: geo.size.width > 100 && geo.size.height > 100)) {
                 guard geo.size.width > 100, geo.size.height > 100 else { return }
+                // Revenu d'une fiche (Patrick, 1/12/2026 : « si je choisis une entité pour
+                // l'afficher et que je reviens sur le graphe, le graphe se recalcule et je perds
+                // l'affichage que j'avais avant ») : les mêmes noms, le même graphe, rien ne bouge.
+                let ids = retenues.map(\.id)
+                let memoire = MemoireGraphe.partage
+                if memoire.ids == ids, let g = memoire.graphe, sim.x.count == g.noeuds.count {
+                    if graphe == nil { graphe = g }
+                    return
+                }
                 calcul = graphe == nil
                 let entrees = retenues.map {
                     GrapheCoffre.Entree(id: $0.id, nom: $0.entite.nom, documents: Set($0.presences.map(\.document)))
@@ -81,10 +92,16 @@ struct GrapheCoffreView: View, Equatable {
                 }.value
                 guard !Task.isCancelled else { return }
                 graphe = g
+                memoire.ids = ids
+                memoire.graphe = g
                 sim.charger(g, entree: !mouvementReduit)
                 suivre = true
                 echelle = 1; translation = .zero
                 calcul = false
+            }
+            .onDisappear {
+                let m = MemoireGraphe.partage
+                m.echelle = echelle; m.translation = translation; m.suivre = suivre
             }
         }
     }
@@ -294,4 +311,18 @@ struct GrapheCoffreView: View, Equatable {
         .glassEffect(.regular, in: .capsule)
         .padding(12)
     }
+}
+
+/// 1.6 — Le graphe du coffre gardé le temps de la session : la simulation (positions comprises), le
+/// graphe, ses noms et la caméra. Revenu d'une fiche d'entité, on retrouve le graphe tel qu'on l'a
+/// laissé ; il ne se refait que si les noms changent (analyse, genre, nombre de noms).
+@MainActor
+final class MemoireGraphe {
+    static let partage = MemoireGraphe()
+    let sim = SimulationGraphe()
+    var ids: [String] = []
+    var graphe: GrapheCoffre?
+    var echelle: CGFloat = 1
+    var translation: CGSize = .zero
+    var suivre = true
 }
