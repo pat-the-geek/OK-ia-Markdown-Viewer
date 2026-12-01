@@ -300,6 +300,8 @@ final class AnalyseCoffre: ObservableObject {
                     e = AnalyseEntites.appliquer(r, a: e)
                 }
                 if c?.sansImage == true { e.image = nil }
+                // Un nom à chiffres n'est pas une personne, même indexé avant la règle (1.6).
+                if c?.type == nil { e.type = EntiteDocument.genreVraisemblable(e.type, nom: e.nom) }
                 // Un mot seul que Wikidata n'a pas confirmé ne se montre pas (`AnalyseEntites.douteuse`).
                 if AnalyseEntites.douteuse(e, langue: doc.langue, wikidataAccepte: wikidataAccepte) { continue }
                 let p = Presence(document: doc.id, nom: doc.nom, date: doc.date, mentions: max(e.mentions, 1))

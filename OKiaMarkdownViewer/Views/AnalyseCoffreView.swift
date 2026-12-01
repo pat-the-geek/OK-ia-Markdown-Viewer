@@ -106,7 +106,7 @@ struct AnalyseCoffreView: View {
             .toolbar { barre }
             .safeAreaInset(edge: .top, spacing: 0) { resume }
             .navigationDestination(for: AnalyseCoffre.EntiteCoffre.self) { e in
-                DetailEntiteCoffre(entite: e, ouvrir: { id in dismiss(); ouvrir(id) },
+                DetailEntiteCoffre(depart: e, ouvrir: { id in dismiss(); ouvrir(id) },
                                    ouvrirSur: { id, q in dismiss(); ouvrirSur(id, q) })
             }
         }
@@ -455,11 +455,16 @@ private struct LigneEntiteCoffre: View {
 /// Une entité du coffre : sa fiche, ses documents (du plus récent au plus ancien), et les noms qui
 /// l'accompagnent le plus souvent.
 private struct DetailEntiteCoffre: View {
-    let entite: AnalyseCoffre.EntiteCoffre
+    /// L'entité ouverte ; la fiche montre sa version courante dans l'analyse, une correction s'y
+    /// voit aussitôt (Patrick, 1/12/2026 : la fiche gardait l'entité d'avant).
+    let depart: AnalyseCoffre.EntiteCoffre
     var ouvrir: (String) -> Void
     /// 1.6 : la frise de l'entité ouvre un document sur une date.
     var ouvrirSur: (String, String) -> Void
     @ObservedObject private var analyse = AnalyseCoffre.partage
+    private var entite: AnalyseCoffre.EntiteCoffre {
+        analyse.entites.first { $0.id == depart.id } ?? depart
+    }
     /// 1.6 : suivre ce nom (`NomsSuivis`).
     @ObservedObject private var suivis = NomsSuivis.partage
     @State private var notificationsRefusees = false

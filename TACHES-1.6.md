@@ -488,7 +488,36 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       **« Fichiers du coffre » (1/12/2026, build 228 ; validé par Patrick sur l'iMac et sur le Duo relié, envoi compris)**
       Sur le Duo plié, la barre de la sélection coupait « En-voye-r » : rien ne passe plus à la
       ligne, et faute de place « Tout sélectionner » devient une icône (`ViewThatFits`, pas encore
-      dans un build). — Patrick : « comment choisir
+      dans un build).
+      **La fiche suit la correction (1/12/2026, pas encore dans un build)** — Patrick : « lorsqu'on
+      modifie une entité depuis sa fiche, les données ne sont pas réactualisées lorsqu'on revient
+      sur la fiche (depuis une recherche wikipedia par exemple) ». La fiche d'une entité du document
+      (`FicheEntiteView`) et celle du coffre (`DetailEntiteCoffre`) gardaient l'entité reçue à
+      l'ouverture ; elles lisent désormais sa version courante dans l'analyse. Vu au simulateur :
+      « Congrès » (« type d'assemblée… ») corrigé en « Congrès des États-Unis » par la recherche — la
+      photo du Capitole et la description arrivent aussitôt sur la fiche.
+      **Pour le build 230 (1/12/2026)** :
+      - le genre suit la fiche : un complément de classes Wikidata côté md Viewer (`GenresWikidata` :
+        parlements, gouvernements, ministères, agences, tribunaux, banques centrales, armées, police),
+        consulté quand la table de fornews s'abstient — « Congrès des États-Unis » (parlement
+        bicaméral) devient une organisation ;
+      - un nom à chiffres n'est jamais une personne (`EntiteDocument.genreVraisemblable`) : Autumn-27
+        passe en « autre », dans la détection, les rapports et l'analyse du coffre déjà faite ;
+      - « Chine » : l'État souverain (Q3624078) dont le nom contient le nom cherché, s'il est seul,
+        actuel et plus ancien que la fiche retenue (`ChoixWikidata.etatSouverain`) — Q148 plutôt que
+        la région culturelle Q29520 ; « Corée », « Congo » (deux États) restent tels quels. Cache
+        des fiches en v5 : tout se relit. San José se résout bien au simulateur ; sur l'iMac,
+        probablement une réponse « aucune fiche » gardée en cache, que la v5 efface ;
+      - Fichiers du coffre : Exporter (des copies, feuille de partage ; sur Mac, un dossier à choisir)
+        et Supprimer (confirmation ; coffre de l'appareil seulement), dans la barre de la sélection
+        et le menu d'un document. Vu au simulateur : 2 fichiers à la feuille de partage, la
+        confirmation (non exécutée) ;
+      - les corrections d'entités d'un appareil relié partent au Mac (`mdviewer_app_set_corrections`,
+        file d'attente comme les annotations ; au premier envoi, toutes celles d'avant, pour les noms
+        que le Mac n'a pas corrigés). Patrick : « j'ai fait un changement sur l'entité "chine" sur
+        le iphone et cela n'a pas été reporté sur le imac » — iCloud ne suffisait pas, le Mac rangé
+        en mode serveur ne le relève qu'au retour au premier plan. Vu sur le simulateur iPad en
+        serveur : une correction reçue s'applique aussitôt, son oubli aussi. — Patrick : « comment choisir
       plusieurs fichiers à envoyer à un agent ??? », « je ne vois pas l'avion en papier » (sur un
       appareil relié, l'accueil montre le coffre du Mac, sans avion), puis une capture de l'app
       Fichiers : « on devrait ajouter un panel pour afficher tous les fichiers du coffre comme dans un

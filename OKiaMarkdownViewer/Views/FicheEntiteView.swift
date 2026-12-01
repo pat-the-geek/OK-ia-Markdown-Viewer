@@ -3,10 +3,22 @@ import SwiftUI
 /// Option Analytic (1.4) — la fiche d'une entité : sa photo, ce que le document et Wikidata en
 /// disent, sa place sur la carte, et le chemin vers ses mentions dans le document.
 struct FicheEntiteView: View {
-    let entite: EntiteDocument
+    /// L'entité ouverte. La fiche montre sa version courante dans l'analyse : une autre fiche
+    /// choisie (une recherche Wikipédia), un type corrigé s'y voient aussitôt — la fiche gardait
+    /// l'entité d'avant (Patrick, 1/12/2026 : « les données ne sont pas réactualisées lorsqu'on
+    /// revient sur la fiche »).
+    private let depart: EntiteDocument
     @ObservedObject var analyse: AnalyseEntites
     @EnvironmentObject private var store: DocumentStore
     var voirDansLeDocument: (EntiteDocument) -> Void
+
+    init(entite: EntiteDocument, analyse: AnalyseEntites, voirDansLeDocument: @escaping (EntiteDocument) -> Void) {
+        depart = entite
+        _analyse = ObservedObject(wrappedValue: analyse)
+        self.voirDansLeDocument = voirDansLeDocument
+    }
+
+    private var entite: EntiteDocument { analyse.entite(nommee: depart.nom) ?? depart }
 
     @State private var cartePleinEcran: TappedCarte?
     @State private var autreFiche = false

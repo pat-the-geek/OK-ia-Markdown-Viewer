@@ -70,7 +70,8 @@ final class CacheEntites {
     /// précédente, reçu d'un autre appareil, n'y est pas fusionné (`SynchroICloud`).
     /// « v4 » (1/12/2026, build 226) : la règle du contexte durcie — la v3 avait rangé Washington
     /// parmi les villages du Sussex et la Chine en république de 1912.
-    nonisolated static let nomFichier = "entites-v4"
+    /// v5 (1.6, build 230) : la Chine, le Congrès et les noms à chiffres se relisent.
+    nonisolated static let nomFichier = "entites-v5"
 
     static func cle(_ nom: String, type: TypeEntite, langue: String) -> String {
         "\(langue)|\(type.rawValue)|\(EntiteDocument.cle(nom))"
@@ -174,8 +175,14 @@ struct ResolveurWikidata: Sendable {
         // (`ChoixWikidata`) ; sinon, on s'abstient. Le choix de fornews, fait pour des articles
         // avec leur contexte, prenait l'homonyme obscur (NASA → une filiale de Saxe-Anhalt).
         // 1.6 : entre homonymes, le document départage (`ContexteWikidata`) ; à égalité, le plus ancien.
-        guard let choix = contexte.choisir(ChoixWikidata.candidats(candidats, nom: nom, type: type, typeFiable: typeFiable),
-                                           nom: nom) else {
+        var retenu = contexte.choisir(ChoixWikidata.candidats(candidats, nom: nom, type: type, typeFiable: typeFiable),
+                                      nom: nom)
+        // 1.6 : « Chine » est d'abord un pays — l'État souverain qui porte ce nom dans le sien,
+        // plutôt que la région culturelle dont c'est le nom exact (Patrick, 1/12/2026).
+        if type == .gpe || type == .loc, let etat = ChoixWikidata.etatSouverain(candidats, nom: nom, choisi: retenu) {
+            retenu = etat
+        }
+        guard let choix = retenu else {
             return ResolutionEntite(type: WikimediaService.typeSansRattachement(candidats, valeur: nom, type: type),
                                     date: Date())
         }
@@ -204,7 +211,7 @@ struct ResolveurWikidata: Sendable {
         // Le genre de la fiche, retenu aussi quand il confirme celui qu'on avait : une fiche choisie
         // par l'utilisateur doit porter son genre, sinon l'entité retombe sur celui de la détection
         // (« autre » pour le repli par majuscules).
-        var typeRetenu = WikimediaService.typeDepuisP31(choix.instanceOf).flatMap {
+        var typeRetenu = GenresWikidata.genreDepuisP31(choix.instanceOf).flatMap {
             $0 == type || WikimediaService.doitCorriger(de: type, vers: $0) ? $0 : nil
         }
         // 1.6 : une « personne » dont la fiche n'est pas un être humain (P31 sans Q5) n'en est pas

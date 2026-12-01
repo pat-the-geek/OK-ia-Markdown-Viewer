@@ -238,6 +238,7 @@ final class ClientMac: ObservableObject {
             if nouvelEtat == "unavailable" {
                 etat = .coffreIndisponible
                 await envoyerAnnotationsEnAttente()
+                await envoyerCorrectionsEnAttente()
                 await relayerSuivis()
                 return
             }
@@ -254,6 +255,7 @@ final class ClientMac: ObservableObject {
                 derniereSynchro = Date()
                 if majLe > 0 { majSurLeMac = Date(timeIntervalSince1970: majLe) }
                 await envoyerAnnotationsEnAttente()
+                await envoyerCorrectionsEnAttente()
                 await relayerSuivis()
                 precharger()
                 return
@@ -288,6 +290,7 @@ final class ClientMac: ObservableObject {
             derniereSynchro = Date()
             await RechercheCoffre.partage.rechargerDepuisLaBase()
             await envoyerAnnotationsEnAttente()
+            await envoyerCorrectionsEnAttente()
             await relayerSuivis()
             precharger()
             #if DEBUG
@@ -651,6 +654,52 @@ final class ClientMac: ObservableObject {
             print("[client] annotations de", id, ":", r)
             #endif
         }
+    }
+
+    // MARK: - Les corrections d'entités (1.6)
+
+    private static let cleCorrections = "okia.client.correctionsEnAttente"
+    private static let cleCorrectionsToutes = "okia.client.correctionsToutesEnvoyees"
+
+    /// Une correction faite ici part au Mac ; le Mac injoignable, elle attend la synchronisation
+    /// suivante. La dernière correction d'un nom l'emporte.
+    func envoyerCorrection(_ t: CorrectionTransmise) {
+        var attente = Self.correctionsEnAttente()
+        attente[EntiteDocument.cle(t.nom)] = t
+        Self.garderCorrections(attente)
+        Task { await envoyerCorrectionsEnAttente() }
+    }
+
+    private static func correctionsEnAttente() -> [String: CorrectionTransmise] {
+        UserDefaults.standard.data(forKey: cleCorrections)
+            .flatMap { try? JSONDecoder().decode([String: CorrectionTransmise].self, from: $0) } ?? [:]
+    }
+
+    private static func garderCorrections(_ c: [String: CorrectionTransmise]) {
+        if c.isEmpty { UserDefaults.standard.removeObject(forKey: cleCorrections) }
+        else if let d = try? JSONEncoder().encode(c) { UserDefaults.standard.set(d, forKey: cleCorrections) }
+    }
+
+    /// Envoie ce qui attend. La première fois, aussi toutes les corrections d'avant (faites ici avant
+    /// le build 230) — le Mac ne les prend que pour les noms qu'il n'a pas corrigés lui-même.
+    func envoyerCorrectionsEnAttente() async {
+        guard actif else { return }
+        let defauts = UserDefaults.standard
+        if !defauts.bool(forKey: Self.cleCorrectionsToutes) {
+            let toutes = CorrectionsEntites.partage.toutes
+            if !toutes.isEmpty, let d = try? JSONEncoder().encode(toutes), let texte = String(data: d, encoding: .utf8) {
+                guard (try? await appeler("mdviewer_app_set_corrections", ["changes": texte, "fill": true])) != nil else { return }
+            }
+            defauts.set(true, forKey: Self.cleCorrectionsToutes)
+        }
+        let attente = Self.correctionsEnAttente()
+        guard !attente.isEmpty, let d = try? JSONEncoder().encode(Array(attente.values)),
+              let texte = String(data: d, encoding: .utf8) else { return }
+        guard (try? await appeler("mdviewer_app_set_corrections", ["changes": texte])) != nil else { return }
+        // Parties : elles quittent la file, sauf une correction refaite entre-temps.
+        var reste = Self.correctionsEnAttente()
+        for (cle, t) in attente where reste[cle] == t { reste[cle] = nil }
+        Self.garderCorrections(reste)
     }
 
     /// Le « chemin » d'un document du Mac dans la base du client : il n'a pas de fichier ici.

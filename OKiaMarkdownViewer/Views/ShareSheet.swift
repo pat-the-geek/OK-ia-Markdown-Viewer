@@ -15,8 +15,10 @@ struct ShareSheet: UIViewControllerRepresentable {
 
     func makeUIViewController(context: Context) -> UIViewController {
         #if targetEnvironment(macCatalyst)
-        if enregistrer, let url = items.first as? URL {
-            let p = UIDocumentPickerViewController(forExporting: [url], asCopy: true)
+        // Plusieurs fichiers (« Fichiers du coffre », 1.6) : le panneau demande un dossier.
+        let urls = items.compactMap { $0 as? URL }
+        if enregistrer, !urls.isEmpty {
+            let p = UIDocumentPickerViewController(forExporting: urls, asCopy: true)
             p.shouldShowFileExtensions = true
             p.delegate = context.coordinator
             return p

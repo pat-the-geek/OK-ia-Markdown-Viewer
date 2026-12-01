@@ -28,6 +28,13 @@ struct CorrectionEntite: Codable, Equatable {
     var vide: Bool { self == CorrectionEntite() }
 }
 
+/// 1.6 — Une correction qui part d'un appareil relié vers le Mac (`mdviewer_app_set_corrections`).
+/// Nil : la correction est oubliée.
+struct CorrectionTransmise: Codable, Equatable {
+    var nom: String
+    var correction: CorrectionEntite?
+}
+
 @MainActor
 final class CorrectionsEntites {
     static let partage = CorrectionsEntites()
@@ -62,11 +69,38 @@ final class CorrectionsEntites {
         changement(&c)
         corrections[cle] = c.vide ? nil : c
         ecrire()
+        transmettre(nom)
     }
 
     func oublier(_ nom: String) {
         corrections[EntiteDocument.cle(nom)] = nil
         ecrire()
+        transmettre(nom)
+    }
+
+    /// 1.6 : sur un appareil relié, la correction part aussi au Mac — c'est lui qui analyse le coffre.
+    /// iCloud ne suffisait pas : le Mac en mode serveur, rangé dans la barre des menus, ne relève
+    /// iCloud qu'au retour au premier plan (Patrick, 1/12/2026 : « j'ai fait un changement sur
+    /// l'entité "chine" sur le iphone et cela n'a pas été reporté sur le imac »).
+    private func transmettre(_ nom: String) {
+        guard ModeCoffre.courant == .client else { return }
+        ClientMac.partage.envoyerCorrection(CorrectionTransmise(nom: nom, correction: correction(nom)))
+    }
+
+    /// Reçues d'un appareil relié : posées telles quelles, sans les renvoyer. `completer` : seulement
+    /// les noms que ce Mac n'a pas déjà corrigés (le premier envoi d'un appareil, tout ce qu'il savait).
+    func poser(_ liste: [CorrectionTransmise], completer: Bool) {
+        for t in liste {
+            let cle = EntiteDocument.cle(t.nom)
+            if completer, corrections[cle] != nil { continue }
+            corrections[cle] = (t.correction?.vide ?? true) ? nil : t.correction
+        }
+        ecrire()
+    }
+
+    /// Toutes les corrections, pour le premier envoi d'un appareil relié (le nom est la clé pliée).
+    var toutes: [CorrectionTransmise] {
+        corrections.map { CorrectionTransmise(nom: $0.key, correction: $0.value) }
     }
 
     var nombre: Int { corrections.count }

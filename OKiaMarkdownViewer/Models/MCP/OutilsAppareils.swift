@@ -44,6 +44,11 @@ enum OutilsAppareils {
                                "key": .texte("La clé du document annoté (IdentiteDocument)."),
                                "block": .texte("Le bloc d'annotations (commentaire md-viewer-annotations).")],
                   requis: ["id", "key", "block"], ecrit: true),
+        MCP.Outil("mdviewer_app_set_corrections", "Les corrections d'entités",
+                  "Pour les appareils reliés : les corrections d'entités faites sur l'appareil (une autre fiche, un genre, « aucune fiche »…), appliquées à l'analyse du Mac (1.6, build 230). Jamais pour un assistant.",
+                  proprietes: ["changes": .texte("Les corrections, en JSON : [{nom, correction}] ; sans correction, elle est oubliée."),
+                               "fill": .texte("Vrai : seulement les noms que le Mac n'a pas corrigés.")],
+                  requis: ["changes"], ecrit: true),
         MCP.Outil("mdviewer_app_followed", "Les noms suivis",
                   "Pour les appareils reliés : applique leurs demandes (suivre, ne plus suivre) et rend les noms suivis du Mac, avec leurs documents arrivés (1.6, build 223).",
                   proprietes: ["changes": .texte("Les demandes, en JSON : [{id, nom, type, suivre}].")]),
@@ -70,6 +75,7 @@ enum OutilsAppareils {
             }
             return (await ecrireAnnotations(id, cle: cle, bloc: bloc), id)
         case "mdviewer_app_followed": return (nomsSuivis(a), nil)
+        case "mdviewer_app_set_corrections": return (corrections(a), nil)
         case "mdviewer_app_ask":
             guard let q = a["question"]?.texteOuNil, !q.trimmingCharacters(in: .whitespaces).isEmpty else {
                 return (MCP.erreurOutil("Paramètre « question » manquant."), nil)
@@ -104,6 +110,18 @@ enum OutilsAppareils {
         var r: [String: Any] = ["followed": liste]
         if !ignores.isEmpty { r["ignored"] = ignores }
         return MCP.contenuAppareil(r)
+    }
+
+    /// Les corrections d'un appareil relié : posées, puis l'analyse du coffre se refait avec elles.
+    private static func corrections(_ a: [String: MCP.Valeur]) -> Data {
+        guard let brut = a["changes"]?.texteOuNil, let d = brut.data(using: .utf8),
+              let liste = try? JSONDecoder().decode([CorrectionTransmise].self, from: d) else {
+            return MCP.erreurOutil("Paramètre « changes » illisible.")
+        }
+        let completer = a["fill"]?.booleenOuNil == true || a["fill"]?.texteOuNil == "true" || a["fill"]?.entierOuNil == 1
+        CorrectionsEntites.partage.poser(liste, completer: completer)
+        AnalyseCoffre.partage.rassembler()
+        return MCP.contenuAppareil(["applied": liste.count])
     }
 
     private static func info() -> Data {

@@ -83,6 +83,15 @@ private final class CacheCles: @unchecked Sendable {
 /// Ce qu'un rapport fornews donne de lui-même : sa section `## Entités` (un `### genre` puis des
 /// `- [[Nom]]`) et les marqueurs de ses cartes `leaflet` (`marker: icône,lat,long,[[Nom]]`). On ne
 /// demande jamais à Wikidata ce que le document donne déjà.
+extension EntiteDocument {
+    /// 1.6 : un nom qui porte des chiffres n'est jamais une personne — « Autumn-27 », un groupe de
+    /// pirates, était rangé parmi les personnes, sans fiche pour le corriger (recette MCP du
+    /// 1/12/2026). Son genre devient « autre » ; Wikidata ou l'utilisateur le précisent.
+    static func genreVraisemblable(_ type: TypeEntite, nom: String) -> TypeEntite {
+        type == .person && nom.contains(where: \.isNumber) ? .autre : type
+    }
+}
+
 enum LecteurRapportFornews {
 
     /// Les entités que le document déclare, avec les coordonnées de ses cartes. Un document qui n'est
@@ -124,7 +133,7 @@ enum LecteurRapportFornews {
             // Une entité par ligne (« - [[Nom]] »), ou toutes sur une ligne : « [[Microsoft]] (1674) ·
             // [[OpenAI]] (1060) · … ».
             for nom in liensWiki(ligne) {
-                entites.append(EntiteDocument(nom: nom, type: typeDuGenre(g), genre: g, origine: .rapport))
+                entites.append(EntiteDocument(nom: nom, type: EntiteDocument.genreVraisemblable(typeDuGenre(g), nom: nom), genre: g, origine: .rapport))
             }
         }
 
@@ -371,9 +380,11 @@ enum DetecteurEntites {
         let sansCasse = brutes.filter { Self.ecritureSansCasse($0.valeur) && Self.valide($0) }
         let filtrees = (FiltreEntitesNER.filtrer(brutes.filter { !Self.ecritureSansCasse($0.valeur) }, texteSource: texte) + sansCasse)
             .filter { !Self.nomsCommunsEnSigle.contains($0.valeur) }
-        return filtrees.map { EntiteDocument(nom: $0.valeur, type: ($0.type == .person || $0.type == .org) && lieuNomme($0.valeur) ? .loc : $0.type,
-                                     origine: .detection) }
+        return filtrees.map { EntiteDocument(nom: $0.valeur,
+                                             type: EntiteDocument.genreVraisemblable(($0.type == .person || $0.type == .org) && lieuNomme($0.valeur) ? .loc : $0.type, nom: $0.valeur),
+                                             origine: .detection) }
     }
+
 
     /// Les mots qui font d'un nom un lieu, quoi qu'en dise le modèle de noms : « Schloss Chillon »,
     /// « Chillon Castle » étaient des personnes sur Mac (captures du 31/10/2026). Sans les mots qui

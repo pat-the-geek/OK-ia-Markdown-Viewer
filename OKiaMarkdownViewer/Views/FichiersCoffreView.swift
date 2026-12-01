@@ -61,6 +61,13 @@ struct FichiersCoffreView: View {
     @AppStorage("okia.fichiersCoffre.tri") private var tri: Tri = .date
     @State private var dossierAssistant: DemandeDossier?
     @State private var rienAEnvoyer = false
+    /// Exporter : des copies des fichiers choisis, par la feuille de partage (un dossier sur Mac).
+    @State private var export: ExportFichiers?
+    @State private var exportEnCours = false
+    /// Supprimer : les documents à confirmer, puis ceux déjà retirés (la liste du coffre suit).
+    @State private var aSupprimer: [FichierCoffre] = []
+    @State private var supprimes: Set<String> = []
+    @State private var echecSuppression: String?
 
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
     private var enColonnes: Bool { classe == .regular }
@@ -80,7 +87,33 @@ struct FichiersCoffreView: View {
         } message: {
             Text(tr("Ces documents sont dans iCloud ou dans un dossier à l’abri des assistants."))
         }
+        .sheet(item: $export) { e in
+            ShareSheet(items: e.urls, enregistrer: true) { export = nil }
+        }
+        .confirmationDialog(aSupprimer.count == 1 ? tr("Supprimer « %@ » ?", aSupprimer[0].titre)
+                                                  : tr("Supprimer %d documents ?", aSupprimer.count),
+                            isPresented: Binding(get: { !aSupprimer.isEmpty }, set: { if !$0 { aSupprimer = [] } }),
+                            titleVisibility: .visible) {
+            Button(tr("Supprimer"), role: .destructive) { supprimer(aSupprimer) }
+            Button(tr("Annuler"), role: .cancel) {}
+        } message: {
+            Text(tr("Les fichiers sont retirés du coffre, sur tous vos appareils. Sur Mac, ils vont à la corbeille."))
+        }
+        .alert(tr("Suppression impossible"), isPresented: Binding(get: { echecSuppression != nil },
+                                                                  set: { if !$0 { echecSuppression = nil } })) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(echecSuppression ?? "")
+        }
     }
+
+    struct ExportFichiers: Identifiable {
+        let id = UUID()
+        let urls: [URL]
+    }
+
+    /// Supprimer n'est possible que sur le coffre de l'appareil : un appareil relié lit celui du Mac.
+    private var peutSupprimer: Bool { ModeCoffre.courant != .client }
 
     // MARK: - Les deux mises en page
 
@@ -277,6 +310,10 @@ struct FichiersCoffreView: View {
         .contextMenu {
             Button { ouvrirDocument(f.id) } label: { Label(tr("Ouvrir"), systemImage: "doc.text") }
             Button { envoyer([f.id]) } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
+            Button { exporter([f.id]) } label: { Label(tr("Exporter"), systemImage: "square.and.arrow.up") }
+            if peutSupprimer {
+                Button(role: .destructive) { aSupprimer = [f] } label: { Label(tr("Supprimer"), systemImage: "trash") }
+            }
         }
     }
 
@@ -335,6 +372,22 @@ struct FichiersCoffreView: View {
                 .lineLimit(1)
                 .fixedSize()
             Spacer(minLength: 4)
+            Button { exporter(Array(coches)) } label: {
+                if exportEnCours { ProgressView().controlSize(.small) } else { Image(systemName: "square.and.arrow.up") }
+            }
+            .disabled(coches.isEmpty || exportEnCours)
+            .accessibilityLabel(tr("Exporter"))
+            .fixedSize()
+            if peutSupprimer {
+                Button(role: .destructive) {
+                    aSupprimer = coches.compactMap { parId[$0] }.sorted { $0.modifie > $1.modifie }
+                } label: {
+                    Image(systemName: "trash")
+                }
+                .disabled(coches.isEmpty)
+                .accessibilityLabel(tr("Supprimer"))
+                .fixedSize()
+            }
             Button { envoyer(Array(coches)) } label: {
                 Label(enColonnes ? tr("Envoyer à un assistant") : tr("Envoyer"), systemImage: "paperplane")
                     .lineLimit(1)
@@ -371,6 +424,93 @@ struct FichiersCoffreView: View {
         dossierAssistant = DemandeDossier(titre: titre, sources: sources, cochesDAvance: Set(sources.map(\.id)))
     }
 
+    // MARK: - Exporter, supprimer
+
+    /// Des copies des fichiers, rangées dans un dossier temporaire, puis la feuille de partage — ou,
+    /// sur Mac, un dossier à choisir. Sur un appareil relié, la copie reçue du Mac, sinon le texte
+    /// de la base.
+    private func exporter(_ ids: [String]) {
+        let choisis = ids.compactMap { parId[$0] }
+        guard !choisis.isEmpty else { return }
+        exportEnCours = true
+        let client = ModeCoffre.courant == .client
+        let sources: [(nom: String, url: URL?, id: String)] = choisis.map { f in
+            if client { return (f.nom, ClientMac.cheminCache(f.id), f.id) }
+            if f.id.hasPrefix("analyse:") { return (f.nom, nil, f.id) }
+            let rid = String(f.id.dropFirst("coffre:".count))
+            return (f.nom, vault.reports.first { $0.id == rid }.flatMap { vault.reportURL($0) }, f.id)
+        }
+        Task {
+            let racine = await vault.racineHorsFil()
+            let urls = await Task.detached(priority: .userInitiated) { () -> [URL] in
+                let dossier = FileManager.default.temporaryDirectory
+                    .appendingPathComponent("Exporter", isDirectory: true)
+                    .appendingPathComponent(UUID().uuidString, isDirectory: true)
+                try? FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+                let acces = racine?.startAccessingSecurityScopedResource() ?? false
+                defer { if acces { racine?.stopAccessingSecurityScopedResource() } }
+                var pris = Set<String>()
+                var faits: [URL] = []
+                for s in sources {
+                    // Deux fichiers du même nom, de dossiers différents : « nom 2.md ».
+                    var nom = s.nom
+                    var n = 2
+                    while pris.contains(nom.lowercased()) {
+                        nom = (s.nom as NSString).deletingPathExtension + " \(n)." + ((s.nom as NSString).pathExtension.isEmpty ? "md" : (s.nom as NSString).pathExtension)
+                        n += 1
+                    }
+                    let cible = dossier.appendingPathComponent(nom)
+                    var donnees: Data?
+                    let origine = s.url ?? (s.id.hasPrefix("analyse:") && !client ? RechercheCoffre.urlAnalyse(s.id) : nil)
+                    if let u = origine {
+                        var e: NSError?
+                        NSFileCoordinator().coordinate(readingItemAt: u, options: [], error: &e) { lu in
+                            donnees = try? Data(contentsOf: lu)
+                        }
+                    }
+                    if donnees == nil, client, let t = BaseCoffre.partage.textes([s.id]).first?.texte {
+                        donnees = Data(t.utf8)
+                    }
+                    guard let d = donnees, (try? d.write(to: cible, options: .atomic)) != nil else { continue }
+                    pris.insert(nom.lowercased())
+                    faits.append(cible)
+                }
+                return faits
+            }.value
+            exportEnCours = false
+            if !urls.isEmpty { export = ExportFichiers(urls: urls) }
+        }
+    }
+
+    /// Les rapports du coffre par le coffre (il relit sa liste) ; les documents analysés par leur
+    /// fichier. Sur Mac, à la corbeille.
+    private func supprimer(_ liste: [FichierCoffre]) {
+        var echecs: [String] = []
+        var analyses = false
+        for f in liste {
+            do {
+                if f.id.hasPrefix("analyse:") {
+                    guard let url = RechercheCoffre.urlAnalyse(f.id) else { echecs.append(f.titre); continue }
+                    RecentFilesStore.partage.retirer(url: url)
+                    try SuppressionDocument.supprimer(url)
+                    analyses = true
+                } else {
+                    let rid = String(f.id.dropFirst("coffre:".count))
+                    guard let r = vault.reports.first(where: { $0.id == rid }) else { echecs.append(f.titre); continue }
+                    try vault.supprimer(r)
+                }
+                supprimes.insert(f.id)
+                coches.remove(f.id)
+                if choisi == f.id { choisi = nil }
+            } catch {
+                echecs.append(f.titre)
+            }
+        }
+        if analyses { RechercheCoffre.partage.indexerSpotlight() }
+        reconstruire()
+        if !echecs.isEmpty { echecSuppression = echecs.joined(separator: ", ") }
+    }
+
     // MARK: - La liste
 
     private func reconstruire() {
@@ -396,6 +536,7 @@ struct FichiersCoffreView: View {
                                            dossier: Self.analyses, modifie: f.modifie))
             }
         }
+        liste.removeAll { supprimes.contains($0.id) }
         liste.sort { $0.modifie > $1.modifie }
 
         var tous = Set<String>()

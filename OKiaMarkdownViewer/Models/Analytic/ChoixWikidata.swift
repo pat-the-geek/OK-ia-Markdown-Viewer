@@ -111,6 +111,29 @@ enum ChoixWikidata {
 
     static func numero(_ c: WikidataCandidat) -> Int { Int(c.id.dropFirst()) ?? .max }
 
+    /// 1.6 — Un pays nommé par son nom court : « Chine » est le libellé exact de la région culturelle
+    /// (Q29520), et la République populaire (Q148) ne le porte qu'en alias, hors des correspondances
+    /// exactes. L'État souverain (P31 = Q3624078) dont le nom CONTIENT celui-ci, s'il est le seul,
+    /// actuel, et plus ancien que la fiche retenue — qui n'est pas déjà un État. « Corée » ou
+    /// « Congo » (deux États chacun) restent tels quels.
+    static func etatSouverain(_ candidats: [WikidataCandidat], nom: String,
+                              choisi: WikidataCandidat?) -> WikidataCandidat? {
+        let etat = "Q3624078"
+        if let c = choisi, c.instanceOf.contains(etat) { return nil }
+        let mots: (String) -> String = { s in
+            " " + KeywordMatcher.normalize(s).split { !$0.isLetter && !$0.isNumber }.joined(separator: " ") + " "
+        }
+        let cle = mots(nom)
+        guard cle.count > 3 else { return nil }
+        let etats = candidats.filter { c in
+            c.instanceOf.contains(etat) && mots(c.label).contains(cle)
+                && !ContexteWikidata.historique(c.description ?? "")
+        }
+        guard etats.count == 1, let e = etats.first else { return nil }
+        if let c = choisi, numero(e) > numero(c) { return nil }
+        return e
+    }
+
     /// Deux types qui ne se contredisent pas : le même, deux lieux (fornews ne départage pas une
     /// ville d'une région, cf. `doitCorriger`), ou une organisation et un produit — une enseigne est
     /// l'un et l'autre, et Wikidata rangeait Leroy Merlin en marque.
