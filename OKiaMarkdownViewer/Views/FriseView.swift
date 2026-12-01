@@ -30,6 +30,12 @@ struct FriseView: View {
     struct Ligne: Identifiable, Sendable {
         let id: String
         let libelle: String
+        /// 1.6 : le feuillet de calendrier — le mois abrégé et le jour (absents pour une année
+        /// seule) et l'année (Patrick, 1/12/2026 : « représenter la date comme un élément de
+        /// calendrier, mais avec l'année »).
+        let mois: String?
+        let jour: String?
+        let annee: String
         let phrase: AttributedString
         let sousTitre: String
         let document: String
@@ -159,16 +165,20 @@ struct FriseView: View {
         var vus = Set<String>()
         let cites = (noms[rapport] ?? []).filter { phrase.contains(FriseCoffre.plier($0)) && vus.insert($0).inserted }.prefix(4)
         let sousTitre = ([e.titre] + (cites.isEmpty ? [] : [cites.joined(separator: ", ")])).joined(separator: " · ")
-        return Ligne(id: e.id, libelle: libelle, phrase: a, sousTitre: sousTitre, document: e.document, texteDate: e.texteDate)
+        let annee = String(Calendar(identifier: .gregorian).component(.year, from: e.date))
+        let jour = e.precision == .annee ? nil : String(Calendar(identifier: .gregorian).component(.day, from: e.date))
+        // « nov. » → « NOV » : l'en-tête d'un calendrier.
+        let mois = e.precision == .annee ? nil
+            : e.date.formatted(.dateTime.month(.abbreviated).locale(locale))
+                .trimmingCharacters(in: CharacterSet(charactersIn: ".")).uppercased(with: locale)
+        return Ligne(id: e.id, libelle: libelle, mois: mois, jour: jour, annee: annee, phrase: a,
+                     sousTitre: sousTitre, document: e.document, texteDate: e.texteDate)
     }
 
     private func ligne(_ l: Ligne) -> some View {
         Button { ouvrir(l.document, l.texteDate) } label: {
-            HStack(alignment: .top, spacing: 12) {
-                Text(l.libelle)
-                    .font(.subheadline.weight(.semibold).monospacedDigit())
-                    .foregroundStyle(orange)
-                    .frame(width: 112, alignment: .leading)
+            HStack(alignment: .top, spacing: 14) {
+                FeuilletCalendrier(mois: l.mois, jour: l.jour, annee: l.annee, accessibilite: l.libelle)
                 VStack(alignment: .leading, spacing: 4) {
                     Text(l.phrase)
                         .font(.callout)
@@ -184,5 +194,50 @@ struct FriseView: View {
             .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
+    }
+}
+
+/// 1.6 — Une date de la frise en feuillet de calendrier : le mois en tête sur la bande rouge, le
+/// jour en grand, l'année dessous. Une année seule (« en 2019 ») : la bande vide, l'année au milieu.
+struct FeuilletCalendrier: View {
+    let mois: String?
+    let jour: String?
+    let annee: String
+    /// La date en toutes lettres, pour VoiceOver.
+    let accessibilite: String
+
+    private let rouge = Color(red: 0xE8/255, green: 0x63/255, blue: 0x5A/255)
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Text(mois ?? " ")
+                .font(.system(size: 11, weight: .semibold))
+                .tracking(0.6)
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                .frame(maxWidth: .infinity)
+                .frame(height: 18)
+                .background(rouge)
+            VStack(spacing: 0) {
+                Text(jour ?? annee)
+                    .font(.system(size: jour == nil ? 17 : 26, weight: .regular).monospacedDigit())
+                    .foregroundStyle(.primary)
+                if jour != nil {
+                    Text(annee)
+                        .font(.system(size: 11, weight: .medium).monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .padding(.bottom, 3)
+            .background(Color(uiColor: .systemBackground))
+        }
+        .frame(width: 58)
+        .clipShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 10, style: .continuous).strokeBorder(.primary.opacity(0.12)))
+        .shadow(color: .black.opacity(0.08), radius: 2, y: 1)
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(accessibilite)
     }
 }

@@ -476,6 +476,15 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       région culturelle (Q29520, comme avant la 225) ; Tesla est devenu le constructeur (Q478214,
       org). Reste Brendan Carr, encore l'acteur britannique : les deux rapports de la FCC ne disent
       pas « avocat » — à corriger à la main (« Ce n'est pas la bonne fiche »).
+      **Validé par Patrick le 1/12/2026 (build 226)** : l'onglet « Interroger » (une vraie question
+      sur l'iPhone et sur l'iMac, ⌘⇧J) ; les vignettes du point de la semaine sur le Duo relié et
+      celles des documents d'une entité ; le graphe des entités sur le Duo et le Mac (ouvrir une fiche,
+      revenir au graphe) ; Siri (« Demande à md Viewer », « Envoie le document à un assistant »).
+      **La frise en feuillets de calendrier (1/12/2026, pas encore dans un build)** — Patrick :
+      « peut-on représenter la date comme un élément de calendrier ? comme sur l'exemple mais avec
+      l'année ». `FeuilletCalendrier` (FriseView) : le mois abrégé sur une bande rouge, le jour en
+      grand, l'année dessous ; une année seule, la bande vide et l'année au milieu ; VoiceOver lit la
+      date en toutes lettres. Vu au simulateur, clair et sombre.
 - [x] **10. Le coffre dans Siri, les widgets et Raccourcis** (widget pour tous, actions avec l'option ;
       effort moyen). « Interroger le coffre » et « Envoyer à un assistant » en App Intents (Siri :
       « Demande à md Viewer ce que disent mes rapports sur l'IA ») ; un widget du point de la semaine
@@ -492,7 +501,7 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       écrit `InstantaneCoffre` dans le groupe partagé après chaque analyse et chaque visite du point
       de la semaine, le toucher ouvre l'analyse (`mdviewer://analyse`). Textes en 15 langues.
       Essayé au simulateur : le widget dans la galerie, petit et moyen, avec les vraies données.
-      **Pas essayé** : Siri à voix haute et les actions dans Raccourcis. Le widget sur Mac se met
+      **Siri** : validé par Patrick le 1/12/2026 (build 226). Le widget sur Mac se met
       à jour tout seul (Patrick, 1/12/2026, build 223).
       **Embarqué au build 217 (1/12/2026)**, une fois le compte connecté dans Xcode : la signature
       automatique a enregistré l'extension (`ch.ok-ia.markdownviewer.widget`, groupe d'apps) ; elle
