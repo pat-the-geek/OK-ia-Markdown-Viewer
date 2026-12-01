@@ -495,7 +495,14 @@ private struct AnalyseAutomatique: ViewModifier {
             RechercheCoffre.partage.surChangementDuCoffre()
         }
         // Au lancement, la liste est déjà lue : les fichiers changés depuis la dernière fois se lisent
-        // aussi, en arrière-plan.
-        .onAppear { RechercheCoffre.partage.surChangementDuCoffre() }
+        // aussi, en arrière-plan. Le widget repart de cette liste (1.6), et se remet à jour quand
+        // l'app passe en arrière-plan — c'est là qu'on regarde l'écran d'accueil.
+        .onAppear {
+            RechercheCoffre.partage.surChangementDuCoffre()
+            WidgetCoffre.publier()
+        }
+        .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+            WidgetCoffre.publier()
+        }
     }
 }

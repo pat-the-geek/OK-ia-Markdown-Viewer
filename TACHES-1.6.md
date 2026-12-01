@@ -444,6 +444,13 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       automatique a enregistré l'extension (`ch.ok-ia.markdownviewer.widget`, groupe d'apps) ; elle
       est dans l'app iOS et dans l'app Mac, signée pour la distribution. À vérifier chez Patrick :
       l'ajouter sur l'écran d'accueil et sur le Mac, le voir changer après une analyse.
+      **Vivant sans l'analyse (1/12/2026, build 219)** — Patrick : « est-ce que le widget se met à
+      jour tout seul ? » Il ne changeait qu'après une analyse ou une visite du point de la semaine
+      (analyse « Manuelle » par défaut). Désormais les documents arrivés se comptent sur la liste du
+      coffre, analysés ou non, et le widget se met à jour à chaque changement de la liste (veille
+      du Mac toutes les 20 s en mode serveur, fenêtre ouverte), au lancement et au passage en
+      arrière-plan ; les noms qui ressortent restent ceux de l'analyse. Vu au simulateur : un
+      document ajouté sans analyse compté et en tête des titres.
 
 ## La base locale du coffre (décidée le 30/11/2026)
 

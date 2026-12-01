@@ -425,6 +425,8 @@ extension AnalyseCoffre {
         bilanGarde = nil
         if ModeCoffre.courant == .client { return }
         guard AchatAnalytic.partage.acces, vault.hasFolder, !vault.reports.isEmpty else { return }
+        // Le widget suit la liste du coffre, quel que soit le réglage de l'analyse (1.6).
+        WidgetCoffre.publier()
         switch ModeAnalyse.courant {
         case .manuelle:
             return
