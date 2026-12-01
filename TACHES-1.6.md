@@ -461,6 +461,16 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       (Tesla, Brendan Carr). Reste : « Chine » (la RPC n'est qu'un alias, la recherche rend la région
       culturelle), « Jetson Orin » et « Autumn-27 » sans fiche restent des personnes ; get_changes
       pas essayé (il faut un document lu puis modifié).
+      **Build 225 sur l'iMac (1/12/2026)** : Redmond (Washington) et Mountain View (Californie)
+      justes, mais la règle était trop facile — Washington est devenu un village du Sussex
+      (« village britannique », un seul mot en commun) et la Chine la république de 1912-1949.
+      Durcie (pas encore dans un build) : un nom propre en commun vaut 2, un mot 1 ; la plus ancienne
+      ne cède qu'à 2 points et plus qu'elle ; une fiche historique (« de 1912 à 1949 », « ancienne »)
+      ne gagne pas par le contexte ; « village », « était »… ne comptent pas. Cache en v4. Essai de
+      la règle sur les neuf cas (Washington, Redmond, Mountain View, San José, Tesla, Brendan Carr,
+      Chine deux fois, NASA) : tous justes ; au simulateur, Redmond, Mountain View, San José et
+      Washington justes. Tesla, rangé parmi les lieux par la détection, n'a plus aucune fiche (avant,
+      l'unité de mesure).
 - [x] **10. Le coffre dans Siri, les widgets et Raccourcis** (widget pour tous, actions avec l'option ;
       effort moyen). « Interroger le coffre » et « Envoyer à un assistant » en App Intents (Siri :
       « Demande à md Viewer ce que disent mes rapports sur l'IA ») ; un widget du point de la semaine

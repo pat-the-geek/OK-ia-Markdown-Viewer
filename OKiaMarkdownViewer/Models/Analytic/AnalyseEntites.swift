@@ -68,7 +68,9 @@ final class CacheEntites {
 
     /// Le nom du fichier du cache, et de son enregistrement iCloud : un cache d'une version
     /// précédente, reçu d'un autre appareil, n'y est pas fusionné (`SynchroICloud`).
-    nonisolated static let nomFichier = "entites-v3"
+    /// « v4 » (1/12/2026, build 226) : la règle du contexte durcie — la v3 avait rangé Washington
+    /// parmi les villages du Sussex et la Chine en république de 1912.
+    nonisolated static let nomFichier = "entites-v4"
 
     static func cle(_ nom: String, type: TypeEntite, langue: String) -> String {
         "\(langue)|\(type.rawValue)|\(EntiteDocument.cle(nom))"
