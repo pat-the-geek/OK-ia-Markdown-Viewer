@@ -10,6 +10,10 @@ struct ServeurMCPView: View {
     @AppStorage(CoffreExplique.cleReglage) private var coffreExplique = false
     /// 1.6 : un assistant peut-il lancer l'analyse du coffre (mdviewer_run_analysis).
     @AppStorage(AnalyseCoffre.cleAutorisationAssistant) private var assistantLanceAnalyse = false
+    /// 1.6 : les assistants aussi par Tailscale, depuis une autre machine.
+    @AppStorage(ServeurMCPCoffre.cleTailscale) private var parTailscale = false
+    /// Les lignes à copier : pour ce Mac, ou pour une autre machine (l'adresse Tailscale).
+    @State private var autreMachine = false
     @State private var jetonVisible = false
     @State private var renouveler = false
     @State private var copie: String?
@@ -56,12 +60,36 @@ struct ServeurMCPView: View {
                 }
 
                 Section {
+                    Toggle(tr("Aussi par Tailscale"), isOn: $parTailscale)
+                        .onChange(of: parTailscale) { _, actif in
+                            if !actif { autreMachine = false }
+                            serveur.appliquerReglage()
+                        }
+                    if parTailscale {
+                        if let u = serveur.urlTailscale {
+                            ligneCopiable(tr("Adresse Tailscale"), u)
+                        } else {
+                            Text(tr("Tailscale n’est pas connecté sur ce Mac.")).foregroundStyle(.secondary)
+                        }
+                    }
+                } footer: {
+                    Text(tr("Un assistant sur une autre de vos machines (un MacBook, un PC, un serveur) lit le coffre à travers votre réseau Tailscale, avec le même jeton. Aucune autre machine ne le joint : les connexions qui ne viennent ni de ce Mac ni de Tailscale sont fermées avant d’être lues."))
+                }
+
+                Section {
                     Toggle(tr("Autoriser un assistant à lancer l’analyse"), isOn: $assistantLanceAnalyse)
                 } footer: {
                     Text(tr("Un assistant branché par MCP peut alors mettre à jour l’analyse du coffre (mdviewer_run_analysis). Il ne modifie aucun document : seul l’index de l’analyse est écrit."))
                 }
 
                 Section {
+                    if parTailscale, serveur.urlTailscale != nil {
+                        Picker(tr("Brancher depuis"), selection: $autreMachine) {
+                            Text(tr("Ce Mac")).tag(false)
+                            Text(tr("Autre machine")).tag(true)
+                        }
+                        .pickerStyle(.segmented)
+                    }
                     ligneCopiable("Claude Code", commandeClaude, monospace: true)
                     ligneCopiable("Codex", commandeCodex, monospace: true)
                     ligneCopiable("Claude Desktop", configurationClaudeDesktop, monospace: true)
@@ -127,29 +155,36 @@ struct ServeurMCPView: View {
 
     /// `--scope user` : le serveur vaut dans tous les dossiers. Sans lui, Claude Code l'inscrit pour
     /// le seul dossier où la commande a été tapée (Patrick, 29/11/2026, « local config »).
+    /// L'adresse des lignes à copier : celle de ce Mac, ou l'adresse Tailscale pour une autre machine.
+    private var adresse: String {
+        autreMachine && parTailscale ? (serveur.urlTailscale ?? serveur.url) : serveur.url
+    }
+
     private var commandeClaude: String {
-        "claude mcp add --scope user --transport http md-viewer \(serveur.url) --header \"Authorization: Bearer \(serveur.jeton)\""
+        "claude mcp add --scope user --transport http md-viewer \(adresse) --header \"Authorization: Bearer \(serveur.jeton)\""
     }
 
     /// Deux commandes liées par `&&` : dans zsh, `#` n'ouvre pas un commentaire tapé à la main, et
     /// la ligne d'avant passait « # export … » à Codex comme arguments.
     private var commandeCodex: String {
-        "export MDVIEWER_TOKEN=\(serveur.jeton) && codex mcp add md-viewer --url \(serveur.url) --bearer-token-env-var MDVIEWER_TOKEN"
+        "export MDVIEWER_TOKEN=\(serveur.jeton) && codex mcp add md-viewer --url \(adresse) --bearer-token-env-var MDVIEWER_TOKEN"
     }
 
+    /// Depuis une autre machine, `mcp-remote` refuse une adresse en http qui n'est pas locale sans
+    /// `--allow-http` (Tailscale chiffre déjà le trajet).
     /// Claude Desktop ne lance, dans son fichier, que des serveurs locaux par commande : le pont
     /// `mcp-remote` (npm) le relie au serveur HTTP. Le jeton passe par une variable, sans espace dans
     /// les arguments.
     private var configurationClaudeDesktop: String {
         """
-        {"mcpServers": {"md-viewer": {"command": "npx", "args": ["-y", "mcp-remote", "\(serveur.url)", "--header", "Authorization:${MDVIEWER_AUTH}"], "env": {"MDVIEWER_AUTH": "Bearer \(serveur.jeton)"}}}}
+        {"mcpServers": {"md-viewer": {"command": "npx", "args": ["-y", "mcp-remote", "\(adresse)",\(autreMachine && parTailscale ? " \"--allow-http\"," : "") "--header", "Authorization:${MDVIEWER_AUTH}"], "env": {"MDVIEWER_AUTH": "Bearer \(serveur.jeton)"}}}}
         """
     }
 
     /// VS Code range ses serveurs sous `servers`, pas `mcpServers`.
     private var configurationVSCode: String {
         """
-        {"servers": {"md-viewer": {"type": "http", "url": "\(serveur.url)", "headers": {"Authorization": "Bearer \(serveur.jeton)"}}}}
+        {"servers": {"md-viewer": {"type": "http", "url": "\(adresse)", "headers": {"Authorization": "Bearer \(serveur.jeton)"}}}}
         """
     }
 

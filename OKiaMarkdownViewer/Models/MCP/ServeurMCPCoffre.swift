@@ -15,6 +15,10 @@ import Combine
 ///   écoute aussi sur les adresses Tailscale de ce Mac, pour les appareils reliés, chacun avec son
 ///   jeton (`AppareilsRelies`) ; toute connexion qui ne vient ni de ce Mac ni de Tailscale est
 ///   fermée avant d'être lue, et un jeton d'assistant n'est admis que de ce Mac.
+/// - **Aussi par Tailscale, pour les assistants** (réglage `cleTailscale`, coupé par défaut ;
+///   TACHES-1.6.md, lot 1, « la portée Tailscale ») : un assistant sur une autre machine du réseau
+///   Tailscale de l'utilisateur (un MacBook, un PC, un serveur) lit le coffre avec le même jeton.
+///   Les mêmes écoutes que pour les appareils reliés ; toujours rien hors de ce Mac et de Tailscale.
 /// - **Un jeton** obligatoire (`Authorization: Bearer mdv_…`), gardé dans le trousseau,
 ///   renouvelable. `initialize` passe sans lui (un client doit pouvoir découvrir le serveur) ;
 ///   `tools/list` sans jeton rend une liste vide ; un jeton faux est refusé.
@@ -29,6 +33,8 @@ final class ServeurMCPCoffre: ObservableObject {
     static let partage = ServeurMCPCoffre()
     static let port: UInt16 = 5287
     static let cleReglage = "okia.mcp.actif"
+    /// Les assistants aussi par Tailscale, pas seulement de ce Mac.
+    static let cleTailscale = "okia.mcp.tailscale"
 
     struct Lecture: Identifiable {
         let id = UUID()
@@ -59,8 +65,21 @@ final class ServeurMCPCoffre: ObservableObject {
     @Published private(set) var adressesTailscale: [String] = []
     private var suiviReseau: NWPathMonitor?
     private var fournisseur: Bool { ModeCoffre.courant == .fournisseur }
+    /// Les assistants admis par Tailscale : le serveur leur est ouvert, et la portée Tailscale choisie.
+    private var assistantsParTailscale: Bool {
+        UserDefaults.standard.bool(forKey: Self.cleReglage) && UserDefaults.standard.bool(forKey: Self.cleTailscale)
+    }
+    /// Écouter sur les adresses Tailscale : pour les appareils reliés, ou pour les assistants.
+    private var ecouteTailscale: Bool { fournisseur || assistantsParTailscale }
 
     var url: String { "http://127.0.0.1:\(Self.port)/mcp" }
+
+    /// L'adresse du serveur pour une autre machine du réseau Tailscale (IPv4 d'abord), nil sans
+    /// écoute Tailscale.
+    var urlTailscale: String? {
+        guard let a = adressesTailscale.first(where: { $0.contains(".") }) ?? adressesTailscale.first else { return nil }
+        return "http://\(a.contains(":") ? "[" + a + "]" : a):\(Self.port)/mcp"
+    }
 
     /// Le serveur sort avec la 1.6 : vrai depuis le passage en 1.6 (29/11/2026), il paraît dans les
     /// builds Release du Mac (TestFlight, App Store), toujours coupé par défaut. Faux, ils n'en
@@ -117,7 +136,7 @@ final class ServeurMCPCoffre: ObservableObject {
     /// Mode fournisseur : écouter sur chaque adresse Tailscale de ce Mac (et cesser sur celles qui
     /// ont disparu). Rappelé quand le réseau change : Tailscale peut se connecter après md Viewer.
     func actualiserTailscale() {
-        let voulues: [String: NWEndpoint.Host] = (listener != nil && fournisseur)
+        let voulues: [String: NWEndpoint.Host] = (listener != nil && ecouteTailscale)
             ? Dictionary(AdressesTailscale.locales().map { (AdressesTailscale.texte($0), $0) }, uniquingKeysWith: { a, _ in a })
             : [:]
         for (adresse, l) in ecoutesTailscale where voulues[adresse] == nil {
@@ -128,14 +147,14 @@ final class ServeurMCPCoffre: ObservableObject {
             if let l = ecouter(sur: hote, principale: false) { ecoutesTailscale[adresse] = l }
         }
         adressesTailscale = ecoutesTailscale.keys.sorted()
-        if fournisseur, listener != nil, suiviReseau == nil {
+        if ecouteTailscale, listener != nil, suiviReseau == nil {
             let m = NWPathMonitor()
             m.pathUpdateHandler = { [weak self] _ in
                 Task { @MainActor in self?.actualiserTailscale() }
             }
             m.start(queue: .main)
             suiviReseau = m
-        } else if !(fournisseur && listener != nil) {
+        } else if !(ecouteTailscale && listener != nil) {
             suiviReseau?.cancel()
             suiviReseau = nil
         }
@@ -231,11 +250,12 @@ final class ServeurMCPCoffre: ObservableObject {
         return difference == 0
     }
 
-    /// Le porteur de ce jeton. Un assistant : de ce Mac seulement, serveur ouvert aux assistants.
-    /// Un appareil relié : en mode fournisseur seulement.
+    /// Le porteur de ce jeton. Un assistant : de ce Mac, ou par Tailscale si ce réglage est choisi
+    /// (la connexion vient alors de Tailscale : les autres sont fermées avant d'être lues), serveur
+    /// ouvert aux assistants. Un appareil relié : en mode fournisseur seulement.
     private func porteur(_ presente: String?, local: Bool) -> Porteur? {
         guard let presente else { return nil }
-        if local, UserDefaults.standard.bool(forKey: Self.cleReglage), !jeton.isEmpty, Self.egaux(presente, jeton) {
+        if local || assistantsParTailscale, UserDefaults.standard.bool(forKey: Self.cleReglage), !jeton.isEmpty, Self.egaux(presente, jeton) {
             return .assistant
         }
         if fournisseur, let a = AppareilsRelies.partage.appareil(jeton: presente) { return .appareil(a) }

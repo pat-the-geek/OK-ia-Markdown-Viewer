@@ -878,8 +878,13 @@ par mégarde coupait l'iPhone de son coffre.
             - Sans jeton, les trois listes sont vides ; un jeton faux est refusé.
             - Pas encore : ouvrir `mdviewer://coffre/…` depuis un lien dans l'app (TACHES-1.7.md,
               point 5).
-      - [ ] Lot 1, reste : la portée Tailscale ; un mode dans
-            la barre des menus (le serveur vit tant que md Viewer est ouvert).
+      - [x] Lot 1, reste : la portée Tailscale (2/12/2026, Patrick : « Fais la portée Tailscale du
+            serveur MCP ») — Réglages › Assistants (MCP) › « Aussi par Tailscale », coupé par
+            défaut : les écoutes Tailscale des appareils reliés servent aussi les assistants, avec
+            le même jeton ; l'adresse Tailscale à copier, et les lignes de Claude Code, Codex,
+            Claude Desktop (`--allow-http` pour mcp-remote) et VS Code pour « Autre machine ».
+            Vu au simulateur : réglage coupé, jeton d'assistant refusé par Tailscale ; ouvert, lu ;
+            mauvais jeton, refusé. Le mode dans la barre des menus : fait (mode serveur).
 
       **B bis. Les outils MCP du coffre** (proposition du 13/11/2026 ; Patrick : « tu peux déjà
       réfléchir à la liste des commandes disponibles par MCP »).
