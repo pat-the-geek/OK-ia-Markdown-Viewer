@@ -98,7 +98,7 @@ final class LiensCoffre: ObservableObject {
     /// Les cibles des liens d'un texte, dans l'ordre, sans doublon.
     nonisolated static func extraire(_ brut: String) -> [String] {
         guard brut.contains(prefixe) || brut.contains("[[") else { return [] }
-        let texte = sansSectionEntites(AnnotationsIntegrees.sans(brut))
+        let texte = sansBlocsDeCode(sansSectionEntites(AnnotationsIntegrees.sans(brut)))
         var cibles: [String] = []
         var vues = Set<String>()
         func garder(_ c: String) { if vues.insert(c).inserted { cibles.append(c) } }
@@ -119,6 +119,26 @@ final class LiensCoffre: ObservableObject {
         return cibles
     }
 
+    /// Le texte sans ses blocs de code (```…``` et ~~~…~~~) : les marqueurs d'une carte
+    /// (`marker: … [[Lieu · rôle]]` dans un bloc ```leaflet```) ne sont pas des liens, et comptaient
+    /// comme des liens morts (recette MCP du 2/12/2026 : 17 lieux « introuvables » sur une synthèse).
+    nonisolated static func sansBlocsDeCode(_ texte: String) -> String {
+        guard texte.contains("```") || texte.contains("~~~") else { return texte }
+        var garde: [Substring] = []
+        var cloture: String?
+        for ligne in texte.split(separator: "\n", omittingEmptySubsequences: false) {
+            let t = ligne.drop { $0 == " " }
+            if let c = cloture {
+                if t.hasPrefix(c) { cloture = nil }
+                continue
+            }
+            if t.hasPrefix("```") { cloture = "```"; continue }
+            if t.hasPrefix("~~~") { cloture = "~~~"; continue }
+            garde.append(ligne)
+        }
+        return garde.joined(separator: "\n")
+    }
+
     /// Le texte sans la section « Entités » d'un rapport fornews (jusqu'au titre de niveau 2 suivant).
     nonisolated static func sansSectionEntites(_ texte: String) -> String {
         guard let r = texte.range(of: #"(?m)^##[ \t]+(Entités|Entities|Entitäten|Entidades|Entità)[ \t]*$"#,
@@ -130,6 +150,10 @@ final class LiensCoffre: ObservableObject {
         return String(texte[..<r.lowerBound])
     }
 
+    /// La version du relevé : 2 depuis que les blocs de code sont ignorés (2/12/2026).
+    private static let versionReleve = 2
+    private static let cleVersion = "okia.liens.versionReleve"
+
     /// Relève les liens des documents nouveaux ou modifiés, oublie ceux qui ont disparu, puis
     /// résout. Un relevé en cours est attendu plutôt que relancé.
     func actualiser(_ vault: VaultStore) async {
@@ -140,8 +164,14 @@ final class LiensCoffre: ObservableObject {
             var change = false
             if !baseLue {
                 baseLue = true
-                let gardes = await Task.detached(priority: .utility) { BaseCoffre.partage.liens() }.value
-                for (id, g) in gardes where releves[id] == nil { releves[id] = g; change = true }
+                // Les relevés d'une version antérieure du relevé se refont (une seule fois) : ils
+                // gardaient les marqueurs de carte pris pour des liens.
+                if UserDefaults.standard.integer(forKey: Self.cleVersion) == Self.versionReleve {
+                    let gardes = await Task.detached(priority: .utility) { BaseCoffre.partage.liens() }.value
+                    for (id, g) in gardes where releves[id] == nil { releves[id] = g; change = true }
+                } else {
+                    UserDefaults.standard.set(Self.versionReleve, forKey: Self.cleVersion)
+                }
             }
             // Présents : tout le coffre, même ce qui est resté dans iCloud (ses liens gardés valent).
             let presents = Set(vault.reports.map(\.id))

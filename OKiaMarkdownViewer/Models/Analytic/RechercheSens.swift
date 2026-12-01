@@ -92,6 +92,46 @@ enum RechercheSens {
         return f.filter { vus.insert($0).inserted }
     }
 
+    /// Les mots de sens contraire, que les plongements rangent tout près l'un de l'autre parce qu'ils
+    /// vivent dans les mêmes phrases : « hausse » avait pour voisin « baisse », et une recherche par
+    /// le sens ramenait les documents qui disent l'inverse (recette MCP du 2/12/2026). Des racines
+    /// pliées (sans casse ni accents), dans les six langues de la recherche par le sens ; un mot
+    /// d'un côté ne prend aucun voisin de l'autre.
+    private static let oppositions: [([String], [String])] = [
+        // La hausse et la baisse.
+        (["hausse", "augment", "croiss", "progress", "monte", "montee", "relev", "bond", "flamb", "envol",
+          "rise", "rising", "rose", "increas", "grow", "growth", "gain", "climb", "surg", "soar", "jump", "rall",
+          "anstieg", "steig", "zunahm", "zunehm", "wachs", "erhoh",
+          "aument", "subid", "alza", "crecim", "crec", "cresc", "rialz", "salit", "alta"],
+         ["baisse", "diminu", "recul", "chute", "decroiss", "recess", "rezession", "recesion", "repli", "effondr", "contract", "degringol", "plong",
+          "fall", "fell", "declin", "decreas", "drop", "loss", "lose", "losing", "lost", "shrink", "slump", "plung", "tumbl", "sink",
+          "ruckgang", "sink", "abnahm", "abnehm", "verlust", "senk",
+          "bajad", "baja", "caid", "descens", "reduc", "calo", "ribass", "discesa", "riduz", "baixa", "queda", "descid"]),
+        // Acheter et vendre.
+        (["achat", "achet", "buy", "bought", "kauf", "compra", "acquist"],
+         ["vente", "vend", "sell", "sold", "verkauf", "venta", "vendit", "venda"]),
+        // Gagner et perdre.
+        (["gagn", "victoire", "win", "won", "gewinn", "sieg", "gana", "vitt", "vinc", "vitor"],
+         ["perd", "defaite", "lose", "lost", "verlier", "niederlag", "perdi", "sconfitt", "derrota"]),
+        // Le positif et le négatif, l'optimisme et le pessimisme.
+        (["positi", "optimis", "favorabl", "success", "reussi", "erfolg", "exito", "succes", "sucesso"],
+         ["negati", "pessimis", "defavorabl", "failur", "echec", "fail", "misserfolg", "fracas", "fallim"]),
+        // Le plus et le moins.
+        (["maximum", "maxima", "meilleur", "best", "better", "mieux", "hochst", "mejor", "miglior", "melhor"],
+         ["minimum", "minima", "pire", "worst", "worse", "schlecht", "peor", "peggior", "pior"]),
+    ]
+
+    /// `a` et `b` (pliés) sont-ils de sens contraire ?
+    static func contraires(_ a: String, _ b: String) -> Bool {
+        func dans(_ mot: String, _ racines: [String]) -> Bool {
+            racines.contains { r in mot == r || (r.count >= 4 && mot.hasPrefix(r)) }
+        }
+        for (un, autre) in oppositions {
+            if (dans(a, un) && dans(b, autre)) || (dans(a, autre) && dans(b, un)) { return true }
+        }
+        return false
+    }
+
     /// Les voisins d'un mot dans ces langues, les plus proches d'abord.
     static func voisins(_ mot: String, langues: [NLLanguage], lemme: String? = nil, maximum: Int = 6) -> [Variante] {
         let bas = mot.lowercased()
@@ -110,7 +150,8 @@ enum RechercheSens {
                 let p = Self.plier(v)
                 // Trop court pour être cherché sans bruit, ou déjà trouvé par le mot lui-même.
                 guard v.count >= 4, !p.contains(plie), !plie.contains(p),
-                      v.allSatisfy({ $0.isLetter || $0 == "-" || $0 == "'" }), vus.insert(p).inserted else { continue }
+                      v.allSatisfy({ $0.isLetter || $0 == "-" || $0 == "'" }),
+                      !Self.contraires(plie, p), vus.insert(p).inserted else { continue }
                 trouves.append((v, d))
             }
             }
