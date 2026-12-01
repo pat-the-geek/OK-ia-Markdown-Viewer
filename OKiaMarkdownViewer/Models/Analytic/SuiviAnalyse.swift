@@ -216,7 +216,10 @@ extension AnalyseCoffre {
         let presents = Set(sources.map(\.id)).union(absents)
         b.retires = index.keys.filter { !presents.contains($0) }.sorted().map { DocumentEnAttente(id: $0, raison: .retire) }
         b.enAttente = await attente(sources, vault: vault)
-        b.analyses = index.keys.filter { presents.contains($0) }.count
+        // Un document modifié depuis son analyse est en attente, pas analysé : sans quoi analysés
+        // + en attente dépassaient le coffre (recette MCP du 1/12/2026 : 56 + 3 pour 58).
+        let attendus = Set(b.enAttente.map(\.id))
+        b.analyses = index.keys.filter { presents.contains($0) && !attendus.contains($0) }.count
         b.perimetre = sources.count
         b.horsCoffre = sources.filter { !$0.duCoffre }.count
         bilanGarde = (b, Date())

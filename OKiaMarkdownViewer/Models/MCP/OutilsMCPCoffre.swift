@@ -196,6 +196,10 @@ enum OutilsMCPCoffre {
             "unreachable": vault.injoignable,
             "truncated": vault.tronque,
             "read_only": true,
+            // Pour reconnaître un client qui garde une ancienne liste d'outils (recette MCP du
+            // 1/12/2026 : 12 outils vus, ceux du build 194, pour 19 servis).
+            "app_version": ServeurMCPCoffre.versionApp,
+            "tools_available": catalogue.count,
         ]
         if vault.folderName == nil { r["note"] = "Aucun coffre n'est choisi dans md Viewer." }
         let recherche: String
@@ -209,12 +213,11 @@ enum OutilsMCPCoffre {
         r["analysis"] = await blocAnalyse(vault)
         r["writes"] = ["index d'analyse"]
         // Ce qui est exclu se dit ; ce qui est masqué, jamais (seulement qu'un masquage s'applique).
+        // Toujours dit, même vide : un assistant sait qu'aucun dossier n'est exclu.
         let exclus = ProtectionAssistants.dossiersExclus
-        if !exclus.isEmpty || ProtectionAssistants.masquageActif {
-            r["protection"] = ["excluded_folders": exclus,
-                               "excluded_documents": vault.reports.filter { ProtectionAssistants.exclu($0) }.count,
-                               "masking": ProtectionAssistants.masquageActif] as [String: Any]
-        }
+        r["protection"] = ["excluded_folders": exclus,
+                           "excluded_documents": vault.reports.filter { ProtectionAssistants.exclu($0) }.count,
+                           "masking": ProtectionAssistants.masquageActif] as [String: Any]
         return MCP.contenu(r)
     }
 
@@ -805,9 +808,12 @@ enum OutilsMCPCoffre {
             sections.append(["index": k + 1, "level": x.niveau, "title": x.titre,
                              "chars": corps.distance(from: x.debut, to: fin)])
         }
-        let diapositives = corps.components(separatedBy: "\n---\n").count
+        // Le découpage du lecteur (il ignore un `---` dans un bloc de code) ; et trois diapositives
+        // au moins : une ligne `---` dans un rapport n'en fait pas un diaporama (recette MCP du
+        // 1/12/2026, « slides: 2 » sur de simples rapports).
+        let diapositives = corps.contains("\n---") ? await Task.detached(priority: .userInitiated) { DecoupageDiaporama.decouper(corps)?.count ?? 0 }.value : 1
         var res: [String: Any] = ["path": chemin(r), "chars": corps.count, "sections": sections]
-        if diapositives > 1 { res["slides"] = diapositives }
+        if diapositives >= 3 { res["slides"] = diapositives }
         return MCP.contenu(res)
     }
 
@@ -939,7 +945,10 @@ enum OutilsMCPCoffre {
             await avecEtat(&r, vault)
             return MCP.contenu(r)
         }
-        if !enAttente.isEmpty { f["unanalyzed_mentions"] = enAttente }
+        // Demandée par son qid seul, la fiche cherche les mentions en attente par son nom : la même
+        // fiche par le nom et par le qid (recette MCP du 1/12/2026).
+        let mentions = nom.isEmpty ? await mentionsNonAnalysees(f["name"] as? String ?? "", vault) : enAttente
+        if !mentions.isEmpty { f["unanalyzed_mentions"] = mentions }
         await avecEtat(&f, vault)
         return MCP.contenu(f)
     }

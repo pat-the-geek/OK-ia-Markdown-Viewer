@@ -383,8 +383,11 @@ final class ServeurMCPCoffre: ObservableObject {
         await repondre(conn, 200, reponse.serialiser())
     }
 
-    private static var versionApp: String {
-        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
+    static var versionApp: String {
+        // Avec le build : « 1.6 (217) » dit d'un coup d'œil quel serveur répond.
+        let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
+        let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String
+        return b.map { "\(v) (\($0))" } ?? v
     }
 
     // MARK: - Plomberie

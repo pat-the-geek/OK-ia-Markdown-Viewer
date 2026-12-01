@@ -306,13 +306,22 @@ final class AnalyseCoffre: ObservableObject {
                 let id = e.id
                 if var deja = parNom[id] {
                     if !deja.presences.contains(where: { $0.document == doc.id }) { deja.presences.append(p) }
-                    // Ce qu'un document sait de plus (position, fiche, photo) profite à l'entité.
-                    if !deja.entite.aDesCoordonnees, e.aDesCoordonnees {
-                        deja.entite.latitude = e.latitude; deja.entite.longitude = e.longitude
+                    // Ce qu'un document sait de plus (position, fiche, photo) profite à l'entité —
+                    // mais d'une même fiche : « Redmond » prenait la description de Redmond (Utah)
+                    // d'un document et la position de Redmond (Washington) d'un autre (recette MCP
+                    // du 1/12/2026). Sans fiche encore, l'entité prend celle-ci tout entière.
+                    if deja.entite.qid == nil, let q = e.qid {
+                        deja.entite.qid = q
+                        deja.entite.description = e.description ?? deja.entite.description
+                        deja.entite.image = e.image ?? deja.entite.image
+                        if e.aDesCoordonnees { deja.entite.latitude = e.latitude; deja.entite.longitude = e.longitude }
+                    } else if e.qid == nil || e.qid == deja.entite.qid {
+                        if !deja.entite.aDesCoordonnees, e.aDesCoordonnees {
+                            deja.entite.latitude = e.latitude; deja.entite.longitude = e.longitude
+                        }
+                        deja.entite.image = deja.entite.image ?? e.image
+                        deja.entite.description = deja.entite.description ?? e.description
                     }
-                    deja.entite.qid = deja.entite.qid ?? e.qid
-                    deja.entite.image = deja.entite.image ?? e.image
-                    deja.entite.description = deja.entite.description ?? e.description
                     parNom[id] = deja
                 } else {
                     parNom[id] = EntiteCoffre(entite: e, presences: [p])
