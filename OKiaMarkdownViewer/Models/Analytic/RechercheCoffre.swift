@@ -136,7 +136,7 @@ final class RechercheCoffre: ObservableObject {
             liste = await Task.detached { () -> [Fichier] in
                 rapports.map { r in
                     Fichier(id: "coffre:" + r.id, source: .coffre,
-                            url: racine.appendingPathComponent(r.subfolder).appendingPathComponent(r.name),
+                            url: r.url(dans: racine),
                             titre: (r.name as NSString).deletingPathExtension,
                             date: AnalyseCoffre.dateDuNom(r.name) ?? r.modified, modifie: r.modified)
                 }

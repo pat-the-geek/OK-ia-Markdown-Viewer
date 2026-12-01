@@ -51,7 +51,7 @@ extension DocumentStore {
             }
             // Un rapport du coffre s'ouvre par le coffre, qui en détient l'accès.
             if let dossier = vault.portee(de: url),
-               let r = vault.reports.first(where: { dossier.appendingPathComponent($0.subfolder).appendingPathComponent($0.name).standardizedFileURL.path == url.standardizedFileURL.path }) {
+               let r = vault.reports.first(where: { $0.url(dans: dossier).cheminSansDisque == url.cheminSansDisque }) {
                 openVaultReport(r)
             } else {
                 open(url: url)

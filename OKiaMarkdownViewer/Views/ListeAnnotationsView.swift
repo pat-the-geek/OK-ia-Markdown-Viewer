@@ -388,7 +388,7 @@ struct ListeAnnotationsView: View {
         var candidats: [DocumentAnnote.Lieu] = []
         if let racine = await vault.racineHorsFil() {
             for r in vault.reports where noms.contains(r.name) {
-                candidats.append(.init(url: racine.appendingPathComponent(r.subfolder).appendingPathComponent(r.name),
+                candidats.append(.init(url: r.url(dans: racine),
                                        portee: racine, source: .coffre))
             }
         }

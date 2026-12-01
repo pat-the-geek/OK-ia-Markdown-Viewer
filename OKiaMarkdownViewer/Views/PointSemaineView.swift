@@ -221,7 +221,7 @@ struct VignetteDocumentLigne: View {
         let vault = VaultStore.partage
         guard let r = vault.reports.first(where: { $0.id == id }),
               let racine = await vault.racinePourVignettes() else { return }
-        let url = racine.appendingPathComponent(r.subfolder).appendingPathComponent(r.name)
+        let url = r.url(dans: racine)
         cle = url.path
         apercu = await apercus.apercu(url, portee: racine)
     }

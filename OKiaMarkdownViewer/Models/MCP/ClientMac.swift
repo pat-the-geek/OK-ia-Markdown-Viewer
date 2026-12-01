@@ -435,7 +435,7 @@ final class ClientMac: ObservableObject {
     nonisolated static func idDuCache(_ url: URL) -> String? {
         // Par le dossier « CoffreDuMac » des caches, quel que soit le chemin du conteneur de l'app :
         // il change à une mise à jour, et un récent gardait l'ancien.
-        let chemin = url.standardizedFileURL.path
+        let chemin = url.cheminSansDisque
         guard let r = chemin.range(of: "/Caches/CoffreDuMac/") else { return nil }
         let relatif = String(chemin[r.upperBound...])
         if relatif.hasPrefix("coffre/") {

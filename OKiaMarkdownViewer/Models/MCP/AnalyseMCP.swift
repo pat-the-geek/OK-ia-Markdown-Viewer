@@ -130,7 +130,7 @@ extension OutilsMCPCoffre {
         for (d, cle) in zip(choisis, cles) {
             var url: URL?
             if d.id.hasPrefix("analyse:") { url = RechercheCoffre.urlAnalyse(d.id) }
-            else if let r = parId[d.id], let racine { url = racine.appendingPathComponent(r.subfolder).appendingPathComponent(r.name) }
+            else if let r = parId[d.id], let racine { url = r.url(dans: racine) }
             lus.append((d.id, gardes[cle], url))
         }
         let trouves = await Task.detached(priority: .utility) { () -> [(String, Int)] in

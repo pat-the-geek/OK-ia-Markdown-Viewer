@@ -47,8 +47,8 @@ final class LiensCoffre: ObservableObject {
     /// Le document du coffre d'un fichier ouvert, s'il en est un.
     static func rapport(pour url: URL?, vault: VaultStore) -> VaultReport? {
         guard let url, let racine = vault.resolveFolder() else { return nil }
-        let r = racine.standardizedFileURL.path.precomposedStringWithCanonicalMapping
-        let p = url.standardizedFileURL.path.precomposedStringWithCanonicalMapping
+        let r = racine.cheminSansDisque.precomposedStringWithCanonicalMapping
+        let p = url.cheminSansDisque.precomposedStringWithCanonicalMapping
         guard p.hasPrefix(r + "/") else { return nil }
         let relatif = String(p.dropFirst(r.count + 1))
         return vault.reports.first { chemin($0).precomposedStringWithCanonicalMapping == relatif }
@@ -189,7 +189,7 @@ final class LiensCoffre: ObservableObject {
                     let acces = racine.startAccessingSecurityScopedResource()
                     defer { if acces { racine.stopAccessingSecurityScopedResource() } }
                     return aLire.map { r in
-                        let url = racine.appendingPathComponent(r.subfolder).appendingPathComponent(r.name)
+                        let url = r.url(dans: racine)
                         let texte = (try? Data(contentsOf: url)).map { String(decoding: $0, as: UTF8.self) } ?? ""
                         return (r.id, r.modified, Self.extraire(texte))
                     }

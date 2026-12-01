@@ -193,7 +193,7 @@ extension AnalyseCoffre {
             lisibles.map { r in
                 Source(id: r.id, nom: (r.name as NSString).deletingPathExtension,
                        date: Self.dateDuNom(r.name) ?? r.modified, modifie: r.modified,
-                       url: racine.appendingPathComponent(r.subfolder).appendingPathComponent(r.name), duCoffre: true)
+                       url: r.url(dans: racine), duCoffre: true)
             }
         } ?? []
         let lus = Set(lisibles.map(\.id))

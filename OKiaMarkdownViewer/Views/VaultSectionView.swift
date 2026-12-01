@@ -273,7 +273,7 @@ struct VaultSectionView: View {
     /// Le fichier d'une carte et la racine dont il faut ouvrir l'accès, résolus hors du fil principal.
     private func resoudre(_ report: VaultReport) async -> (url: URL, portee: URL?)? {
         guard report.downloaded, let r = await vault.racinePourVignettes() else { return nil }
-        return (r.appendingPathComponent(report.subfolder).appendingPathComponent(report.name), r)
+        return (report.url(dans: r), r)
     }
 
     private func ligne(_ report: VaultReport) -> some View {

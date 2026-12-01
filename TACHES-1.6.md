@@ -517,7 +517,25 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
         que le Mac n'a pas corrigés). Patrick : « j'ai fait un changement sur l'entité "chine" sur
         le iphone et cela n'a pas été reporté sur le imac » — iCloud ne suffisait pas, le Mac rangé
         en mode serveur ne le relève qu'au retour au premier plan. Vu sur le simulateur iPad en
-        serveur : une correction reçue s'applique aussitôt, son oubli aussi. — Patrick : « comment choisir
+        serveur : une correction reçue s'applique aussitôt, son oubli aussi.
+      **Les blocages de l'iPhone (1/12/2026, pas encore dans un build)** — Patrick : « Vérifie les
+      blocages sur iPhone ». App Store Connect n'a rien pour TestFlight (diagnostics absents,
+      perfPowerMetrics vides, aucun retour de testeur). Les journaux de l'iPhone (devicectl,
+      lecture seule) : trois arrêts par le chien de garde (0x8BADF00D), traduits en reconstruisant
+      les builds depuis git (atos, chaîne d'appels cohérente) :
+      - build 209 (30/11, 19 h 55) : `DocumentStore.ouvrirHorsFil` → `VaultStore.porteeHorsFil` →
+        `VaultStore.dans` → `standardizedFileURL` → `stat`, sur le fil principal, plus de 10 s
+        (un coffre sur un partage réseau qui tarde). **Encore présent** : `dans` compare désormais
+        les chemins sans toucher au disque (`URL.cheminSansDisque`), comme `LiensCoffre`,
+        `FenetreDocument` et `ClientMac.idDuCache` (une carte de l'accueil sur un appareil relié) ;
+      - build 204 (30/11, 14 h 18) : `RechercheCoffre.fichiers()` → `appendingPathComponent` →
+        `getattrlist` sur le fil principal, à la fermeture. Déjà corrigé (liste hors du fil
+        principal) ; et désormais le chemin d'un rapport se construit partout sans le disque
+        (`VaultReport.url(dans:)`, `isDirectory` précisé : onze endroits) ;
+      - build 188 (26/11) : une scène figée en arrière-plan, fil principal au repos ; ancien.
+      Les « stacks » du jour sont des sysdiagnose de tout le système, md Viewer au repos ; les
+      fins Jetsam, md Viewer en arrière-plan (~38 Mo), normales. Vu au simulateur : ouverture
+      d'un document du coffre (iPad), cartes et vignettes de l'iPhone relié. — Patrick : « comment choisir
       plusieurs fichiers à envoyer à un agent ??? », « je ne vois pas l'avion en papier » (sur un
       appareil relié, l'accueil montre le coffre du Mac, sans avion), puis une capture de l'app
       Fichiers : « on devrait ajouter un panel pour afficher tous les fichiers du coffre comme dans un

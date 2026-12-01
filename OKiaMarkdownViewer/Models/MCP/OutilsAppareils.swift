@@ -254,7 +254,7 @@ enum OutilsAppareils {
         }
         if !vault.reports.contains(where: { "coffre:" + $0.id == id }) { await listeAJour(force: true) }
         guard let r = vault.reports.first(where: { "coffre:" + $0.id == id }), let base = await vault.racineHorsFil() else { return nil }
-        return (base.appendingPathComponent(r.subfolder).appendingPathComponent(r.name), base)
+        return (r.url(dans: base), base)
     }
 
     /// Les annotations d'un appareil client (Patrick, 30/11/2026 : « Envoyées au Mac ») : écrites

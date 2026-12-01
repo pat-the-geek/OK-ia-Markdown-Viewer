@@ -17,8 +17,27 @@ struct VaultReport: Identifiable, Equatable, Sendable, Codable {
     /// alors la base locale plutôt que de le rapatrier. Optionnel : une liste gardée d'avant le lit.
     var enNuage: Bool? = nil
     var id: String { subfolder + "/" + name }
+
+    /// Son fichier sous `racine`, sans toucher au disque : `appendingPathComponent(_:)` sans
+    /// `isDirectory` demande au système de fichiers si le chemin est un dossier — sur un partage
+    /// réseau qui tarde, le fil principal attendait (0x8BADF00D, build 204, iPhone de Patrick,
+    /// 30/11/2026).
+    func url(dans racine: URL) -> URL {
+        racine.appendingPathComponent(subfolder, isDirectory: true).appendingPathComponent(name, isDirectory: false)
+    }
     /// Pas sur l'appareil : libéré, ou l'étiquette d'avant iOS 18.
     var libere: Bool { !downloaded || enNuage == true }
+}
+
+extension URL {
+    /// Le chemin, nettoyé sans toucher au disque (« . », « .. », et « /private » ôté) :
+    /// `standardizedFileURL` interroge le système de fichiers, et sur un partage réseau qui tarde,
+    /// le fil principal attendait jusqu'à ce qu'iOS tue l'app (0x8BADF00D, build 209, iPhone de
+    /// Patrick, 30/11/2026).
+    nonisolated var cheminSansDisque: String {
+        let p = standardized.path
+        return p.hasPrefix("/private/") ? String(p.dropFirst(8)) : p
+    }
 }
 
 /// Remembers the vault **root** folder (security-scoped bookmark) and lists its Markdown files.
@@ -358,16 +377,12 @@ final class VaultStore: ObservableObject {
 
     /// `url` est-il sous `dossier` ? (« /private/var » et « /var » sont le même dossier.)
     nonisolated static func dans(_ url: URL, _ dossier: URL) -> Bool {
-        func chemin(_ u: URL) -> String {
-            let p = u.standardizedFileURL.path
-            return p.hasPrefix("/private/") ? String(p.dropFirst(8)) : p
-        }
-        let d = chemin(dossier)
-        return chemin(url).hasPrefix(d.hasSuffix("/") ? d : d + "/")
+        let d = dossier.cheminSansDisque
+        return url.cheminSansDisque.hasPrefix(d.hasSuffix("/") ? d : d + "/")
     }
 
     func reportURL(_ report: VaultReport) -> URL? {
-        resolveFolder()?.appendingPathComponent(report.subfolder).appendingPathComponent(report.name)
+        resolveFolder().map { report.url(dans: $0) }
     }
 
     /// Supprime un rapport du coffre (1.4), téléchargé ou encore dans iCloud, puis relit le coffre.
@@ -375,7 +390,7 @@ final class VaultStore: ObservableObject {
         guard let root = resolveFolder() else { return }
         let scoped = root.startAccessingSecurityScopedResource()
         defer { if scoped { root.stopAccessingSecurityScopedResource() } }
-        let dossier = root.appendingPathComponent(report.subfolder)
+        let dossier = root.appendingPathComponent(report.subfolder, isDirectory: true)
         var url = dossier.appendingPathComponent(report.name)
         if !FileManager.default.fileExists(atPath: url.path) {
             url = dossier.appendingPathComponent("." + report.name + ".icloud")

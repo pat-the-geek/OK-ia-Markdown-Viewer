@@ -707,7 +707,7 @@ final class DocumentStore: ObservableObject {
                 self.errorMessage = tr("Le dossier du coffre n’est plus accessible.")
                 return nil
             }
-            return (dossier.appendingPathComponent(report.subfolder).appendingPathComponent(report.name), dossier)
+            return (report.url(dans: dossier), dossier)
         }
     }
 
@@ -718,7 +718,7 @@ final class DocumentStore: ObservableObject {
         }
         let scoped = folder.startAccessingSecurityScopedResource()
         defer { if scoped { folder.stopAccessingSecurityScopedResource() } }
-        let fileURL = folder.appendingPathComponent(report.subfolder).appendingPathComponent(report.name)
+        let fileURL = report.url(dans: folder)
         // Materialise an iCloud placeholder if needed (NSFileCoordinator in the loader also handles this).
         if !FileManager.default.fileExists(atPath: fileURL.path) {
             try? FileManager.default.startDownloadingUbiquitousItem(at: fileURL)
