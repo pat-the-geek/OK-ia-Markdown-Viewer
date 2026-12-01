@@ -50,7 +50,7 @@ final class SynchroICloud {
                 let liste = (try? FileManager.default.contentsOfDirectory(atPath: dossier.path)) ?? []
                 return liste.filter { $0.hasSuffix(".json") }.map { String($0.dropLast(5)) }
             case .corrections: return ["corrections"]
-            case .cache: return ["entites-v2"]
+            case .cache: return [CacheEntites.nomFichier]
             }
         }
 
@@ -205,6 +205,9 @@ final class SynchroICloud {
         let url = genre.url(nom), cle = Self.cle(genre, nom)
         var etat = echanges
         if genre == .cache {
+            // Un cache d'une version précédente (entites-v2, d'un appareil pas encore à jour) aurait
+            // remis les fiches de l'ancien choix : il est laissé de côté (1/12/2026).
+            guard nom == CacheEntites.nomFichier else { return }
             // Le cache se fusionne, quelle que soit la date. S'il avait ici des fiches que l'autre
             // appareil n'a pas, il repartira ; sinon, rien ne repart (sans quoi deux appareils se
             // renverraient le même cache sans fin).

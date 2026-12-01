@@ -52,11 +52,12 @@ final class CacheEntites {
                                                      appropriateFor: nil, create: true))
             ?? FileManager.default.temporaryDirectory
         // « v2 » : le choix de fiche a changé le 25/10/2026 (B90) — les réponses de l'ancien choix
-        // (NASA → filiale de Saxe-Anhalt) seraient restées trente jours.
-        var defaut = dossier.appendingPathComponent("Analytic/entites-v2.json")
+        // (NASA → filiale de Saxe-Anhalt) seraient restées trente jours. « v3 » (1/12/2026) : le
+        // document départage les homonymes (`ContexteWikidata`) — Redmond (Utah) serait resté.
+        var defaut = dossier.appendingPathComponent("Analytic/\(Self.nomFichier).json")
         #if DEBUG
         // Les captures (OKIA_DEMO) ont leur propre cache : celui de l'utilisateur reste intact.
-        if let demo = ModeDemo.dossier { defaut = demo.appendingPathComponent("Analytic/entites-v2.json") }
+        if let demo = ModeDemo.dossier { defaut = demo.appendingPathComponent("Analytic/\(Self.nomFichier).json") }
         #endif
         self.fichier = fichier ?? defaut
         if let data = try? Data(contentsOf: self.fichier),
@@ -64,6 +65,10 @@ final class CacheEntites {
             entrees = lues
         }
     }
+
+    /// Le nom du fichier du cache, et de son enregistrement iCloud : un cache d'une version
+    /// précédente, reçu d'un autre appareil, n'y est pas fusionné (`SynchroICloud`).
+    nonisolated static let nomFichier = "entites-v3"
 
     static func cle(_ nom: String, type: TypeEntite, langue: String) -> String {
         "\(langue)|\(type.rawValue)|\(EntiteDocument.cle(nom))"
@@ -137,8 +142,11 @@ struct ResolveurWikidata: Sendable {
     /// rend plus l'aéroport de Rome-Ciampino. Pour une détection, le type de Wikidata corrige au
     /// contraire celui de `NLTagger`.
     /// `refuses` : les fiches que l'utilisateur a écartées pour ce nom (« ce n'est pas la bonne »).
+    /// `contexte` : les mots du ou des documents qui citent le nom, pour départager des homonymes
+    /// (`ContexteWikidata`) ; ils restent sur l'appareil.
     func resoudre(_ nomDuDocument: String, type: TypeEntite, typeFiable: Bool = false,
-                  refuses: Set<String> = [], langue: String) async throws -> ResolutionEntite {
+                  refuses: Set<String> = [], langue: String,
+                  contexte: ContexteWikidata = .vide) async throws -> ResolutionEntite {
         let nom = EntiteDocument.sansArticle(nomDuDocument)
         let candidats = try await service.client.rechercher(nom, langue: langue).filter { !refuses.contains($0.id) }
         // Une personne ou une organisation de la détection dont le nom désigne un lieu : c'est un
@@ -148,7 +156,7 @@ struct ResolveurWikidata: Sendable {
         // Un mot seul pris pour une personne reste ce qu'il est : « Lagos » (des lacs, en espagnol)
         // devenait la ville du Nigeria, « Laghi » une commune italienne.
         if !typeFiable, type == .org || (type == .person && nom.contains(" ")),
-           let lieu = ChoixWikidata.candidats(candidats, nom: nom, type: .loc, typeFiable: false).first {
+           let lieu = contexte.choisir(ChoixWikidata.candidats(candidats, nom: nom, type: .loc, typeFiable: false), nom: nom) {
             let choix = ChoixWikidata.candidats(candidats, nom: nom, type: type, typeFiable: false).first
             let garde = choix.map { c in
                 KeywordMatcher.normalize(c.label) == KeywordMatcher.normalize(nom)
@@ -163,7 +171,9 @@ struct ResolveurWikidata: Sendable {
         // Le nom seul : la fiche la plus ancienne dont le nom correspond et dont le genre tient
         // (`ChoixWikidata`) ; sinon, on s'abstient. Le choix de fornews, fait pour des articles
         // avec leur contexte, prenait l'homonyme obscur (NASA → une filiale de Saxe-Anhalt).
-        guard let choix = ChoixWikidata.candidats(candidats, nom: nom, type: type, typeFiable: typeFiable).first else {
+        // 1.6 : entre homonymes, le document départage (`ContexteWikidata`) ; à égalité, le plus ancien.
+        guard let choix = contexte.choisir(ChoixWikidata.candidats(candidats, nom: nom, type: type, typeFiable: typeFiable),
+                                           nom: nom) else {
             return ResolutionEntite(type: WikimediaService.typeSansRattachement(candidats, valeur: nom, type: type),
                                     date: Date())
         }
@@ -192,8 +202,14 @@ struct ResolveurWikidata: Sendable {
         // Le genre de la fiche, retenu aussi quand il confirme celui qu'on avait : une fiche choisie
         // par l'utilisateur doit porter son genre, sinon l'entité retombe sur celui de la détection
         // (« autre » pour le repli par majuscules).
-        let typeRetenu = WikimediaService.typeDepuisP31(choix.instanceOf).flatMap {
+        var typeRetenu = WikimediaService.typeDepuisP31(choix.instanceOf).flatMap {
             $0 == type || WikimediaService.doitCorriger(de: type, vers: $0) ? $0 : nil
+        }
+        // 1.6 : une « personne » dont la fiche n'est pas un être humain (P31 sans Q5) n'en est pas
+        // une — « Amazon Leo », le réseau de satellites, restait rangé parmi les personnes (recette
+        // MCP du 1/12/2026). Son genre devient celui de la fiche, ou « autre ».
+        if typeRetenu == nil, type == .person, !choix.instanceOf.isEmpty, !choix.instanceOf.contains("Q5") {
+            typeRetenu = WikimediaService.typeDepuisP31(choix.instanceOf) ?? .autre
         }
         let courte = Self.descriptionLisible(WikimediaService.descriptionDansLaLangue(choix, langue: langue))
         var r = ResolutionEntite(qid: choix.id, libelle: choix.label,
@@ -250,6 +266,8 @@ final class AnalyseEntites: ObservableObject {
     }
 
     private var documentAnalyse: UUID?
+    /// 1.6 : les mots du document, pour départager des homonymes Wikidata (`ContexteWikidata`).
+    private var contexte = ContexteWikidata.vide
     private var tache: Task<Void, Never>?
     /// Une analyse par document ouvert : une liste partielle d'une analyse remplacée est ignorée.
     private var generation = 0
@@ -393,10 +411,11 @@ final class AnalyseEntites: ObservableObject {
                                      fait: fait, total: total)
             }
             guard let self, !Task.isCancelled else { return }
-            let toutes = await Task.detached(priority: .userInitiated) {
-                Self.preparer(duRapport, detectees, texte: texte)
+            let (toutes, contexte) = await Task.detached(priority: .userInitiated) {
+                (Self.preparer(duRapport, detectees, texte: texte), ContexteWikidata(textes: [texte]))
             }.value
             guard !Task.isCancelled, self.generation == generation else { return }
+            self.contexte = contexte
             self.langue = langue
             self.methode = methode
             self.depuisRapport = rapportFornews
@@ -650,7 +669,7 @@ final class AnalyseEntites: ObservableObject {
         guard !liste.isEmpty else { etat = .fini; return }
         tache?.cancel()
         etat = .resolution(fait: 0, total: liste.count)
-        let langue = self.langue, resolveur = self.resolveur
+        let langue = self.langue, resolveur = self.resolveur, contexte = self.contexte
         // Un genre donné par l'utilisateur vaut celui d'un rapport : Wikidata ne le contredit pas.
         let corrections = Dictionary(liste.map { ($0.id, CorrectionsEntites.partage.correction($0.nom)) },
                                      uniquingKeysWith: { a, _ in a })
@@ -668,7 +687,8 @@ final class AnalyseEntites: ObservableObject {
                             let c = corrections[e.id] ?? nil
                             let r = try await resolveur.resoudre(e.nom, type: e.type,
                                                                  typeFiable: e.origine == .rapport || c?.type != nil,
-                                                                 refuses: Set(c?.qidsRefuses ?? []), langue: langue)
+                                                                 refuses: Set(c?.qidsRefuses ?? []), langue: langue,
+                                                                 contexte: contexte)
                             return (e, .success(r))
                         }
                         catch { return (e, .failure(error)) }

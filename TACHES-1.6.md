@@ -444,6 +444,23 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       d'un onglet à l'autre. Le bouton ✨ de l'accueil est retiré ; Fichier ▸ Interroger le coffre…
       (⌘⇧J, Mac) ouvre la recherche sur cet onglet. Siri et `mdviewer_app_ask` ne changent pas.
       Vu au simulateur : les trois onglets, une question posée, sa source, le retour aux mots.
+      Build 224 chez Patrick ; ensuite, avant la première question, la même page que les deux autres
+      onglets (icône, titre, texte au milieu ; « Demander » dès qu'une question est tapée). Vu au simulateur.
+      **Recette MCP sur l'iMac depuis le MacBook (1/12/2026, build 223)** — Claude Desktop et Claude
+      Code du MacBook branchés par Tailscale (`mcp-remote --allow-http`) ; les 18 outils répondent,
+      l'analyse lancée par un assistant (2 documents, 85 entités). Corrigé ensuite (pas encore dans un
+      build) : **les homonymes Wikidata** — la fiche la plus ancienne n'est pas toujours la bonne
+      (Redmond → Utah, Mountain View → Arkansas, San José → Costa Rica, Tesla → l'unité, Brendan
+      Carr → un acteur). `ContexteWikidata` : entre fiches au nom exact, celle dont la description
+      partage le plus de mots avec le texte des documents qui la citent (lu dans la base locale, rien
+      de plus n'est envoyé) ; à égalité, la plus ancienne (NASA, Élysée, Washington D.C. inchangés).
+      Une « personne » dont la fiche n'est pas un être humain prend le genre de la fiche (Amazon
+      Leo). Cache des fiches en v3 (`entites-v3`), un cache v2 reçu d'iCloud n'y est plus fusionné :
+      tout est redemandé une fois. Frise : les liens d'images retirés des phrases (version de calcul
+      3). Vu au simulateur (Redmond, Mountain View, San José, Washington) et par un essai de la règle
+      (Tesla, Brendan Carr). Reste : « Chine » (la RPC n'est qu'un alias, la recherche rend la région
+      culturelle), « Jetson Orin » et « Autumn-27 » sans fiche restent des personnes ; get_changes
+      pas essayé (il faut un document lu puis modifié).
 - [x] **10. Le coffre dans Siri, les widgets et Raccourcis** (widget pour tous, actions avec l'option ;
       effort moyen). « Interroger le coffre » et « Envoyer à un assistant » en App Intents (Siri :
       « Demande à md Viewer ce que disent mes rapports sur l'IA ») ; un widget du point de la semaine
@@ -460,7 +477,8 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       écrit `InstantaneCoffre` dans le groupe partagé après chaque analyse et chaque visite du point
       de la semaine, le toucher ouvre l'analyse (`mdviewer://analyse`). Textes en 15 langues.
       Essayé au simulateur : le widget dans la galerie, petit et moyen, avec les vraies données.
-      **Pas essayé** : Siri à voix haute et les actions dans Raccourcis ; le widget sur Mac.
+      **Pas essayé** : Siri à voix haute et les actions dans Raccourcis. Le widget sur Mac se met
+      à jour tout seul (Patrick, 1/12/2026, build 223).
       **Embarqué au build 217 (1/12/2026)**, une fois le compte connecté dans Xcode : la signature
       automatique a enregistré l'extension (`ch.ok-ia.markdownviewer.widget`, groupe d'apps) ; elle
       est dans l'app iOS et dans l'app Mac, signée pour la distribution. À vérifier chez Patrick :

@@ -164,19 +164,34 @@ struct RechercheCoffreView: View {
     }
 
     /// « Interroger » : la réponse d'Apple Intelligence et ses sources (`InterrogerCoffreView.swift`).
-    private var interrogation: some View {
-        List {
-            Section {
-                Button(action: demander) {
-                    Label(tr("Demander"), systemImage: "sparkles")
+    /// Avant la première question, la même page que « Par les mots » et « Par le sens » : l'icône,
+    /// le titre et ce que fait l'onglet, au milieu (Patrick, 1/12/2026 : « il faut utiliser la même
+    /// mise en page pour les instructions de interroger »).
+    @ViewBuilder private var interrogation: some View {
+        if moteur.etat == .attente {
+            ContentUnavailableView {
+                Label(tr("Interroger le coffre"), systemImage: "sparkles")
+            } description: {
+                Text(tr("Posez une question à tout le coffre. md Viewer cherche les passages qui en parlent, et Apple Intelligence répond sur cet appareil en citant ses documents."))
+            } actions: {
+                if !questionVide {
+                    Button(action: demander) {
+                        Label(tr("Demander"), systemImage: "sparkles")
+                    }
+                    .buttonStyle(.borderedProminent)
                 }
-                .disabled(questionVide || reflexion)
-            } footer: {
-                if moteur.etat == .attente {
-                    Text(tr("Posez une question à tout le coffre. md Viewer cherche les passages qui en parlent, et Apple Intelligence répond sur cet appareil en citant ses documents."))
-                }
+                lecture
             }
-            ReponseInterrogation(moteur: moteur, ouvrir: { r in dismiss(); ouvrir(r) })
+        } else {
+            List {
+                Section {
+                    Button(action: demander) {
+                        Label(tr("Demander"), systemImage: "sparkles")
+                    }
+                    .disabled(questionVide || reflexion)
+                }
+                ReponseInterrogation(moteur: moteur, ouvrir: { r in dismiss(); ouvrir(r) })
+            }
         }
     }
 

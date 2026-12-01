@@ -142,8 +142,9 @@ enum FriseCoffre {
 
     /// La base régénérée : tout se recalcule.
     /// La version du calcul des événements : 2 depuis qu'un jour sans année prend l'occurrence la
-    /// plus proche de la date du document (2/12/2026).
-    nonisolated static let versionCalcul = 2
+    /// plus proche de la date du document (2/12/2026) ; 3 depuis que les liens d'images sont
+    /// retirés des phrases (1/12/2026).
+    nonisolated static let versionCalcul = 3
     nonisolated static let versionCle = "okia.frise.versionCalcul"
 
     static func oublier() {
@@ -175,6 +176,15 @@ enum FriseCoffre {
         pattern: #"(?i)\b(?:en|in|im|dans|depuis|dès|d'ici|since|seit|bis|desde|hasta|nel|dal|entro|em|até|sinds|tot)\s+((?:1[89]|20|21)\d{2})\b(?![./-]\d)"#)
     private static let heureSeule = try! NSRegularExpression(pattern: #"^\D*\d{1,2}\s*[:h]\s*\d{2}\D*$"#)
 
+    /// 1.6 : une légende d'image ou un lien Markdown dans la phrase n'en laisse que le texte —
+    /// « … Intelligence artificielle][img2] » restait dans la frise (recette MCP du 1/12/2026).
+    static func sansLiensMarkdown(_ s: String) -> String {
+        s.replacingOccurrences(of: #"!?\[([^\]]*)\]\[[^\]]*\]"#, with: "$1", options: .regularExpression)
+            .replacingOccurrences(of: #"!?\[([^\]]*)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
+            .replacingOccurrences(of: #"\]\[[A-Za-z0-9_-]*\]"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"^\s*!?\["#, with: "", options: .regularExpression)
+    }
+
     static func extraire(_ d: RechercheCoffre.Document) -> [Evenement] {
         let texte = d.texte
         guard !texte.isEmpty else { return [] }
@@ -190,7 +200,8 @@ enum FriseCoffre {
         func phrase(autour r: NSRange) -> String {
             guard let debut = Range(r, in: texte) else { return "" }
             let p = phrases.tokenRange(at: debut.lowerBound)
-            var s = String(texte[p]).replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            var s = Self.sansLiensMarkdown(String(texte[p]))
+                .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
                 .trimmingCharacters(in: .whitespacesAndNewlines)
             if s.count > 320 {
                 // Une phrase très longue (un tableau aplati) : autour de la date.

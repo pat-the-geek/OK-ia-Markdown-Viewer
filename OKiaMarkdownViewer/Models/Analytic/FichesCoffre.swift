@@ -32,16 +32,19 @@ extension AnalyseCoffre {
         UserDefaults.standard.string(forKey: ConsentementWikidata.cle) == ConsentementWikidata.accepte.rawValue
     }
 
-    /// Les entités sans fiche ni réponse en cache, les plus présentes d'abord.
-    private var fichesAChercher: [(EntiteDocument, String)] {
-        entites.compactMap { ec -> (EntiteDocument, String)? in
+    /// Les entités sans fiche ni réponse en cache, les plus présentes d'abord, avec leur langue et
+    /// les documents qui les citent le plus (trois au plus : leur texte départage les homonymes).
+    private var fichesAChercher: [(EntiteDocument, String, [String])] {
+        entites.compactMap { ec -> (EntiteDocument, String, [String])? in
             let e = ec.entite
             let c = CorrectionsEntites.partage.correction(e.nom)
             guard e.qid == nil, !e.source, EntiteDocument.sansArticle(e.nom).count > 2,
                   c?.sansFiche != true, c?.fiche == nil else { return nil }
             let langue = ec.presences.lazy.compactMap { self.indexLangue($0.document) }.first ?? "fr"
             guard CacheEntites.partage.resolution(e.nom, type: e.type, langue: langue) == nil else { return nil }
-            return (e, langue)
+            // L'identifiant de la base locale est celui de la recherche (`coffre:…`), pas celui de l'index.
+            let documents = ec.presences.sorted { $0.mentions > $1.mentions }.prefix(3).map { AnalyseCoffre.idTrouve($0.document) }
+            return (e, langue, Array(documents))
         }
     }
 
@@ -59,13 +62,17 @@ extension AnalyseCoffre {
                 var suivant = 0
                 func lancer() {
                     guard suivant < liste.count else { return }
-                    let (e, langue) = liste[suivant]; suivant += 1
+                    let (e, langue, documents) = liste[suivant]; suivant += 1
                     groupe.addTask {
                         do {
                             let c = corrections[e.id] ?? nil
+                            // 1.6 : le texte des documents qui le citent, lu dans la base locale,
+                            // départage les homonymes ; il ne quitte pas l'appareil.
+                            let contexte = ContexteWikidata(textes: BaseCoffre.partage.textes(documents).map(\.texte))
                             let r = try await resolveur.resoudre(e.nom, type: e.type,
                                                                  typeFiable: e.origine == .rapport || c?.type != nil,
-                                                                 refuses: Set(c?.qidsRefuses ?? []), langue: langue)
+                                                                 refuses: Set(c?.qidsRefuses ?? []), langue: langue,
+                                                                 contexte: contexte)
                             return (e, langue, .success(r))
                         } catch { return (e, langue, .failure(error)) }
                     }
