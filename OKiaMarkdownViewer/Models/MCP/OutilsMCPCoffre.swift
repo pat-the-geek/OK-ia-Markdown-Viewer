@@ -643,7 +643,14 @@ enum OutilsMCPCoffre {
         var lignes: [[String: Any]] = []
         for s in suivis {
             let e = visibles.first { $0.id == s.id } ?? AnalyseCoffre.partage.entite(nommee: s.nom).flatMap { t in visibles.first { $0.id == t.id } }
-            guard let e else { continue }
+            // Un nom suivi que l'analyse ne retrouve plus (ou que seuls des documents exclus citent) se
+            // dit quand même : le taire rendait une liste vide pour un nom bien suivi (recette du 2/12).
+            guard let e else {
+                lignes.append(["name": s.nom, "kind": s.type, "followed_since": jour(s.depuis),
+                               "documents_total": 0, "new_documents": [] as [Any],
+                               "note": "Ce nom est suivi, mais l'analyse actuelle du coffre ne le trouve dans aucun document visible."])
+                continue
+            }
             var documents: [[String: Any]] = []
             for arr in s.arrivees where depuis.map({ arr.le >= $0 }) ?? true {
                 guard documents.count < limite, let r = parId[arr.document], !ProtectionAssistants.exclu(r) else { continue }
@@ -676,7 +683,8 @@ enum OutilsMCPCoffre {
         var res: [String: Any] = ["path": chemin(r), "uri": uri(chemin(r)),
                                   "links_out": sortants, "links_in": entrants]
         let casses = l.introuvables(r, vault: vault)
-        if !casses.isEmpty { res["unresolved"] = casses }
+        // Toujours là, même vide : un client qui attend la liste la trouve (recette MCP du 2/12/2026).
+        res["unresolved"] = casses
         if sortants.isEmpty && entrants.isEmpty && casses.isEmpty {
             res["note"] = "Ce document ne cite aucun document du coffre, et aucun ne le cite."
         }

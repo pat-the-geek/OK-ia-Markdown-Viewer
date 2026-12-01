@@ -607,9 +607,24 @@ final class AnalyseEntites: ObservableObject {
 
     /// Ce que Wikidata apprend s'ajoute à ce que le document donne, sans jamais l'écraser : les
     /// coordonnées d'un rapport fornews restent les siennes, son genre aussi.
+    /// La distance à vol d'oiseau, en kilomètres (haversine).
+    static func distanceKm(_ lat1: Double, _ lon1: Double, _ lat2: Double, _ lon2: Double) -> Double {
+        let r = 6371.0, rad = Double.pi / 180
+        let dLat = (lat2 - lat1) * rad, dLon = (lon2 - lon1) * rad
+        let a = sin(dLat / 2) * sin(dLat / 2) + cos(lat1 * rad) * cos(lat2 * rad) * sin(dLon / 2) * sin(dLon / 2)
+        return 2 * r * asin(min(1, sqrt(a)))
+    }
+
     static func appliquer(_ r: ResolutionEntite, a e: EntiteDocument) -> EntiteDocument {
         var e = e
         guard r.qid != nil else { return e }
+        // Un lieu que le document situe déjà (la carte d'un rapport fornews) et une fiche située à
+        // plus de 150 km : un homonyme. « Redmond » recevait la fiche de Redmond (Utah) et gardait
+        // la position de Redmond (Washington) que donnait le rapport (recette MCP du 2/12/2026).
+        if let lat = e.latitude, let lon = e.longitude, let rlat = r.latitude, let rlon = r.longitude,
+           distanceKm(lat, lon, rlat, rlon) > 150 {
+            return e
+        }
         e.qid = r.qid
         e.description = e.description ?? r.description
         e.image = e.image ?? r.image

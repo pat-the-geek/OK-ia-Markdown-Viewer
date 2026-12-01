@@ -53,6 +53,11 @@ enum FriseCoffre {
             let repris = await Task.detached(priority: .userInitiated) { () -> Set<String> in
                 let decodeur = JSONDecoder()
                 var repris = Set<String>()
+                // Des événements calculés par une version antérieure : recalculés (une fois).
+                guard UserDefaults.standard.integer(forKey: versionCle) == versionCalcul else {
+                    UserDefaults.standard.set(versionCalcul, forKey: versionCle)
+                    return repris
+                }
                 for (id, g) in BaseCoffre.partage.frise(Array(attendus.keys)) {
                     guard let m = attendus[id], abs(g.modifie.timeIntervalSince(m)) < 1,
                           let e = try? decodeur.decode([Evenement].self, from: g.donnees) else { continue }
@@ -136,6 +141,11 @@ enum FriseCoffre {
     }
 
     /// La base régénérée : tout se recalcule.
+    /// La version du calcul des événements : 2 depuis qu'un jour sans année prend l'occurrence la
+    /// plus proche de la date du document (2/12/2026).
+    nonisolated static let versionCalcul = 2
+    nonisolated static let versionCle = "okia.frise.versionCalcul"
+
     static func oublier() {
         cache.verrou.lock()
         cache.parDocument = [:]
@@ -219,10 +229,15 @@ enum FriseCoffre {
                     date = rebase
                 } else if brut.rangeOfCharacter(from: .decimalDigits) != nil,
                           heureSeule.firstMatch(in: brut, range: r) == nil {
-                    // Un jour sans année : l'année du document.
+                    // Un jour sans année : l'occurrence la plus proche de la date du document. Écrit le
+                    // 1er décembre, « le 1er janvier » est celui qui vient, pas celui d'onze mois plus
+                    // tôt (recette MCP du 2/12/2026).
                     var c = calendrier.dateComponents([.month, .day], from: date)
-                    c.year = anneeDoc
-                    guard let d2 = calendrier.date(from: c) else { continue }
+                    let candidates: [Date] = [anneeDoc - 1, anneeDoc, anneeDoc + 1].compactMap { an in
+                        c.year = an
+                        return calendrier.date(from: c)
+                    }
+                    guard let d2 = candidates.min(by: { abs($0.timeIntervalSince(d.date)) < abs($1.timeIntervalSince(d.date)) }) else { continue }
                     date = d2
                 } else {
                     continue   // « lundi », « à 10 h » : pas une date qu'on puisse placer
