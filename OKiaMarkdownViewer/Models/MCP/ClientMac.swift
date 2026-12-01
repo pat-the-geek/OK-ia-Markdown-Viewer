@@ -163,6 +163,28 @@ final class ClientMac: ObservableObject {
         }
     }
 
+    /// 1.6 (build 223) : les noms suivis vivent sur le Mac. Les demandes de cet appareil partent,
+    /// la liste du Mac revient (`NomsSuivis.adopter`). Un Mac d'avant (l'outil n'existe pas) : les
+    /// demandes attendent.
+    func relayerSuivis() async {
+        guard actif, ModeCoffre.courant == .client else { return }
+        let (demandes, n) = NomsSuivis.partage.demandesPourLeMac()
+        let json = (try? JSONEncoder().encode(demandes)).map { String(decoding: $0, as: UTF8.self) } ?? "[]"
+        do {
+            let r = try await appeler("mdviewer_app_followed", ["changes": json])
+            guard let brut = r["followed"], let d = try? JSONSerialization.data(withJSONObject: brut),
+                  let liste = try? JSONDecoder().decode([NomsSuivis.Suivi].self, from: d) else { return }
+            NomsSuivis.partage.adopter(liste, envoyees: n)
+            #if DEBUG
+            print("[client] noms suivis du Mac :", liste.map(\.nom), "· envoyés :", demandes.count)
+            #endif
+        } catch {
+            #if DEBUG
+            print("[client] noms suivis : pas de réponse du Mac :", error)
+            #endif
+        }
+    }
+
     /// Un outil du Mac : sa réponse JSON.
     func appeler(_ outil: String, _ arguments: [String: Any] = [:], delai: TimeInterval = 30) async throws -> [String: Any] {
         guard let lien, let jeton = Self.jeton() else { throw Erreur.pasDeLien }
@@ -216,6 +238,7 @@ final class ClientMac: ObservableObject {
             if nouvelEtat == "unavailable" {
                 etat = .coffreIndisponible
                 await envoyerAnnotationsEnAttente()
+                await relayerSuivis()
                 return
             }
             let majLe = r["updated_at"] as? Double ?? 0
@@ -231,6 +254,7 @@ final class ClientMac: ObservableObject {
                 derniereSynchro = Date()
                 if majLe > 0 { majSurLeMac = Date(timeIntervalSince1970: majLe) }
                 await envoyerAnnotationsEnAttente()
+                await relayerSuivis()
                 precharger()
                 return
             }
@@ -264,6 +288,7 @@ final class ClientMac: ObservableObject {
             derniereSynchro = Date()
             await RechercheCoffre.partage.rechargerDepuisLaBase()
             await envoyerAnnotationsEnAttente()
+            await relayerSuivis()
             precharger()
             #if DEBUG
             print("[client] synchronisé :", distants.count, "documents reçus,", partis.count, "retirés")

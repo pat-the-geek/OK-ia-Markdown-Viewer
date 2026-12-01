@@ -539,7 +539,10 @@ private struct DetailEntiteCoffre: View {
             ToolbarItem(placement: .topBarTrailing) {
                 let suivi = suivis.suit(entite)
                 Button {
-                    if suivi { suivis.arreter(entite.id) } else {
+                    if ModeCoffre.courant == .client {
+                        // Un appareil relié : les noms suivis vivent sur le Mac (1.6, build 223).
+                        Task { notificationsRefusees = !(await suivis.basculerSurLeMac(entite)) }
+                    } else if suivi { suivis.arreter(entite.id) } else {
                         Task { notificationsRefusees = !(await suivis.suivre(entite)) }
                     }
                 } label: {

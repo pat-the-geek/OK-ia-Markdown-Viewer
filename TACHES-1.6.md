@@ -423,6 +423,14 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       cite le nom, la rubrique du point de la semaine, `mdviewer_list_followed` par curl ; **pas
       vu** : la notification elle-même (refusée dans ce simulateur depuis l'essai de la révision)
       et son ouverture du document, le Mac à l'écran.
+      **Sur un appareil relié, les noms suivis vivent sur le Mac (2/12/2026, build 223)** — Patrick :
+      « antropic est déjà suivi », alors que le serveur MCP du Mac n'en voyait aucun : suivi sur le
+      Duo client, le nom restait sur le Duo, et un client, qui ne lance pas d'analyse, ne relevait
+      jamais rien. Désormais « Suivre » sur un client s'applique tout de suite et part au Mac à la
+      relève (`mdviewer_app_followed`, réservé aux appareils) ; le Mac relève les arrivées à chaque
+      analyse, l'appareil reprend sa liste et avertit des nouvelles. Les noms suivis sur l'appareil
+      avant partent au Mac à la première relève. Vu au simulateur côté Mac (suivre, nom inconnu
+      ignoré, vu par list_followed, ne plus suivre) ; pas vu de bout en bout avec un vrai client.
 - [x] **10. Le coffre dans Siri, les widgets et Raccourcis** (widget pour tous, actions avec l'option ;
       effort moyen). « Interroger le coffre » et « Envoyer à un assistant » en App Intents (Siri :
       « Demande à md Viewer ce que disent mes rapports sur l'IA ») ; un widget du point de la semaine

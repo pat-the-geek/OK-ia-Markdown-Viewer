@@ -44,6 +44,9 @@ enum OutilsAppareils {
                                "key": .texte("La clé du document annoté (IdentiteDocument)."),
                                "block": .texte("Le bloc d'annotations (commentaire md-viewer-annotations).")],
                   requis: ["id", "key", "block"], ecrit: true),
+        MCP.Outil("mdviewer_app_followed", "Les noms suivis",
+                  "Pour les appareils reliés : applique leurs demandes (suivre, ne plus suivre) et rend les noms suivis du Mac, avec leurs documents arrivés (1.6, build 223).",
+                  proprietes: ["changes": .texte("Les demandes, en JSON : [{id, nom, type, suivre}].")]),
         MCP.Outil("mdviewer_app_ask", "Interroger le coffre",
                   "Pour les appareils reliés : « Interroger le coffre » sur le Mac, avec son modèle ; la réponse et ses sources.",
                   proprietes: ["question": .texte("La question.")], requis: ["question"]),
@@ -66,6 +69,7 @@ enum OutilsAppareils {
                 return (MCP.erreurOutil("Paramètres « id », « key » et « block » requis."), nil)
             }
             return (await ecrireAnnotations(id, cle: cle, bloc: bloc), id)
+        case "mdviewer_app_followed": return (nomsSuivis(a), nil)
         case "mdviewer_app_ask":
             guard let q = a["question"]?.texteOuNil, !q.trimmingCharacters(in: .whitespaces).isEmpty else {
                 return (MCP.erreurOutil("Paramètre « question » manquant."), nil)
@@ -87,6 +91,20 @@ enum OutilsAppareils {
     }
 
     // MARK: - Les outils
+
+    /// Les noms suivis vivent sur le Mac : les demandes de l'appareil, puis la liste.
+    private static func nomsSuivis(_ a: [String: MCP.Valeur]) -> Data {
+        let suivis = NomsSuivis.partage
+        var ignores: [String] = []
+        if let brut = a["changes"]?.texteOuNil, let d = brut.data(using: .utf8),
+           let demandes = try? JSONDecoder().decode([NomsSuivis.Demande].self, from: d), !demandes.isEmpty {
+            ignores = suivis.appliquer(demandes, analyse: AnalyseCoffre.partage)
+        }
+        let liste = (try? JSONEncoder().encode(suivis.suivis)).flatMap { try? JSONSerialization.jsonObject(with: $0) } ?? []
+        var r: [String: Any] = ["followed": liste]
+        if !ignores.isEmpty { r["ignored"] = ignores }
+        return MCP.contenuAppareil(r)
+    }
 
     private static func info() -> Data {
         MCP.contenuAppareil([

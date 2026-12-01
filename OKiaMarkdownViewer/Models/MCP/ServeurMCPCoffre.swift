@@ -116,6 +116,7 @@ final class ServeurMCPCoffre: ObservableObject {
         let env = ProcessInfo.processInfo.environment
         if env["OKIA_MCP"] != nil { UserDefaults.standard.set(true, forKey: Self.cleReglage) }
         if let j = env["OKIA_MCP_JETON"], !j.isEmpty { Trousseau.ecrire(j); jeton = j }
+        if let j = env["OKIA_APPAREIL_JETON"], !j.isEmpty { AppareilsRelies.partage.ajouterEssai(jeton: j) }
         #endif
         suiviAchat = AchatAnalytic.partage.$achete.removeDuplicates().sink { [weak self] _ in
             DispatchQueue.main.async { self?.appliquerReglage() }

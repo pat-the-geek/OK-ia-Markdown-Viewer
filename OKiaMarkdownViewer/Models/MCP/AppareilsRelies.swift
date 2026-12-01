@@ -69,6 +69,16 @@ final class AppareilsRelies: ObservableObject {
         return a
     }
 
+    #if DEBUG
+    /// OKIA_APPAREIL_JETON=mdva_… : un appareil d'essai connu, pour interroger les outils des
+    /// appareils depuis le terminal.
+    func ajouterEssai(jeton: String) {
+        guard jeton.hasPrefix("mdva_"), !appareils.contains(where: { $0.jeton == jeton }) else { return }
+        appareils.append(AppareilRelie(id: UUID().uuidString, nom: "Essai", jeton: jeton, cree: Date(), vu: nil))
+        Self.ecrire(appareils)
+    }
+    #endif
+
     func retirer(_ id: String) {
         appareils.removeAll { $0.id == id }
         Self.ecrire(appareils)

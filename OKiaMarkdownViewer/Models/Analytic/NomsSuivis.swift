@@ -13,6 +13,13 @@ import UserNotifications
 /// Seuls les documents *nouveaux pour ce nom* alertent : ceux qui le citaient déjà au moment de
 /// suivre, et un document réécrit qui le citait déjà, ne disent rien. Tout reste sur l'appareil
 /// (les réglages de l'app).
+///
+/// **Un appareil relié à un Mac** (1.6, build 223 ; Patrick, 2/12/2026 : « antropic est déjà
+/// suivi », alors que le serveur MCP du Mac ne voyait aucun nom suivi) : les noms suivis vivent
+/// sur le Mac, comme les annotations. « Suivre » s'applique tout de suite ici et part au Mac à la
+/// relève (`mdviewer_app_followed`) ; le Mac relève les documents nouveaux à chaque analyse, et
+/// l'appareil reprend sa liste et avertit des arrivées. Les noms suivis ici avant partent au Mac
+/// à la première relève.
 @MainActor
 final class NomsSuivis: ObservableObject {
     static let partage = NomsSuivis()
@@ -73,6 +80,100 @@ final class NomsSuivis: ObservableObject {
     func arreter(_ id: String) {
         suivis.removeAll { $0.id == id }
         enregistrer()
+    }
+
+    // MARK: - Le Mac et ses appareils (1.6)
+
+    /// Une demande d'un appareil relié : suivre ce nom, ou ne plus le suivre.
+    struct Demande: Codable, Sendable {
+        let id: String
+        let nom: String
+        let type: String
+        let suivre: Bool
+    }
+
+    private static let cleAttente = "okia.suivis.attente"
+    private static let cleRepris = "okia.suivis.reprisDuMac"
+
+    private var attente: [Demande] {
+        get { UserDefaults.standard.data(forKey: Self.cleAttente).flatMap { try? JSONDecoder().decode([Demande].self, from: $0) } ?? [] }
+        set { UserDefaults.standard.set(try? JSONEncoder().encode(newValue), forKey: Self.cleAttente) }
+    }
+
+    /// Appareil relié : suivre ou ne plus suivre, tout de suite ici, au Mac à la relève. Rend faux
+    /// si le système refuse les notifications.
+    func basculerSurLeMac(_ e: AnalyseCoffre.EntiteCoffre) async -> Bool {
+        let suivre = !suit(e)
+        if suivre {
+            suivis.append(Suivi(id: e.id, nom: e.entite.nom, type: e.entite.type.rawValue, depuis: Date(),
+                                vus: Set(e.presences.map(\.document))))
+            suivis.sort { $0.nom.localizedStandardCompare($1.nom) == .orderedAscending }
+        } else {
+            suivis.removeAll { $0.id == e.id }
+        }
+        enregistrer()
+        attente.append(Demande(id: e.id, nom: e.entite.nom, type: e.entite.type.rawValue, suivre: suivre))
+        Task { await ClientMac.partage.relayerSuivis() }
+        guard suivre else { return true }
+        return (try? await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])) ?? false
+    }
+
+    /// Ce qui part au Mac, et combien de demandes en attente cela couvre. À la première relève, les
+    /// noms suivis ici avant (quand ils vivaient sur l'appareil) partent aussi.
+    func demandesPourLeMac() -> (demandes: [Demande], enAttente: Int) {
+        let enAttente = attente
+        guard !UserDefaults.standard.bool(forKey: Self.cleRepris) else { return (enAttente, enAttente.count) }
+        let anciens = suivis.map { Demande(id: $0.id, nom: $0.nom, type: $0.type, suivre: true) }
+        return (anciens + enAttente, enAttente.count)
+    }
+
+    /// La liste du Mac, reprise ici ; ses arrivées nouvelles pour un nom déjà suivi ici avertissent.
+    func adopter(_ duMac: [Suivi], envoyees: Int) {
+        let premiere = !UserDefaults.standard.bool(forKey: Self.cleRepris)
+        if !premiere {
+            for s in duMac {
+                guard let ici = suivis.first(where: { $0.id == s.id }) else { continue }
+                let connues = Set(ici.arrivees.map(\.document))
+                let nouvelles = s.arrivees.filter { !connues.contains($0.document) }
+                if !nouvelles.isEmpty { alerter(s.nom, nouvelles, vault: VaultStore.partage) }
+            }
+        }
+        var reste = attente
+        reste.removeFirst(min(envoyees, reste.count))
+        attente = reste
+        UserDefaults.standard.set(true, forKey: Self.cleRepris)
+        // Les demandes pas encore parties restent appliquées ici.
+        var liste = duMac
+        for d in reste {
+            if d.suivre, !liste.contains(where: { $0.id == d.id }),
+               let ici = suivis.first(where: { $0.id == d.id }) { liste.append(ici) }
+            if !d.suivre { liste.removeAll { $0.id == d.id } }
+        }
+        suivis = liste.sorted { $0.nom.localizedStandardCompare($1.nom) == .orderedAscending }
+        enregistrer()
+    }
+
+    /// Sur le Mac : les demandes d'un appareil relié, sans demander ici l'autorisation des
+    /// notifications. Un nom que l'analyse du Mac ne connaît pas n'est pas suivi (ses documents
+    /// déjà là alerteraient tous) : il est rendu dans `ignores`.
+    func appliquer(_ demandes: [Demande], analyse: AnalyseCoffre) -> [String] {
+        var ignores: [String] = []
+        for d in demandes {
+            if d.suivre {
+                guard !suivis.contains(where: { $0.id == d.id }) else { continue }
+                guard let e = analyse.entites.first(where: { $0.id == d.id }) ?? analyse.entite(nommee: d.nom) else {
+                    ignores.append(d.nom); continue
+                }
+                guard !suit(e) else { continue }
+                suivis.append(Suivi(id: e.id, nom: e.entite.nom, type: e.entite.type.rawValue, depuis: Date(),
+                                    vus: Set(e.presences.map(\.document))))
+            } else {
+                suivis.removeAll { $0.id == d.id || $0.nom == d.nom }
+            }
+        }
+        suivis.sort { $0.nom.localizedStandardCompare($1.nom) == .orderedAscending }
+        enregistrer()
+        return ignores
     }
 
     // MARK: - Pendant l'analyse
