@@ -558,6 +558,11 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       recherche, analyse, frise, annotations, fichiers du coffre) ; le même fichier relu n'y entre
       pas, l'accueil l'efface. Vu au simulateur : « Voyage d'étude » → Entités → Emmanuel Macron →
       « note-008 » → ‹ → « Voyage d'étude ».
+      Puis « Lorsque je viens d'un doc puis entité puis doc. Je dois pouvoir faire un retour sur
+      entité » : l'historique garde la fiche d'entité d'où l'on est parti (`DocumentStore.Precedent`) ;
+      le retour rouvre le document puis la fiche (`RouvrirFiche`). Vu au simulateur : « Voyage
+      d'étude » → Entités → Emmanuel Macron → « note-008 » → ‹ → « Voyage d'étude » et la fiche de
+      Macron rouverte.
       **Une personne rangée parmi les lieux (1/12/2026, vu au simulateur)** : Angela Merkel, sa
       propre fiche (Q567), classée « lieu ». La règle « une personne dont le nom désigne un lieu »
       prenait sa fiche pour un lieu quand Wikidata ne rendait pas les classes (P31 absentes, il

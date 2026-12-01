@@ -115,6 +115,8 @@ struct FicheEntiteView: View {
                 .font(.subheadline)
                 ForEach(e.presences) { p in
                     Button {
+                        // 1.6 : le retour depuis ce document rouvrira cette fiche.
+                        store.ouvertureDepuis(entite: entite)
                         NotificationCenter.default.post(name: .okiaOuvrirRapport, object: store, userInfo: ["id": p.document])
                     } label: {
                         // 1.6 : la vignette du document (Patrick, 1/12/2026).

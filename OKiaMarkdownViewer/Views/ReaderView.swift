@@ -621,6 +621,7 @@ struct ReaderView: View {
         // Un document du coffre ouvert depuis la fiche d'une entité (« Dans le coffre ») : les feuilles
         // des entités se ferment, sinon le document s'ouvre dessous, caché (Patrick, 12/11/2026 :
         // « On devrait pouvoir ouvrir les documents »).
+        .modifier(RouvrirFiche(store: store, fiche: $ficheTouchee))
         .modifier(SurOuvertureRapport(store: store) {
             ficheTouchee = nil
             showEntites = false
@@ -1272,7 +1273,7 @@ struct ReaderView: View {
     private var boutonRetour: some View {
         Button { store.revenir() } label: { Image(systemName: "chevron.backward") }
             .keyboardShortcut("[", modifiers: .command)
-            .accessibilityLabel(tr("Revenir à « %@ »", store.precedents.last.map { ($0.filename as NSString).deletingPathExtension } ?? ""))
+            .accessibilityLabel(tr("Revenir à « %@ »", store.precedents.last.map { $0.entite?.nom ?? ($0.document.filename as NSString).deletingPathExtension } ?? ""))
     }
 
     /// La barre d'outils du système. Les commandes y vont par groupes — chacun sa capsule de
@@ -3256,6 +3257,20 @@ private struct SurOuvertureRapport: ViewModifier {
     func body(content: Content) -> some View {
         content.onReceive(NotificationCenter.default.publisher(for: .okiaOuvrirRapport)) { note in
             if note.estPour(store) { action() }
+        }
+    }
+}
+
+/// 1.6 : le retour vers un document quitté depuis la fiche d'une entité rouvre cette fiche, une
+/// fois le document affiché (`DocumentStore.revenir`).
+private struct RouvrirFiche: ViewModifier {
+    @ObservedObject var store: DocumentStore
+    @Binding var fiche: EntiteDocument?
+    func body(content: Content) -> some View {
+        content.onChange(of: store.ficheARouvrir?.id) { _, id in
+            guard id != nil, let e = store.ficheARouvrir else { return }
+            store.ficheARouvrir = nil
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { fiche = e }
         }
     }
 }

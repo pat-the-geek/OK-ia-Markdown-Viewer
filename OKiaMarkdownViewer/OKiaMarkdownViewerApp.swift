@@ -46,24 +46,42 @@ final class DocumentStore: ObservableObject {
     /// recherche, l'analyse, la frise, les annotations, les fichiers du coffre —, le document qu'on
     /// lisait y entre. L'accueil efface l'historique ; le même fichier relu (une mise à jour, des
     /// notes écrites) n'y entre pas.
-    @Published private(set) var precedents: [MarkdownDocument] = []
+    @Published private(set) var precedents: [Precedent] = []
     private var enRetour = false
 
-    /// Revient au document d'avant le dernier lien suivi.
+    /// Un pas en arrière : le document quitté, et la fiche d'entité d'où l'on est parti s'il y en
+    /// avait une — le retour la rouvre (Patrick, 1/12/2026 : « Lorsque je viens d'un doc puis entité
+    /// puis doc. Je dois pouvoir faire un retour sur entité »).
+    struct Precedent {
+        let document: MarkdownDocument
+        let entite: EntiteDocument?
+    }
+
+    /// La fiche d'entité d'où part l'ouverture en cours (`FicheEntiteView`, « Dans le coffre »).
+    private var depuisEntite: EntiteDocument?
+    /// Au retour : la fiche à rouvrir sur le document retrouvé (le lecteur la prend et l'efface).
+    @Published var ficheARouvrir: EntiteDocument?
+
+    /// Un document va s'ouvrir depuis la fiche de cette entité : le retour y ramènera.
+    func ouvertureDepuis(entite: EntiteDocument) { depuisEntite = entite }
+
+    /// Revient au document d'avant, et à la fiche d'entité qu'on y avait ouverte.
     func revenir() {
         guard let p = precedents.popLast() else { return }
         enRetour = true
-        document = p
+        document = p.document
+        ficheARouvrir = p.entite
     }
 
     private func noterChangement(de ancien: MarkdownDocument?) {
-        defer { enRetour = false }
+        let entite = depuisEntite
+        defer { enRetour = false; depuisEntite = nil }
         guard let nouveau = document else {
             precedents = []; return
         }
         guard let ancien, nouveau.id != ancien.id, !enRetour else { return }
         guard !Self.memeFichier(ancien, nouveau) else { return }
-        precedents.append(ancien)
+        precedents.append(Precedent(document: ancien, entite: entite))
         if precedents.count > 30 { precedents.removeFirst(precedents.count - 30) }
     }
 
