@@ -297,28 +297,52 @@ struct FichiersCoffreView: View {
         if selection { barreSelection }
     }
 
+    /// En bas, pendant la sélection : tout cocher, le nombre, l'envoi. Sur le Duo plié, la barre
+    /// est étroite et les mots se coupaient (« En-voye-r », Patrick, 1/12/2026, build 228) : rien ne
+    /// passe à la ligne, et faute de place « Tout sélectionner » devient une icône.
     private var barreSelection: some View {
         let visibles = documents(dans: dossierCourant).map(\.id)
         let tous = !visibles.isEmpty && Set(visibles).isSubset(of: coches)
-        return HStack(spacing: 12) {
-            Button(tous ? tr("Tout désélectionner") : tr("Tout sélectionner")) {
+        return ViewThatFits(in: .horizontal) {
+            ligneSelection(visibles: visibles, tous: tous, icone: false)
+            ligneSelection(visibles: visibles, tous: tous, icone: true)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .frame(maxWidth: .infinity)
+        .background(.bar)
+    }
+
+    private func ligneSelection(visibles: [String], tous: Bool, icone: Bool) -> some View {
+        HStack(spacing: 12) {
+            Button {
                 if tous { coches.subtract(visibles) } else { coches.formUnion(visibles) }
+            } label: {
+                if icone {
+                    Image(systemName: tous ? "circle.dashed" : "checkmark.circle")
+                        .font(.title3)
+                        .accessibilityLabel(tous ? tr("Tout désélectionner") : tr("Tout sélectionner"))
+                } else {
+                    Text(tous ? tr("Tout désélectionner") : tr("Tout sélectionner")).lineLimit(1)
+                }
             }
             .disabled(visibles.isEmpty)
+            .fixedSize()
             Spacer(minLength: 4)
             Text(coches.count == 1 ? tr("1 document") : tr("%d documents", coches.count))
                 .font(.footnote.monospacedDigit())
                 .foregroundStyle(.secondary)
+                .lineLimit(1)
+                .fixedSize()
             Spacer(minLength: 4)
             Button { envoyer(Array(coches)) } label: {
                 Label(enColonnes ? tr("Envoyer à un assistant") : tr("Envoyer"), systemImage: "paperplane")
+                    .lineLimit(1)
             }
             .buttonStyle(.borderedProminent)
+            .fixedSize()
             .disabled(coches.isEmpty)
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(.bar)
     }
 
     /// Le dossier affiché : la colonne du milieu, ou la dernière page de la pile.

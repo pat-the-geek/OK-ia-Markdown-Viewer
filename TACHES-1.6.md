@@ -485,7 +485,10 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       l'année ». `FeuilletCalendrier` (FriseView) : le mois abrégé sur une bande rouge, le jour en
       grand, l'année dessous ; une année seule, la bande vide et l'année au milieu ; VoiceOver lit la
       date en toutes lettres. Vu au simulateur, clair et sombre.
-      **« Fichiers du coffre » (1/12/2026, pas encore dans un build)** — Patrick : « comment choisir
+      **« Fichiers du coffre » (1/12/2026, build 228 ; validé par Patrick sur l'iMac et sur le Duo relié, envoi compris)**
+      Sur le Duo plié, la barre de la sélection coupait « En-voye-r » : rien ne passe plus à la
+      ligne, et faute de place « Tout sélectionner » devient une icône (`ViewThatFits`, pas encore
+      dans un build). — Patrick : « comment choisir
       plusieurs fichiers à envoyer à un agent ??? », « je ne vois pas l'avion en papier » (sur un
       appareil relié, l'accueil montre le coffre du Mac, sans avion), puis une capture de l'app
       Fichiers : « on devrait ajouter un panel pour afficher tous les fichiers du coffre comme dans un
