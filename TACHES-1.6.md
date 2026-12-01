@@ -440,8 +440,10 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       de la semaine, le toucher ouvre l'analyse (`mdviewer://analyse`). Textes en 15 langues.
       Essayé au simulateur : le widget dans la galerie, petit et moyen, avec les vraies données.
       **Pas essayé** : Siri à voix haute et les actions dans Raccourcis ; le widget sur Mac.
-      **À vérifier au prochain build** : la nouvelle extension a un identifiant à elle
-      (`ch.ok-ia.markdownviewer.widget`), que la signature automatique doit enregistrer chez Apple.
+      **Embarqué au build 217 (1/12/2026)**, une fois le compte connecté dans Xcode : la signature
+      automatique a enregistré l'extension (`ch.ok-ia.markdownviewer.widget`, groupe d'apps) ; elle
+      est dans l'app iOS et dans l'app Mac, signée pour la distribution. À vérifier chez Patrick :
+      l'ajouter sur l'écran d'accueil et sur le Mac, le voir changer après une analyse.
 
 ## La base locale du coffre (décidée le 30/11/2026)
 
