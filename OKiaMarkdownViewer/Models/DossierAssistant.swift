@@ -20,6 +20,9 @@ enum DossierAssistant {
             case coffre(String)
             /// Un document analysé (importé, fiche d'une page web).
             case fichier(URL)
+            /// Un appareil relié : un document du Mac, par son identifiant. Sa copie reçue du Mac,
+            /// sinon le texte que la base locale en garde (`ClientMac`).
+            case mac(String)
         }
         let id: String
         let titre: String
@@ -43,6 +46,9 @@ enum DossierAssistant {
     /// Un document d'après son identifiant : celui d'un rapport du coffre (`sous-dossier/nom`, avec
     /// ou sans `coffre:`) ou d'un document analysé (`analyse:chemin`).
     @MainActor static func source(id: String, titre: String?, date: Date?, vault: VaultStore) -> Source? {
+        // 1.6, appareil relié : rien ne se lit dans le coffre de l'appareil (Patrick, 1/12/2026 :
+        // « comment choisir plusieurs fichiers à envoyer à un agent ??? » — la liste restait vide).
+        if ModeCoffre.courant == .client { return sourceDuMac(id: id, titre: titre, date: date) }
         if id.hasPrefix("analyse:") {
             guard let url = RechercheCoffre.urlAnalyse(id) else { return nil }
             let nom = (url.lastPathComponent as NSString).deletingPathExtension
@@ -61,12 +67,32 @@ enum DossierAssistant {
     /// Tous les documents du coffre téléchargés sur l'appareil, du plus récent au plus ancien :
     /// le choix dans le coffre.
     @MainActor static func sources(vault: VaultStore) -> [Source] {
+        if ModeCoffre.courant == .client {
+            return RechercheCoffre.partage.documents.values.sorted { $0.modifie > $1.modifie }
+                .compactMap { sourceDuMac(id: $0.id, titre: nil, date: nil) }
+        }
         // Les dossiers exclus des assistants ne se proposent pas (1.6, `ProtectionAssistants`).
-        vault.reports.filter { $0.downloaded && !ProtectionAssistants.exclu($0) }.map { r in
+        return vault.reports.filter { $0.downloaded && !ProtectionAssistants.exclu($0) }.map { r in
             let chemin = r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name
             return Source(id: "coffre:" + r.id, titre: (r.name as NSString).deletingPathExtension,
                           lieu: chemin, date: r.modified, origine: .coffre(chemin))
         }
+    }
+
+    /// Un document du Mac relié, d'après la liste que le Mac a envoyée (`RechercheCoffre.documents`).
+    @MainActor static func sourceDuMac(id: String, titre: String?, date: Date?) -> Source? {
+        let cle = id.hasPrefix("coffre:") || id.hasPrefix("analyse:") ? id : "coffre:" + id
+        guard let f = RechercheCoffre.partage.documents[cle], !ProtectionAssistants.exclu(id: cle) else { return nil }
+        return Source(id: cle, titre: titre ?? f.titre, lieu: lieuDuMac(cle), date: date ?? f.modifie, origine: .mac(cle))
+    }
+
+    /// « Clients/2026/a.md », ou « Documents analysés · a.md ».
+    @MainActor static func lieuDuMac(_ id: String) -> String {
+        if id.hasPrefix("analyse:") {
+            return tr("Documents analysés") + " · " + (id as NSString).lastPathComponent
+        }
+        let brut = id.hasPrefix("coffre:") ? String(id.dropFirst("coffre:".count)) : id
+        return brut.trimmingCharacters(in: CharacterSet(charactersIn: "/"))
     }
 
     /// Le document ouvert dans le lecteur. Son emplacement dans le coffre s'il y est, sinon son nom.
@@ -160,6 +186,10 @@ enum DossierAssistant {
             guard let racine else { return nil }
             url = racine.appendingPathComponent(chemin)
         case .fichier(let u): url = u
+        case .mac(let id):
+            // La copie reçue du Mac (« pour lire sans le Mac »), sinon le texte de la base.
+            if let u = ClientMac.cheminCache(id), let t = try? String(contentsOf: u, encoding: .utf8) { return t }
+            return BaseCoffre.partage.textes([id]).first?.texte
         }
         var texte: String?
         var erreur: NSError?

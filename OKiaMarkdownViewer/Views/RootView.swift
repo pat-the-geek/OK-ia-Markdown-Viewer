@@ -184,6 +184,7 @@ struct RootView: View {
         // Interroger le coffre sur l'appareil (option Analytic, 1.6) : dans son propre modificateur,
         // la chaîne de cette vue dépassait ce que le compilateur vérifie en temps raisonnable.
         .modifier(BrancheInterrogerCoffre(store: store))
+        .modifier(BrancheFichiersCoffre(store: store))
         // Les modes « à l'ouverture » et « en continu » de l'analyse du coffre (1.6).
         .modifier(AnalyseAutomatique(store: store))
         .modifier(LienMacPropose())
@@ -462,6 +463,24 @@ private struct BrancheInterrogerCoffre: ViewModifier {
                 guard note.estPour(store) else { return }
                 NotificationCenter.default.post(name: .okiaRechercheCoffre, object: store,
                                                 userInfo: ["requete": Self.questionHarnais, "interroger": true])
+            }
+    }
+}
+
+/// « Fichiers du coffre » (1.6) : tous les documents, par dossier, à ouvrir ou à envoyer ensemble à
+/// un assistant (Patrick, 1/12/2026). Pour tous : la liste du coffre n'est pas réservée à l'option.
+private struct BrancheFichiersCoffre: ViewModifier {
+    let store: DocumentStore
+    @State private var ouvert = false
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .okiaFichiersCoffre)) { note in
+                guard note.estPour(store) else { return }
+                ouvert = true
+            }
+            .feuilleOuFenetreEntiere(isPresented: $ouvert) {
+                FichiersCoffreView(ouvrir: { id in store.ouvrirTrouve(id) })
             }
     }
 }

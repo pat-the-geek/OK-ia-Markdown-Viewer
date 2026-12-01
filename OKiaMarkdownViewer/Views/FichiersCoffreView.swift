@@ -1,0 +1,561 @@
+import SwiftUI
+
+/// Un document dans le panneau « Fichiers du coffre ».
+struct FichierCoffre: Identifiable, Hashable {
+    /// `coffre:sous-dossier/nom` ou `analyse:…`, comme la recherche du coffre.
+    let id: String
+    let nom: String
+    /// Son dossier depuis la racine du coffre (« » à la racine), ou `FichiersCoffreView.analyses`.
+    let dossier: String
+    let modifie: Date
+    /// Libéré dans iCloud : il se télécharge à l'ouverture.
+    var libere = false
+
+    var titre: String { (nom as NSString).deletingPathExtension }
+    /// L'identifiant que prennent les vignettes (`VignetteDocumentLigne`) : celui du rapport.
+    var vignette: String { id.hasPrefix("coffre:") ? String(id.dropFirst("coffre:".count)) : id }
+}
+
+/// 1.6 — « Fichiers du coffre » (Patrick, 1/12/2026, capture de l'app Fichiers : « on devrait
+/// ajouter un panel pour afficher tous les fichiers du coffre comme dans un format liste de
+/// fichier ») : tous les documents du coffre, rangés par dossier.
+///
+/// - **iPad et Mac** : trois colonnes, comme Fichiers — les dossiers, les documents du dossier
+///   choisi (groupés par date, ou par nom), l'aperçu du document touché.
+/// - **iPhone et Duo plié** : une liste qui descend de dossier en dossier ; un document ouvre son
+///   aperçu.
+/// - **« Sélectionner »** : cocher des documents, de plusieurs dossiers, et les envoyer ensemble à
+///   un assistant (« comment choisir plusieurs fichiers à envoyer à un agent ??? »).
+///
+/// Sur un appareil relié, la liste est celle du Mac (`RechercheCoffre.documents`, remplie par
+/// `ClientMac`) : rien ne se lit sur le disque.
+struct FichiersCoffreView: View {
+    let ouvrir: (String) -> Void
+
+    static let racine = ""
+    static let recents = "\u{1}recents"
+    static let analyses = "\u{1}analyses"
+
+    enum Tri: String { case date, nom }
+    enum Etape: Hashable { case dossier(String), document(String) }
+
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.horizontalSizeClass) private var classe
+    @ObservedObject private var vault = VaultStore.partage
+    @ObservedObject private var recherche = RechercheCoffre.partage
+    @ObservedObject private var client = ClientMac.partage
+    @ObservedObject private var loc = Localization.shared
+
+    @State private var fichiers: [FichierCoffre] = []
+    @State private var parId: [String: FichierCoffre] = [:]
+    /// Tous les dossiers du coffre, dans l'ordre de l'arbre.
+    @State private var dossiers: [String] = []
+    /// Les documents de chaque dossier, sous-dossiers compris.
+    @State private var comptes: [String: Int] = [:]
+    @State private var dossier = FichiersCoffreView.racine
+    @State private var choisi: String?
+    @State private var chemin: [Etape] = []
+    @State private var selection = false
+    @State private var coches: Set<String> = []
+    @State private var filtre = ""
+    @AppStorage("okia.fichiersCoffre.tri") private var tri: Tri = .date
+    @State private var dossierAssistant: DemandeDossier?
+    @State private var rienAEnvoyer = false
+
+    private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
+    private var enColonnes: Bool { classe == .regular }
+
+    var body: some View {
+        Group {
+            if enColonnes { colonnes } else { pile }
+        }
+        .tint(orange)
+        .onAppear { reconstruire() }
+        .onChange(of: vault.reports) { _, _ in reconstruire() }
+        .onChange(of: recherche.documents.count) { _, _ in reconstruire() }
+        .onChange(of: selection) { _, oui in if !oui { coches = [] } }
+        .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
+        .alert(tr("Rien à envoyer"), isPresented: $rienAEnvoyer) {
+            Button("OK", role: .cancel) {}
+        } message: {
+            Text(tr("Ces documents sont dans iCloud ou dans un dossier à l’abri des assistants."))
+        }
+    }
+
+    // MARK: - Les deux mises en page
+
+    private var colonnes: some View {
+        NavigationStack {
+            HStack(spacing: 0) {
+                barreLaterale.frame(width: 250)
+                Divider()
+                liste(dossier).frame(maxWidth: .infinity)
+                Divider()
+                colonneApercu.frame(width: 320)
+            }
+            .navigationTitle(filtre.isEmpty ? nomDossier(dossier) : tr("Fichiers du coffre"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { barre(fermer: true) }
+            .searchable(text: $filtre, placement: .toolbar, prompt: tr("Rechercher"))
+            .safeAreaInset(edge: .bottom) { barreSelectionSiBesoin }
+        }
+        #if targetEnvironment(macCatalyst)
+        .frame(minWidth: 900, minHeight: 560)
+        #endif
+    }
+
+    private var pile: some View {
+        NavigationStack(path: $chemin) {
+            page(Self.racine, titre: tr("Fichiers du coffre"), fermer: true)
+                .navigationDestination(for: Etape.self) { e in destination(e) }
+        }
+    }
+
+    private func page(_ cle: String, titre: String, fermer: Bool) -> some View {
+        liste(cle)
+            .navigationTitle(titre)
+            .toolbar { barre(fermer: fermer) }
+            .searchable(text: $filtre, prompt: tr("Rechercher"))
+            .safeAreaInset(edge: .bottom) { barreSelectionSiBesoin }
+    }
+
+    @ViewBuilder private func destination(_ e: Etape) -> some View {
+        switch e {
+        case .dossier(let cle):
+            page(cle, titre: nomDossier(cle), fermer: false)
+        case .document(let id):
+            if let f = parId[id] {
+                ApercuFichierCoffre(fichier: f, dossier: nomDossier(f.dossier),
+                                    ouvrir: { ouvrirDocument(id) }, envoyer: { envoyer([id]) })
+                    .navigationTitle(f.titre)
+                    .navigationBarTitleDisplayMode(.inline)
+            }
+        }
+    }
+
+    @ToolbarContentBuilder private func barre(fermer: Bool) -> some ToolbarContent {
+        if fermer {
+            ToolbarItem(placement: .topBarLeading) { Button(tr("Fermer")) { dismiss() } }
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Menu {
+                Picker(tr("Trier par"), selection: $tri) {
+                    Label(tr("Date"), systemImage: "calendar").tag(Tri.date)
+                    Label(tr("Nom"), systemImage: "textformat").tag(Tri.nom)
+                }
+            } label: {
+                Image(systemName: "arrow.up.arrow.down")
+            }
+            .accessibilityLabel(tr("Trier par"))
+        }
+        ToolbarItem(placement: .topBarTrailing) {
+            Button(selection ? tr("OK") : tr("Sélectionner")) { selection.toggle() }
+        }
+    }
+
+    // MARK: - Les dossiers
+
+    private var barreLaterale: some View {
+        List {
+            Section {
+                ligneLaterale(Self.recents)
+                ligneLaterale(Self.racine)
+                ForEach(dossiers, id: \.self) { ligneLaterale($0) }
+                if (comptes[Self.analyses] ?? 0) > 0 { ligneLaterale(Self.analyses) }
+            }
+        }
+        .listStyle(.sidebar)
+    }
+
+    private func ligneLaterale(_ cle: String) -> some View {
+        Button {
+            dossier = cle
+            choisi = nil
+            filtre = ""
+        } label: {
+            HStack(spacing: 8) {
+                Image(systemName: icone(cle)).foregroundStyle(orange).frame(width: 22)
+                Text(nomDossier(cle)).lineLimit(1)
+                Spacer(minLength: 4)
+                Text("\(comptes[cle] ?? 0)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+            }
+            .padding(.leading, CGFloat(profondeur(cle)) * 14)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .listRowBackground(dossier == cle ? orange.opacity(0.2) : nil)
+        .accessibilityAddTraits(dossier == cle ? .isSelected : [])
+    }
+
+    // MARK: - Les documents d'un dossier
+
+    private func liste(_ cle: String) -> some View {
+        let docs = documents(dans: cle)
+        let sous = filtre.isEmpty ? sousDossiers(de: cle) : []
+        let lieu = cle == Self.recents || !filtre.isEmpty
+        return List {
+            if !sous.isEmpty {
+                Section { ForEach(sous, id: \.self) { ligneDossier($0) } }
+            }
+            if docs.isEmpty {
+                if sous.isEmpty {
+                    Text(filtre.isEmpty ? tr("Ce dossier est vide.") : tr("Aucun résultat"))
+                        .foregroundStyle(.secondary)
+                }
+            } else if tri == .date {
+                ForEach(DecoupageParDate.grouper(docs, date: \.modifie)) { g in
+                    Section(g.titre) { ForEach(g.elements) { ligneDocument($0, lieu: lieu) } }
+                }
+            } else {
+                Section { ForEach(docs) { ligneDocument($0, lieu: lieu) } }
+            }
+        }
+        .modifier(StyleListe(colonnes: enColonnes))
+    }
+
+    /// Sans cadre dans la colonne du milieu ; en cartes sur la pile.
+    private struct StyleListe: ViewModifier {
+        let colonnes: Bool
+        func body(content: Content) -> some View {
+            if colonnes { content.listStyle(.plain) } else { content.listStyle(.insetGrouped) }
+        }
+    }
+
+    @ViewBuilder private func ligneDossier(_ cle: String) -> some View {
+        let contenu = HStack(spacing: 12) {
+            Image(systemName: icone(cle)).font(.title2).foregroundStyle(orange).frame(width: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(nomDossier(cle)).foregroundStyle(.primary).lineLimit(1)
+                Text(compte(comptes[cle] ?? 0)).font(.caption).foregroundStyle(.secondary)
+            }
+            Spacer(minLength: 0)
+        }
+        .contentShape(Rectangle())
+        if enColonnes {
+            Button {
+                dossier = cle
+                choisi = nil
+            } label: { contenu }
+            .buttonStyle(.plain)
+        } else {
+            NavigationLink(value: Etape.dossier(cle)) { contenu }
+        }
+    }
+
+    @ViewBuilder private func ligneDocument(_ f: FichierCoffre, lieu: Bool) -> some View {
+        let coche = coches.contains(f.id)
+        let contenu = HStack(spacing: 12) {
+            if selection {
+                Image(systemName: coche ? "checkmark.circle.fill" : "circle")
+                    .font(.title3)
+                    .foregroundStyle(coche ? orange : .secondary)
+            }
+            VignetteDocumentLigne(id: f.vignette, nom: f.titre, largeur: 44)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(f.titre).foregroundStyle(.primary).lineLimit(2)
+                Text(sousTitre(f, lieu: lieu)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+            }
+            Spacer(minLength: 0)
+            if f.libere {
+                Image(systemName: "icloud.and.arrow.down").foregroundStyle(.secondary)
+            }
+        }
+        .contentShape(Rectangle())
+        Group {
+            if selection {
+                Button { if coche { coches.remove(f.id) } else { coches.insert(f.id) } } label: { contenu }
+                    .buttonStyle(.plain)
+                    .accessibilityAddTraits(coche ? .isSelected : [])
+            } else if enColonnes {
+                Button { choisi = f.id } label: { contenu }
+                    .buttonStyle(.plain)
+                    .listRowBackground(choisi == f.id ? orange.opacity(0.2) : nil)
+            } else {
+                NavigationLink(value: Etape.document(f.id)) { contenu }
+            }
+        }
+        .contextMenu {
+            Button { ouvrirDocument(f.id) } label: { Label(tr("Ouvrir"), systemImage: "doc.text") }
+            Button { envoyer([f.id]) } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
+        }
+    }
+
+    @ViewBuilder private var colonneApercu: some View {
+        if let id = choisi, let f = parId[id] {
+            ApercuFichierCoffre(fichier: f, dossier: nomDossier(f.dossier),
+                                ouvrir: { ouvrirDocument(id) }, envoyer: { envoyer([id]) })
+                .id(id)
+        } else {
+            ContentUnavailableView(tr("Aucun document choisi"), systemImage: "doc.text",
+                                   description: Text(tr("Touchez un document pour en voir l’aperçu.")))
+        }
+    }
+
+    // MARK: - La sélection
+
+    @ViewBuilder private var barreSelectionSiBesoin: some View {
+        if selection { barreSelection }
+    }
+
+    private var barreSelection: some View {
+        let visibles = documents(dans: dossierCourant).map(\.id)
+        let tous = !visibles.isEmpty && Set(visibles).isSubset(of: coches)
+        return HStack(spacing: 12) {
+            Button(tous ? tr("Tout désélectionner") : tr("Tout sélectionner")) {
+                if tous { coches.subtract(visibles) } else { coches.formUnion(visibles) }
+            }
+            .disabled(visibles.isEmpty)
+            Spacer(minLength: 4)
+            Text(coches.count == 1 ? tr("1 document") : tr("%d documents", coches.count))
+                .font(.footnote.monospacedDigit())
+                .foregroundStyle(.secondary)
+            Spacer(minLength: 4)
+            Button { envoyer(Array(coches)) } label: {
+                Label(enColonnes ? tr("Envoyer à un assistant") : tr("Envoyer"), systemImage: "paperplane")
+            }
+            .buttonStyle(.borderedProminent)
+            .disabled(coches.isEmpty)
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 10)
+        .background(.bar)
+    }
+
+    /// Le dossier affiché : la colonne du milieu, ou la dernière page de la pile.
+    private var dossierCourant: String {
+        if enColonnes { return dossier }
+        for e in chemin.reversed() { if case .dossier(let c) = e { return c } }
+        return Self.racine
+    }
+
+    // MARK: - Les gestes
+
+    private func ouvrirDocument(_ id: String) {
+        ouvrir(id)
+        dismiss()
+    }
+
+    /// Les documents choisis, du plus récent au plus ancien, tous cochés.
+    private func envoyer(_ ids: [String]) {
+        let tries = ids.compactMap { parId[$0] }.sorted { $0.modifie > $1.modifie }
+        let sources = tries.compactMap {
+            DossierAssistant.source(id: $0.id, titre: $0.titre, date: $0.modifie, vault: vault)
+        }
+        guard !sources.isEmpty else { rienAEnvoyer = true; return }
+        let courant = dossierCourant == Self.recents ? Self.racine : dossierCourant
+        let titre = sources.count == 1 ? sources[0].titre : nomDossier(courant)
+        dossierAssistant = DemandeDossier(titre: titre, sources: sources, cochesDAvance: Set(sources.map(\.id)))
+    }
+
+    // MARK: - La liste
+
+    private func reconstruire() {
+        var liste: [FichierCoffre] = []
+        if ModeCoffre.courant == .client {
+            for f in recherche.documents.values {
+                if f.id.hasPrefix("analyse:") {
+                    liste.append(FichierCoffre(id: f.id, nom: (f.id as NSString).lastPathComponent,
+                                               dossier: Self.analyses, modifie: f.modifie))
+                } else {
+                    let c = DossierAssistant.lieuDuMac(f.id)
+                    liste.append(FichierCoffre(id: f.id, nom: (c as NSString).lastPathComponent,
+                                               dossier: (c as NSString).deletingLastPathComponent, modifie: f.modifie))
+                }
+            }
+        } else {
+            for r in vault.reports {
+                liste.append(FichierCoffre(id: "coffre:" + r.id, nom: r.name, dossier: r.subfolder,
+                                           modifie: r.modified, libere: r.libere))
+            }
+            for f in recherche.documents.values where f.source == .analyse {
+                liste.append(FichierCoffre(id: f.id, nom: (f.id as NSString).lastPathComponent,
+                                           dossier: Self.analyses, modifie: f.modifie))
+            }
+        }
+        liste.sort { $0.modifie > $1.modifie }
+
+        var tous = Set<String>()
+        var n: [String: Int] = [:]
+        for f in liste {
+            n[Self.recents, default: 0] += 1
+            if f.dossier == Self.analyses { n[Self.analyses, default: 0] += 1; continue }
+            n[Self.racine, default: 0] += 1
+            var d = f.dossier
+            while !d.isEmpty {
+                tous.insert(d)
+                n[d, default: 0] += 1
+                d = (d as NSString).deletingLastPathComponent
+            }
+        }
+        fichiers = liste
+        parId = Dictionary(liste.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+        comptes = n
+        // L'ordre de l'arbre : morceau par morceau, comme le Finder.
+        dossiers = tous.sorted { a, b in
+            let x = a.split(separator: "/"), y = b.split(separator: "/")
+            for (p, q) in zip(x, y) where p != q {
+                return String(p).localizedStandardCompare(String(q)) == .orderedAscending
+            }
+            return x.count < y.count
+        }
+        if choisi.map({ parId[$0] == nil }) == true { choisi = nil }
+        coches = coches.filter { parId[$0] != nil }
+    }
+
+    private func documents(dans cle: String) -> [FichierCoffre] {
+        let q = Self.plier(filtre.trimmingCharacters(in: .whitespaces))
+        let docs: [FichierCoffre]
+        if !q.isEmpty {
+            docs = fichiers.filter { dansOuSous($0.dossier, cle) && Self.plier($0.nom + " " + $0.dossier).contains(q) }
+        } else if cle == Self.recents {
+            docs = fichiers
+        } else {
+            docs = fichiers.filter { $0.dossier == cle }
+        }
+        guard tri == .nom else { return docs }
+        return docs.sorted { $0.titre.localizedStandardCompare($1.titre) == .orderedAscending }
+    }
+
+    private func dansOuSous(_ d: String, _ cle: String) -> Bool {
+        switch cle {
+        case Self.recents, Self.racine: return true
+        case Self.analyses: return d == Self.analyses
+        default: return d == cle || d.hasPrefix(cle + "/")
+        }
+    }
+
+    private func sousDossiers(de cle: String) -> [String] {
+        guard cle != Self.recents, cle != Self.analyses else { return [] }
+        var sous = dossiers.filter { ($0 as NSString).deletingLastPathComponent == cle }
+        if cle == Self.racine {
+            if (comptes[Self.analyses] ?? 0) > 0 { sous.append(Self.analyses) }
+            // Sur la pile, « Récents » en tête, comme dans Fichiers.
+            if !enColonnes { sous.insert(Self.recents, at: 0) }
+        }
+        return sous
+    }
+
+    // MARK: - Les mots
+
+    private func nomDossier(_ cle: String) -> String {
+        switch cle {
+        case Self.recents: return tr("Récents")
+        case Self.analyses: return tr("Documents analysés")
+        case Self.racine:
+            if ModeCoffre.courant == .client { return tr("Coffre de %@", client.lien?.nomMac ?? "Mac") }
+            return vault.folderName.flatMap { $0.isEmpty ? nil : $0 } ?? tr("Coffre")
+        default: return (cle as NSString).lastPathComponent
+        }
+    }
+
+    private func icone(_ cle: String) -> String {
+        switch cle {
+        case Self.recents: return "clock"
+        case Self.analyses: return "sparkle.magnifyingglass"
+        case Self.racine: return ModeCoffre.courant == .client ? "desktopcomputer" : "archivebox"
+        default: return "folder"
+        }
+    }
+
+    private func profondeur(_ cle: String) -> Int {
+        guard cle != Self.recents, cle != Self.analyses, cle != Self.racine else { return 0 }
+        return cle.split(separator: "/").count
+    }
+
+    private func compte(_ n: Int) -> String {
+        n == 1 ? tr("1 document") : tr("%d documents", n)
+    }
+
+    private func sousTitre(_ f: FichierCoffre, lieu: Bool) -> String {
+        let date = DecoupageParDate.mention(pour: f.modifie)
+        guard lieu else { return date }
+        let d = f.dossier == Self.analyses ? tr("Documents analysés") : f.dossier
+        return d.isEmpty ? date : d + " · " + date
+    }
+
+    static func plier(_ s: String) -> String {
+        s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+    }
+}
+
+/// L'aperçu d'un document du panneau : sa vignette, son titre, ce qu'on en sait, son début, et
+/// les deux gestes — l'ouvrir, l'envoyer à un assistant.
+struct ApercuFichierCoffre: View {
+    let fichier: FichierCoffre
+    let dossier: String
+    var ouvrir: () -> Void
+    var envoyer: () -> Void
+
+    @State private var extrait = ""
+    @State private var mots: Int?
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 18) {
+                VignetteDocumentLigne(id: fichier.vignette, nom: fichier.titre, largeur: 240)
+                    .shadow(color: .black.opacity(0.12), radius: 8, y: 3)
+                    .padding(.top, 8)
+                VStack(spacing: 4) {
+                    Text(fichier.titre).font(.headline).multilineTextAlignment(.center)
+                    Text(fichier.nom).font(.caption).foregroundStyle(.secondary).multilineTextAlignment(.center)
+                }
+                HStack(spacing: 10) {
+                    Button(action: ouvrir) {
+                        Label(tr("Ouvrir"), systemImage: "doc.text").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    Button(action: envoyer) {
+                        Label(tr("Envoyer"), systemImage: "paperplane").frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .controlSize(.large)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(tr("Informations")).font(.subheadline.weight(.semibold)).padding(.bottom, 6)
+                    info(tr("Dossier"), dossier)
+                    info(tr("Modifié"), fichier.modifie.formatted(
+                        Date.FormatStyle(date: .long, time: .shortened).locale(Localization.shared.locale)))
+                    if let mots {
+                        info(tr("Mots"), DossierAssistant.environ(mots, langue: Localization.shared.code))
+                    }
+                    if fichier.libere {
+                        Label(tr("Dans iCloud : il se télécharge à l’ouverture."), systemImage: "icloud.and.arrow.down")
+                            .font(.footnote).foregroundStyle(.secondary).padding(.top, 8)
+                    }
+                }
+                if !extrait.isEmpty {
+                    Text(extrait)
+                        .font(.callout)
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                }
+            }
+            .padding(20)
+        }
+        .task(id: fichier.id) { await charger() }
+    }
+
+    private func info(_ titre: String, _ valeur: String) -> some View {
+        VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(titre).foregroundStyle(.secondary)
+                Spacer(minLength: 12)
+                Text(valeur).multilineTextAlignment(.trailing)
+            }
+            .font(.footnote)
+            .padding(.vertical, 7)
+            Divider()
+        }
+    }
+
+    /// Le texte que la base garde du document : son nombre de mots et son début.
+    private func charger() async {
+        let id = fichier.id
+        let texte = await Task.detached(priority: .userInitiated) {
+            BaseCoffre.partage.textes([id]).first?.texte ?? ""
+        }.value
+        guard !texte.isEmpty else { extrait = ""; mots = nil; return }
+        mots = await Task.detached { DossierAssistant.compterMots(texte) }.value
+        extrait = texte.count > 600 ? String(texte.prefix(600)) + "…" : texte
+    }
+}

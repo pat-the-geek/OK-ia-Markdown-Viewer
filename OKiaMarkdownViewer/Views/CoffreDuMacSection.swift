@@ -41,9 +41,15 @@ struct CoffreDuMacSection: View {
                     }
                 } footer: {
                     if rang == groupes.count - 1, recherche.documents.count > plafond {
-                        Text(tr("Les autres documents du Mac se trouvent par la recherche."))
-                            .font(enGrille ? .footnote : nil)
-                            .foregroundStyle(.secondary)
+                        // Les autres : dans « Fichiers du coffre » (1.6), par dossier.
+                        Button {
+                            NotificationCenter.default.post(name: .okiaFichiersCoffre, object: store)
+                        } label: {
+                            Label(tr("Tous les fichiers du Mac (%d)", recherche.documents.count),
+                                  systemImage: "list.bullet.rectangle")
+                                .font(enGrille ? .footnote : nil)
+                        }
+                        .tint(orange)
                     }
                 }
             }

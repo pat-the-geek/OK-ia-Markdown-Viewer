@@ -25,6 +25,9 @@ extension Notification.Name {
     /// La liste de toutes les annotations (option Analytic, 1.5.1) : Fichier ▸ Toutes les
     /// annotations sur Mac, la barre de l'accueil ailleurs.
     static let okiaAnnotations = Notification.Name("okia.annotations")
+    /// Tous les fichiers du coffre, par dossier (1.6) : Fichier ▸ Fichiers du coffre… sur Mac, la
+    /// barre de l'accueil ailleurs.
+    static let okiaFichiersCoffre = Notification.Name("okia.fichiersCoffre")
 }
 
 /// Holds the currently displayed document and any load error.
@@ -940,6 +943,10 @@ struct OKiaMarkdownViewerApp: App {
                     NotificationCenter.default.post(name: .okiaAnalyseCoffre, object: nil)
                 }
                 .keyboardShortcut("k", modifiers: [.command, .shift])
+                Button(tr("Fichiers du coffre…")) {
+                    NotificationCenter.default.post(name: .okiaFichiersCoffre, object: nil)
+                }
+                .keyboardShortcut("o", modifiers: [.command, .shift])
                 Button(tr("Rechercher dans le coffre…")) {
                     NotificationCenter.default.post(name: .okiaRechercheCoffre, object: nil)
                 }

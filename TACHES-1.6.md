@@ -485,6 +485,21 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       l'année ». `FeuilletCalendrier` (FriseView) : le mois abrégé sur une bande rouge, le jour en
       grand, l'année dessous ; une année seule, la bande vide et l'année au milieu ; VoiceOver lit la
       date en toutes lettres. Vu au simulateur, clair et sombre.
+      **« Fichiers du coffre » (1/12/2026, pas encore dans un build)** — Patrick : « comment choisir
+      plusieurs fichiers à envoyer à un agent ??? », « je ne vois pas l'avion en papier » (sur un
+      appareil relié, l'accueil montre le coffre du Mac, sans avion), puis une capture de l'app
+      Fichiers : « on devrait ajouter un panel pour afficher tous les fichiers du coffre comme dans un
+      format liste de fichier ». `FichiersCoffreView` : sur iPad et Mac, trois colonnes (les dossiers
+      en arbre avec Récents et Documents analysés, les documents du dossier groupés par date ou triés
+      par nom, l'aperçu : vignette, dossier, date, mots, début du texte, Ouvrir, Envoyer) ; sur
+      iPhone, une pile de dossier en dossier. « Sélectionner », puis « Tout sélectionner » et
+      « Envoyer à un assistant ». Bouton dans la barre de l'accueil (iPad, Mac), menu du dossier
+      (partout), Fichier ▸ Fichiers du coffre… (⌘⇧O) sur Mac, et « Tous les fichiers du Mac (N) » en
+      bas du coffre du Mac. Le correctif : sur un appareil relié, `DossierAssistant.source(id:)` et
+      `sources(vault:)` cherchaient les rapports du coffre local (vide) — la recherche, la fiche
+      d'une entité et ce panneau n'envoyaient rien ; une origine `.mac(id)` lit la copie reçue du Mac,
+      sinon le texte de la base. Vu au simulateur : l'iPad en colonnes (dix documents d'un dossier
+      envoyés, ~1 500 mots), l'iPhone relié à l'iPad (deux documents, ~46 mots, l'iPad injoignable).
 - [x] **10. Le coffre dans Siri, les widgets et Raccourcis** (widget pour tous, actions avec l'option ;
       effort moyen). « Interroger le coffre » et « Envoyer à un assistant » en App Intents (Siri :
       « Demande à md Viewer ce que disent mes rapports sur l'IA ») ; un widget du point de la semaine

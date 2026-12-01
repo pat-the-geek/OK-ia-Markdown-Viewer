@@ -282,8 +282,22 @@ struct EmptyStateView: View {
                 .accessibilityLabel(tr("Télécommande d’un diaporama…"))
             }
             #endif
+            // Tous les fichiers du coffre, par dossier (1.6) : en vue sur iPad et Mac ; sur iPhone,
+            // dans le menu du dossier, la barre y est déjà pleine.
+            if aDesFichiers && UIDevice.current.userInterfaceIdiom != .phone {
+                Button { NotificationCenter.default.post(name: .okiaFichiersCoffre, object: store) } label: {
+                    Image(systemName: "list.bullet.rectangle")
+                }
+                .teinteBarre()
+                .accessibilityLabel(tr("Fichiers du coffre"))
+            }
             Menu {
                 Button(action: onOpen) { Label(tr("Ouvrir un fichier"), systemImage: "folder") }
+                if aDesFichiers {
+                    Button { NotificationCenter.default.post(name: .okiaFichiersCoffre, object: store) } label: {
+                        Label(tr("Fichiers du coffre"), systemImage: "list.bullet.rectangle")
+                    }
+                }
                 Button { ImportEnCours.demander(pour: store) } label: {
                     Label(tr("Importer un document…"), systemImage: "square.and.arrow.down.on.square")
                 }
@@ -301,6 +315,11 @@ struct EmptyStateView: View {
                 .teinteBarre()
                 .accessibilityLabel(tr("Ouvrir un fichier"))
         }
+    }
+
+    /// Un coffre à parcourir : celui de l'appareil, ou celui du Mac relié.
+    private var aDesFichiers: Bool {
+        !vault.reports.isEmpty || ModeCoffre.courant == .client
     }
 
     /// Rien d'ouvert encore : l'écran vide du système, avec les deux premiers gestes.
