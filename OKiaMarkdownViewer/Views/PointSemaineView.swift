@@ -203,10 +203,13 @@ struct VignetteDocumentLigne: View {
 
     private func charger() async {
         let apercus = ApercusDocuments.partage
-        // Un appareil client : l'aperçu reçu du Mac, sous l'identifiant du document.
+        // Un appareil client : l'aperçu reçu du Mac — la première image du document, comme dans la
+        // liste des fichiers —, rangé sous l'identifiant `coffre:…` (celui de l'index de l'analyse
+        // n'a pas le préfixe : aucune image ne se trouvait, Patrick, 2/12/2026).
         if ModeCoffre.courant == .client {
-            cle = "id:" + id
-            apercu = await apercus.apercu(id: id, nom: nom)
+            let cleBase = AnalyseCoffre.idTrouve(id)
+            cle = "id:" + cleBase
+            apercu = await apercus.apercu(id: cleBase, nom: nom)
             return
         }
         if id.hasPrefix("analyse:") {
