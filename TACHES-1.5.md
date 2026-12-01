@@ -544,7 +544,8 @@ produit les fichiers. Cahier des charges : `fornews.ai/docs/md-viewer/DEMANDE-EX
     presse : 15 adresses sur 15 posées.
   - La carte `leaflet` passe en image dans l'ePub et le PDF, comme les diagrammes ; elle
     suit le thème de l'écran (sombre si l'appareil l'est).
-- [ ] À essayer : l'ePub dans Livres (iPhone, Mac) ; le panneau d'enregistrement sur Mac.
+- [ ] À essayer : le panneau d'enregistrement sur Mac. (L'ePub dans Livres : vérifié par Patrick le
+      1/12/2026.)
 
 ## Blocages sur iPhone au build 185 (Patrick, 23 novembre 2026)
 

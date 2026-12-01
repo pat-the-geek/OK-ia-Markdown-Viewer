@@ -106,7 +106,8 @@ bandes de sa couleur de fond (le recadrage des photos coupait le texte d'une inf
 fiches de vignettes sans image sont relues une fois. Vu au simulateur ; pas encore sur Mac.
 
 **Restes de la 1.5.1 à vérifier** : le PowerPoint au thème « à vos couleurs » ouvert dans
-PowerPoint et Keynote ; l'ePub dans Livres ; le panneau d'enregistrement sur Mac.
+PowerPoint et Keynote ; le panneau d'enregistrement sur Mac. L'ePub dans Livres : vérifié par
+Patrick le 1/12/2026 (« Le ePub en livre fonctionne »).
 
 **À la sortie** :
 - la politique de confidentialité (`public/mdviewer/confidentialite.html`) : un paragraphe sur le
