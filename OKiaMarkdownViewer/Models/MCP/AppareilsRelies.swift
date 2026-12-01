@@ -116,15 +116,25 @@ final class AppareilsRelies: ObservableObject {
     /// Le nom de ce Mac, tel que l'appareil client l'affiche (« Coffre de iMac de Patrick »).
     /// `UIDevice.current.name` ne rend sur Mac qu'un nom générique, « iPad » (Patrick, 30/11/2026 :
     /// « pourquoi le coffre s'appelle coffre de iPad ? alors que je suis sur le iMac ») : le nom
-    /// réseau local du Mac (« iMac-de-Patrick.local »), qui suit son nom, le redonne.
+    /// réseau local du Mac (« iMac-de-Patrick.local ») ne le redonne pas toujours : le routeur peut
+    /// en imposer un, une adresse matérielle (Patrick, 1/12/2026 : « Coffre de 36:67:a1:7c:b6:cb »).
+    /// Le nom de l'ordinateur vient donc du module AppKit (`NomDuMacMd`) ; le nom réseau ne sert
+    /// qu'en secours, et seulement s'il ressemble à un nom.
     nonisolated static var nomDeCeMac: String {
         #if targetEnvironment(macCatalyst)
+        if let classe = NSClassFromString("NomDuMacMd"),
+           let nom = (classe as AnyObject).perform(NSSelectorFromString("nom"))?.takeUnretainedValue() as? String,
+           !nom.trimmingCharacters(in: .whitespaces).isEmpty {
+            return nom
+        }
         var tampon = [CChar](repeating: 0, count: 256)
         if gethostname(&tampon, tampon.count) == 0 {
             var nom = String(cString: tampon)
             if nom.hasSuffix(".local") { nom = String(nom.dropLast(".local".count)) }
             nom = nom.replacingOccurrences(of: "-", with: " ").trimmingCharacters(in: .whitespaces)
-            if !nom.isEmpty, nom.lowercased() != "localhost" { return nom }
+            // Une adresse matérielle (« 36:67:a1:7c:b6:cb », « 36 67 a1 … ») n'est pas un nom.
+            let materielle = nom.range(of: #"^([0-9a-fA-F]{2}[:\s]){5}[0-9a-fA-F]{2}$"#, options: .regularExpression) != nil
+            if !nom.isEmpty, !materielle, nom.lowercased() != "localhost" { return nom }
         }
         return "Mac"
         #else
