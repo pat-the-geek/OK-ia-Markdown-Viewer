@@ -65,6 +65,24 @@ final class CacheEntites {
             entrees = lues
         }
         reprendreLaV4()
+        relireLesLieuxDouteux()
+    }
+
+    /// 1.6, build 233 — Une personne ou une organisation que la règle des lieux avait rangée parmi
+    /// les lieux quand Wikidata ne rendait pas les classes des fiches : relue une fois, avec la règle
+    /// corrigée (`ResolveurWikidata.resoudre`).
+    private func relireLesLieuxDouteux() {
+        let defauts = UserDefaults.standard
+        let cleFaite = "okia.cacheEntites.lieuxDouteux"
+        guard !defauts.bool(forKey: cleFaite) else { return }
+        defauts.set(true, forKey: cleFaite)
+        let avant = entrees.count
+        entrees = entrees.filter { cle, r in
+            let genre = cle.split(separator: "|", maxSplits: 2).dropFirst().first.map(String.init) ?? ""
+            let devenuLieu = r.type == .loc || r.type == .gpe
+            return !((genre == TypeEntite.person.rawValue || genre == TypeEntite.org.rawValue) && devenuLieu)
+        }
+        if entrees.count != avant { ecrire(signaler: false) }
     }
 
     /// 1.6, build 232 — Le passage à la v5 (build 230) jetait toutes les fiches, et leurs photos :
@@ -202,12 +220,17 @@ struct ResolveurWikidata: Sendable {
         // « Amazon » reste l'entreprise, aucun lieu ne s'appelant exactement ainsi (31/10/2026).
         // Un mot seul pris pour une personne reste ce qu'il est : « Lagos » (des lacs, en espagnol)
         // devenait la ville du Nigeria, « Laghi » une commune italienne.
+        // 1.6 : un « lieu » sans classe connue (Wikidata n'a pas rendu ses P31, il freinait) n'en est
+        // pas un — et si c'est la fiche même de la personne, elle reste une personne (« Angela Merkel »
+        // rangée parmi les lieux, sa propre fiche Q567 passant pour un lieu, 1/12/2026).
         if !typeFiable, type == .org || (type == .person && nom.contains(" ")),
-           let lieu = contexte.choisir(ChoixWikidata.candidats(candidats, nom: nom, type: .loc, typeFiable: false), nom: nom) {
+           let lieu = contexte.choisir(ChoixWikidata.candidats(candidats, nom: nom, type: .loc, typeFiable: false), nom: nom),
+           !lieu.instanceOf.isEmpty {
             let choix = ChoixWikidata.candidats(candidats, nom: nom, type: type, typeFiable: false).first
             let garde = choix.map { c in
-                KeywordMatcher.normalize(c.label) == KeywordMatcher.normalize(nom)
-                    && ChoixWikidata.numero(c) < ChoixWikidata.numero(lieu)
+                c.id == lieu.id
+                    || (KeywordMatcher.normalize(c.label) == KeywordMatcher.normalize(nom)
+                        && ChoixWikidata.numero(c) < ChoixWikidata.numero(lieu))
             } ?? false
             if !garde {
                 var r = try await fiche(lieu, type: .loc, langue: langue)

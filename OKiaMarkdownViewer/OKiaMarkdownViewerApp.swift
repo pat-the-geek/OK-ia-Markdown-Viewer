@@ -33,7 +33,45 @@ extension Notification.Name {
 /// Holds the currently displayed document and any load error.
 @MainActor
 final class DocumentStore: ObservableObject {
-    @Published var document: MarkdownDocument?
+    @Published var document: MarkdownDocument? {
+        didSet { noterChangement(de: oldValue) }
+    }
+
+    // MARK: Le retour au document précédent (1.6)
+
+    /// Les documents quittés pour un autre, du plus ancien au plus récent : le bouton de retour du
+    /// lecteur y revient (Patrick, 1/12/2026 : « Lorsqu'on ouvre un document depuis un document on
+    /// doit pouvoir revenir au document précédent », puis « Idem si on ouvre un document depuis une
+    /// entité ou un autre panel »). Quel que soit le chemin — un lien, la fiche d'une entité, la
+    /// recherche, l'analyse, la frise, les annotations, les fichiers du coffre —, le document qu'on
+    /// lisait y entre. L'accueil efface l'historique ; le même fichier relu (une mise à jour, des
+    /// notes écrites) n'y entre pas.
+    @Published private(set) var precedents: [MarkdownDocument] = []
+    private var enRetour = false
+
+    /// Revient au document d'avant le dernier lien suivi.
+    func revenir() {
+        guard let p = precedents.popLast() else { return }
+        enRetour = true
+        document = p
+    }
+
+    private func noterChangement(de ancien: MarkdownDocument?) {
+        defer { enRetour = false }
+        guard let nouveau = document else {
+            precedents = []; return
+        }
+        guard let ancien, nouveau.id != ancien.id, !enRetour else { return }
+        guard !Self.memeFichier(ancien, nouveau) else { return }
+        precedents.append(ancien)
+        if precedents.count > 30 { precedents.removeFirst(precedents.count - 30) }
+    }
+
+    /// Le même document relu : même fichier, ou, sans fichier, même nom et même texte.
+    private static func memeFichier(_ a: MarkdownDocument, _ b: MarkdownDocument) -> Bool {
+        if let u = a.sourceURL, let v = b.sourceURL { return u.cheminSansDisque == v.cheminSansDisque }
+        return a.sourceURL == nil && b.sourceURL == nil && a.filename == b.filename
+    }
     @Published var errorMessage: String?
     /// Set by an App Intent to ask the reader to present the Apple Intelligence summary.
     @Published var summaryRequested = false

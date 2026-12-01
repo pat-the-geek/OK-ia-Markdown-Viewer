@@ -1268,12 +1268,22 @@ struct ReaderView: View {
             .accessibilityLabel(tr("Écran d’accueil"))
     }
 
+    /// 1.6 : le document d'où l'on vient par un lien ; ⌘[ sur Mac, comme dans Safari.
+    private var boutonRetour: some View {
+        Button { store.revenir() } label: { Image(systemName: "chevron.backward") }
+            .keyboardShortcut("[", modifiers: .command)
+            .accessibilityLabel(tr("Revenir à « %@ »", store.precedents.last.map { ($0.filename as NSString).deletingPathExtension } ?? ""))
+    }
+
     /// La barre d'outils du système. Les commandes y vont par groupes — chacun sa capsule de
     /// Liquid Glass —, en icônes monochromes, comme dans fornews. Sur un iPhone tenu droit, trois
     /// icônes, et le reste dans un menu « … » : iOS laisse tomber sans rien dire ce qui ne tient
     /// pas dans la barre.
     @ToolbarContentBuilder private var barreOutils: some ToolbarContent {
         ToolbarItem(placement: .topBarLeading) { boutonAccueil.teinteBarre() }
+        if !store.precedents.isEmpty {
+            ToolbarItem(placement: .topBarLeading) { boutonRetour.teinteBarre() }
+        }
         #if !targetEnvironment(macCatalyst)
         if titreEnVerre {
         ToolbarItem(placement: .topBarLeading) {

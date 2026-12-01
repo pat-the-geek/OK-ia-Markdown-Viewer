@@ -544,7 +544,26 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       description disent une région, un territoire, un ensemble historique (« Chine », région
       culturelle) : ceux-là se relisent avec la règle nouvelle. Vu au simulateur : la reprise écrit
       la v5 au lancement ; sur la v4 du simulateur, seules les deux réponses vides se relisent,
-      Rome, Berlin et la Californie gardent leur photo, la Chine se relit. — Patrick : « comment choisir
+      Rome, Berlin et la Californie gardent leur photo, la Chine se relit.
+      **Le retour au document précédent (1/12/2026, pas encore dans un build)** — Patrick :
+      « Lorsqu'on ouvre un document depuis un document on doit pouvoir revenir au document
+      précédent en pressant le bouton de retour ». `DocumentStore.precedents` : un document quitté
+      par un lien (`[[nom]]`, `mdviewer://coffre/…`) rejoint l'historique si l'autre s'ouvre ; le
+      bouton ‹ du lecteur, à côté de la maison (⌘[ sur Mac), y revient, un pas à la fois (30 au
+      plus). L'accueil, ou un document ouvert autrement que par un lien, efface l'historique.
+      Vu au simulateur iPad : « Essai du retour » → [[voyage]] → ‹ → « Essai du retour », le
+      bouton disparu.
+      Puis « Idem si on ouvre un document depuis une entité ou un autre panel » : tout document qui
+      en remplace un autre rejoint l'historique, quel que soit le chemin (lien, fiche d'une entité,
+      recherche, analyse, frise, annotations, fichiers du coffre) ; le même fichier relu n'y entre
+      pas, l'accueil l'efface. Vu au simulateur : « Voyage d'étude » → Entités → Emmanuel Macron →
+      « note-008 » → ‹ → « Voyage d'étude ».
+      **Une personne rangée parmi les lieux (1/12/2026, vu au simulateur)** : Angela Merkel, sa
+      propre fiche (Q567), classée « lieu ». La règle « une personne dont le nom désigne un lieu »
+      prenait sa fiche pour un lieu quand Wikidata ne rendait pas les classes (P31 absentes, il
+      freinait — la relecture massive du build 230). Désormais un « lieu » sans classe n'en est pas
+      un, et la fiche même de la personne la garde personne ; les personnes et organisations
+      rangées en lieu sont relues une fois (`CacheEntites.relireLesLieuxDouteux`). — Patrick : « comment choisir
       plusieurs fichiers à envoyer à un agent ??? », « je ne vois pas l'avion en papier » (sur un
       appareil relié, l'accueil montre le coffre du Mac, sans avion), puis une capture de l'app
       Fichiers : « on devrait ajouter un panel pour afficher tous les fichiers du coffre comme dans un
