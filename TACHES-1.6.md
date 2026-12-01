@@ -471,6 +471,11 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       Chine deux fois, NASA) : tous justes ; au simulateur, Redmond, Mountain View, San José et
       Washington justes. Tesla, rangé parmi les lieux par la détection, n'a plus aucune fiche (avant,
       l'unité de mesure).
+      **Build 226 sur l'iMac (1/12/2026)** : vérifié par MCP depuis le MacBook — Washington (Q61),
+      Redmond (Q223718), Mountain View (Q486860), Cupertino, Paris, Genève justes ; la Chine reste la
+      région culturelle (Q29520, comme avant la 225) ; Tesla est devenu le constructeur (Q478214,
+      org). Reste Brendan Carr, encore l'acteur britannique : les deux rapports de la FCC ne disent
+      pas « avocat » — à corriger à la main (« Ce n'est pas la bonne fiche »).
 - [x] **10. Le coffre dans Siri, les widgets et Raccourcis** (widget pour tous, actions avec l'option ;
       effort moyen). « Interroger le coffre » et « Envoyer à un assistant » en App Intents (Siri :
       « Demande à md Viewer ce que disent mes rapports sur l'IA ») ; un widget du point de la semaine
