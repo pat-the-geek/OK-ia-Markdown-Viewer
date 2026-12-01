@@ -89,6 +89,12 @@ final class ApercusDocuments {
         let a = await Task.detached(priority: .utility) {
             // 1.6 : l'aperçu que la lecture du coffre a rangé dans la base locale, s'il est à jour.
             if let a = Self.depuisLaBase(url, portee: portee) { return a }
+            // Libéré dans iCloud : l'aperçu de la base, même d'une version précédente, sinon le nom
+            // seul — calculer l'aperçu rapatrierait le fichier entier, pour une carte.
+            if Self.libere(url, portee: portee) {
+                return Self.depuisLaBase(url, portee: portee, quelleQueSoitLaDate: true)
+                    ?? ApercuDocument(image: nil, titre: url.deletingPathExtension().lastPathComponent, extrait: "", origine: nil)
+            }
             // Un appareil client ne lit pas le disque : sans aperçu reçu du Mac, celui que le cache de
             // l'app a gardé de l'ancien mode, sinon le nom seul.
             if client {
@@ -147,15 +153,24 @@ final class ApercusDocuments {
 
     // MARK: Dans la base locale (1.6)
 
-    /// L'aperçu de la base, si le document n'a pas changé depuis (ou ne répond pas : un partage
-    /// déconnecté garde son dernier aperçu). Sa vignette est déjà réduite : elle se décode vite.
-    nonisolated private static func depuisLaBase(_ url: URL, portee: URL?) -> ApercuDocument? {
-        guard BaseCoffre.partage.disponible, let g = BaseCoffre.partage.apercu(chemin: url.path) else { return nil }
+    /// Le fichier est resté dans iCloud (libéré par l'appareil) : le lire le rapatrierait.
+    nonisolated private static func libere(_ url: URL, portee: URL?) -> Bool {
         let acces = portee?.startAccessingSecurityScopedResource() ?? false
         defer { if acces { portee?.stopAccessingSecurityScopedResource() } }
-        let modif = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?
-            .timeIntervalSince1970
-        guard modif.map({ abs($0 - g.modif) < 1 }) ?? true else { return nil }
+        return RechercheCoffre.resteDansICloud(url)
+    }
+
+    /// L'aperçu de la base, si le document n'a pas changé depuis (ou ne répond pas : un partage
+    /// déconnecté garde son dernier aperçu). Sa vignette est déjà réduite : elle se décode vite.
+    nonisolated private static func depuisLaBase(_ url: URL, portee: URL?, quelleQueSoitLaDate: Bool = false) -> ApercuDocument? {
+        guard BaseCoffre.partage.disponible, let g = BaseCoffre.partage.apercu(chemin: url.path) else { return nil }
+        if !quelleQueSoitLaDate {
+            let acces = portee?.startAccessingSecurityScopedResource() ?? false
+            defer { if acces { portee?.stopAccessingSecurityScopedResource() } }
+            let modif = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?
+                .timeIntervalSince1970
+            guard modif.map({ abs($0 - g.modif) < 1 }) ?? true else { return nil }
+        }
         let image = g.image.flatMap { UIImage(data: $0) }.map(prete)
         if image != nil, let c = g.cadre { Cadrage.poser(c, cle: url.path) }
         return ApercuDocument(image: image, titre: g.titre, extrait: g.extrait,
@@ -172,6 +187,8 @@ final class ApercusDocuments {
     nonisolated static func rangerDansLaBase(id: String, url: URL, portee: URL?) async {
         let acces = portee?.startAccessingSecurityScopedResource() ?? false
         defer { if acces { portee?.stopAccessingSecurityScopedResource() } }
+        // Libéré dans iCloud depuis sa lecture : le lire le rapatrierait. Il attendra son retour.
+        if RechercheCoffre.resteDansICloud(url) { return }
         guard let modif = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?
                 .timeIntervalSince1970,
               let donnees = try? Data(contentsOf: url), let texte = String(data: donnees, encoding: .utf8) else { return }

@@ -10,7 +10,9 @@ import Foundation
 ///   section « Entités » d'un rapport fornews, faite de `[[Nom]]`, n'en est pas : ce sont des noms.
 ///
 /// Les liens de chaque document sont relevés hors du fil principal ; seuls les documents modifiés
-/// sont relus. Rien ne s'écrit dans le coffre.
+/// sont relus. Les relevés sont gardés dans la base locale (table `liens`, 1.6) : au lancement,
+/// rien n'est relu qui n'a pas changé, et un document que l'iPhone a libéré dans iCloud garde ses
+/// liens sans être rapatrié. Rien ne s'écrit dans le coffre.
 @MainActor
 final class LiensCoffre: ObservableObject {
     static let partage = LiensCoffre()
@@ -25,6 +27,8 @@ final class LiensCoffre: ObservableObject {
     private var sortants: [String: [String]] = [:]
     private var entrants: [String: [String]] = [:]
     private var tache: Task<Void, Never>?
+    /// Les relevés de la base ont été repris (une fois par lancement).
+    private var baseLue = false
 
     // MARK: - Les adresses
 
@@ -133,11 +137,23 @@ final class LiensCoffre: ObservableObject {
         let t = Task { [weak self] in
             guard let self else { return }
             guard let racine = await vault.racineHorsFil() else { return }
-            let rapports = vault.reports.filter(\.downloaded)
-            let presents = Set(rapports.map(\.id))
             var change = false
-            for id in releves.keys where !presents.contains(id) { releves[id] = nil; change = true }
-            let aLire = rapports.filter { r in releves[r.id].map { $0.modifie < r.modified } ?? true }
+            if !baseLue {
+                baseLue = true
+                let gardes = await Task.detached(priority: .utility) { BaseCoffre.partage.liens() }.value
+                for (id, g) in gardes where releves[id] == nil { releves[id] = g; change = true }
+            }
+            // Présents : tout le coffre, même ce qui est resté dans iCloud (ses liens gardés valent).
+            let presents = Set(vault.reports.map(\.id))
+            var partis: [String] = []
+            for id in releves.keys where !presents.contains(id) { releves[id] = nil; partis.append(id); change = true }
+            // À lire : ce qui est sur l'appareil, nouveau ou modifié — jamais un fichier à rapatrier.
+            let aLire = vault.reports.filter { r in
+                r.downloaded && !r.libere && (releves[r.id].map { $0.modifie < r.modified } ?? true)
+            }
+            #if DEBUG
+            print("[liens] relevés gardés :", releves.count, "· à lire :", aLire.count)
+            #endif
             if !aLire.isEmpty {
                 let lus = await Task.detached(priority: .utility) { () -> [(String, Date, [String])] in
                     let acces = racine.startAccessingSecurityScopedResource()
@@ -152,6 +168,12 @@ final class LiensCoffre: ObservableObject {
                     if releves[id]?.cibles != cibles { change = true }
                     releves[id] = (modifie, cibles)
                 }
+                let ecrits = lus.map { (id: $0.0, modifie: $0.1, cibles: $0.2) }
+                let retires = partis
+                Task.detached(priority: .utility) { BaseCoffre.partage.enregistrerLiens(ecrits, retirer: retires) }
+            } else if !partis.isEmpty {
+                let retires = partis
+                Task.detached(priority: .utility) { BaseCoffre.partage.enregistrerLiens([], retirer: retires) }
             }
             if change || sortants.isEmpty && !releves.isEmpty { resoudreTout(vault) }
         }

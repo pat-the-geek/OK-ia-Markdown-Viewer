@@ -174,17 +174,30 @@ extension AnalyseCoffre {
 
     /// Les documents à analyser (téléchargés), ceux qui existent sans être lisibles ici (encore dans
     /// iCloud : ni à analyser, ni à retirer), et si la racine du coffre manque.
+    ///
+    /// 1.6 : un document libéré dans iCloud sous son vrai nom s'analyse depuis la base locale si
+    /// elle l'a lu à cette date (jamais en le rapatriant) ; sinon il attend, comme l'étiquette
+    /// « .nom.icloud ».
     func sourcesDuCoffre(_ vault: VaultStore) async -> (sources: [Source], absents: Set<String>, racineManquante: Bool) {
         let rapports = vault.reports
         let racine = vault.resolveFolder()
+        let nuage = rapports.filter { $0.downloaded && $0.enNuage == true }
+        let dansLaBase: Set<String> = nuage.isEmpty ? [] : await Task.detached(priority: .utility) { () -> Set<String> in
+            let connus = BaseCoffre.partage.empreintes()
+            return Set(nuage.filter { r in
+                connus["coffre:" + r.id].map { abs($0.modifie.timeIntervalSince(r.modified)) < 1 } ?? false
+            }.map(\.id))
+        }.value
+        let lisibles = rapports.filter { $0.downloaded && ($0.enNuage != true || dansLaBase.contains($0.id)) }
         let duCoffre: [Source] = racine.map { racine in
-            rapports.filter(\.downloaded).map { r in
+            lisibles.map { r in
                 Source(id: r.id, nom: (r.name as NSString).deletingPathExtension,
                        date: Self.dateDuNom(r.name) ?? r.modified, modifie: r.modified,
                        url: racine.appendingPathComponent(r.subfolder).appendingPathComponent(r.name), duCoffre: true)
             }
         } ?? []
-        let absents = Set(rapports.filter { !$0.downloaded }.map(\.id))
+        let lus = Set(lisibles.map(\.id))
+        let absents = Set(rapports.filter { !lus.contains($0.id) }.map(\.id))
         let analyses = await Self.documentsAnalyses()
         return (duCoffre + analyses, absents, vault.hasFolder && racine == nil)
     }

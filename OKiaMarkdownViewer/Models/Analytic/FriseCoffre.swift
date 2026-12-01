@@ -12,12 +12,14 @@ import NaturalLanguage
 /// Un jour de la semaine seul (« lundi ») ou une heure ne disent pas quand : laissés de côté.
 ///
 /// Les textes sont ceux de la base locale du coffre (`BaseCoffre`, via `RechercheCoffre`) ; chaque
-/// document n'est relu que s'il a changé. Rien ne s'écrit.
+/// document n'est relu que s'il a changé. Ses événements sont gardés dans la base (table `frise`,
+/// étape 6 de la base locale) : calculés une fois par modification, pas à chaque lancement. Rien ne
+/// s'écrit dans le coffre.
 enum FriseCoffre {
 
-    enum Precision: String, Sendable { case jour, annee }
+    enum Precision: String, Sendable, Codable { case jour, annee }
 
-    struct Evenement: Identifiable, Sendable, Hashable {
+    struct Evenement: Identifiable, Sendable, Hashable, Codable {
         let id: String
         let date: Date
         let precision: Precision
@@ -43,11 +45,44 @@ enum FriseCoffre {
     /// coffre ne tient plus en mémoire d'un bloc.
     static func evenements(_ fiches: [RechercheCoffre.Fiche]) async -> [Evenement] {
         cache.verrou.lock()
-        let manquent = fiches.filter { cache.parDocument[$0.id]?.modifie != $0.modifie }.map(\.id)
+        var manquent = fiches.filter { cache.parDocument[$0.id]?.modifie != $0.modifie }
         cache.verrou.unlock()
-        for debut in stride(from: 0, to: manquent.count, by: 50) {
-            let lot = await RechercheCoffre.partage.charger(Array(manquent[debut..<min(debut + 50, manquent.count)]))
-            await Task.detached(priority: .userInitiated) { _ = evenements(lot) }.value
+        // 1.6 : ce que la base a gardé, à la même date de modification, n'est pas recalculé.
+        if !manquent.isEmpty {
+            let attendus = Dictionary(manquent.map { ($0.id, $0.modifie) }, uniquingKeysWith: { a, _ in a })
+            let repris = await Task.detached(priority: .userInitiated) { () -> Set<String> in
+                let decodeur = JSONDecoder()
+                var repris = Set<String>()
+                for (id, g) in BaseCoffre.partage.frise(Array(attendus.keys)) {
+                    guard let m = attendus[id], abs(g.modifie.timeIntervalSince(m)) < 1,
+                          let e = try? decodeur.decode([Evenement].self, from: g.donnees) else { continue }
+                    cache.verrou.lock()
+                    cache.parDocument[id] = (m, e)
+                    cache.verrou.unlock()
+                    repris.insert(id)
+                }
+                return repris
+            }.value
+            manquent.removeAll { repris.contains($0.id) }
+            #if DEBUG
+            print("[frise] repris de la base :", repris.count, "· à calculer :", manquent.count)
+            #endif
+        }
+        let ids = manquent.map(\.id)
+        for debut in stride(from: 0, to: ids.count, by: 50) {
+            let lot = await RechercheCoffre.partage.charger(Array(ids[debut..<min(debut + 50, ids.count)]))
+            await Task.detached(priority: .userInitiated) {
+                _ = evenements(lot)
+                // Dans la base, pour les lancements suivants.
+                let encodeur = JSONEncoder()
+                cache.verrou.lock()
+                let lignes = lot.compactMap { d -> (id: String, modifie: Date, donnees: Data)? in
+                    guard let g = cache.parDocument[d.id], let data = try? encodeur.encode(g.evenements) else { return nil }
+                    return (d.id, g.modifie, data)
+                }
+                cache.verrou.unlock()
+                BaseCoffre.partage.enregistrerFrise(lignes)
+            }.value
             if Task.isCancelled { break }
         }
         return await Task.detached(priority: .userInitiated) { () -> [Evenement] in
@@ -98,6 +133,13 @@ enum FriseCoffre {
             let p = plier(e.phrase)
             return cherches.contains { p.contains($0) }
         }
+    }
+
+    /// La base régénérée : tout se recalcule.
+    static func oublier() {
+        cache.verrou.lock()
+        cache.parDocument = [:]
+        cache.verrou.unlock()
     }
 
     static func plier(_ s: String) -> String {

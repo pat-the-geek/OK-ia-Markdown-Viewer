@@ -504,12 +504,36 @@ synchronisé, exclue des sauvegardes.
       langues. Vu au simulateur (30/11) : 26 aperçus dont 8 vignettes (79 Ko) rangés sans ouvrir
       la recherche ; régénérée, la base passe de 52,8 Mo à moins de 1 Mo ; réinstallée, les 26
       aperçus suivent le nouveau chemin.
-- [ ] **6. La frise, les liens, les versions lues, les noms suivis** : leurs dates, liens et
-      phrases dans la base, calculés une fois par modification.
-- [ ] **7. La liste du coffre** reconnaît les fichiers restés dans iCloud (statut de
+- [x] **6. La frise, les liens, les versions lues, les noms suivis** : leurs dates, liens et
+      phrases dans la base, calculés une fois par modification (1/12/2026, Patrick : « Avance sur
+      la base locale »). Trois tables de plus, ajoutées sans refaire la base : `frise` (les
+      événements de chaque document en JSON, à sa date de modification), `liens` (les cibles
+      relevées dans chaque rapport) et `versions` (la dernière version lue, compressée ; avant,
+      dans les caches, que le système peut vider — l'ancienne copie est encore lue, puis effacée
+      quand la base prend le relais). Les noms suivis n'en ont pas besoin : leurs phrases se
+      relèvent déjà pendant l'analyse, une fois par document lu, et leur état tient dans les
+      réglages. « Régénérer la base » vide aussi la frise et les liens. Vu au simulateur : la
+      frise calcule et range 26 documents au premier lancement, les reprend tous au suivant
+      (0 à calculer) ; les liens relevés dans 19 rapports, repris au lancement suivant, seul le
+      document modifié relu, et « Cité par · 1 » sous le document cité ; deux versions lues dans
+      la base.
+- [x] **7. La liste du coffre** reconnaît les fichiers restés dans iCloud (statut de
       téléchargement, plus seulement l'étiquette « .nom.icloud ») ; l'aperçu de l'accueil et
-      l'analyse lisent la base au lieu de les rapatrier.
-- [ ] **8. Spotlight** s'alimente depuis la base.
+      l'analyse lisent la base au lieu de les rapatrier. Depuis iOS 18, un fichier libéré garde
+      son nom : `VaultReport.enNuage` le dit (le statut lu avec la liste), `libere` réunit les
+      deux cas. La carte de l'accueil prend l'aperçu de la base même d'une version précédente,
+      sinon le nom seul ; le rangement des aperçus attend son retour ; l'analyse le prend dans la
+      base si elle l'a lu à cette date, sinon il attend comme l'étiquette ; les liens gardent son
+      relevé ; la liste montre l'icône du téléchargement. Il reste lisible à l'ouverture (la
+      lecture le rapatrie), et le serveur MCP comme « Envoyer à un assistant » le lisent comme
+      avant. **Pas essayé** : le simulateur ne libère pas de fichier ; à voir sur l'iPhone, coffre
+      dans iCloud Drive avec « Optimiser le stockage ».
+- [x] **8. Spotlight** s'alimente depuis la base : les documents de la base, leurs textes chargés
+      par paquets de 50, aucun fichier relu ni rapatrié ; rien ne part avant la fin de la lecture
+      du coffre (une liste encore vide aurait tout effacé), et sa fin rappelle Spotlight. Un
+      appareil client a désormais son Spotlight (la base reçue du Mac ; le toucher ouvre par le
+      Mac). Vu au simulateur : 26 documents de la base, un document modifié renvoyé seul.
+      **Pas essayé** : Spotlight sur un appareil client.
 
 **Build 207** (30/11/2026, TestFlight iOS et Mac : étapes 4, 5 et 5 bis, « Régénérer la base »,
 les corrections de la recherche) : Patrick, sur l'appareil, « la version 207 est hyper rapide ».

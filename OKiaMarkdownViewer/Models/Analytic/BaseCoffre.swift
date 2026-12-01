@@ -110,6 +110,9 @@ final class BaseCoffre: @unchecked Sendable {
                 titre TEXT NOT NULL, extrait TEXT NOT NULL, origine TEXT,
                 cle TEXT, cle_ancienne TEXT, image BLOB, cadre_x REAL, cadre_y REAL);
             CREATE INDEX IF NOT EXISTS apercus_chemin ON apercus(chemin);
+            CREATE TABLE IF NOT EXISTS frise(id TEXT PRIMARY KEY, modifie REAL NOT NULL, donnees BLOB NOT NULL);
+            CREATE TABLE IF NOT EXISTS liens(id TEXT PRIMARY KEY, modifie REAL NOT NULL, cibles TEXT NOT NULL);
+            CREATE TABLE IF NOT EXISTS versions(cle TEXT PRIMARY KEY, date REAL NOT NULL, texte BLOB NOT NULL);
             PRAGMA user_version = \(Self.version);
             """
         guard executer(schema) else {
@@ -310,9 +313,12 @@ final class BaseCoffre: @unchecked Sendable {
         var ap: OpaquePointer?
         guard sqlite3_prepare_v2(db, "DELETE FROM apercus WHERE id = ?1", -1, &ap, nil) == SQLITE_OK else { return }
         defer { sqlite3_finalize(ap) }
+        var fr: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "DELETE FROM frise WHERE id = ?1", -1, &fr, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(fr) }
         executer("BEGIN")
         for id in ids {
-            for x in [st, ap] {
+            for x in [st, ap, fr] {
                 sqlite3_bind_text(x, 1, id, -1, Self.transitoire)
                 sqlite3_step(x)
                 sqlite3_reset(x)
@@ -533,15 +539,133 @@ final class BaseCoffre: @unchecked Sendable {
         return aRefaire
     }
 
+    // MARK: - La frise, les liens, les versions lues (1.6, étape 6)
+
+    /// Les événements de la frise gardés pour ces documents (identifiant → date de modification lue,
+    /// événements en JSON) : calculés une fois par modification, pas à chaque lancement.
+    func frise(_ ids: [String]) -> [String: (modifie: Date, donnees: Data)] {
+        guard !ids.isEmpty else { return [:] }
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return [:] }
+        var r: [String: (modifie: Date, donnees: Data)] = [:]
+        for debut in stride(from: 0, to: ids.count, by: 400) {
+            let lot = Array(ids[debut..<min(debut + 400, ids.count)])
+            let sql = "SELECT id, modifie, donnees FROM frise WHERE id IN ("
+                + Array(repeating: "?", count: lot.count).joined(separator: ",") + ")"
+            var st: OpaquePointer?
+            guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { continue }
+            for (i, id) in lot.enumerated() { sqlite3_bind_text(st, Int32(i + 1), id, -1, Self.transitoire) }
+            while sqlite3_step(st) == SQLITE_ROW {
+                guard let id = sqlite3_column_text(st, 0) else { continue }
+                let n = Int(sqlite3_column_bytes(st, 2))
+                let d = sqlite3_column_blob(st, 2).map { Data(bytes: $0, count: n) } ?? Data()
+                r[String(cString: id)] = (Date(timeIntervalSinceReferenceDate: sqlite3_column_double(st, 1)), d)
+            }
+            sqlite3_finalize(st)
+        }
+        return r
+    }
+
+    func enregistrerFrise(_ lignes: [(id: String, modifie: Date, donnees: Data)]) {
+        guard !lignes.isEmpty else { return }
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return }
+        var st: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "INSERT OR REPLACE INTO frise(id, modifie, donnees) VALUES (?, ?, ?)", -1, &st, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(st) }
+        guard executer("BEGIN") else { return }
+        for l in lignes {
+            sqlite3_bind_text(st, 1, l.id, -1, Self.transitoire)
+            sqlite3_bind_double(st, 2, l.modifie.timeIntervalSinceReferenceDate)
+            _ = l.donnees.withUnsafeBytes { sqlite3_bind_blob(st, 3, $0.baseAddress, Int32($0.count), Self.transitoire) }
+            guard sqlite3_step(st) == SQLITE_DONE else { signaler(); executer("ROLLBACK"); return }
+            sqlite3_reset(st)
+        }
+        executer("COMMIT")
+    }
+
+    /// Les liens relevés dans chaque document du coffre (`LiensCoffre`) : identifiant du rapport →
+    /// date de modification lue, cibles (une par ligne).
+    func liens() -> [String: (modifie: Date, cibles: [String])] {
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return [:] }
+        var st: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT id, modifie, cibles FROM liens", -1, &st, nil) == SQLITE_OK else { return [:] }
+        defer { sqlite3_finalize(st) }
+        var r: [String: (modifie: Date, cibles: [String])] = [:]
+        while sqlite3_step(st) == SQLITE_ROW {
+            guard let id = sqlite3_column_text(st, 0) else { continue }
+            let c = sqlite3_column_text(st, 2).map { String(cString: $0) } ?? ""
+            r[String(cString: id)] = (Date(timeIntervalSinceReferenceDate: sqlite3_column_double(st, 1)),
+                                      c.isEmpty ? [] : c.components(separatedBy: "\n"))
+        }
+        return r
+    }
+
+    func enregistrerLiens(_ lignes: [(id: String, modifie: Date, cibles: [String])], retirer: [String]) {
+        guard !lignes.isEmpty || !retirer.isEmpty else { return }
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return }
+        var ins: OpaquePointer?, del: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "INSERT OR REPLACE INTO liens(id, modifie, cibles) VALUES (?, ?, ?)", -1, &ins, nil) == SQLITE_OK,
+              sqlite3_prepare_v2(db, "DELETE FROM liens WHERE id = ?", -1, &del, nil) == SQLITE_OK else {
+            sqlite3_finalize(ins); sqlite3_finalize(del)
+            return
+        }
+        defer { sqlite3_finalize(ins); sqlite3_finalize(del) }
+        guard executer("BEGIN") else { return }
+        for id in retirer {
+            sqlite3_bind_text(del, 1, id, -1, Self.transitoire)
+            sqlite3_step(del)
+            sqlite3_reset(del)
+        }
+        for l in lignes {
+            sqlite3_bind_text(ins, 1, l.id, -1, Self.transitoire)
+            sqlite3_bind_double(ins, 2, l.modifie.timeIntervalSinceReferenceDate)
+            sqlite3_bind_text(ins, 3, l.cibles.joined(separator: "\n"), -1, Self.transitoire)
+            guard sqlite3_step(ins) == SQLITE_DONE else { signaler(); executer("ROLLBACK"); return }
+            sqlite3_reset(ins)
+        }
+        executer("COMMIT")
+    }
+
+    /// La version lue d'un document (`VersionsLues`), compressée, et sa date.
+    func versionLue(_ cle: String) -> (date: Date, texte: Data)? {
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return nil }
+        var st: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "SELECT date, texte FROM versions WHERE cle = ?", -1, &st, nil) == SQLITE_OK else { return nil }
+        defer { sqlite3_finalize(st) }
+        sqlite3_bind_text(st, 1, cle, -1, Self.transitoire)
+        guard sqlite3_step(st) == SQLITE_ROW else { return nil }
+        let n = Int(sqlite3_column_bytes(st, 1))
+        let d = sqlite3_column_blob(st, 1).map { Data(bytes: $0, count: n) } ?? Data()
+        return (Date(timeIntervalSinceReferenceDate: sqlite3_column_double(st, 0)), d)
+    }
+
+    @discardableResult
+    func enregistrerVersionLue(_ cle: String, date: Date, texte: Data) -> Bool {
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return false }
+        var st: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "INSERT OR REPLACE INTO versions(cle, date, texte) VALUES (?, ?, ?)", -1, &st, nil) == SQLITE_OK else { return false }
+        defer { sqlite3_finalize(st) }
+        sqlite3_bind_text(st, 1, cle, -1, Self.transitoire)
+        sqlite3_bind_double(st, 2, date.timeIntervalSinceReferenceDate)
+        _ = texte.withUnsafeBytes { sqlite3_bind_blob(st, 3, $0.baseAddress, Int32($0.count), Self.transitoire) }
+        guard sqlite3_step(st) == SQLITE_DONE else { signaler(); return false }
+        return true
+    }
+
     // MARK: - Régénérer
 
-    /// Vide les textes et les aperçus (la lecture du coffre les refait depuis les fichiers) et rend
-    /// la place au système. L'analyse des entités est gardée : la refaire prend des heures sur un
+    /// Vide les textes, les aperçus, la frise et les liens (la lecture du coffre les refait depuis
+    /// les fichiers) et rend la place au système. L'analyse des entités est gardée : la refaire prend des heures sur un
     /// grand coffre, et elle a son propre bouton.
     func vider() {
         verrou.lock(); defer { verrou.unlock() }
         guard db != nil else { return }
-        executer("DELETE FROM documents; DELETE FROM apercus;")
+        executer("DELETE FROM documents; DELETE FROM apercus; DELETE FROM frise; DELETE FROM liens;")
         executer("VACUUM")
         executer("PRAGMA wal_checkpoint(TRUNCATE)")
     }

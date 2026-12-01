@@ -4,8 +4,9 @@ import CryptoKit
 /// 1.6 — Ce qui a changé depuis la dernière lecture (TACHES-1.6.md, « Dix fonctions de plus »,
 /// point 7 ; TACHES-1.7.md, point 3 ; option Analytic).
 ///
-/// À chaque ouverture d'un document, son texte est gardé, compressé, dans les caches de l'app (rien
-/// dans le coffre, rien ne part). À la réouverture d'un document réécrit — un rapport fornews mis à
+/// À chaque ouverture d'un document, son texte est gardé, compressé, dans la base locale (table
+/// `versions`, 1.6 ; avant, dans les caches de l'app, que le système peut vider) — rien dans le
+/// coffre, rien ne part. À la réouverture d'un document réécrit — un rapport fornews mis à
 /// jour, une note complétée sur un autre appareil —, les paragraphes sont comparés à la version lue :
 /// ceux qui sont nouveaux ou modifiés, ceux qui ont disparu. Un paragraphe seulement déplacé ne
 /// compte pas. Les caches peuvent être vidés par le système : on perd alors une comparaison, rien
@@ -28,17 +29,26 @@ enum VersionsLues {
         return caches.appendingPathComponent("VersionsLues", isDirectory: true)
     }
 
-    /// Le fichier de la version lue d'un document : l'empreinte de son chemin.
-    private static func fichier(_ url: URL) -> URL {
+    /// La clé d'un document : l'empreinte de son chemin.
+    private static func cle(_ url: URL) -> String {
         // Le même document, qu'il soit ouvert par le lecteur ou lu par le serveur MCP (« /var » et
         // « /private/var » sur iPhone).
         let chemin = url.resolvingSymlinksInPath().standardizedFileURL.path.precomposedStringWithCanonicalMapping
-        let nom = SHA256.hash(data: Data(chemin.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
-        return dossier.appendingPathComponent(nom + ".z")
+        return SHA256.hash(data: Data(chemin.utf8)).prefix(16).map { String(format: "%02x", $0) }.joined()
     }
 
-    /// La version lue d'un document, et quand elle l'a été.
+    /// L'ancien fichier de la version lue, dans les caches (avant la base).
+    private static func fichier(_ url: URL) -> URL {
+        dossier.appendingPathComponent(cle(url) + ".z")
+    }
+
+    /// La version lue d'un document, et quand elle l'a été : de la base, sinon des caches d'avant.
     static func derniere(_ url: URL) -> (texte: String, date: Date)? {
+        if let g = BaseCoffre.partage.versionLue(cle(url)),
+           let data = try? (g.texte as NSData).decompressed(using: .zlib) as Data,
+           let texte = String(data: data, encoding: .utf8) {
+            return (texte, g.date)
+        }
         let f = fichier(url)
         guard let brut = try? Data(contentsOf: f),
               let data = try? (brut as NSData).decompressed(using: .zlib) as Data,
@@ -49,6 +59,11 @@ enum VersionsLues {
 
     static func garder(_ texte: String, pour url: URL) {
         guard let z = try? (Data(texte.utf8) as NSData).compressed(using: .zlib) as Data else { return }
+        if BaseCoffre.partage.enregistrerVersionLue(cle(url), date: Date(), texte: z) {
+            // Dans la base : l'ancienne copie des caches n'a plus lieu d'être.
+            try? FileManager.default.removeItem(at: fichier(url))
+            return
+        }
         try? FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
         try? z.write(to: fichier(url), options: .atomic)
     }

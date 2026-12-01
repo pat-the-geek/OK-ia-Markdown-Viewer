@@ -13,7 +13,9 @@ import UniformTypeIdentifiers
 /// - **Spotlight** reçoit chaque document — titre, début, texte entier, et les entités que
 ///   l'analyse du coffre y a trouvées en mots-clés —, et le retrouve depuis le Mac, l'iPhone ou
 ///   l'iPad ; le toucher l'ouvre dans md Viewer. Seuls les documents nouveaux ou modifiés sont
-///   renvoyés (`Analytic/spotlight.json`). Sans l'option, l'index est vidé.
+///   renvoyés (`Analytic/spotlight.json`). Sans l'option, l'index est vidé. 1.6 : les textes
+///   viennent de la base locale, pas des fichiers — un fichier libéré dans iCloud reste trouvable,
+///   et un appareil client, qui ne lit pas le disque, a son Spotlight.
 ///
 /// Un document s'identifie par sa source : `coffre:` et l'identifiant du rapport
 /// (`VaultReport.id`), ou `analyse:` et son chemin dans « Documents analysés ».
@@ -225,6 +227,7 @@ final class RechercheCoffre: ObservableObject {
             guard !aLire.isEmpty else {
                 self.etat = .pret
                 self.rangerLesApercus(tous, racine: self.vault?.resolveFolder())
+                self.indexerSpotlight()
                 return
             }
             let racine = self.vault?.resolveFolder()
@@ -291,8 +294,10 @@ final class RechercheCoffre: ObservableObject {
             self.etat = .pret
             // Des documents attendaient iCloud : une nouvelle lecture dans trente secondes prendra
             // ceux qui sont arrivés (une fois par lecture, tant qu'il en manque).
-            // 1.6 : les aperçus de l'accueil des documents nouveaux ou modifiés, dans la base.
+            // 1.6 : les aperçus de l'accueil des documents nouveaux ou modifiés, dans la base ; et
+            // Spotlight, qui prend ses textes dans la base.
             self.rangerLesApercus(tous, racine: racine)
+            self.indexerSpotlight()
             if dansICloud > 0, rapatrier, self.numeroLecture == numero {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(30))
@@ -343,6 +348,7 @@ final class RechercheCoffre: ObservableObject {
         documents = fiches
         baseLue = true
         etat = .pret
+        indexerSpotlight()
     }
 
     /// Réglages ▸ « Régénérer la base » : textes et aperçus vidés, puis relus depuis les fichiers du
@@ -357,6 +363,7 @@ final class RechercheCoffre: ObservableObject {
         etat = .inactif
         await Task.detached(priority: .userInitiated) { BaseCoffre.partage.vider() }.value
         ApercusDocuments.partage.toutOublier()
+        FriseCoffre.oublier()
         actualiser()
     }
 
@@ -578,9 +585,11 @@ final class RechercheCoffre: ObservableObject {
 
     /// Envoie à Spotlight les documents nouveaux ou modifiés, retire ceux qui ont disparu. Sans
     /// l'option, vide l'index. Peu après l'appel : un lot d'imports n'envoie qu'une fois.
+    ///
+    /// 1.6 (étape 8 de la base locale) : les documents sont ceux de la base, leurs textes s'y
+    /// chargent par paquets — aucun fichier n'est relu, ni rapatrié d'iCloud. Tant que la lecture
+    /// du coffre n'a pas fini, rien ne part : sa fin rappelle Spotlight.
     func indexerSpotlight() {
-        // Un appareil client ne lit pas les fichiers : Spotlight attendra la base (étape 8).
-        if ModeCoffre.courant == .client { return }
         #if DEBUG
         // Les documents de démonstration des captures n'ont rien à faire dans Spotlight.
         if ModeDemo.actif { return }
@@ -598,7 +607,10 @@ final class RechercheCoffre: ObservableObject {
                 }
                 return
             }
-            let tous = await self.fichiers()
+            // Les documents de la base, une fois la lecture finie : avant, une liste encore vide
+            // effacerait tout Spotlight.
+            guard self.etat == .pret, !self.lectureEnCours else { return }
+            let tous = Array(self.documents.values)
             let presents = Set(tous.map(\.id))
             let partis = self.indexes.keys.filter { !presents.contains($0) }
             if !partis.isEmpty {
@@ -606,7 +618,9 @@ final class RechercheCoffre: ObservableObject {
                 for id in partis { self.indexes[id] = nil }
             }
             let aEnvoyer = tous.filter { f in self.indexes[f.id].map { $0 < f.modifie } ?? true }
-            let racine = self.vault?.resolveFolder()
+            #if DEBUG
+            print("[spotlight] dans la base :", tous.count, "· à envoyer :", aEnvoyer.count, "· retirés :", partis.count)
+            #endif
             // Par paquets de 50 : la mémoire reste basse sur un grand coffre.
             for debut in stride(from: 0, to: aEnvoyer.count, by: 50) {
                 guard !Task.isCancelled else { break }
@@ -614,15 +628,13 @@ final class RechercheCoffre: ObservableObject {
                 let motsCles = Dictionary(uniqueKeysWithValues: paquet.map { f in
                     (f.id, AnalyseCoffre.partage.motsCles(f.source == .coffre ? String(f.id.dropFirst("coffre:".count)) : f.id))
                 })
+                let documents = await self.charger(paquet.map(\.id))
                 let elements = await Task.detached { () -> [CSSearchableItem] in
-                    paquet.compactMap { f in
-                        guard let brut = Self.lire(f, racineCoffre: racine) else { return nil }
-                        return Self.element(f, texte: TexteAnalysable.depuis(brut), motsCles: motsCles[f.id] ?? [])
-                    }
+                    documents.map { Self.element($0, motsCles: motsCles[$0.id] ?? []) }
                 }.value
                 do {
                     try await index.indexSearchableItems(elements)
-                    for f in paquet { self.indexes[f.id] = f.modifie }
+                    for d in documents { self.indexes[d.id] = d.modifie }
                 } catch {
                     break
                 }
@@ -631,7 +643,8 @@ final class RechercheCoffre: ObservableObject {
         }
     }
 
-    private nonisolated static func element(_ f: Fichier, texte: String, motsCles: [String]) -> CSSearchableItem {
+    private nonisolated static func element(_ f: Document, motsCles: [String]) -> CSSearchableItem {
+        let texte = f.texte
         let a = CSSearchableItemAttributeSet(contentType: .text)
         a.title = f.titre
         a.displayName = f.titre

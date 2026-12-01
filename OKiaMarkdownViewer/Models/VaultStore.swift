@@ -11,7 +11,14 @@ struct VaultReport: Identifiable, Equatable, Sendable, Codable {
     let name: String          // file name, e.g. "2026-06-07 rapport.md"
     let modified: Date
     let downloaded: Bool       // false = iCloud placeholder not yet downloaded
+    /// 1.6 — Libéré dans iCloud sous son vrai nom : depuis iOS 18, un fichier que l'iPhone libère
+    /// garde son nom (sans l'étiquette « .nom.icloud ») et seul son statut de téléchargement le dit.
+    /// Il se lit encore — la lecture le rapatrie —, mais l'accueil, l'analyse et les liens prennent
+    /// alors la base locale plutôt que de le rapatrier. Optionnel : une liste gardée d'avant le lit.
+    var enNuage: Bool? = nil
     var id: String { subfolder + "/" + name }
+    /// Pas sur l'appareil : libéré, ou l'étiquette d'avant iOS 18.
+    var libere: Bool { !downloaded || enNuage == true }
 }
 
 /// Remembers the vault **root** folder (security-scoped bookmark) and lists its Markdown files.
@@ -512,7 +519,8 @@ final class VaultStore: ObservableObject {
         // « Est-ce un paquet ? » n'est plus demandé d'avance pour chaque fichier : la question passe
         // par LaunchServices, lourde, et huit fils qui la posaient ensemble retenaient le système
         // (build 188). Elle n'est posée que pour les dossiers, plus bas.
-        let cles: [URLResourceKey] = [.isDirectoryKey, .contentModificationDateKey]
+        let cles: [URLResourceKey] = [.isDirectoryKey, .contentModificationDateKey,
+                                      .isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]
         var lecture = Lecture(reseau: estReseau(root))
         if estSuspendue { return Lecture(lu: false, reseau: lecture.reseau, interrompue: true) }
         let fin = Date().addingTimeInterval(lecture.reseau ? dureeMaxReseau : dureeMax)
@@ -583,9 +591,11 @@ final class VaultStore: ObservableObject {
                     } else {
                         continue
                     }
+                    let nuage = telecharge && valeurs?.isUbiquitousItem == true
+                        && valeurs?.ubiquitousItemDownloadingStatus == .notDownloaded
                     lecture.rapports.append(VaultReport(subfolder: dossier.relatif, name: fichier,
                                                         modified: valeurs?.contentModificationDate ?? .distantPast,
-                                                        downloaded: telecharge))
+                                                        downloaded: telecharge, enNuage: nuage ? true : nil))
                 }
             }
             // Un dossier du niveau resté sans réponse avant la borne : la lecture est incomplète.

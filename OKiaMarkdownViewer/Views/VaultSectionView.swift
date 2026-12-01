@@ -293,7 +293,7 @@ struct VaultSectionView: View {
                     MarqueAnnoteeLigne(resoudre: { await resoudre(report) })
                 }
             } icon: {
-                Image(systemName: report.downloaded ? "doc.text" : "arrow.down.doc")
+                Image(systemName: report.libere ? "arrow.down.doc" : "doc.text")
                     .foregroundStyle(orange)
             }
         }
