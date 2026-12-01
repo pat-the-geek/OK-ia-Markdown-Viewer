@@ -63,9 +63,14 @@ struct PointSemaineView: View {
                 Section(tr("Nouveaux documents") + " · \(point.documents.count)") {
                     ForEach(point.documents.prefix(montres)) { d in
                         Button { ouvrir(AnalyseCoffre.idTrouve(d.id)) } label: {
-                            VStack(alignment: .leading, spacing: 2) {
-                                Text(d.nom).lineLimit(2)
-                                Text(d.arrivee.dateCourte).font(.caption).foregroundStyle(.secondary)
+                            // 1.6 : la vignette du document, comme sur l'accueil (Patrick, 1/12/2026 :
+                            // « il faut afficher la vignette du document dans la liste »).
+                            HStack(spacing: 12) {
+                                VignetteDocumentLigne(id: d.id, nom: d.nom)
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(d.nom).lineLimit(2)
+                                    Text(d.arrivee.dateCourte).font(.caption).foregroundStyle(.secondary)
+                                }
                             }
                         }
                         .tint(.primary)
@@ -161,5 +166,60 @@ struct PointSemaineView: View {
            !Task.isCancelled {
             resume = texte
         }
+    }
+}
+
+/// 1.6 — La vignette d'un document au début d'une ligne : celle des cartes de l'accueil
+/// (`ApercusDocuments`), en petit. `id` : celui de l'index de l'analyse (`sous-dossier/nom` d'un
+/// document du coffre, `analyse:chemin` d'un document analysé).
+struct VignetteDocumentLigne: View {
+    let id: String
+    let nom: String
+    var largeur: CGFloat = 54
+
+    @State private var apercu: ApercuDocument?
+    @State private var cle = ""
+    private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
+
+    var body: some View {
+        ZStack {
+            if let image = apercu?.image {
+                Color.clear.overlay(ImageRecadree(image: image, cle: cle))
+            } else {
+                // Sans image : le papier des cartes, et l'icône du document.
+                LinearGradient(colors: [orange.opacity(0.18), Color(uiColor: .secondarySystemGroupedBackground)],
+                               startPoint: .topLeading, endPoint: .bottomTrailing)
+                Image(systemName: apercu?.origine?.symbole ?? "doc.text")
+                    .font(.system(size: largeur * 0.32))
+                    .foregroundStyle(orange)
+            }
+        }
+        .frame(width: largeur, height: largeur * 3 / 4)
+        .clipShape(RoundedRectangle(cornerRadius: 7, style: .continuous))
+        .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.primary.opacity(0.08)))
+        .accessibilityHidden(true)
+        .task(id: id) { await charger() }
+    }
+
+    private func charger() async {
+        let apercus = ApercusDocuments.partage
+        // Un appareil client : l'aperçu reçu du Mac, sous l'identifiant du document.
+        if ModeCoffre.courant == .client {
+            cle = "id:" + id
+            apercu = await apercus.apercu(id: id, nom: nom)
+            return
+        }
+        if id.hasPrefix("analyse:") {
+            guard let url = await Task.detached(operation: { RechercheCoffre.urlAnalyse(id) }).value else { return }
+            cle = url.path
+            apercu = await apercus.apercu(url, portee: nil)
+            return
+        }
+        let vault = VaultStore.partage
+        guard let r = vault.reports.first(where: { $0.id == id }),
+              let racine = await vault.racinePourVignettes() else { return }
+        let url = racine.appendingPathComponent(r.subfolder).appendingPathComponent(r.name)
+        cle = url.path
+        apercu = await apercus.apercu(url, portee: racine)
     }
 }
