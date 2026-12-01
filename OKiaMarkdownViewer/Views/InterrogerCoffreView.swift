@@ -2,60 +2,18 @@ import SwiftUI
 
 /// 1.6 — « Interroger le coffre » (TACHES-1.6.md, point D ; option Analytic) : une question à
 /// tout le coffre, une réponse d'Apple Intelligence sur l'appareil, qui cite ses sources. Chaque
-/// source s'ouvre sur son passage.
-struct InterrogerCoffreView: View {
-    /// Ouvre un document cité, et y cherche le mot donné (les feuilles se ferment).
+/// source s'ouvre sur son passage. Depuis le 1/12/2026, la troisième manière de chercher dans la
+/// feuille « Rechercher dans le coffre » (`RechercheCoffreView`), après « Par le sens » : cette vue
+/// n'en donne que la réponse et les sources, en sections d'une liste.
+struct ReponseInterrogation: View {
+    @ObservedObject var moteur: InterrogerCoffre
+    /// Ouvre un document cité, et y cherche le mot donné (la feuille se ferme).
     var ouvrir: (RechercheCoffre.Resultat) -> Void
-    @State var question: String
-    @StateObject private var moteur = InterrogerCoffre()
-    @ObservedObject private var loc = Localization.shared
-    @Environment(\.dismiss) private var dismiss
-    @FocusState private var saisie: Bool
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
     var body: some View {
-        NavigationStack {
-            List {
-                Section {
-                    TextField(tr("Votre question"), text: $question, axis: .vertical)
-                        .lineLimit(1...4)
-                        .focused($saisie)
-                        .submitLabel(.send)
-                        .onSubmit(demander)
-                    Button(action: demander) {
-                        Label(tr("Demander"), systemImage: "sparkles")
-                    }
-                    .disabled(question.trimmingCharacters(in: .whitespaces).isEmpty || enCours)
-                } footer: {
-                    if moteur.etat == .attente {
-                        Text(tr("Posez une question à tout le coffre. md Viewer cherche les passages qui en parlent, et Apple Intelligence répond sur cet appareil en citant ses documents."))
-                    }
-                }
-                etat
-                if !moteur.sources.isEmpty, moteur.etat != .recherche { sources }
-            }
-            .navigationTitle(tr("Interroger le coffre"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .topBarLeading) { Button(tr("Fermer")) { dismiss() } }
-            }
-        }
-        .tint(orange)
-        .onAppear {
-            // Le coffre se lit pendant qu'on tape la question : elle n'attend plus toute la lecture.
-            if RechercheCoffre.partage.documents.isEmpty { RechercheCoffre.partage.actualiser() }
-            if question.trimmingCharacters(in: .whitespaces).isEmpty { saisie = true } else { demander() }
-        }
-        #if targetEnvironment(macCatalyst)
-        .frame(minWidth: 560, minHeight: 600)
-        #endif
-    }
-
-    private var enCours: Bool { moteur.etat == .recherche || moteur.etat == .redaction }
-
-    private func demander() {
-        saisie = false
-        moteur.demander(question)
+        etat
+        if !moteur.sources.isEmpty, moteur.etat != .recherche { sources }
     }
 
     @ViewBuilder private var etat: some View {
@@ -93,7 +51,6 @@ struct InterrogerCoffreView: View {
         Section(tr("Sources")) {
             ForEach(moteur.sources) { s in
                 Button {
-                    dismiss()
                     ouvrir(RechercheCoffre.Resultat(id: s.id, source: s.origine, titre: s.titre, date: s.date,
                                                     occurrences: 1, extrait: s.passage, aChercher: s.aChercher))
                 } label: {

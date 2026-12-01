@@ -20,7 +20,7 @@ md Viewer n'envoie rien lui-même : c'est l'utilisateur qui choisit l'assistant,
 | Point publié | Pour qui | État le 29/11/2026 | Détail |
 |---|---|---|---|
 | **Vos surlignages** : leur index rejoint `AGENTS.md` et l'index des documents | pour tous | fait le 29/11 (`.mdviewer/annotations.md` et `.json`, outil MCP `mdviewer_list_annotations`), vu au simulateur | A |
-| **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 fait (14 outils dont le suivi et le lancement de l'analyse, ressources et 4 invites ; restent la portée Tailscale et la barre des menus), visible en Release depuis la 1.6 ; jamais essayé dans l'app Mac ni dans un vrai client | B, B bis |
+| **Un serveur MCP sur le Mac** : Claude, Codex ou Copilot interrogent le coffre en lecture seule ; coupé par défaut, réservé au Mac, protégé par un jeton | option Analytic, Mac | lot 1 fait (14 outils dont le suivi et le lancement de l'analyse, ressources et 4 invites ; portée Tailscale et barre des menus faites), visible en Release depuis la 1.6 ; essayé sur l'iMac par un assistant (trois passes de recette, builds 219 à 223) | B, B bis |
 | **Envoyer à un assistant** : des documents, une recherche ou une entité réunis avec leurs sources, à partager | pour tous | fait le 29/11 (lecteur, coffre entier à cocher, recherche du coffre, fiche d’entité) ; jamais essayé sur Mac ni vers une vraie app d’assistant | C |
 | **Interroger sur l'appareil** : une question à tout le coffre, une réponse calculée sur l'appareil qui cite ses documents | option Analytic | premier jet le 29/11 (étoile dans la recherche du coffre) ; jamais essayé avec le vrai modèle (le simulateur ne génère pas) | D |
 
@@ -430,7 +430,20 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       relève (`mdviewer_app_followed`, réservé aux appareils) ; le Mac relève les arrivées à chaque
       analyse, l'appareil reprend sa liste et avertit des nouvelles. Les noms suivis sur l'appareil
       avant partent au Mac à la première relève. Vu au simulateur côté Mac (suivre, nom inconnu
-      ignoré, vu par list_followed, ne plus suivre) ; pas vu de bout en bout avec un vrai client.
+      ignoré, vu par list_followed, ne plus suivre). Validé par Patrick le 1/12 sur les vrais appareils :
+      les noms suivis sur l'iPhone arrivent sur l'iMac.
+      **La vignette des documents d'une entité (1/12/2026, pas encore dans un build)** — Patrick :
+      « on doit aussi afficher la vignette des fichiers dans la liste des documents des entités ».
+      La fiche d'une entité dans l'analyse du coffre et sa fiche dans un document (« Dans le
+      coffre ») montrent `VignetteDocumentLigne`, comme le point de la semaine. Vu au simulateur.
+      **« Interroger » devient le troisième onglet de la recherche (1/12/2026, pas encore dans un
+      build)** — Patrick : « je propose que l'option "interroger le coffre" soit une 3ème partie de
+      "rechercher dans le coffre" dans un 3ème onglet après par le sens ». « Par les mots », « Par
+      le sens », « Interroger » (là où Apple Intelligence l'est) : la question se tape dans le même
+      champ et part au retour ou par « Demander » ; la réponse et ses sources restent en passant
+      d'un onglet à l'autre. Le bouton ✨ de l'accueil est retiré ; Fichier ▸ Interroger le coffre…
+      (⌘⇧J, Mac) ouvre la recherche sur cet onglet. Siri et `mdviewer_app_ask` ne changent pas.
+      Vu au simulateur : les trois onglets, une question posée, sa source, le retour aux mots.
 - [x] **10. Le coffre dans Siri, les widgets et Raccourcis** (widget pour tous, actions avec l'option ;
       effort moyen). « Interroger le coffre » et « Envoyer à un assistant » en App Intents (Siri :
       « Demande à md Viewer ce que disent mes rapports sur l'IA ») ; un widget du point de la semaine
@@ -716,8 +729,8 @@ par mégarde coupait l'iPhone de son coffre.
       et annule ; `applicationShouldTerminateAfterLastWindowClosed:` rend `false`. Seul « Quitter »
       du menu de l'icône arrête l'app ; fermeture de session et extinction ne sont jamais retenues.
       Sans fenêtre à remonter, « Ouvrir md Viewer » en demande une (`requestSceneSessionActivation`).
-- [ ] **À vérifier sur le Mac (TestFlight)** : compilé, pas lancé (pas d'app de développement sur
-      le Mac). Les remplacements de méthodes visent les classes d'UIKit sur Mac (`UINSWindow`, le
+- [x] **Vérifié sur le Mac (TestFlight)** : Patrick, 1/12/2026 : « le mode serveur sur le mac
+      fonctionne ». Compilé sans app de développement sur le Mac. Les remplacements de méthodes visent les classes d'UIKit sur Mac (`UINSWindow`, le
       délégué de `NSApplication`) : à essayer — bouton rouge, ⌘W, ⌘Q, Quitter du Dock, relance
       rangée, ouverture d'un .md depuis le Finder pendant que l'app est rangée.
 
@@ -846,8 +859,8 @@ par mégarde coupait l'iPhone de son coffre.
       - [x] Essayé au simulateur (même boucle locale que le Mac ; harnais `OKIA_MCP`,
             `OKIA_MCP_JETON`) avec curl et le **client MCP officiel** (SDK Python) : initialize,
             7 outils en lecture seule, recherche, fiche d'entité, refus hors du coffre.
-      - [ ] Pas essayé dans l'app Mac (elle partagerait le conteneur de l'app de Patrick) : à
-            faire avec un build TestFlight. Ni dans Claude Code (session du terminal expirée, et
+      - [x] Essayé dans l'app Mac (TestFlight, builds 219 à 223) par un assistant, trois passes
+            de recette. Pas encore dans Claude Code (session du terminal expirée, et
             le serveur de projet demande une approbation) ni dans Codex.
       - [x] `mdviewer_list_annotations` (29/11/2026) : filtres `path`, `folder`, `kind`, `color`,
             `query`, `since`, pagination ; titre de chaque document ; chemin hors du coffre refusé.

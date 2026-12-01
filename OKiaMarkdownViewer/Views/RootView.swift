@@ -21,6 +21,8 @@ struct RootView: View {
     private struct DemandeRecherche: Identifiable {
         let id = UUID()
         let requete: String
+        /// 1.6 : ouvrir sur « Interroger » (le troisième onglet).
+        var interroger = false
     }
     /// Le dossier d'import surveillé (option Analytic, Mac) : son réglage, puis le choix du dossier.
     @State private var reglageSurveille = false
@@ -176,7 +178,8 @@ struct RootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .okiaRechercheCoffre)) { note in
             guard note.estPour(store) else { return }
             let requete = note.userInfo?["requete"] as? String ?? ""
-            store.avecOption { rechercheCoffre = DemandeRecherche(requete: requete) }
+            let interroger = note.userInfo?["interroger"] as? Bool ?? false
+            store.avecOption { rechercheCoffre = DemandeRecherche(requete: requete, interroger: interroger) }
         }
         // Interroger le coffre sur l'appareil (option Analytic, 1.6) : dans son propre modificateur,
         // la chaîne de cette vue dépassait ce que le compilateur vérifie en temps raisonnable.
@@ -187,7 +190,7 @@ struct RootView: View {
         // Plein écran sur iPad et Mac, une page sur iPhone : les extraits ont besoin de largeur.
         .feuilleOuFenetreEntiere(item: $rechercheCoffre) { demande in
             RechercheCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) },
-                                requete: demande.requete)
+                                requete: demande.requete, interroger: demande.interroger)
         }
         // Spotlight suit le coffre et l'option : un rapport arrivé, l'option achetée ou perdue.
         .onChange(of: store.vault.reports) { _, _ in RechercheCoffre.partage.indexerSpotlight() }
@@ -439,11 +442,10 @@ private struct EnregistrerFichier: UIViewControllerRepresentable {
     }
 }
 
-/// « Interroger le coffre » (1.6) : la notification de la barre de l'accueil et du menu du Mac
-/// ouvre la feuille.
+/// « Interroger le coffre » (1.6) : la notification du menu du Mac (⌘⇧J) ouvre la recherche du
+/// coffre sur son troisième onglet, « Interroger » (Patrick, 1/12/2026).
 private struct BrancheInterrogerCoffre: ViewModifier {
     let store: DocumentStore
-    @State private var ouvert = false
 
     /// Harnais : OKIA_INTERROGER pose cette question au lancement (mesurer la recherche des passages).
     static var questionHarnais: String {
@@ -458,10 +460,8 @@ private struct BrancheInterrogerCoffre: ViewModifier {
         content
             .onReceive(NotificationCenter.default.publisher(for: .okiaInterrogerCoffre)) { note in
                 guard note.estPour(store) else { return }
-                store.avecOption { ouvert = true }
-            }
-            .feuilleOuFenetreEntiere(isPresented: $ouvert) {
-                InterrogerCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) }, question: Self.questionHarnais)
+                NotificationCenter.default.post(name: .okiaRechercheCoffre, object: store,
+                                                userInfo: ["requete": Self.questionHarnais, "interroger": true])
             }
     }
 }

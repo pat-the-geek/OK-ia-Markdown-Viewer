@@ -105,7 +105,9 @@ struct FicheEntiteView: View {
                     Button {
                         NotificationCenter.default.post(name: .okiaOuvrirRapport, object: store, userInfo: ["id": p.document])
                     } label: {
-                        HStack {
+                        // 1.6 : la vignette du document (Patrick, 1/12/2026).
+                        HStack(spacing: 12) {
+                            VignetteDocumentLigne(id: p.document, nom: p.nom)
                             VStack(alignment: .leading, spacing: 2) {
                                 Text(p.nom).lineLimit(2).multilineTextAlignment(.leading)
                                 Text(p.date.dateCourte)

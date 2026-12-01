@@ -22,22 +22,49 @@ struct RechercheCoffreView: View {
     @State private var termesSens: [RechercheSens.Terme] = []
     /// 1.6 : « Envoyer à un assistant », les documents trouvés.
     @State private var dossierAssistant: DemandeDossier?
-    /// 1.6 : « Interroger le coffre », la requête posée en question à Apple Intelligence.
-    @State private var interroger: DemandeInterrogation?
-    struct DemandeInterrogation: Identifiable { let id = UUID(); let question: String }
+    /// 1.6 : « Interroger le coffre », la troisième manière de chercher, après « Par le sens »
+    /// (Patrick, 1/12/2026 : « que l'option interroger le coffre soit une 3ème partie de
+    /// rechercher dans le coffre ») : la requête devient une question, posée à Apple Intelligence
+    /// sur l'appareil. Pas gardée d'une ouverture à l'autre : la recherche rouvre par les mots ou
+    /// par le sens, comme on l'a laissée.
+    @State private var interrogerActif: Bool
+    @StateObject private var moteur = InterrogerCoffre()
+    @FocusState private var champ: Bool
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
     /// Apple Intelligence est-elle là : demandé une fois, pas à chaque dessin de la feuille.
     @State private var iaDisponible = false
 
     enum Portee: Hashable { case tout, coffre, analyse }
+    enum Mode: Hashable { case mots, sens, interroger }
+
+    /// `interroger` : ouvrir sur « Interroger » (le menu du Mac, ⌘⇧J), la question posée si elle est
+    /// donnée.
+    init(ouvrir: @escaping (RechercheCoffre.Resultat) -> Void, requete: String = "", interroger: Bool = false) {
+        self.ouvrir = ouvrir
+        _requete = State(initialValue: requete)
+        _interrogerActif = State(initialValue: interroger)
+    }
+
+    private var mode: Binding<Mode> {
+        Binding(get: { interrogerActif ? .interroger : (parLeSens ? .sens : .mots) },
+                set: { m in
+                    interrogerActif = m == .interroger
+                    if m != .interroger { parLeSens = m == .sens }
+                })
+    }
 
     var body: some View {
         NavigationStack {
-            contenu
+            Group {
+                if interrogerActif { interrogation } else { contenu }
+            }
                 .safeAreaInset(edge: .top, spacing: 0) {
-                    Picker(tr("Chercher"), selection: $parLeSens) {
-                        Text(tr("Par les mots")).tag(false)
-                        Text(tr("Par le sens")).tag(true)
+                    Picker(tr("Chercher"), selection: mode) {
+                        Text(tr("Par les mots")).tag(Mode.mots)
+                        Text(tr("Par le sens")).tag(Mode.sens)
+                        if iaDisponible || interrogerActif {
+                            Text(tr("Interroger")).tag(Mode.interroger)
+                        }
                     }
                     .pickerStyle(.segmented)
                     .labelsHidden()
@@ -45,31 +72,26 @@ struct RechercheCoffreView: View {
                     .padding(.vertical, 6)
                     .background(.bar)
                 }
-                .navigationTitle(tr("Rechercher dans le coffre"))
+                .navigationTitle(interrogerActif ? tr("Interroger le coffre") : tr("Rechercher dans le coffre"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Button(tr("Fermer")) { dismiss() } }
-                    if iaDisponible {
+                    if !interrogerActif {
                         ToolbarItem(placement: .topBarTrailing) {
-                            Button { interroger = DemandeInterrogation(question: requete) } label: {
-                                Label(tr("Interroger le coffre"), systemImage: "sparkles")
-                            }
+                            Button { envoyer() } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
+                                .disabled(resultats.isEmpty || RechercheCoffre.termes(requete).isEmpty)
                         }
-                    }
-                    ToolbarItem(placement: .topBarTrailing) {
-                        Button { envoyer() } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
-                            .disabled(resultats.isEmpty || RechercheCoffre.termes(requete).isEmpty)
                     }
                 }
                 .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
-                .feuilleOuFenetreEntiere(item: $interroger) { d in
-                    InterrogerCoffreView(ouvrir: { r in dismiss(); ouvrir(r) }, question: d.question)
-                }
+                // Interroger : la question se tape dans le même champ, et part au retour.
                 .searchable(text: $requete, placement: .navigationBarDrawer(displayMode: .always),
-                            prompt: tr("Mots, ou « expression exacte »"))
+                            prompt: interrogerActif ? tr("Votre question") : tr("Mots, ou « expression exacte »"))
+                .searchFocused($champ)
+                .onSubmit(of: .search) { if interrogerActif { demander() } }
                 .textInputAutocapitalization(.never)
                 .searchScopes($portee, activation: .onSearchPresentation) {
-                    if deuxSources {
+                    if deuxSources, !interrogerActif {
                         Text(tr("Tout")).tag(Portee.tout)
                         Text(tr("Coffre")).tag(Portee.coffre)
                         Text(tr("Documents analysés")).tag(Portee.analyse)
@@ -79,6 +101,10 @@ struct RechercheCoffreView: View {
         .tint(orange)
         .onAppear {
             iaDisponible = DocumentSummarizer.isAvailable
+            // Ouverte sur « Interroger » : la question donnée part tout de suite, sinon on la tape.
+            if interrogerActif {
+                if RechercheCoffre.termes(requete).isEmpty { champ = true } else { demander() }
+            }
             // Une lecture déjà en cours se poursuit : la relancer la recommençait. Bloquée, elle repart.
             if !recherche.lectureEnCours { recherche.actualiser() }
         }
@@ -86,7 +112,9 @@ struct RechercheCoffreView: View {
         // Pendant la lecture, la recherche ne se refait que toutes les vingt fournées de documents.
         .task(id: Cle(requete: requete, portee: portee,
                       documents: recherche.lectureEnCours ? recherche.documents.count / 20 : recherche.documents.count,
-                      sens: parLeSens)) {
+                      sens: parLeSens, interroger: interrogerActif)) {
+            // Interroger ne cherche pas à chaque frappe : la question part au retour.
+            guard !interrogerActif else { return }
             try? await Task.sleep(for: .milliseconds(parLeSens ? 400 : 250))
             guard !Task.isCancelled else { return }
             let source: RechercheCoffre.Source? = switch portee { case .tout: nil; case .coffre: .coffre; case .analyse: .analyse }
@@ -124,7 +152,33 @@ struct RechercheCoffreView: View {
         #endif
     }
 
-    private struct Cle: Equatable { let requete: String; let portee: Portee; let documents: Int; let sens: Bool }
+    private struct Cle: Equatable { let requete: String; let portee: Portee; let documents: Int; let sens: Bool; let interroger: Bool }
+
+    private var questionVide: Bool { requete.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+    private var reflexion: Bool { moteur.etat == .recherche || moteur.etat == .redaction }
+
+    private func demander() {
+        guard !questionVide, !reflexion else { return }
+        champ = false
+        moteur.demander(requete)
+    }
+
+    /// « Interroger » : la réponse d'Apple Intelligence et ses sources (`InterrogerCoffreView.swift`).
+    private var interrogation: some View {
+        List {
+            Section {
+                Button(action: demander) {
+                    Label(tr("Demander"), systemImage: "sparkles")
+                }
+                .disabled(questionVide || reflexion)
+            } footer: {
+                if moteur.etat == .attente {
+                    Text(tr("Posez une question à tout le coffre. md Viewer cherche les passages qui en parlent, et Apple Intelligence répond sur cet appareil en citant ses documents."))
+                }
+            }
+            ReponseInterrogation(moteur: moteur, ouvrir: { r in dismiss(); ouvrir(r) })
+        }
+    }
 
     /// Les voisins cherchés en plus des mots de la requête, pour la ligne « Aussi cherché ».
     private var voisins: [String] {

@@ -253,15 +253,8 @@ struct EmptyStateView: View {
                 }
                 .teinteBarre()
                 .accessibilityLabel(tr("Rechercher dans le coffre"))
-                // Une question à tout le coffre, répondue sur l'appareil (1.6), là où Apple
-                // Intelligence l'est.
-                if DocumentSummarizer.isAvailable {
-                    Button { NotificationCenter.default.post(name: .okiaInterrogerCoffre, object: store) } label: {
-                        Image(systemName: "sparkles")
-                    }
-                    .teinteBarre()
-                    .accessibilityLabel(tr("Interroger le coffre"))
-                }
+                // « Interroger le coffre » (1.6) est le troisième onglet de la recherche, après
+                // « Par le sens » (Patrick, 1/12/2026) : plus de bouton à part.
                 Button { NotificationCenter.default.post(name: .okiaAnalyseCoffre, object: store) } label: {
                     Image(systemName: "chart.dots.scatter")
                 }
