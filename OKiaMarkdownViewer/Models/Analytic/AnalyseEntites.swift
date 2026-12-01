@@ -64,7 +64,51 @@ final class CacheEntites {
            let lues = try? JSONDecoder().decode([String: ResolutionEntite].self, from: data) {
             entrees = lues
         }
+        reprendreLaV4()
     }
+
+    /// 1.6, build 232 — Le passage à la v5 (build 230) jetait toutes les fiches, et leurs photos :
+    /// la galerie restait vide le temps de tout relire, des heures pour un grand coffre (Patrick,
+    /// 1/12/2026, capture de la galerie du Duo : « Images disparues »). Les fiches de la v4 sont
+    /// reprises, une fois, sauf celles que la règle nouvelle peut changer : les lieux d'un seul mot
+    /// (« Chine », un pays au nom court) et les réponses « aucune fiche » (San José), qui se relisent.
+    private func reprendreLaV4() {
+        let defauts = UserDefaults.standard
+        let cleFaite = "okia.cacheEntites.repriseV4"
+        guard !defauts.bool(forKey: cleFaite) else { return }
+        defauts.set(true, forKey: cleFaite)
+        let ancien = fichier.deletingLastPathComponent().appendingPathComponent("entites-v4.json")
+        guard let data = try? Data(contentsOf: ancien),
+              let lues = try? JSONDecoder().decode([String: ResolutionEntite].self, from: data) else { return }
+        var reprises = 0
+        for (cle, r) in lues where entrees[cle] == nil && Self.garderDeLaV4(cle: cle, r) {
+            entrees[cle] = r
+            reprises += 1
+        }
+        // Sans signaler à iCloud pendant l'initialisation du cache ; la synchronisation suivra.
+        if reprises > 0 { ecrire(signaler: false) }
+    }
+
+    nonisolated static func garderDeLaV4(cle: String, _ r: ResolutionEntite) -> Bool {
+        guard r.qid != nil else { return false }
+        let morceaux = cle.split(separator: "|", maxSplits: 2).map(String.init)
+        guard morceaux.count == 3 else { return false }
+        let (type, nom) = (morceaux[1], morceaux[2])
+        // Un lieu d'un seul mot décrit comme une région, un territoire, un ensemble historique : peut-être
+        // un pays au nom court, que la règle nouvelle (`ChoixWikidata.etatSouverain`) préfère — « Chine »,
+        // région culturelle. Les villes et les pays (Berlin, Zurich) gardent leur fiche et leur photo.
+        if type == TypeEntite.gpe.rawValue || type == TypeEntite.loc.rawValue, !nom.contains(" ") {
+            // Les six premiers mots : une description longue (un extrait de Wikipédia) parle souvent d'une
+            // région plus loin (« Rome est la capitale de l'Italie… au centre de la région… »).
+            let mots = Set(KeywordMatcher.normalize(r.description ?? "").split { !$0.isLetter }.prefix(6).map(String.init))
+            if r.description == nil || !mots.isDisjoint(with: motsDeRegion) { return false }
+        }
+        return true
+    }
+
+    nonisolated static let motsDeRegion: Set<String> = ["region", "culturelle", "historique", "geographique",
+                                                         "territoire", "continentale", "ancien", "ancienne",
+                                                         "cultural", "historical", "geographical", "territory"]
 
     /// Le nom du fichier du cache, et de son enregistrement iCloud : un cache d'une version
     /// précédente, reçu d'un autre appareil, n'y est pas fusionné (`SynchroICloud`).

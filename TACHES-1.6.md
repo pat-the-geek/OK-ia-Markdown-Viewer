@@ -535,7 +535,16 @@ Ordre proposé : 8, 1, 4, 5, puis 2, 3, 9, 7, 10, 6.
       - build 188 (26/11) : une scène figée en arrière-plan, fil principal au repos ; ancien.
       Les « stacks » du jour sont des sysdiagnose de tout le système, md Viewer au repos ; les
       fins Jetsam, md Viewer en arrière-plan (~38 Mo), normales. Vu au simulateur : ouverture
-      d'un document du coffre (iPad), cartes et vignettes de l'iPhone relié. — Patrick : « comment choisir
+      d'un document du coffre (iPad), cartes et vignettes de l'iPhone relié.
+      **Les photos des entités disparues (1/12/2026, pas encore dans un build)** — Patrick, capture
+      de la galerie du Duo (build 231) : « Images disparues ». Le cache des fiches passé en v5 au
+      build 230 repartait de zéro : 1 279 entités à relire, 400 au plus par passage, trois à la fois.
+      Au lancement, les fiches de la v4 sont désormais reprises une fois (`CacheEntites.reprendreLaV4`),
+      sauf les réponses « aucune fiche » et les lieux d'un seul mot dont les six premiers mots de la
+      description disent une région, un territoire, un ensemble historique (« Chine », région
+      culturelle) : ceux-là se relisent avec la règle nouvelle. Vu au simulateur : la reprise écrit
+      la v5 au lancement ; sur la v4 du simulateur, seules les deux réponses vides se relisent,
+      Rome, Berlin et la Californie gardent leur photo, la Chine se relit. — Patrick : « comment choisir
       plusieurs fichiers à envoyer à un agent ??? », « je ne vois pas l'avion en papier » (sur un
       appareil relié, l'accueil montre le coffre du Mac, sans avion), puis une capture de l'app
       Fichiers : « on devrait ajouter un panel pour afficher tous les fichiers du coffre comme dans un
