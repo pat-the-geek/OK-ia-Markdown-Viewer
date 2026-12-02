@@ -980,7 +980,7 @@
 
   // L'export PowerPoint lit les blocs du rendu : il les retrouve tels que marked les a faits.
   function retirerBoutonsAgrandir(container) {
-    Array.prototype.forEach.call(container.querySelectorAll('.okia-agrandir'), function (b) { b.remove(); });
+    Array.prototype.forEach.call(container.querySelectorAll('.okia-agrandir, .okia-g-bascule'), function (b) { b.remove(); });
     Array.prototype.forEach.call(container.querySelectorAll('.okia-agrandissable'), function (env) {
       while (env.firstChild) env.parentNode.insertBefore(env.firstChild, env);
       env.remove();
@@ -1755,6 +1755,7 @@
       attachImageZoom(container);                                 // tap image → full-screen
       svgSeuls(container);                                        // un <svg> seul se centre
       poserBoutonsAgrandir(container);                            // ⤢ sur chaque objet agrandissable
+      if (window.OKIA_GRAPHIQUES) window.OKIA_GRAPHIQUES.poser(container); // un tableau devient graphique
       clearSearch();
       applyFontScale();                                           // keep chosen size across renders
       tableauxDefilants(container);                               // un tableau trop large défile seul
@@ -1794,6 +1795,7 @@
     attachImageZoom(container);
     svgSeuls(container);
     poserBoutonsAgrandir(container);
+    if (window.OKIA_GRAPHIQUES) window.OKIA_GRAPHIQUES.poser(container);
     return renderMermaid(container, '');
   }
 
@@ -2404,7 +2406,7 @@
      texte d'un bloc est celui de ses nœuds de texte, sans listes imbriquées, formules ni dessins :
      les positions que l'app renvoie (UTF-16) y tombent juste. */
   var blocsLus = [];
-  var ECOUTE_HORS = 'ul, ol, .katex, .mermaid, svg, button, script, style, .okia-annot-ui';
+  var ECOUTE_HORS = 'ul, ol, .katex, .mermaid, svg, button, script, style, .okia-annot-ui, .okia-graphique';
   function noeudsLecture(el) {
     var w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: function (n) {
       var p = n.parentElement;
@@ -3163,6 +3165,20 @@
     kids.forEach(function visit(el) {
       var tag = el.tagName;
       if (el.classList && el.classList.contains('okia-meta')) return;
+      // Un tableau montré en graphique part en image du graphique (graphiques.js) ; s'il n'est
+      // pas montré, sa carte cachée n'exporte rien. L'image manque-t-elle : le tableau revient.
+      if (el.classList && el.classList.contains('okia-graphique')) {
+        if (el.hidden || !window.OKIA_GRAPHIQUES) return;
+        var tabG = el.previousElementSibling && el.previousElementSibling.tagName === 'TABLE' ? el.previousElementSibling : null;
+        var blocG = { t: 'image', png: null, w: 0, h: 0, caption: [] };
+        blocks.push(blocG);
+        tasks.push(window.OKIA_GRAPHIQUES.image(el).then(function (res) {
+          if (res) { blocG.png = res.png; blocG.w = res.w; blocG.h = res.h; }
+          else if (tabG) { blocG.t = 'table'; blocG.rows = tableModel(tabG); }
+        }));
+        return;
+      }
+      if (tag === 'TABLE' && el.classList.contains('okia-g-cache')) return;
       // La section Notes devient les notes de fin de Word : chaque note avec son texte et
       // l'adresse de l'article, que le lien seul aurait perdue.
       if (el.classList && el.classList.contains('footnotes')) {
@@ -3322,6 +3338,7 @@
       if (el.classList && (el.classList.contains('mermaid') ||
                            el.classList.contains('okia-math') ||
                            el.classList.contains('okia-map') ||
+                           el.classList.contains('okia-graphique') ||
                            el.classList.contains('ner-legend'))) return true;
       el = el.parentNode;
     }
@@ -4006,6 +4023,7 @@
   }
 
   window.OKIA = {
+    langue: function () { return LANG; },
     render: render,
     renderPlain: renderPlain,
     freezeMapsForPrint: freezeMapsForPrint,
@@ -4057,7 +4075,7 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (e.defaultPrevented || !t || !t.closest) return;
-    if (t.closest('a, img, button, input, select, textarea, summary, table, .okia-map, ' +
+    if (t.closest('a, img, button, input, select, textarea, summary, table, .okia-map, .okia-graphique, ' +
                   'pre, sup.fn-ref, .fn-apercu, .ner-legend, mark.ner-tag, ' + FORNEWS_AGRANDIR)) return;
     if (window.getSelection && String(window.getSelection()).length) return;
     post('tapPage', {});

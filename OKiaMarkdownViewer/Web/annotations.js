@@ -50,7 +50,8 @@
         while (p && p !== racine) {
           var nom = p.nodeName;
           if (nom === 'SCRIPT' || nom === 'STYLE' || nom === 'svg' || nom === 'SVG') return NodeFilter.FILTER_REJECT;
-          if (p.classList && (p.classList.contains('mermaid') || p.classList.contains('okia-map'))) return NodeFilter.FILTER_REJECT;
+          if (p.classList && (p.classList.contains('mermaid') || p.classList.contains('okia-map') ||
+                              p.classList.contains('okia-graphique'))) return NodeFilter.FILTER_REJECT;
           p = p.parentNode;
         }
         return NodeFilter.FILTER_ACCEPT;

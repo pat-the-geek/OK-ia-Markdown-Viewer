@@ -263,6 +263,190 @@ html.okia-livre-droite .okia-agrandissable-image > .okia-agrandir { right: auto;
 pre.mermaid[data-rendered="1"] { overflow: visible; }
 .okia-map .okia-fs-control a { display: flex; align-items: center; justify-content: center; color: var(--accent); }
 
+/* ---- Un tableau devient un graphique (graphiques.js) ---------------------------------------
+   La seconde pastille, à gauche de ⤢ ; la carte du graphique, ses outils, ses puces, sa bulle ;
+   l'entrée en mouvement quand il arrive dans l'écran. */
+.okia-g-bascule {
+  position: absolute;
+  top: -16px;
+  right: 52px;
+  z-index: 3;
+  width: 34px;
+  height: 34px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  background: color-mix(in srgb, var(--card-bg) 70%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.8);
+  backdrop-filter: blur(12px) saturate(1.8);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .14), inset 0 1px 0 rgba(255, 255, 255, .5);
+  color: var(--accent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+  transition: transform .2s ease, background .2s ease, color .2s ease;
+}
+.okia-g-bascule:active { transform: scale(.9); }
+.okia-g-bascule svg { display: block; pointer-events: none; }
+.okia-g-actif > .okia-g-bascule { background: var(--accent); color: #fff; border-color: transparent; }
+html.okia-livre-droite .okia-g-bascule { right: auto; left: 52px; }
+
+table.okia-g-cache { display: none !important; }
+table.okia-g-revient { animation: okia-g-apparait .35s ease-out both; }
+.okia-graphique[hidden] { display: none; }
+
+.okia-graphique {
+  margin: 1.2em 0;
+  padding: 14px 14px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--rule);
+  background: var(--card-bg);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .04), 0 8px 28px rgba(0, 0, 0, .06);
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.okia-graphique.okia-g-apparait { animation: okia-g-apparait .45s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes okia-g-apparait { from { opacity: 0; transform: translateY(10px) scale(.975); } }
+
+.okia-g-outils { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 8px; }
+.okia-g-types {
+  display: flex;
+  gap: 2px;
+  padding: 3px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--rule) 55%, transparent);
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.okia-g-types::-webkit-scrollbar { display: none; }
+.okia-g-type {
+  flex: none;
+  width: 36px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  color: var(--muted);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background .2s ease, color .2s ease, transform .15s ease;
+}
+.okia-g-type svg { pointer-events: none; }
+.okia-g-type[aria-checked="true"] {
+  background: var(--card-bg);
+  color: var(--accent);
+  box-shadow: 0 1px 4px rgba(0, 0, 0, .14);
+}
+.okia-g-type:active { transform: scale(.9); }
+.okia-g-type:disabled { opacity: .3; cursor: default; }
+.okia-g-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.okia-g-opt, .okia-g-puce {
+  font: inherit;
+  font-size: .78em;
+  font-weight: 600;
+  line-height: 1;
+  padding: 7px 11px;
+  border-radius: 999px;
+  border: 1px solid var(--rule);
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background .2s ease, color .2s ease, border-color .2s ease, opacity .2s ease;
+}
+.okia-g-opt[aria-pressed="true"] { background: var(--accent-pale); border-color: var(--accent-line); color: var(--fg); }
+.okia-g-puces { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 6px; }
+.okia-g-puce { display: inline-flex; align-items: center; gap: 7px; color: var(--fg); max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.okia-g-puce[aria-pressed="false"] { opacity: .45; text-decoration: line-through; }
+.okia-g-pastille { flex: none; width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+.okia-g-puce[aria-pressed="false"] .okia-g-pastille { background: transparent !important; box-shadow: inset 0 0 0 1.5px var(--muted); }
+
+.okia-g-toile { position: relative; touch-action: pan-y; }
+.okia-g-toile svg.okia-g-svg { display: block; width: 100%; height: auto; overflow: visible; }
+.okia-g-note { font-size: .75em; color: var(--muted); text-align: right; margin-top: 4px; }
+
+.okia-g-bulle {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 4;
+  min-width: 120px;
+  max-width: 260px;
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: .8em;
+  line-height: 1.45;
+  color: var(--fg);
+  background: color-mix(in srgb, var(--card-bg) 82%, transparent);
+  -webkit-backdrop-filter: blur(16px) saturate(1.8);
+  backdrop-filter: blur(16px) saturate(1.8);
+  border: 1px solid color-mix(in srgb, var(--rule) 80%, transparent);
+  box-shadow: 0 10px 30px rgba(0, 0, 0, .18);
+  pointer-events: none;
+  transition: transform .12s ease-out;
+}
+.okia-g-bulle[hidden] { display: none; }
+.okia-g-bulle b { display: block; margin-bottom: 3px; font-weight: 700; }
+.okia-g-ligne-bulle { display: flex; align-items: center; gap: 7px; white-space: nowrap; font-variant-numeric: tabular-nums; }
+.okia-g-ligne-bulle .okia-g-nom { color: var(--muted); flex: 1; overflow: hidden; text-overflow: ellipsis; }
+.okia-g-ligne-bulle em { font-style: normal; color: var(--muted); margin-left: auto; padding-left: 8px; }
+
+/* Survol : la catégorie touchée ressort, le reste s'efface. */
+.okia-g-svg [data-i] { transition: opacity .2s ease, transform .2s ease; }
+.okia-g-survol .okia-g-donnees [data-i]:not(.okia-g-focus) { opacity: .3; }
+.okia-g-point { transform-box: fill-box; transform-origin: center; }
+.okia-g-point.okia-g-focus { transform: scale(1.6); }
+.okia-g-part.okia-g-focus { font-weight: 700; }
+
+/* L'entrée en mouvement. `backwards` : à la fin, chaque élément retrouve son propre style
+   (le survol peut alors l'agrandir). */
+.okia-g-attente .okia-g-donnees { opacity: 0; }
+.okia-g-b { transform-box: fill-box; transform-origin: 50% 100%; }
+.okia-g-b.okia-g-neg { transform-origin: 50% 0; }
+.okia-g-h { transform-box: fill-box; transform-origin: 0 50%; }
+.okia-g-h.okia-g-neg { transform-origin: 100% 50%; }
+.okia-g-anneau, .okia-g-radar-forme { transform-box: view-box; }
+.okia-g-joue .okia-g-b { animation: okia-g-pousse-y .9s cubic-bezier(.22, 1.25, .36, 1) backwards; animation-delay: var(--d, 0ms); }
+.okia-g-joue .okia-g-h { animation: okia-g-pousse-x .9s cubic-bezier(.22, 1.25, .36, 1) backwards; animation-delay: var(--d, 0ms); }
+.okia-g-joue .okia-g-ligne { stroke-dasharray: 1 1; animation: okia-g-trace 1.4s cubic-bezier(.45, .05, .25, 1) backwards; animation-delay: var(--d, 0ms); }
+.okia-g-joue .okia-g-aire { animation: okia-g-monte 1.2s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(var(--d, 0ms) + 250ms); }
+.okia-g-joue .okia-g-point { animation: okia-g-pop .55s cubic-bezier(.3, 1.6, .5, 1) backwards; animation-delay: var(--d, 0ms); }
+.okia-g-joue .okia-g-tranche { animation: okia-g-tranche .9s cubic-bezier(.3, .8, .3, 1) backwards; animation-delay: var(--d, 0ms); }
+.okia-g-joue .okia-g-anneau { animation: okia-g-tourne 1.2s cubic-bezier(.2, .9, .3, 1) backwards; }
+.okia-g-joue .okia-g-radar-forme { animation: okia-g-eclot 1s cubic-bezier(.2, 1.3, .4, 1) backwards; animation-delay: var(--d, 0ms); }
+.okia-g-joue .okia-g-valeur, .okia-g-joue .okia-g-centre { animation: okia-g-monte .55s ease-out backwards; animation-delay: var(--d, 700ms); }
+.okia-g-joue .okia-g-grille { animation: okia-g-fondu .6s ease-out backwards; }
+@keyframes okia-g-pousse-y { from { transform: scaleY(0); } }
+@keyframes okia-g-pousse-x { from { transform: scaleX(0); } }
+@keyframes okia-g-trace { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
+@keyframes okia-g-pop { from { transform: scale(0); opacity: 0; } }
+@keyframes okia-g-fondu { from { opacity: 0; } }
+@keyframes okia-g-monte { from { opacity: 0; transform: translateY(12px); } }
+@keyframes okia-g-tranche { from { stroke-dasharray: 0 var(--c); } }
+@keyframes okia-g-tourne { from { transform: rotate(-140deg) scale(.7); opacity: 0; } }
+@keyframes okia-g-eclot { from { transform: scale(0); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) {
+  .okia-g-joue * { animation: none !important; }
+  .okia-g-attente .okia-g-donnees { opacity: 1; }
+}
+/* Le livre et l'impression : le graphique fini, sans outils. */
+html.okia-livre .okia-g-attente .okia-g-donnees { opacity: 1; }
+@media print {
+  .okia-g-bascule, .okia-g-outils, .okia-g-puces, .okia-g-bulle { display: none !important; }
+  .okia-graphique { box-shadow: none; break-inside: avoid; }
+  .okia-g-attente .okia-g-donnees { opacity: 1 !important; }
+  .okia-g-joue * { animation: none !important; }
+}
+
 img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 1em auto; }
 /* Un <svg> écrit en clair dans le document — une réponse d'IA — garde sa largeur : avec
    width="1600", il débordait de la page (vu le 2 novembre 2026). On le borne comme une image,

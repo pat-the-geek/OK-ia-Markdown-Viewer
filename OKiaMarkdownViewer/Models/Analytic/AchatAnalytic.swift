@@ -61,6 +61,10 @@ final class AchatAnalytic: ObservableObject {
 
     var prix: String { produit?.displayPrice ?? Self.prixDeRepli }
 
+    /// Dit l'option aux pages web, au chargement : un tableau devient un graphique
+    /// (graphiques.js) seulement avec elle.
+    var scriptPage: String { "window.OKIA_ANALYTIC = \(acces);" }
+
     #if DEBUG
     /// Harnais : OKIA_ACHAT=achete ouvre l'option, OKIA_ACHAT=bloque la ferme, sans StoreKit (le
     /// simulateur lancé par `simctl` ne lit pas le fichier `Analytic.storekit` du schéma).

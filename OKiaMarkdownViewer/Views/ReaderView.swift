@@ -2843,6 +2843,10 @@ struct PresentationWebView: UIViewRepresentable {
         controller.addUserScript(WKUserScript(
             source: Localization.shared.scriptLangue,
             injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // Option Analytic : les tableaux des diapositives peuvent devenir des graphiques.
+        controller.addUserScript(WKUserScript(
+            source: AchatAnalytic.partage.scriptPage,
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         let config = WKWebViewConfiguration()
         config.userContentController = controller

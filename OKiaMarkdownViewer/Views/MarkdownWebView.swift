@@ -36,6 +36,10 @@ struct MarkdownWebView: UIViewRepresentable {
         controller.addUserScript(WKUserScript(
             source: Localization.shared.scriptLangue,
             injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        // Option Analytic : un tableau devient un graphique (graphiques.js).
+        controller.addUserScript(WKUserScript(
+            source: AchatAnalytic.partage.scriptPage,
+            injectionTime: .atDocumentStart, forMainFrameOnly: true))
 
         let config = WKWebViewConfiguration()
         config.userContentController = controller
@@ -91,6 +95,11 @@ struct MarkdownWebView: UIViewRepresentable {
             }
         }
         context.coordinator.parent = self
+        // L'option achetée ou rendue pendant la lecture : les graphiques viennent ou s'en vont.
+        if context.coordinator.pageReady, context.coordinator.analytic != AchatAnalytic.partage.acces {
+            context.coordinator.analytic = AchatAnalytic.partage.acces
+            webView.evaluateJavaScript("window.OKIA_GRAPHIQUES && window.OKIA_GRAPHIQUES.permettre(\(AchatAnalytic.partage.acces));")
+        }
     }
 
     private func loadRenderer(into webView: WKWebView) {
@@ -111,6 +120,8 @@ struct MarkdownWebView: UIViewRepresentable {
         var loadedDocumentID: UUID?
         var loadedText: String?
         var loadedFilename: String?
+        /// L'option Analytic telle que la page la connaît.
+        var analytic: Bool?
 
         init(_ parent: MarkdownWebView) { self.parent = parent }
 
@@ -167,7 +178,9 @@ struct MarkdownWebView: UIViewRepresentable {
                 : "window.OKIA.renderPlain(\(mdJSON))"
             // Le thème d'abord : posé après coup, il ferait clignoter la charte OK-ia.
             let theme = parent.webController.themeScript
-            webView.evaluateJavaScript("window.OKIA && (\(theme), \(call));", completionHandler: nil)
+            // L'option, avant le rendu : les tableaux reçoivent leur pastille de graphique avec elle.
+            analytic = AchatAnalytic.partage.acces
+            webView.evaluateJavaScript("window.OKIA_ANALYTIC = \(AchatAnalytic.partage.acces); window.OKIA && (\(theme), \(call));", completionHandler: nil)
         }
 
         private func jsonString(_ value: String) -> String? {

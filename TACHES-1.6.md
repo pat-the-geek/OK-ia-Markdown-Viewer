@@ -1264,8 +1264,22 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
 
 ## Pour tous, sans l'option, au fil des versions
 
-- [ ] **Un tableau devient un graphique**, en barres ou en courbes, à la lecture comme au
-      diaporama ; exporté en image dans Word et PowerPoint.
+- [x] **Un tableau devient un graphique** — fait le 2/12/2026, et réservé à l'**option Analytic**
+      (Patrick : « avec des options... cela doit être spectaculaire », puis « cette fonction est
+      bien entendu dans la version analytique »). `Web/graphiques.js`, à part de render.js :
+      - une seconde pastille à côté de ⤢ sur tout tableau qui porte des nombres ; sept formes
+        (barres, barres couchées, empilées, courbes, aires, anneau, radar), la forme qui sied
+        choisie d'abord (trimestres → courbes, parts à 100 % → anneau, noms longs → couchées) ;
+      - options : séries à montrer (puces), valeurs écrites, tri, lisser, 100 %, inverser lignes
+        et colonnes ; la ligne « Total » écartée et dite ; un rang ou une autre unité masqués
+        d'abord ;
+      - entrée en mouvement quand le graphique arrive dans l'écran ; bulle des valeurs au
+        toucher ; ⤢ ouvre le graphique en plein écran ; couleurs du thème, clair et sombre ;
+      - choix gardé par tableau sur l'appareil (localStorage, empreinte du contenu) ; le tableau
+        reste caché dans la page (traduction, recherche, annotations, écoute) ;
+      - Word, PowerPoint, EPUB : l'image du graphique sur fond clair, avec sa légende ;
+      - vu au simulateur iPad (courbes, anneau, bulle, export Word : 3 images) et au navigateur
+        (iPhone : noms au-dessus des barres couchées). Pas vu : le diaporama, le Mac, le Duo.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran
