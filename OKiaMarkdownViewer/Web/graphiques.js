@@ -1218,8 +1218,10 @@
       gr = tab && graphes[tab.getAttribute('data-okia-g')];
       if (gr && gr.etat.on) {
         ev.preventDefault(); ev.stopPropagation();
+        // La vue plein écran pose le SVG sur le cadre clair des diagrammes, même en mode
+        // sombre : la palette claire, sinon la légende et les axes s'y perdent.
         var L = Math.max(720, Math.min(1100, (gr.largeur || 700) * 1.4));
-        var r = svgDe(gr, L, { legende: true, fond: false });
+        var r = svgDe(gr, L, { legende: true, fond: false, palette: palette(gr.carte || gr.table, true) });
         try {
           window.webkit.messageHandlers.diagramTapped.postMessage({
             svg: r.svg.replace('class="okia-g-svg"', 'class="okia-g-svg okia-g-plein"'),
