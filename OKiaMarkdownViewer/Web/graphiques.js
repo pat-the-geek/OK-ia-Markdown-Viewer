@@ -18,7 +18,7 @@
    - Word et PowerPoint reçoivent l'image du graphique, sur fond clair, avec sa légende.
    - Aucune bibliothèque : du SVG écrit ici, aux couleurs du thème de lecture.
    - Option Analytic (Patrick, 2/12/2026 : « cette fonction est bien entendu dans la version
-     analytique ») : l'app pose window.OKIA_ANALYTIC, et appelle permettre() quand l'achat
+     analytique ») : l'app pose window.okiaAnalytic, et appelle permettre() quand l'achat
      change. Sans l'option, aucune pastille ; le tableau reste un tableau.
 
    Fichier à part de render.js, que fornews copie mot pour mot : render.js ne fait que
@@ -1301,7 +1301,7 @@
     gr.mo = mo;
   }
 
-  function permis() { return window.OKIA_ANALYTIC === true; }
+  function permis() { return window.okiaAnalytic === true; }
 
   function poser(container) {
     if (!container || !container.querySelectorAll || !permis()) return;
@@ -1387,7 +1387,7 @@
   function permettre(oui) {
     oui = !!oui;
     if (oui === permis()) return;
-    window.OKIA_ANALYTIC = oui;
+    window.okiaAnalytic = oui;
     var racine = document.getElementById('content') || document.getElementById('deck');
     if (oui) { poser(racine); return; }
     Object.keys(graphes).forEach(function (id) {

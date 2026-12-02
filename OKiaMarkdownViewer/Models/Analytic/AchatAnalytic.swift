@@ -63,7 +63,7 @@ final class AchatAnalytic: ObservableObject {
 
     /// Dit l'option aux pages web, au chargement : un tableau devient un graphique
     /// (graphiques.js) seulement avec elle.
-    var scriptPage: String { "window.OKIA_ANALYTIC = \(acces);" }
+    var scriptPage: String { "window.okiaAnalytic = \(acces);" }
 
     #if DEBUG
     /// Harnais : OKIA_ACHAT=achete ouvre l'option, OKIA_ACHAT=bloque la ferme, sans StoreKit (le

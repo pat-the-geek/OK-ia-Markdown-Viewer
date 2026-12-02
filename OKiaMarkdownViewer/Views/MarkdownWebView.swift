@@ -180,7 +180,7 @@ struct MarkdownWebView: UIViewRepresentable {
             let theme = parent.webController.themeScript
             // L'option, avant le rendu : les tableaux reçoivent leur pastille de graphique avec elle.
             analytic = AchatAnalytic.partage.acces
-            webView.evaluateJavaScript("window.OKIA_ANALYTIC = \(AchatAnalytic.partage.acces); window.OKIA && (\(theme), \(call));", completionHandler: nil)
+            webView.evaluateJavaScript("window.okiaAnalytic = \(AchatAnalytic.partage.acces); window.OKIA && (\(theme), \(call));", completionHandler: nil)
         }
 
         private func jsonString(_ value: String) -> String? {
