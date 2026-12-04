@@ -257,16 +257,14 @@ struct EmptyStateView: View {
                 .accessibilityLabel(tr("Rechercher dans le coffre"))
                 // « Interroger le coffre » (1.6) est le troisième onglet de la recherche, après
                 // « Par le sens » (Patrick, 1/12/2026) : plus de bouton à part.
-                // Un libellé en vue sur iPad et Mac (Patrick, 4/12/2026 : « Je ne trouve pas l'option
-                // analyse du coffre ») : l'icône seule ne se devinait pas. Pas sur iPhone : même
-                // « Analyse » y pousse le bouton dossier dans un menu « ••• ».
+                // Un libellé en vue (Patrick, 4/12/2026 : « Je ne trouve pas l'option analyse du
+                // coffre ») : l'icône seule ne se devinait pas. Court sur iPhone, où la télécommande a
+                // quitté la barre pour lui faire place (« Oui, retire-la »).
                 Button { NotificationCenter.default.post(name: .okiaAnalyseCoffre, object: store) } label: {
                     // La barre ne garde que l'icône d'un `Label` : l'icône et le texte côte à côte.
                     HStack(spacing: 6) {
                         Image(systemName: "chart.dots.scatter")
-                        if largeur != .compact {
-                            Text(tr("Analyse du coffre")).lineLimit(1)
-                        }
+                        Text(largeur == .compact ? tr("Analyse") : tr("Analyse du coffre")).lineLimit(1)
                     }
                 }
                 .teinteBarre()
@@ -281,18 +279,8 @@ struct EmptyStateView: View {
             ToolbarSpacer(.fixed, placement: .primaryAction)
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            #if !targetEnvironment(macCatalyst)
-            // L'iPhone est la télécommande : un bouton en vue, et non plus seulement l'appui long sur
-            // le bouton dossier (Patrick, 13/11/2026 : « Je ne vois pas comment utiliser la
-            // télécommande »). Sans l'option Analytic, il mène à la vitrine.
-            if UIDevice.current.userInterfaceIdiom == .phone {
-                Button { store.avecOption { telecommande = true } } label: {
-                    Image(systemName: "appletvremote.gen4")
-                }
-                .teinteBarre()
-                .accessibilityLabel(tr("Télécommande d’un diaporama…"))
-            }
-            #endif
+            // La télécommande n'a plus de bouton dans la barre de l'iPhone (Patrick, 4/12/2026 : sa
+            // place va au libellé « Analyse ») : elle reste dans le menu du bouton dossier.
             // Tous les fichiers du coffre, par dossier (1.6) : en vue sur iPad et Mac ; sur iPhone,
             // dans le menu du dossier, la barre y est déjà pleine.
             if aDesFichiers && UIDevice.current.userInterfaceIdiom != .phone {

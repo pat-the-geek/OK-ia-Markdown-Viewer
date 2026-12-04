@@ -1332,8 +1332,9 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
       analyse du coffre », puis « Ajoute un libellé visible au bouton d'analyse ») :
       - sur iPad et Mac, le bouton de la barre de l'accueil dit « Analyse du coffre » à côté de son
         icône (un `Label` n'y garde que l'icône : icône et texte côte à côte) ;
-      - sur iPhone, l'icône seule : même « Analyse » poussait le bouton dossier dans un menu « ••• »
-        (vu sur l'iPhone 18 Pro Max) ;
+      - sur iPhone, « Analyse » : la télécommande quitte la barre pour lui faire place (Patrick :
+        « Oui, retire-la »), elle reste dans le menu du bouton dossier — avec elle, « Analyse »
+        poussait le dossier dans un menu « ••• » (vu sur l'iPhone 18 Pro Max) ;
       - **corrigé** : sur un appareil relié, la recherche, l'analyse et les annotations manquaient à
         la barre (la condition ne regardait que le coffre de l'appareil, vide en mode client) ;
       - vu au simulateur (iPad, iPhone relié). Pas vu : la barre du Mac.
