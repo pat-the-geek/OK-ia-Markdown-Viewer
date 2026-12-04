@@ -7,6 +7,7 @@ import SwiftUI
 struct CoffreDuMacSection: View {
     @ObservedObject private var client = ClientMac.partage
     @ObservedObject private var recherche = RechercheCoffre.partage
+    @ObservedObject private var lectures = LecturesCoffre.partage
     @EnvironmentObject private var store: DocumentStore
     @Environment(\.accueilEnGrille) private var enGrille
     /// Les plus récents ; les autres se trouvent par la recherche.
@@ -76,6 +77,7 @@ struct CoffreDuMacSection: View {
 
     private func carte(_ f: RechercheCoffre.Fiche) -> some View {
         CarteDocument(nom: f.titre, mention: DecoupageParDate.mention(pour: f.modifie), apercuID: f.id,
+                      nonLu: lectures.nonLu(f.id, modifie: f.modifie),
                       action: { store.ouvrirTrouve(f.id) }) {
             EmptyView()
         }

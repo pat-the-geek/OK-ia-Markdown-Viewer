@@ -45,6 +45,7 @@ struct FichiersCoffreView: View {
     @ObservedObject private var recherche = RechercheCoffre.partage
     @ObservedObject private var client = ClientMac.partage
     @ObservedObject private var loc = Localization.shared
+    @ObservedObject private var lectures = LecturesCoffre.partage
 
     @State private var fichiers: [FichierCoffre] = []
     @State private var parId: [String: FichierCoffre] = [:]
@@ -59,6 +60,8 @@ struct FichiersCoffreView: View {
     @State private var coches: Set<String> = []
     @State private var filtre = ""
     @AppStorage("okia.fichiersCoffre.tri") private var tri: Tri = .date
+    /// Les non lus seulement (1.6, `LecturesCoffre`), dans tous les dossiers.
+    @AppStorage("okia.fichiersCoffre.nonLus") private var nonLusSeulement = false
     @State private var dossierAssistant: DemandeDossier?
     @State private var rienAEnvoyer = false
     /// Exporter : des copies des fichiers choisis, par la feuille de partage (un dossier sur Mac).
@@ -171,11 +174,28 @@ struct FichiersCoffreView: View {
             ToolbarItem(placement: .topBarLeading) { Button(tr("Fermer")) { dismiss() } }
         }
         ToolbarItem(placement: .topBarTrailing) {
+            Button { nonLusSeulement.toggle() } label: {
+                Image(systemName: nonLusSeulement ? "line.3.horizontal.decrease.circle.fill"
+                                                  : "line.3.horizontal.decrease.circle")
+            }
+            .accessibilityLabel(tr("Non lus seulement"))
+            .accessibilityAddTraits(nonLusSeulement ? .isSelected : [])
+        }
+        ToolbarItem(placement: .topBarTrailing) {
             Menu {
                 Picker(tr("Trier par"), selection: $tri) {
                     Label(tr("Date"), systemImage: "calendar").tag(Tri.date)
                     Label(tr("Nom"), systemImage: "textformat").tag(Tri.nom)
                 }
+                Toggle(isOn: $nonLusSeulement) {
+                    Label(tr("Non lus seulement"), systemImage: "circle.fill")
+                }
+                Button {
+                    lectures.marquer(documents(dans: dossierCourant).map(\.id), lu: true)
+                } label: {
+                    Label(tr("Tout marquer comme lu"), systemImage: "checkmark.circle")
+                }
+                .disabled(!documents(dans: dossierCourant).contains { lectures.nonLu($0.id, modifie: $0.modifie) })
             } label: {
                 Image(systemName: "arrow.up.arrow.down")
             }
@@ -210,7 +230,8 @@ struct FichiersCoffreView: View {
                 Image(systemName: icone(cle)).foregroundStyle(orange).frame(width: 22)
                 Text(nomDossier(cle)).lineLimit(1)
                 Spacer(minLength: 4)
-                Text("\(comptes[cle] ?? 0)").font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                Text("\(nonLusSeulement ? nonLus(dans: cle) : comptes[cle] ?? 0)")
+                    .font(.caption.monospacedDigit()).foregroundStyle(nonLusSeulement ? orange : .secondary)
             }
             .padding(.leading, CGFloat(profondeur(cle)) * 14)
             .contentShape(Rectangle())
@@ -224,15 +245,16 @@ struct FichiersCoffreView: View {
 
     private func liste(_ cle: String) -> some View {
         let docs = documents(dans: cle)
-        let sous = filtre.isEmpty ? sousDossiers(de: cle) : []
-        let lieu = cle == Self.recents || !filtre.isEmpty
+        let sous = filtre.isEmpty && !nonLusSeulement ? sousDossiers(de: cle) : []
+        let lieu = cle == Self.recents || !filtre.isEmpty || nonLusSeulement
         return List {
             if !sous.isEmpty {
                 Section { ForEach(sous, id: \.self) { ligneDossier($0) } }
             }
             if docs.isEmpty {
                 if sous.isEmpty {
-                    Text(filtre.isEmpty ? tr("Ce dossier est vide.") : tr("Aucun résultat"))
+                    Text(!filtre.isEmpty ? tr("Aucun résultat")
+                         : nonLusSeulement ? tr("Aucun document non lu") : tr("Ce dossier est vide."))
                         .foregroundStyle(.secondary)
                 }
             } else if tri == .date {
@@ -277,15 +299,19 @@ struct FichiersCoffreView: View {
 
     @ViewBuilder private func ligneDocument(_ f: FichierCoffre, lieu: Bool) -> some View {
         let coche = coches.contains(f.id)
+        let nonLu = lectures.nonLu(f.id, modifie: f.modifie)
         let contenu = HStack(spacing: 12) {
             if selection {
                 Image(systemName: coche ? "checkmark.circle.fill" : "circle")
                     .font(.title3)
                     .foregroundStyle(coche ? orange : .secondary)
+            } else {
+                // La pastille des non lus, comme dans Mail ; la place reste quand il est lu.
+                Circle().fill(nonLu ? orange : .clear).frame(width: 9, height: 9).padding(.trailing, -4)
             }
             VignetteDocumentLigne(id: f.vignette, nom: f.titre, largeur: 44)
             VStack(alignment: .leading, spacing: 2) {
-                Text(f.titre).foregroundStyle(.primary).lineLimit(2)
+                Text(f.titre).fontWeight(nonLu ? .semibold : .regular).foregroundStyle(.primary).lineLimit(2)
                 Text(sousTitre(f, lieu: lieu)).font(.caption).foregroundStyle(.secondary).lineLimit(1)
             }
             Spacer(minLength: 0)
@@ -294,6 +320,8 @@ struct FichiersCoffreView: View {
             }
         }
         .contentShape(Rectangle())
+        .accessibilityElement(children: .combine)
+        .accessibilityValue(nonLu ? tr("Non lu") : "")
         Group {
             if selection {
                 Button { if coche { coches.remove(f.id) } else { coches.insert(f.id) } } label: { contenu }
@@ -311,6 +339,11 @@ struct FichiersCoffreView: View {
             Button { ouvrirDocument(f.id) } label: { Label(tr("Ouvrir"), systemImage: "doc.text") }
             Button { envoyer([f.id]) } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
             Button { exporter([f.id]) } label: { Label(tr("Exporter"), systemImage: "square.and.arrow.up") }
+            if nonLu {
+                Button { lectures.marquerLu(f.id) } label: { Label(tr("Marquer comme lu"), systemImage: "checkmark.circle") }
+            } else {
+                Button { lectures.marquerNonLu(f.id) } label: { Label(tr("Marquer comme non lu"), systemImage: "circle.fill") }
+            }
             if peutSupprimer {
                 Button(role: .destructive) { aSupprimer = [f] } label: { Label(tr("Supprimer"), systemImage: "trash") }
             }
@@ -569,16 +602,34 @@ struct FichiersCoffreView: View {
 
     private func documents(dans cle: String) -> [FichierCoffre] {
         let q = Self.plier(filtre.trimmingCharacters(in: .whitespaces))
-        let docs: [FichierCoffre]
+        var docs: [FichierCoffre]
         if !q.isEmpty {
             docs = fichiers.filter { dansOuSous($0.dossier, cle) && Self.plier($0.nom + " " + $0.dossier).contains(q) }
         } else if cle == Self.recents {
             docs = fichiers
+        } else if nonLusSeulement {
+            // Filtrés, les non lus des sous-dossiers remontent : rien ne reste caché plus bas.
+            docs = fichiers.filter { dansDossier($0.dossier, cle) }
         } else {
             docs = fichiers.filter { $0.dossier == cle }
         }
+        if nonLusSeulement { docs = docs.filter { lectures.nonLu($0.id, modifie: $0.modifie) } }
         guard tri == .nom else { return docs }
         return docs.sorted { $0.titre.localizedStandardCompare($1.titre) == .orderedAscending }
+    }
+
+    /// Comme les comptes du panneau : la racine sans les documents analysés.
+    private func dansDossier(_ d: String, _ cle: String) -> Bool {
+        switch cle {
+        case Self.recents: return true
+        case Self.racine: return d != Self.analyses
+        case Self.analyses: return d == Self.analyses
+        default: return d == cle || d.hasPrefix(cle + "/")
+        }
+    }
+
+    private func nonLus(dans cle: String) -> Int {
+        fichiers.filter { dansDossier($0.dossier, cle) && lectures.nonLu($0.id, modifie: $0.modifie) }.count
     }
 
     private func dansOuSous(_ d: String, _ cle: String) -> Bool {
@@ -653,6 +704,11 @@ struct ApercuFichierCoffre: View {
 
     @State private var extrait = ""
     @State private var mots: Int?
+    @ObservedObject private var lectures = LecturesCoffre.partage
+
+    private var format: Date.FormatStyle {
+        Date.FormatStyle(date: .long, time: .shortened).locale(Localization.shared.locale)
+    }
 
     var body: some View {
         ScrollView {
@@ -678,8 +734,8 @@ struct ApercuFichierCoffre: View {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(tr("Informations")).font(.subheadline.weight(.semibold)).padding(.bottom, 6)
                     info(tr("Dossier"), dossier)
-                    info(tr("Modifié"), fichier.modifie.formatted(
-                        Date.FormatStyle(date: .long, time: .shortened).locale(Localization.shared.locale)))
+                    info(tr("Modifié"), fichier.modifie.formatted(format))
+                    lecture
                     if let mots {
                         info(tr("Mots"), DossierAssistant.environ(mots, langue: Localization.shared.code))
                     }
@@ -698,6 +754,56 @@ struct ApercuFichierCoffre: View {
             .padding(20)
         }
         .task(id: fichier.id) { await charger() }
+    }
+
+    /// Lu ou non lu, et quand (1.6, `LecturesCoffre`) ; le geste pour changer d'avis.
+    @ViewBuilder private var lecture: some View {
+        let nonLu = lectures.nonLu(fichier.id, modifie: fichier.modifie)
+        let le = lectures.luLe(fichier.id)
+        VStack(spacing: 0) {
+            HStack(alignment: .firstTextBaseline) {
+                Text(tr("Statut de lecture")).foregroundStyle(.secondary)
+                Spacer(minLength: 12)
+                if nonLu {
+                    Label(tr("Non lu"), systemImage: "circle.fill")
+                        .labelStyle(PastilleAvant())
+                        .fontWeight(.semibold)
+                } else if let le {
+                    Text(tr("Lu le %@", le.formatted(format))).multilineTextAlignment(.trailing)
+                } else {
+                    Text(tr("Lu")).multilineTextAlignment(.trailing)
+                }
+            }
+            .font(.footnote)
+            .padding(.vertical, 7)
+            if let le, !nonLu, fichier.modifie.timeIntervalSince(le) > 60 {
+                Text(tr("Modifié depuis votre dernière lecture."))
+                    .font(.footnote).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.bottom, 7)
+            }
+            Button {
+                if nonLu { lectures.marquerLu(fichier.id) } else { lectures.marquerNonLu(fichier.id) }
+            } label: {
+                Label(nonLu ? tr("Marquer comme lu") : tr("Marquer comme non lu"),
+                      systemImage: nonLu ? "checkmark.circle" : "circle.fill")
+                    .font(.footnote)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .buttonStyle(.borderless)
+            .padding(.bottom, 7)
+            Divider()
+        }
+    }
+
+    /// La pastille orange devant « Non lu ».
+    private struct PastilleAvant: LabelStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            HStack(spacing: 6) {
+                Circle().fill(Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)).frame(width: 8, height: 8)
+                configuration.title
+            }
+        }
     }
 
     private func info(_ titre: String, _ valeur: String) -> some View {

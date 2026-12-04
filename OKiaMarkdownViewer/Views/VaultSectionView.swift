@@ -23,6 +23,7 @@ struct VaultSectionView: View {
     @AppStorage(ModeAnalyse.cle) private var modeAnalyse = ModeAnalyse.manuelle.rawValue
     /// Le coffre choisi sur un autre appareil (1.5).
     @ObservedObject private var partage = CoffrePartage.partage
+    @ObservedObject private var lectures = LecturesCoffre.partage
     @State private var erreurICloud = false
     @Environment(\.accueilEnGrille) private var enGrille
     @Environment(\.scenePhase) private var phase
@@ -263,6 +264,7 @@ struct VaultSectionView: View {
     private func carte(_ report: VaultReport) -> some View {
         CarteDocument(nom: (report.name as NSString).deletingPathExtension,
                       mention: report.mentionDossier + DecoupageParDate.mention(pour: report.modified),
+                      nonLu: lectures.nonLu("coffre:" + report.id, modifie: report.modified),
                       resoudre: { await resoudre(report) },
                       action: { onOpen(report) }) {
             boutonEnvoyer(report)
@@ -281,9 +283,15 @@ struct VaultSectionView: View {
             Label {
                 HStack {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(report.name)
-                            .foregroundStyle(.primary)
-                            .lineLimit(1)
+                        HStack(spacing: 6) {
+                            if lectures.nonLu("coffre:" + report.id, modifie: report.modified) {
+                                Circle().fill(orange).frame(width: 8, height: 8)
+                                    .accessibilityLabel(tr("Non lu"))
+                            }
+                            Text(report.name)
+                                .foregroundStyle(.primary)
+                                .lineLimit(1)
+                        }
                         Text(report.mentionDossier + DecoupageParDate.mention(pour: report.modified))
                             .font(.caption)
                             .foregroundStyle(.secondary)

@@ -1280,6 +1280,20 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
       - Word, PowerPoint, EPUB : l'image du graphique sur fond clair, avec sa légende ;
       - vu au simulateur iPad (courbes, anneau, bulle, export Word : 3 images) et au navigateur
         (iPhone : noms au-dessus des barres couchées). Pas vu : le diaporama, le Mac, le Duo.
+- [x] **Lu, non lu** — fait le 4/12/2026 (Patrick : « peut-on gérer quand un document a été lu,
+      affiché avec un signe s'il n'a pas été lu, pouvoir filtrer les non lus et afficher ces
+      informations dans le panel du fichier »). `Models/LecturesCoffre.swift` :
+      - un document du coffre (ou analysé) ouvert dans le lecteur est lu ; une marque par document,
+        dans le stockage clé-valeur d'iCloud : lu sur l'iPhone, lu sur le Mac ;
+      - un document jamais ouvert est non lu s'il est arrivé ou a changé depuis le début du suivi :
+        le jour de la mise à jour, le coffre existant compte pour lu ;
+      - pastille orange et titre en gras dans « Fichiers du coffre », pastille sur les cartes de
+        l'accueil (coffre et coffre du Mac) ; filtre « Non lus seulement » (compteurs en orange),
+        « Tout marquer comme lu », menu « Marquer comme lu / non lu » sur chaque ligne ;
+      - l'aperçu du fichier dit « Non lu » ou « Lu le … », « Modifié depuis votre dernière
+        lecture » s'il a changé depuis, et porte le bouton pour changer la marque ;
+      - vu au simulateur iPad (pastilles, lecture qui l'efface, aperçu, filtre). Pas vu : l'iPhone,
+        le Mac, le mode relié, le passage d'un appareil à l'autre par iCloud.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran

@@ -579,17 +579,20 @@ struct CarteDocument<Menu: View>: View {
 
     /// 1.6, appareil client : l'identifiant du document du Mac, dont l'aperçu est dans la base.
     var apercuID: String?
+    /// 1.6 : pas encore lu (`LecturesCoffre`) — une pastille orange devant le titre.
+    var nonLu = false
 
     @State private var apercu: ApercuDocument?
     /// La clé du cadrage de la vignette : le chemin du document.
     @State private var cleCadrage = ""
 
-    init(nom: String, mention: String, apercuID: String? = nil,
+    init(nom: String, mention: String, apercuID: String? = nil, nonLu: Bool = false,
          resoudre: @escaping () async -> (url: URL, portee: URL?)? = { nil },
          action: @escaping () -> Void, @ViewBuilder menu: @escaping () -> Menu) {
         self.nom = nom
         self.mention = mention
         self.apercuID = apercuID
+        self.nonLu = nonLu
         self.resoudre = resoudre
         self.action = action
         self.menu = menu
@@ -618,11 +621,18 @@ struct CarteDocument<Menu: View>: View {
                             .fill(Color(uiColor: .secondarySystemGroupedBackground))
                             .shadow(color: .black.opacity(0.14), radius: 8, y: 4)
                     }
-                Text(nom)
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(.primary)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.leading)
+                HStack(alignment: .firstTextBaseline, spacing: 6) {
+                    if nonLu {
+                        Circle().fill(orange).frame(width: 8, height: 8)
+                            .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
+                            .accessibilityLabel(tr("Non lu"))
+                    }
+                    Text(nom)
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(.primary)
+                        .lineLimit(2)
+                        .multilineTextAlignment(.leading)
+                }
                 Text(mention)
                     .font(.caption)
                     .foregroundStyle(.secondary)

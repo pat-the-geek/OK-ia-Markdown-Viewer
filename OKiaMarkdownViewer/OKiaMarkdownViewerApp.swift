@@ -34,7 +34,11 @@ extension Notification.Name {
 @MainActor
 final class DocumentStore: ObservableObject {
     @Published var document: MarkdownDocument? {
-        didSet { noterChangement(de: oldValue) }
+        didSet {
+            noterChangement(de: oldValue)
+            // 1.6 : un document du coffre affiché est lu (`LecturesCoffre`).
+            if let u = document?.sourceURL { LecturesCoffre.partage.noterLecture(de: u) }
+        }
     }
 
     // MARK: Le retour au document précédent (1.6)
