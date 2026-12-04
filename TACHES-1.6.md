@@ -1326,6 +1326,8 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
         les cinq minutes. En mémoire seulement (`ServeurMCPCoffre.clientsAssistants`, douze au
         plus), vidé quand le jeton est renouvelé. Vu au simulateur : Codex 0.62.0 et claude-code
         2.1.4 branchés par curl.
+      - **validé par Patrick sur le Mac et l'iPhone au build 238** (4/12/2026 : « Ça marche sur le
+        Mac et l'iPhone »).
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran
