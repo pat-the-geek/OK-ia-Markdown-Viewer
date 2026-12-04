@@ -15,6 +15,8 @@ struct ServeurMCPView: View {
     /// Les lignes à copier : pour ce Mac, ou pour une autre machine (l'adresse Tailscale).
     @State private var autreMachine = false
     @State private var jetonVisible = false
+    /// « Connecté » se relit toutes les dix secondes.
+    @State private var maintenant = Date()
     @State private var renouveler = false
     @State private var copie: String?
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
@@ -58,6 +60,9 @@ struct ServeurMCPView: View {
                     }
                     Button(tr("Renouveler le jeton…"), role: .destructive) { renouveler = true }
                 }
+
+                // 1.6 (build 238) : les assistants branchés avec ce jeton, et leur version.
+                ClientsDuJetonAssistants(maintenant: maintenant)
 
                 Section {
                     Toggle(tr("Aussi par Tailscale"), isOn: $parTailscale)
@@ -145,6 +150,12 @@ struct ServeurMCPView: View {
         .navigationTitle(tr("Assistants (MCP)"))
         .navigationBarTitleDisplayMode(.inline)
         .tint(orange)
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(10))
+                maintenant = Date()
+            }
+        }
         .alert(tr("Renouveler le jeton ?"), isPresented: $renouveler) {
             Button(tr("Renouveler"), role: .destructive) { serveur.renouvelerJeton(); jetonVisible = true }
             Button(tr("Annuler"), role: .cancel) {}

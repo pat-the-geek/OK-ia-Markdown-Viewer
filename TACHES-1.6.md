@@ -1319,6 +1319,13 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
         « Connectés : N » dans l'en-tête et sur la ligne « Appareils reliés » des réglages. En
         mémoire seulement (`AppareilsRelies.activite`). Vu au simulateur : connecté, puis « Venu il
         y a 2 minutes » une fois l'app du client fermée.
+      - **selon le jeton** (Patrick : « Selon les tocken ») : sous chaque appareil, la fin de son
+        jeton (« Jeton …f6e5 ») ; et une section « Jeton des assistants » (dans « Appareils
+        reliés » et dans « Assistants (MCP) ») : chaque assistant branché par le jeton MCP, avec le
+        nom et la version qu'il donne à l'`initialize` (`clientInfo`), connecté s'il a parlé dans
+        les cinq minutes. En mémoire seulement (`ServeurMCPCoffre.clientsAssistants`, douze au
+        plus), vidé quand le jeton est renouvelé. Vu au simulateur : Codex 0.62.0 et claude-code
+        2.1.4 branchés par curl.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran

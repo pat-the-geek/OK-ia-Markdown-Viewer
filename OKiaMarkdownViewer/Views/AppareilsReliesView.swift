@@ -9,6 +9,7 @@ struct AppareilsReliesView: View {
     @State private var relier = false
     /// L'heure de la liste : « connecté » se relit toutes les dix secondes.
     @State private var maintenant = Date()
+    @AppStorage(ServeurMCPCoffre.cleReglage) private var assistantsOuverts = false
 
     var body: some View {
         Form {
@@ -55,6 +56,10 @@ struct AppareilsReliesView: View {
                                 }
                             }
                             .font(.caption)
+                            // Le jeton attribué à cet appareil, par ses quatre derniers caractères.
+                            Text(tr("Jeton …%@", String(a.jeton.suffix(4))))
+                                .font(.caption.monospaced())
+                                .foregroundStyle(.secondary)
                             // 1.6 (build 238) : la version de md Viewer sur l'appareil, en orange si
                             // ce n'est pas celle de ce Mac.
                             if let v = a.version {
@@ -78,6 +83,11 @@ struct AppareilsReliesView: View {
                     let n = relies.nombreConnectes(maintenant: maintenant)
                     if n > 0 { Text(tr("Connectés : %d", n)).foregroundStyle(.green) }
                 }
+            }
+
+            // Le jeton des assistants : Claude, Codex… branchés sur ce Mac ou par Tailscale.
+            if assistantsOuverts {
+                ClientsDuJetonAssistants(maintenant: maintenant)
             }
         }
         .navigationTitle(tr("Appareils reliés"))
@@ -148,5 +158,58 @@ private struct RelierAppareilView: View {
         guard let ci = f.outputImage?.transformed(by: CGAffineTransform(scaleX: 8, y: 8)),
               let cg = CIContext().createCGImage(ci, from: ci.extent) else { return nil }
         return UIImage(cgImage: cg)
+    }
+}
+
+/// 1.6 (build 238) — les clients venus avec le jeton des assistants (Patrick, 4/12/2026 : « dans le
+/// serveur voir les clients connectés avec les versions », « selon les tokens ») : le nom et la
+/// version que chacun donne en se branchant, connecté s'il a parlé dans les cinq minutes. Montré
+/// dans « Appareils reliés » et dans « Assistants (MCP) ».
+struct ClientsDuJetonAssistants: View {
+    @ObservedObject private var serveur = ServeurMCPCoffre.partage
+    let maintenant: Date
+
+    var body: some View {
+        let clients = serveur.clientsAssistants.sorted { $0.vu > $1.vu }
+        let n = clients.filter { serveur.assistantConnecte($0, maintenant: maintenant) }.count
+        Section {
+            if clients.isEmpty {
+                Text(tr("Aucun assistant branché depuis l’ouverture de md Viewer."))
+                    .foregroundStyle(.secondary)
+            }
+            ForEach(clients) { c in
+                let connecte = serveur.assistantConnecte(c, maintenant: maintenant)
+                HStack {
+                    Circle()
+                        .fill(connecte ? Color.green : Color.secondary.opacity(0.35))
+                        .frame(width: 9, height: 9)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(c.nom)
+                        Group {
+                            if connecte {
+                                Text(tr("Connecté")).foregroundStyle(.green)
+                            } else {
+                                Text(tr("Venu %@", c.vu.formatted(.relative(presentation: .named).locale(Localization.shared.locale))))
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        .font(.caption)
+                        if let v = c.version {
+                            Text(tr("Version %@", v)).font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                .accessibilityElement(children: .combine)
+            }
+        } header: {
+            HStack {
+                Text(tr("Jeton des assistants"))
+                Spacer()
+                if n > 0 { Text(tr("Connectés : %d", n)).foregroundStyle(.green) }
+            }
+        } footer: {
+            Text(tr("Le nom et la version que chaque assistant donne en se branchant. Connecté : une requête dans les cinq dernières minutes."))
+        }
     }
 }

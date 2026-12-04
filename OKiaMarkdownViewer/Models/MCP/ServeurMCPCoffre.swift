@@ -57,6 +57,23 @@ final class ServeurMCPCoffre: ObservableObject {
     @Published private(set) var journal: [Lecture] = []
     @Published private(set) var jeton: String = ""
 
+    /// 1.6 (build 238) — un client venu avec le jeton des assistants : le nom et la version qu'il
+    /// donne en se branchant (`clientInfo` de `initialize` : « claude-code 2.1 », « codex-mcp-client
+    /// 0.5 »), et sa dernière requête. En mémoire seulement (Patrick, 4/12/2026 : « dans le serveur
+    /// voir les clients connectés avec les versions », « selon les tokens »).
+    struct ClientAssistant: Identifiable, Equatable {
+        var id: String { nom }
+        let nom: String
+        var version: String?
+        var vu: Date
+        /// L'en-tête User-Agent de son `initialize` : ses requêtes suivantes s'y reconnaissent.
+        var agent: String?
+    }
+    @Published private(set) var clientsAssistants: [ClientAssistant] = []
+    /// Un assistant est connecté s'il a fait une requête dans les cinq minutes : il ne parle que
+    /// quand on lui pose une question.
+    static let delaiAssistantConnecte: TimeInterval = 300
+
     private var listener: NWListener?
     private var suiviAchat: AnyCancellable?
     /// Mode fournisseur : une écoute par adresse Tailscale de ce Mac, sur le même port.
@@ -224,6 +241,8 @@ final class ServeurMCPCoffre: ObservableObject {
         let j = Self.nouveauJeton(prefixe: "mdv_")
         Trousseau.ecrire(j)
         jeton = j
+        // Un nouveau jeton : les assistants branchés avec l'ancien ne passent plus.
+        clientsAssistants = []
     }
 
     /// 256 bits au hasard, en base64 pour les URL.
@@ -236,6 +255,30 @@ final class ServeurMCPCoffre: ObservableObject {
     }
 
     func viderJournal() { journal = [] }
+
+    /// Un client du jeton des assistants : noté à son `initialize`, puis à chaque requête (reconnu
+    /// par son User-Agent, sinon le dernier branché). Au plus toutes les cinq secondes.
+    private func noterAssistant(initialise info: [String: MCP.Valeur]?, agent: String?) {
+        let maintenant = Date()
+        if let info, let nom = info["name"]?.texteOuNil, !nom.isEmpty {
+            let titre = info["title"]?.texteOuNil
+            let c = ClientAssistant(nom: String((titre?.isEmpty == false ? titre! : nom).prefix(60)),
+                                    version: info["version"]?.texteOuNil.map { String($0.prefix(30)) },
+                                    vu: maintenant, agent: agent)
+            clientsAssistants.removeAll { $0.nom == c.nom }
+            clientsAssistants.insert(c, at: 0)
+            if clientsAssistants.count > 12 { clientsAssistants.removeLast(clientsAssistants.count - 12) }
+            return
+        }
+        let i = agent.flatMap { a in clientsAssistants.firstIndex { $0.agent == a } }
+            ?? clientsAssistants.indices.max { clientsAssistants[$0].vu < clientsAssistants[$1].vu }
+        guard let i, maintenant.timeIntervalSince(clientsAssistants[i].vu) > 5 else { return }
+        clientsAssistants[i].vu = maintenant
+    }
+
+    func assistantConnecte(_ c: ClientAssistant, maintenant: Date = Date()) -> Bool {
+        maintenant.timeIntervalSince(c.vu) < Self.delaiAssistantConnecte
+    }
 
     private func noter(_ outil: String, _ document: String?, _ porteur: Porteur? = nil) {
         journal.insert(Lecture(date: Date(), outil: outil, document: document, appareil: porteur?.nomAppareil), at: 0)
@@ -304,6 +347,12 @@ final class ServeurMCPCoffre: ObservableObject {
         if requete.estNotification {
             await repondre(conn, 202, Data())
             return
+        }
+        // 1.6 (build 238) : les clients du jeton des assistants, avec leur version.
+        if case .assistant? = qui {
+            var info: [String: MCP.Valeur]?
+            if requete.methode == "initialize", case .objet(let o)? = requete.parametres["clientInfo"] { info = o }
+            noterAssistant(initialise: info, agent: http.entetes["user-agent"])
         }
         let reponse: MCP.Reponse
         switch requete.methode {
