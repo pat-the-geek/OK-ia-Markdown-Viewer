@@ -80,6 +80,8 @@ final class ClientMac: ObservableObject {
     func relier(_ l: Lien, jeton: String) {
         Self.ecrireJeton(jeton)
         lien = l
+        // Un autre Mac, peut-être un autre coffre : son espace viendra à la première réponse.
+        LecturesCoffre.partage.adopterEspacesDuMac([:])
         if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: Self.cleLien) }
         UserDefaults.standard.removeObject(forKey: Self.cleEtat)
         UserDefaults.standard.removeObject(forKey: Self.cleMajLe)
@@ -250,6 +252,8 @@ final class ClientMac: ObservableObject {
                 lien = l
                 if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: Self.cleLien) }
             }
+            // 1.6 : lu ici, lu sur le Mac — les marques sous l'espace de son coffre (`LecturesCoffre`).
+            if let e = r["reading_spaces"] as? [String: String] { LecturesCoffre.partage.adopterEspacesDuMac(e) }
             if r["unchanged"] as? Bool == true {
                 etat = .aJour
                 derniereSynchro = Date()

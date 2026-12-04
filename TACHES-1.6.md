@@ -1284,7 +1284,12 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
       affiché avec un signe s'il n'a pas été lu, pouvoir filtrer les non lus et afficher ces
       informations dans le panel du fichier »). `Models/LecturesCoffre.swift` :
       - un document du coffre (ou analysé) ouvert dans le lecteur est lu ; une marque par document,
-        dans le stockage clé-valeur d'iCloud : lu sur l'iPhone, lu sur le Mac ;
+        rangée sous l'**espace de son coffre** (Patrick : « Attention. Le coffre n'est pas forcément
+        dans iCloud ») : `icloud:` + chemin dans iCloud Drive, `reseau:` + nom du partage,
+        `appareil:` + cet appareil pour un dossier local, et sur un appareil relié l'espace que
+        donne son Mac (`reading_spaces` de `mdviewer_app_changes`). Les marques passent par le
+        stockage clé-valeur d'iCloud, mais chaque appareil ne lit que l'espace de son coffre :
+        lu sur l'iPhone, lu sur le Mac seulement s'il s'agit du même coffre ;
       - un document jamais ouvert est non lu s'il est arrivé ou a changé depuis le début du suivi :
         le jour de la mise à jour, le coffre existant compte pour lu ;
       - pastille orange et titre en gras dans « Fichiers du coffre », pastille sur les cartes de
@@ -1293,7 +1298,9 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
       - l'aperçu du fichier dit « Non lu » ou « Lu le … », « Modifié depuis votre dernière
         lecture » s'il a changé depuis, et porte le bouton pour changer la marque ;
       - vu au simulateur iPad (pastilles, lecture qui l'efface, aperçu, filtre). Pas vu : l'iPhone,
-        le Mac, le mode relié, le passage d'un appareil à l'autre par iCloud.
+        le Mac, le mode relié, le passage d'un appareil à l'autre (vu : un dossier local range ses
+        marques sous `appareil:`). Un coffre Dropbox ou OneDrive n'a pas le même chemin sur le Mac
+        et sur l'iPhone : ses marques restent par appareil.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran

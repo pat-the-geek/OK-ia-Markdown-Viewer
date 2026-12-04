@@ -179,7 +179,9 @@ enum OutilsAppareils {
         }
         let etat = empreinte(lignes)
         var r: [String: Any] = ["state": etat, "updated_at": majLe, "ids_hash": empreinte(ids: fiches.map(\.id)),
-                                "mac": AppareilsRelies.nomDeCeMac]
+                                "mac": AppareilsRelies.nomDeCeMac,
+                                // 1.6 : le coffre auquel l'appareil rattache ses marques de lecture.
+                                "reading_spaces": LecturesCoffre.partage.espacesPourLesAppareils()]
         if a["all_ids"]?.booleenOuNil == true {
             r["ids"] = fiches.map(\.id)
         } else if let demandes = a["ids"]?.texteOuNil {
