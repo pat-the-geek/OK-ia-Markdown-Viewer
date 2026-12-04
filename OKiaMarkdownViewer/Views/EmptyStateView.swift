@@ -26,6 +26,7 @@ struct EmptyStateView: View {
     @State private var telecommande = false
     /// L'accueil montre des cartes avec vignettes, sauf aux tailles de texte d'accessibilité.
     @Environment(\.dynamicTypeSize) private var tailleTexte
+    @Environment(\.horizontalSizeClass) private var largeur
     /// Le document dont on demande la suppression, en attente de confirmation.
     @State private var aSupprimer: Suppression?
     /// 1.6 : « Envoyer à un assistant », des documents choisis dans le coffre.
@@ -246,7 +247,8 @@ struct EmptyStateView: View {
         // Option Analytic (1.4) : la recherche et l'analyse de tout le coffre, en vue dans la barre
         // plutôt que dans les en-têtes des listes (Patrick, 28/10/2026 : « les mettre en valeur »).
         // Sans l'option, elles mènent à la vitrine.
-        if !vault.reports.isEmpty || !analyses.isEmpty || !annotes.cles.isEmpty {
+        // Sur un appareil relié, le coffre du Mac : la recherche et l'analyse viennent du Mac (1.6).
+        if aDesFichiers || !analyses.isEmpty || !annotes.cles.isEmpty {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { NotificationCenter.default.post(name: .okiaRechercheCoffre, object: store) } label: {
                     Image(systemName: "magnifyingglass")
@@ -255,8 +257,17 @@ struct EmptyStateView: View {
                 .accessibilityLabel(tr("Rechercher dans le coffre"))
                 // « Interroger le coffre » (1.6) est le troisième onglet de la recherche, après
                 // « Par le sens » (Patrick, 1/12/2026) : plus de bouton à part.
+                // Un libellé en vue sur iPad et Mac (Patrick, 4/12/2026 : « Je ne trouve pas l'option
+                // analyse du coffre ») : l'icône seule ne se devinait pas. Pas sur iPhone : même
+                // « Analyse » y pousse le bouton dossier dans un menu « ••• ».
                 Button { NotificationCenter.default.post(name: .okiaAnalyseCoffre, object: store) } label: {
-                    Image(systemName: "chart.dots.scatter")
+                    // La barre ne garde que l'icône d'un `Label` : l'icône et le texte côte à côte.
+                    HStack(spacing: 6) {
+                        Image(systemName: "chart.dots.scatter")
+                        if largeur != .compact {
+                            Text(tr("Analyse du coffre")).lineLimit(1)
+                        }
+                    }
                 }
                 .teinteBarre()
                 .accessibilityLabel(tr("Analyser le coffre"))

@@ -1328,6 +1328,15 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
         2.1.4 branchés par curl.
       - **validé par Patrick sur le Mac et l'iPhone au build 238** (4/12/2026 : « Ça marche sur le
         Mac et l'iPhone »).
+- [x] **L'analyse du coffre se trouve** — fait le 4/12/2026 (Patrick : « Je ne trouve pas l'option
+      analyse du coffre », puis « Ajoute un libellé visible au bouton d'analyse ») :
+      - sur iPad et Mac, le bouton de la barre de l'accueil dit « Analyse du coffre » à côté de son
+        icône (un `Label` n'y garde que l'icône : icône et texte côte à côte) ;
+      - sur iPhone, l'icône seule : même « Analyse » poussait le bouton dossier dans un menu « ••• »
+        (vu sur l'iPhone 18 Pro Max) ;
+      - **corrigé** : sur un appareil relié, la recherche, l'analyse et les annotations manquaient à
+        la barre (la condition ne regardait que le coffre de l'appareil, vide en mode client) ;
+      - vu au simulateur (iPad, iPhone relié). Pas vu : la barre du Mac.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran
