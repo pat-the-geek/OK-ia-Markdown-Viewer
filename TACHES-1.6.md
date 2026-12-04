@@ -1313,6 +1313,12 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
         ce n'est pas la sienne ;
       - vu au simulateur : iPad fournisseur d'essai, iPhone relié (1.6 (237) des deux côtés), et une
         version 1.5.1 (193) annoncée en orange dans la liste de l'iPad.
+      - les appareils **connectés** (Patrick : « Et dans le serveur voir les clients connectés avec
+        les versions ») : point vert et « Connecté » pour un appareil venu dans la minute et demie
+        (un appareil ouvert se synchronise toutes les vingt secondes), en tête de liste ;
+        « Connectés : N » dans l'en-tête et sur la ligne « Appareils reliés » des réglages. En
+        mémoire seulement (`AppareilsRelies.activite`). Vu au simulateur : connecté, puis « Venu il
+        y a 2 minutes » une fois l'app du client fermée.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran

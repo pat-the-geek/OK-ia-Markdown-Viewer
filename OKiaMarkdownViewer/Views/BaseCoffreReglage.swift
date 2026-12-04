@@ -12,6 +12,7 @@ struct BaseCoffreSection: View {
     @State private var enCours = false
     /// 1.6 : autonome, fournisseur (Mac), client (PLAN-FOURNISSEUR-CLIENT.md).
     @AppStorage(ModeCoffre.cle) private var mode = ModeCoffre.autonome.rawValue
+    @ObservedObject private var relies = AppareilsRelies.partage
 
     var body: some View {
         Section {
@@ -21,7 +22,13 @@ struct BaseCoffreSection: View {
                 }
                 .onChange(of: mode) { _, _ in ServeurMCPCoffre.partage.appliquerReglage(); ClientMac.partage.demarrer() }
                 if ModeCoffre.courant == .fournisseur {
-                    NavigationLink(tr("Appareils reliés")) { AppareilsReliesView() }
+                    NavigationLink { AppareilsReliesView() } label: {
+                        // 1.6 (build 238) : combien d'appareils sont connectés en ce moment.
+                        LabeledContent(tr("Appareils reliés")) {
+                            let n = relies.nombreConnectes()
+                            if n > 0 { Text(tr("Connectés : %d", n)).foregroundStyle(.green) }
+                        }
+                    }
                 }
                 if ModeCoffre.courant == .client {
                     ClientMacLignes()

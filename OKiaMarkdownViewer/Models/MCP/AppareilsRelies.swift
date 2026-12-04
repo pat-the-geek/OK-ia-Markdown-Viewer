@@ -60,6 +60,12 @@ struct AppareilRelie: Codable, Identifiable, Equatable {
 final class AppareilsRelies: ObservableObject {
     static let partage = AppareilsRelies()
     @Published private(set) var appareils: [AppareilRelie] = []
+    /// 1.6 (build 238) : la dernière requête de chaque appareil, en mémoire seulement (Patrick,
+    /// 4/12/2026 : « dans le serveur voir les clients connectés avec les versions »). Un appareil
+    /// ouvert se synchronise toutes les vingt secondes.
+    @Published private(set) var activite: [String: Date] = [:]
+    /// Connecté : une requête dans la minute et demie.
+    static let delaiConnecte: TimeInterval = 90
 
     private init() { appareils = Self.lire() }
 
@@ -84,6 +90,7 @@ final class AppareilsRelies: ObservableObject {
 
     func retirer(_ id: String) {
         appareils.removeAll { $0.id == id }
+        activite[id] = nil
         Self.ecrire(appareils)
     }
 
@@ -91,12 +98,25 @@ final class AppareilsRelies: ObservableObject {
     func appareil(jeton presente: String) -> AppareilRelie? {
         guard presente.hasPrefix("mdva_"),
               let i = appareils.firstIndex(where: { ServeurMCPCoffre.egaux(presente, $0.jeton) }) else { return nil }
+        // L'activité, au plus toutes les cinq secondes : la liste ne se redessine pas à chaque requête.
+        if activite[appareils[i].id].map({ Date().timeIntervalSince($0) > 5 }) ?? true {
+            activite[appareils[i].id] = Date()
+        }
         // « Vu » au plus une fois par minute : le trousseau ne s'écrit pas à chaque requête.
         if appareils[i].vu.map({ Date().timeIntervalSince($0) > 60 }) ?? true {
             appareils[i].vu = Date()
             Self.ecrire(appareils)
         }
         return appareils[i]
+    }
+
+    /// L'appareil a-t-il fait une requête il y a moins d'une minute et demie ?
+    func estConnecte(_ id: String, maintenant: Date = Date()) -> Bool {
+        activite[id].map { maintenant.timeIntervalSince($0) < Self.delaiConnecte } ?? false
+    }
+
+    func nombreConnectes(maintenant: Date = Date()) -> Int {
+        appareils.filter { estConnecte($0.id, maintenant: maintenant) }.count
     }
 
     /// La version que l'appareil vient de dire ; le trousseau ne s'écrit que si elle change.

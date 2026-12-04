@@ -7,6 +7,8 @@ struct AppareilsReliesView: View {
     @ObservedObject private var serveur = ServeurMCPCoffre.partage
     @ObservedObject private var relies = AppareilsRelies.partage
     @State private var relier = false
+    /// L'heure de la liste : « connecté » se relit toutes les dix secondes.
+    @State private var maintenant = Date()
 
     var body: some View {
         Form {
@@ -28,18 +30,31 @@ struct AppareilsReliesView: View {
                 Text(tr("Vos appareils joignent ce Mac par Tailscale, sur le port du serveur MCP, chacun avec son propre code. md Viewer doit rester ouvert, et le Mac éveillé."))
             }
 
-            Section(tr("Appareils reliés")) {
+            // 1.6 (build 238) : les appareils connectés en ce moment, d'abord, avec leur version ;
+            // la liste se relit toutes les dix secondes (`maintenant`).
+            Section {
                 if relies.appareils.isEmpty {
                     Text(tr("Aucun appareil relié.")).foregroundStyle(.secondary)
                 }
-                ForEach(relies.appareils) { a in
+                ForEach(relies.appareils.sorted { relies.estConnecte($0.id, maintenant: maintenant) && !relies.estConnecte($1.id, maintenant: maintenant) }) { a in
+                    let connecte = relies.estConnecte(a.id, maintenant: maintenant)
                     HStack {
+                        Circle()
+                            .fill(connecte ? Color.green : Color.secondary.opacity(0.35))
+                            .frame(width: 9, height: 9)
+                            .accessibilityHidden(true)
                         VStack(alignment: .leading, spacing: 2) {
                             Text(a.nom)
-                            Text(a.vu.map { tr("Venu %@", $0.formatted(.relative(presentation: .named).locale(Localization.shared.locale))) }
-                                 ?? tr("Jamais venu"))
-                                .font(.caption)
-                                .foregroundStyle(.secondary)
+                            Group {
+                                if connecte {
+                                    Text(tr("Connecté")).foregroundStyle(.green)
+                                } else {
+                                    Text(a.vu.map { tr("Venu %@", $0.formatted(.relative(presentation: .named).locale(Localization.shared.locale))) }
+                                         ?? tr("Jamais venu"))
+                                        .foregroundStyle(.secondary)
+                                }
+                            }
+                            .font(.caption)
                             // 1.6 (build 238) : la version de md Viewer sur l'appareil, en orange si
                             // ce n'est pas celle de ce Mac.
                             if let v = a.version {
@@ -56,11 +71,24 @@ struct AppareilsReliesView: View {
                 }
                 Button(tr("Relier un appareil…")) { relier = true }
                     .disabled(serveur.adressesTailscale.isEmpty)
+            } header: {
+                HStack {
+                    Text(tr("Appareils reliés"))
+                    Spacer()
+                    let n = relies.nombreConnectes(maintenant: maintenant)
+                    if n > 0 { Text(tr("Connectés : %d", n)).foregroundStyle(.green) }
+                }
             }
         }
         .navigationTitle(tr("Appareils reliés"))
         .navigationBarTitleDisplayMode(.inline)
         .onAppear { serveur.actualiserTailscale() }
+        .task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(10))
+                maintenant = Date()
+            }
+        }
         .sheet(isPresented: $relier) { RelierAppareilView() }
     }
 }
