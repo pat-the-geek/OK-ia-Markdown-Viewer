@@ -213,6 +213,14 @@ struct EmptyStateView: View {
         ToolbarItem(placement: .topBarLeading) {
             Menu {
                 Button { showSettings = true } label: { Label(tr("Réglages"), systemImage: "gearshape") }
+                #if !targetEnvironment(macCatalyst)
+                // La télécommande a quitté la barre de l'iPhone pour « Analyse » : ici, elle s'ouvre
+                // d'un simple appui (Patrick, 4/12/2026 : « comment appeler la télécommande
+                // maintenant »), l'appui long sur le dossier ne se devinait pas.
+                Button { store.avecOption { telecommande = true } } label: {
+                    Label(tr("Télécommande d’un diaporama…"), systemImage: "appletvremote.gen4")
+                }
+                #endif
                 // L'exemple quitte la barre pour faire place à la télécommande (Patrick, 13/11/2026).
                 Button(action: onSample) { Label(tr("Voir un exemple"), systemImage: "doc.text.image") }
                 Button { showAbout = true } label: {

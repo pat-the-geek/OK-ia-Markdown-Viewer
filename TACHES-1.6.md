@@ -1335,6 +1335,9 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
       - sur iPhone, « Analyse » : la télécommande quitte la barre pour lui faire place (Patrick :
         « Oui, retire-la »), elle reste dans le menu du bouton dossier — avec elle, « Analyse »
         poussait le dossier dans un menu « ••• » (vu sur l'iPhone 18 Pro Max) ;
+      - la télécommande s'ouvre aussi du menu de la roue dentée, d'un simple appui (Patrick :
+        « comment appeler la télécommande maintenant ») — l'appui long sur le dossier ne se devinait
+        pas ; iPhone et iPad, pas sur Mac ;
       - **corrigé** : sur un appareil relié, la recherche, l'analyse et les annotations manquaient à
         la barre (la condition ne regardait que le coffre de l'appareil, vide en mode client) ;
       - vu au simulateur (iPad, iPhone relié). Pas vu : la barre du Mac.
