@@ -40,6 +40,14 @@ struct AppareilsReliesView: View {
                                  ?? tr("Jamais venu"))
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
+                            // 1.6 (build 238) : la version de md Viewer sur l'appareil, en orange si
+                            // ce n'est pas celle de ce Mac.
+                            if let v = a.version {
+                                let ici = ServeurMCPCoffre.versionApp
+                                Text(v == ici ? tr("Version %@", v) : tr("Version %@ — ce Mac : %@", v, ici))
+                                    .font(.caption)
+                                    .foregroundStyle(v == ici ? Color.secondary : Color.orange)
+                            }
                         }
                         Spacer()
                         Button(tr("Retirer"), role: .destructive) { relies.retirer(a.id) }

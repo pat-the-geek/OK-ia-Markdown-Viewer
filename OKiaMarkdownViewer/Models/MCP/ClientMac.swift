@@ -38,6 +38,9 @@ final class ClientMac: ObservableObject {
     @Published private(set) var derniereSynchro: Date?
     /// La date et l'heure de la dernière mise à jour du coffre sur le Mac, telle que reçue.
     @Published private(set) var majSurLeMac: Date?
+    /// 1.6 (build 238) : la version de md Viewer sur le Mac, « 1.6 (238) ». Nil : pas encore
+    /// répondu, ou un Mac d'un build plus ancien.
+    @Published private(set) var versionMac: String? = UserDefaults.standard.string(forKey: ClientMac.cleVersionMac)
     /// Une synchronisation attend la réponse du Mac : l'accueil le dit, plutôt qu'un silence.
     @Published private(set) var demande = false
     /// Le téléchargement en cours des documents, pour les lire sans le Mac (`precharger`).
@@ -50,6 +53,7 @@ final class ClientMac: ObservableObject {
     private static let cleLien = "okia.client.lien"
     private static let cleEtat = "okia.client.etat"
     private static let cleMajLe = "okia.client.majLe"
+    private static let cleVersionMac = "okia.client.versionMac"
     private var boucle: Task<Void, Never>?
     private var enCours = false
 
@@ -80,6 +84,7 @@ final class ClientMac: ObservableObject {
     func relier(_ l: Lien, jeton: String) {
         Self.ecrireJeton(jeton)
         lien = l
+        noterVersionMac(nil)
         // Un autre Mac, peut-être un autre coffre : son espace viendra à la première réponse.
         LecturesCoffre.partage.adopterEspacesDuMac([:])
         if let d = try? JSONEncoder().encode(l) { UserDefaults.standard.set(d, forKey: Self.cleLien) }
@@ -89,6 +94,13 @@ final class ClientMac: ObservableObject {
         UserDefaults.standard.set(ModeCoffre.client.rawValue, forKey: ModeCoffre.cle)
         ServeurMCPCoffre.partage.appliquerReglage()
         demarrer()
+    }
+
+    /// La version que le Mac vient de dire (nil : un Mac d'un build plus ancien, ou un autre Mac).
+    private func noterVersionMac(_ v: String?) {
+        guard v != versionMac else { return }
+        versionMac = v
+        UserDefaults.standard.set(v, forKey: Self.cleVersionMac)
     }
 
     /// Se délier : le lien et le jeton oubliés, l'appareil redevient autonome. Sa base reste ; la
@@ -235,8 +247,10 @@ final class ClientMac: ObservableObject {
             // le serveur pour aller prendre les dernières modifications »).
             let etatConnu = UserDefaults.standard.string(forKey: Self.cleEtat) ?? ""
             let depuis = UserDefaults.standard.double(forKey: Self.cleMajLe)
-            let r = try await appeler("mdviewer_app_changes", ["state": etatConnu, "since": depuis], delai: 15)
+            let r = try await appeler("mdviewer_app_changes", ["state": etatConnu, "since": depuis,
+                                                               "app_version": ServeurMCPCoffre.versionApp], delai: 15)
             guard let nouvelEtat = r["state"] as? String else { throw Erreur.reponse("Réponse illisible du Mac.") }
+            noterVersionMac(r["app_version"] as? String)
             if nouvelEtat == "unavailable" {
                 etat = .coffreIndisponible
                 await envoyerAnnotationsEnAttente()

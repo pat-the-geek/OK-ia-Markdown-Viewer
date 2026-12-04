@@ -49,6 +49,9 @@ struct AppareilRelie: Codable, Identifiable, Equatable {
     let jeton: String
     let cree: Date
     var vu: Date?
+    /// 1.6 (build 238) : la version de md Viewer sur l'appareil, « 1.6 (238) », qu'il dit à chaque
+    /// synchronisation. Nil : un appareil d'un build plus ancien.
+    var version: String?
 }
 
 /// Les appareils reliés à ce Mac, dans son trousseau (jamais synchronisé). Chacun a son jeton,
@@ -94,6 +97,13 @@ final class AppareilsRelies: ObservableObject {
             Self.ecrire(appareils)
         }
         return appareils[i]
+    }
+
+    /// La version que l'appareil vient de dire ; le trousseau ne s'écrit que si elle change.
+    func noterVersion(_ version: String, de id: String) {
+        guard let i = appareils.firstIndex(where: { $0.id == id }), appareils[i].version != version else { return }
+        appareils[i].version = version
+        Self.ecrire(appareils)
     }
 
     // MARK: Le trousseau

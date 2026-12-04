@@ -92,6 +92,21 @@ private struct ClientMacLignes: View {
         if let lien = client.lien {
             LabeledContent(tr("Mac relié"), value: lien.nomMac)
             LabeledContent(tr("Adresse"), value: lien.hote)
+            // 1.6 (build 238) : les deux versions de md Viewer, et l'écart s'il y en a un (Patrick,
+            // 4/12/2026 : « afficher aussi la version du client »).
+            LabeledContent(tr("Version du Mac"), value: client.versionMac ?? tr("Inconnue"))
+            LabeledContent(tr("Version de cet appareil"), value: ServeurMCPCoffre.versionApp)
+            if let v = client.versionMac, v != ServeurMCPCoffre.versionApp {
+                Label(tr("Le Mac et cet appareil n’ont pas la même version de md Viewer : mettez-les à jour tous les deux."),
+                      systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+            } else if client.versionMac == nil, client.derniereSynchro != nil {
+                Label(tr("Le Mac a une version plus ancienne de md Viewer : mettez-le à jour."),
+                      systemImage: "exclamationmark.triangle")
+                    .font(.footnote)
+                    .foregroundStyle(.orange)
+            }
             // La dernière mise à jour du coffre sur le Mac : ce que l'appareil a reçu.
             if let maj = client.majSurLeMac {
                 LabeledContent(tr("Mis à jour sur le Mac"),

@@ -161,6 +161,7 @@ enum OutilsAppareils {
         let vault = VaultStore.partage
         if vault.injoignable || (fiches.isEmpty && (!vault.hasFolder || recherche.etat != .pret || vault.enLecture)) {
             return MCP.contenuAppareil(["state": "unavailable", "mac": AppareilsRelies.nomDeCeMac,
+                                        "app_version": ServeurMCPCoffre.versionApp,
                                         "reason": vault.injoignable ? "unreachable" : (vault.hasFolder ? "loading" : "no_vault")])
         }
         var lignes = ""
@@ -180,6 +181,8 @@ enum OutilsAppareils {
         let etat = empreinte(lignes)
         var r: [String: Any] = ["state": etat, "updated_at": majLe, "ids_hash": empreinte(ids: fiches.map(\.id)),
                                 "mac": AppareilsRelies.nomDeCeMac,
+                                // 1.6 (build 238) : « 1.6 (238) », montré sur l'appareil relié.
+                                "app_version": ServeurMCPCoffre.versionApp,
                                 // 1.6 : le coffre auquel l'appareil rattache ses marques de lecture.
                                 "reading_spaces": LecturesCoffre.partage.espacesPourLesAppareils()]
         if a["all_ids"]?.booleenOuNil == true {

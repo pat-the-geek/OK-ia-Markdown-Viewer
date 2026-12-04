@@ -1301,6 +1301,18 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
         le Mac, le mode relié, le passage d'un appareil à l'autre (vu : un dossier local range ses
         marques sous `appareil:`). Un coffre Dropbox ou OneDrive n'a pas le même chemin sur le Mac
         et sur l'iPhone : ses marques restent par appareil.
+- [x] **Les versions du Mac et de l'appareil relié** — fait le 4/12/2026 (Patrick : « Est-ce que
+      depuis l'app en mode client on peut voir la version de l'app serveur ? », puis « Oui et
+      afficher aussi la version du client ») :
+      - à chaque synchronisation, l'appareil dit sa version (`app_version` dans
+        `mdviewer_app_changes`) et le Mac rend la sienne, « 1.6 (238) » ;
+      - l'appareil relié : « Version du Mac » et « Version de cet appareil » dans Réglages ▸ Base
+        locale du coffre, et un avertissement orange si elles diffèrent (ou si le Mac, d'un build
+        plus ancien, ne dit pas la sienne) ;
+      - le Mac : la version de chaque appareil sous son nom dans « Appareils reliés », en orange si
+        ce n'est pas la sienne ;
+      - vu au simulateur : iPad fournisseur d'essai, iPhone relié (1.6 (237) des deux côtés), et une
+        version 1.5.1 (193) annoncée en orange dans la liste de l'iPad.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran

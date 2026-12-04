@@ -345,6 +345,10 @@ final class ServeurMCPCoffre: ObservableObject {
             }
             var arguments: [String: MCP.Valeur] = [:]
             if case .objet(let o)? = requete.parametres["arguments"] { arguments = o }
+            // 1.6 (build 238) : l'appareil relié dit sa version ; le Mac la montre dans sa liste.
+            if pourAppareil, case .appareil(let a)? = qui, let v = arguments["app_version"]?.texteOuNil, !v.isEmpty {
+                AppareilsRelies.partage.noterVersion(String(v.prefix(40)), de: a.id)
+            }
             let (resultat, document) = pourAppareil
                 ? await OutilsAppareils.executer(nom, arguments)
                 : await OutilsMCPCoffre.executer(nom, arguments)
