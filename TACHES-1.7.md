@@ -14,7 +14,7 @@ même Private Cloud Compute), pas de pistage. La lecture reste gratuite.
 | Version | Thème | Contenu |
 |---|---|---|
 | 1.6 | Le coffre ouvert à vos assistants | revue le 13/11/2026 : un coffre qui s'explique (`AGENTS.md`), un serveur MCP sur Mac, « Envoyer à un assistant », puis l'interrogation sur l'appareil (TACHES-1.6.md) |
-| 1.7 | Écrire | l'éditeur de documents (1), l'éditeur de présentations (1 bis, avec six idées reprises d'iA Presenter), écrire avec l'IA de l'appareil (1 ter), des diagrammes sur demande (1 quater), parler à l'IA (1 quinquies), piloter l'éditeur par MCP depuis Claude ou Codex (1 sexies), les modèles (2) ; ~~comparer deux versions (3)~~ avancé à la 1.6 |
+| 1.7 | Écrire | l'éditeur de documents (1), l'éditeur de présentations (1 bis, avec six idées reprises d'iA Presenter), écrire avec l'IA de l'appareil (1 ter), des diagrammes sur demande (1 quater), parler à l'IA (1 quinquies), piloter l'éditeur par MCP depuis Claude ou Codex (1 sexies), les modèles (2), deux widgets et une commande du Centre de contrôle reportés de la 1.6 (2 bis) ; ~~comparer deux versions (3)~~ avancé à la 1.6 |
 | 1.8 | Le coffre qui veille | étiquettes (4) ; ~~liens entre documents (5), surveiller un nom (6), frise (7), réseau des entités (8)~~ avancés à la 1.6 |
 
 **29/11/2026** : les points 3, 5, 6, 7 et 8 passent à la 1.6 (Patrick : « Ajoute tous dans 1.6 »,
@@ -552,6 +552,21 @@ casserait le fichier.
 
 Les modèles sont des fichiers Markdown livrés avec l'app. On en ajoute à soi en mettant un document
 dans un dossier « Modèles » du coffre. Rangé dans le coffre au mois en cours.
+
+### 2 bis. Widgets et contrôle — reporté de la 1.6 (6/12/2026)
+
+Patrick, le 6/12/2026 : « reporte pour la prochaine version ». La 1.6 livre le widget « Point de la
+semaine » (`Widget/PointSemaineWidget.swift`, TACHES-1.6.md point 10) ; le reste de la case
+« Widgets et contrôles » de la 1.6 vient ici, dans la même extension `Widget` :
+
+- [ ] **Un widget du dernier rapport fornews** : son titre, sa date et ses premières lignes ; un
+      appui l'ouvre dans md Viewer.
+- [ ] **Un widget des documents récents** : les derniers documents ouverts, avec leur aperçu ; un
+      appui sur l'un l'ouvre.
+- [ ] **La recherche dans le coffre depuis le Centre de contrôle** : une commande (`ControlWidget`)
+      qui ouvre md Viewer sur la recherche du coffre.
+
+---
 
 ### 3. Comparer deux versions — avancé à la 1.6 (29/11/2026)
 
