@@ -325,6 +325,8 @@ table.okia-g-cache { display: none !important; }
 .okia-eg-fond { fill: var(--card-bg); }
 .okia-eg-lien { stroke: var(--fg); transition: opacity .25s ease, stroke .25s ease; }
 .okia-eg-lien.okia-eg-nomme { stroke: var(--accent); }
+.okia-eg-lien.okia-eg-pont { stroke: var(--muted); stroke-dasharray: 5 4; }
+.okia-eg-relation.okia-eg-pont-mot { fill: var(--muted); }
 .okia-eg-nom { font: 600 11px var(--font-body); fill: var(--fg); paint-order: stroke;
   stroke: var(--card-bg); stroke-width: 3px; stroke-linejoin: round; }
 .okia-eg-relation { font: italic 600 10px var(--font-body); fill: var(--accent); paint-order: stroke;

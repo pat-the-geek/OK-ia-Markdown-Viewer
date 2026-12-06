@@ -1364,6 +1364,26 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
       - `Web/entites-graphe.js`, `Models/Analytic/RelationsEntites.swift` ; l'export Word garde la
         liste ;
       - vu au simulateur (iPhone 18 Pro Max, le modèle y a répondu) ; Mac compilé, pas regardé.
+- [x] **Les ponts entre les constellations du diagramme** — fait le 6/12/2026 (Patrick : « pourquoi
+      est-ce qu'il n'y a pas de lien entre les "constellations", je pense qu'on peut les
+      rechercher », « Oui, les deux », puis « cette fonction met en évidence l'importance du
+      coffre ») :
+      - **Wikidata** : la description d'une fiche qui cite un autre nom du diagramme, en mot entier
+        (« ville de Suisse » relie Genève à la Suisse) ; l'étiquette est la description ;
+      - **le coffre** : deux noms cités ensemble dans d'autres documents du coffre (« 2 documents
+        en commun ») ; le document ouvert ne compte pas (celui dont les entités portent 80 % des
+        noms) ; force = documents communs rapportés à la présence de chacun ;
+      - seuls les ponts qui relient deux grappes encore séparées, les sûrs (Wikidata) d'abord, puis
+        les plus forts — juste de quoi tout relier ; un nom « sans lien » qu'un pont rattache
+        rejoint le diagramme ;
+      - chaque constellation garde son placement ; celles qu'un pont relie se rangent côte à côte,
+        et le pont prend, entre deux grappes, le plus court parmi ceux de force voisine ;
+      - pointillés gris, le pied dit « ce que votre coffre relie au-delà de ce document » ;
+      - rien ne part de l'appareil : l'index du coffre et les fiches déjà en cache
+        (`PontsEntites.swift`) ;
+      - vu au simulateur avec deux rapports d'essai (ponts du coffre) ; les ponts Wikidata ne s'y
+        voient pas (le coffre d'essai n'a pas de fiches pour ces noms) : la recherche dans les
+        descriptions est vérifiée à part (accents, apostrophes, mots entiers).
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran

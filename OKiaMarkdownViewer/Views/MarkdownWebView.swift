@@ -28,7 +28,7 @@ struct MarkdownWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -233,6 +233,18 @@ struct MarkdownWebView: UIViewRepresentable {
                     let liste = r.flatMap { try? JSONEncoder().encode($0) }.flatMap { String(data: $0, encoding: .utf8) } ?? "null"
                     let c = (try? JSONEncoder().encode(cle)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
                     vue?.evaluateJavaScript("window.OKIA_ENTITES_GRAPHE && window.OKIA_ENTITES_GRAPHE.relations(\(c), \(liste));", completionHandler: nil)
+                }
+            case "pontsEntites":
+                // Les ponts entre les grappes du diagramme des entités : Wikidata et le coffre
+                // (`PontsEntites`), sans attendre le modèle.
+                guard AchatAnalytic.partage.acces, let d = message.body as? [String: Any],
+                      let cle = d["cle"] as? String, let entites = d["entites"] as? [String] else { return }
+                weak var vue = message.webView
+                Task { @MainActor in
+                    let p = PontsEntites.ponts(entites: entites)
+                    let liste = (try? JSONEncoder().encode(p)).flatMap { String(data: $0, encoding: .utf8) } ?? "[]"
+                    let c = (try? JSONEncoder().encode(cle)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
+                    vue?.evaluateJavaScript("window.OKIA_ENTITES_GRAPHE && window.OKIA_ENTITES_GRAPHE.ponts(\(c), \(liste));", completionHandler: nil)
                 }
             case "annotationsPosees":
                 let orphelines = (message.body as? [String: Any])?["orphelines"] as? [String] ?? []

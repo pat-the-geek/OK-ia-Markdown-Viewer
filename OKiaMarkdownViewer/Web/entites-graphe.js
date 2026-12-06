@@ -72,6 +72,31 @@
       ru: 'Модель устройства недоступна.', uk: 'Модель пристрою недоступна.',
       tr: 'Cihazdaki model kullanılamıyor.', vi: 'Mô hình trên thiết bị không khả dụng.',
       hi: 'डिवाइस का मॉडल उपलब्ध नहीं है।' },
+    'Pointillés : ce que votre coffre relie au-delà de ce document — noms cités ensemble ailleurs, ou liés par Wikidata.': {
+      en: 'Dotted: what your vault links beyond this document — names cited together elsewhere, or linked by Wikidata.',
+      de: 'Gepunktet: was Ihr Tresor über dieses Dokument hinaus verbindet — anderswo zusammen genannte Namen oder über Wikidata verbunden.',
+      es: 'Punteado: lo que tu bóveda enlaza más allá de este documento — nombres citados juntos en otros lugares, o enlazados por Wikidata.',
+      it: 'Tratteggiato: ciò che il tuo archivio collega oltre questo documento — nomi citati insieme altrove, o collegati da Wikidata.',
+      ja: '点線：この文書を超えて保管庫がつなぐもの — 他の文書で一緒に登場する名前、または Wikidata によるつながり。',
+      ko: '점선: 보관함이 이 문서 너머로 잇는 것 — 다른 문서에 함께 등장한 이름, 또는 Wikidata로 연결된 이름.',
+      'zh-Hans': '虚线：资料库在本文档之外建立的关联——在其他文档中一同出现的名称，或由 Wikidata 关联。',
+      'pt-BR': 'Pontilhado: o que seu cofre liga além deste documento — nomes citados juntos em outros lugares, ou ligados pelo Wikidata.',
+      nl: 'Gestippeld: wat je kluis verbindt buiten dit document — namen die elders samen voorkomen, of verbonden via Wikidata.',
+      ru: 'Пунктир: то, что ваше хранилище связывает за пределами документа, — имена, упомянутые вместе в других местах, или связи из Wikidata.',
+      uk: 'Пунктир: те, що ваше сховище пов’язує поза цим документом, — імена, згадані разом деінде, або зв’язки з Wikidata.',
+      tr: 'Noktalı: kasanızın bu belgenin ötesinde bağladıkları — başka yerlerde birlikte geçen adlar ya da Wikidata bağları.',
+      vi: 'Nét chấm: những gì kho của bạn nối ngoài tài liệu này — các tên cùng xuất hiện ở nơi khác, hoặc liên kết qua Wikidata.',
+      hi: 'बिंदीदार: इस दस्तावेज़ से आगे आपकी तिजोरी जो जोड़ती है — कहीं और साथ उल्लिखित नाम, या Wikidata से जुड़े।' },
+    '1 document en commun': { en: '1 document in common', de: '1 gemeinsames Dokument',
+      es: '1 documento en común', it: '1 documento in comune', ja: '共通の文書 1 件', ko: '공통 문서 1개',
+      'zh-Hans': '共同文档 1 篇', 'pt-BR': '1 documento em comum', nl: '1 gemeenschappelijk document',
+      ru: '1 общий документ', uk: '1 спільний документ', tr: '1 ortak belge', vi: '1 tài liệu chung',
+      hi: '1 साझा दस्तावेज़' },
+    '{n} documents en commun': { en: '{n} documents in common', de: '{n} gemeinsame Dokumente',
+      es: '{n} documentos en común', it: '{n} documenti in comune', ja: '共通の文書 {n} 件', ko: '공통 문서 {n}개',
+      'zh-Hans': '共同文档 {n} 篇', 'pt-BR': '{n} documentos em comum', nl: '{n} gemeenschappelijke documenten',
+      ru: 'общих документов: {n}', uk: 'спільних документів: {n}', tr: '{n} ortak belge', vi: '{n} tài liệu chung',
+      hi: '{n} साझा दस्तावेज़' },
     'Sans lien': { en: 'No link', de: 'Ohne Verbindung', es: 'Sin vínculo', it: 'Senza collegamento',
       ja: 'つながりなし', ko: '연결 없음', 'zh-Hans': '无连线', 'pt-BR': 'Sem ligação', nl: 'Zonder verband',
       ru: 'Без связей', uk: 'Без зв’язків', tr: 'Bağsız', vi: 'Không liên kết', hi: 'बिना संबंध' },
@@ -240,6 +265,64 @@
     return Object.keys(garde).map(function (k) { return garde[k]; });
   }
 
+  /**
+   * Les ponts entre les grappes (Wikidata et le coffre, `PontsEntites` côté app) : seulement ceux
+   * qui relient deux grappes encore séparées, les sûrs d'abord (Wikidata), puis les plus forts —
+   * juste assez pour tout relier, pas une pelote.
+   */
+  function relierGrappes(n, ls, ponts) {
+    if (!ponts || !ponts.length) return ls;
+    var chef = [];
+    for (var i = 0; i < n; i++) chef[i] = i;
+    function racine(x) { while (chef[x] !== x) { chef[x] = chef[chef[x]]; x = chef[x]; } return x; }
+    ls.forEach(function (l) { chef[racine(l.a)] = racine(l.b); });
+    var tries = ponts.slice().sort(function (p, q) {
+      return (q.sorte === 'wikidata') - (p.sorte === 'wikidata') || q.force - p.force || q.n - p.n;
+    });
+    var ajoutes = [];
+    tries.forEach(function (p) {
+      var ra = racine(p.a), rb = racine(p.b);
+      if (ra === rb) return;
+      chef[ra] = rb;
+      ajoutes.push({ a: Math.min(p.a, p.b), b: Math.max(p.a, p.b), communs: 0, relation: motDuPont(p),
+                     pont: p.sorte, force: p.force, n: p.n });
+    });
+    return ls.concat(ajoutes);
+  }
+
+  function motDuPont(p) {
+    return p.sorte === 'wikidata' ? p.r
+         : (p.n === 1 ? TXT('1 document en commun') : TXT('{n} documents en commun').replace('{n}', p.n));
+  }
+
+  /**
+   * Une fois les grappes placées, chaque pont prend, parmi ceux de même sorte et de force voisine
+   * entre les deux mêmes grappes, le plus court : il ne traverse pas une constellation entière.
+   */
+  function raccourcirPonts(ls, ponts, noeuds) {
+    if (!ponts || !ponts.length) return;
+    var chef = noeuds.map(function (_, i) { return i; });
+    function racine(x) { while (chef[x] !== x) { chef[x] = chef[chef[x]]; x = chef[x]; } return x; }
+    ls.forEach(function (l) { if (!l.pont) chef[racine(l.a)] = racine(l.b); });
+    function longueur(a, b) { var dx = noeuds[a].x - noeuds[b].x, dy = noeuds[a].y - noeuds[b].y; return dx * dx + dy * dy; }
+    ls.forEach(function (l) {
+      if (!l.pont) return;
+      var ga = racine(l.a), gb = racine(l.b), mieux = null, d = longueur(l.a, l.b);
+      ponts.forEach(function (p) {
+        if (p.sorte !== l.pont) return;
+        var pa = racine(p.a), pb = racine(p.b);
+        if (!((pa === ga && pb === gb) || (pa === gb && pb === ga))) return;
+        if (p.sorte === 'coffre' && p.force < 0.8 * l.force) return;
+        var dp = longueur(p.a, p.b);
+        if (dp < d) { d = dp; mieux = p; }
+      });
+      if (mieux) {
+        l.a = Math.min(mieux.a, mieux.b); l.b = Math.max(mieux.a, mieux.b);
+        l.relation = motDuPont(mieux); l.n = mieux.n; l.force = mieux.force;
+      }
+    });
+  }
+
   // Un hasard toujours le même : le même graphe pour les mêmes noms.
   function alea(graine) {
     var s = graine >>> 0 || 1;
@@ -250,8 +333,11 @@
    *  Les noms gardent leur taille : une grappe trop large se resserre en largeur et s'allonge. */
   function placer(noeuds, ls, L, graine) {
     var lies = {}, voisins = {};
+    // Les grappes se forment par les liens du document ; un pont (coffre, Wikidata) ne fond pas
+    // deux constellations en une, il les range côte à côte.
     ls.forEach(function (l) {
       lies[l.a] = 1; lies[l.b] = 1;
+      if (l.pont) return;
       (voisins[l.a] = voisins[l.a] || []).push(l.b); (voisins[l.b] = voisins[l.b] || []).push(l.a);
     });
     var tous = noeuds.map(function (_, i) { return i; });
@@ -272,6 +358,30 @@
       grappes.push(g);
     });
     grappes.sort(function (a, b) { return b.length - a.length; });
+    // Les grappes reliées par un pont se suivent : la plus grande d'abord, puis, tant qu'il y en a,
+    // celle qu'un pont attache à la dernière posée (ou à une autre déjà posée).
+    var grappeDe = {};
+    grappes.forEach(function (g, k) { g.forEach(function (i) { grappeDe[i] = k; }); });
+    var pontsEntre = {};
+    ls.forEach(function (l) {
+      if (!l.pont) return;
+      var ga = grappeDe[l.a], gb = grappeDe[l.b];
+      if (ga === undefined || gb === undefined || ga === gb) return;
+      (pontsEntre[ga] = pontsEntre[ga] || {})[gb] = 1; (pontsEntre[gb] = pontsEntre[gb] || {})[ga] = 1;
+    });
+    if (grappes.length > 2) {
+      var ordre = [0], reste = grappes.map(function (_, k) { return k; }).slice(1);
+      while (reste.length) {
+        var choix = -1;
+        for (var o = ordre.length - 1; o >= 0 && choix < 0; o--) {
+          for (var rr = 0; rr < reste.length; rr++) {
+            if (pontsEntre[ordre[o]] && pontsEntre[ordre[o]][reste[rr]]) { choix = rr; break; }
+          }
+        }
+        ordre.push(reste.splice(choix < 0 ? 0 : choix, 1)[0]);
+      }
+      grappes = ordre.map(function (k) { return grappes[k]; });
+    }
 
     function haut(i) { return y[i] - noeuds[i].rayon; }
     function bas(i) { return y[i] + noeuds[i].rayon + 17; }
@@ -304,7 +414,7 @@
     var boites = grappes.map(function (g) {
       var m = g.length, kk = 110, dans = {};
       g.forEach(function (i) { dans[i] = 1; });
-      var lg = ls.filter(function (l) { return dans[l.a]; });
+      var lg = ls.filter(function (l) { return !l.pont && dans[l.a] && dans[l.b]; });
       var rayon = kk * Math.sqrt(m) / 2;
       g.forEach(function (i, k) {
         var a = 2 * Math.PI * k / m;
@@ -423,8 +533,9 @@
       var rayon = 7 + 15 * Math.sqrt(poids / maxN);
       return { nom: n.nom, couleur: n.couleur, rayon: rayon, largeur: Math.min(n.nom.length * 6.6 + 10, 180), x: 0, y: 0 };
     });
-    var ls = liens(noeuds.length, parNom, eg.relations);
+    var ls = relierGrappes(noeuds.length, liens(noeuds.length, parNom, eg.relations), eg.pontsListe);
     var g = placer(noeuds, ls, L, parseInt(eg.cle, 36));
+    raccourcirPonts(ls, eg.pontsListe, noeuds);
     eg.dessin = { noeuds: noeuds, liens: ls };
 
     var toile = carte.querySelector('.okia-eg-toile');
@@ -434,11 +545,11 @@
     var gl = svgEl('g', { 'class': 'okia-eg-liens' }, svg);
     var maxC = ls.reduce(function (s, l) { return Math.max(s, l.communs); }, 1);
     ls.forEach(function (l, k) {
-      var a = noeuds[l.a], b = noeuds[l.b], f = l.communs / maxC;
+      var a = noeuds[l.a], b = noeuds[l.b], f = l.pont ? 0.3 : l.communs / maxC;
       var ligne = svgEl('line', { x1: a.x.toFixed(1), y1: a.y.toFixed(1), x2: b.x.toFixed(1), y2: b.y.toFixed(1),
-                                  'stroke-width': (0.8 + 3.2 * f).toFixed(2), 'data-a': l.a, 'data-b': l.b,
-                                  'class': l.relation ? 'okia-eg-lien okia-eg-nomme' : 'okia-eg-lien' }, gl);
-      ligne.style.opacity = (0.25 + 0.5 * f).toFixed(2);
+                                  'stroke-width': (l.pont ? 1.6 : 0.8 + 3.2 * f).toFixed(2), 'data-a': l.a, 'data-b': l.b,
+                                  'class': l.pont ? 'okia-eg-lien okia-eg-pont' : l.relation ? 'okia-eg-lien okia-eg-nomme' : 'okia-eg-lien' }, gl);
+      ligne.style.opacity = l.pont ? '0.7' : (0.25 + 0.5 * f).toFixed(2);
       ligne.style.animationDelay = (0.15 + k * 0.008).toFixed(3) + 's';
     });
     // Les relations nommées : leur mot au milieu du lien, montré quand l'un des deux est choisi,
@@ -468,7 +579,7 @@
       else pris.push(place);
       var t = svgEl('text', { x: place.cx.toFixed(1), y: (place.cy + 3).toFixed(1),
                               'text-anchor': 'middle', 'data-a': l.a, 'data-b': l.b,
-                              'class': 'okia-eg-relation' + (visible ? ' okia-eg-voit' : '') }, gr);
+                              'class': 'okia-eg-relation' + (l.pont ? ' okia-eg-pont-mot' : '') + (visible ? ' okia-eg-voit' : '') }, gr);
       t.textContent = mot;
     });
     var gn = svgEl('g', { 'class': 'okia-eg-noeuds' }, svg);
@@ -521,6 +632,9 @@
     if (eg.attente) lignes.push(TXT('Le modèle de l’appareil lit les relations…'));
     else if (eg.relations && eg.relations.length) lignes.push(TXT('Relations lues par le modèle de l’appareil.'));
     else if (eg.relations === null && eg.demande) lignes.push(TXT('Le modèle de l’appareil n’est pas disponible.'));
+    if (eg.dessin && eg.dessin.liens.some(function (l) { return l.pont; })) {
+      lignes.push(TXT('Pointillés : ce que votre coffre relie au-delà de ce document — noms cités ensemble ailleurs, ou liés par Wikidata.'));
+    }
     lignes.push(TXT('Toucher un nom montre ses liens ; le toucher encore ouvre sa fiche.'));
     p.textContent = lignes.join(' ');
     eg.carte.classList.toggle('okia-eg-attente', !!eg.attente);
@@ -579,7 +693,32 @@
     void eg.carte.offsetWidth;
     eg.carte.classList.add('okia-eg-joue');
     dessiner(eg);
+    demanderPonts(eg);
     demanderRelations(eg);
+  }
+
+  /** Les ponts entre grappes, à l'app (Wikidata et le coffre ; immédiat, sans le modèle). */
+  function demanderPonts(eg) {
+    if (eg.pontsDemandes) return;
+    var h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.pontsEntites;
+    if (!h) return;
+    eg.pontsDemandes = true;
+    try {
+      h.postMessage({ cle: eg.cle, entites: eg.section.noms.slice(0, MAX_NOMS).map(function (n) { return n.nom; }) });
+    } catch (e) { /* navigateur */ }
+  }
+
+  /** La réponse de l'app : [{a, b, sorte, n, force, r}] par noms. */
+  function ponts(c, liste) {
+    var eg = courant;
+    if (!eg || eg.cle !== c || !liste) return;
+    var index = {};
+    eg.section.noms.slice(0, MAX_NOMS).forEach(function (n, i) { index[n.nom] = i; });
+    eg.pontsListe = liste.map(function (p) {
+      return { a: index[p.a], b: index[p.b], sorte: p.sorte, n: p.n || 0, force: p.force || 0,
+               r: (p.r || '').length > 26 ? p.r.slice(0, 25) + '…' : (p.r || '') };
+    }).filter(function (p) { return p.a !== undefined && p.b !== undefined && p.a !== p.b; });
+    if (eg.pontsListe.length && eg.on && eg.carte && !eg.carte.hidden) dessiner(eg);
   }
 
   /** Les relations du texte, au modèle de l'appareil (une fois par document ; l'app les garde). */
@@ -659,6 +798,7 @@
     poser: poser,
     permettre: permettre,
     relations: relations,
+    ponts: ponts,
     // Pour les essais.
     section: trouverSection
   };
