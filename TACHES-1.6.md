@@ -1500,7 +1500,11 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
         au premier dessin au lieu de 0,03 s. Vu au simulateur sur le document Climat du 6/12 ; Mac
         compilé. Reste : une petite grappe peut garder un croisement qu'un seul déplacement ne défait
         pas.
-- [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
-      langues, le passage lu surligné.
-- [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran
-      d'accueil ; la recherche dans le coffre dans le Centre de contrôle.
+- [x] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
+      langues, le passage lu surligné. Fait (`LecteurVocal`) ; Patrick, le 6/12/2026 : « lecture à
+      voix haute et widget fonctionnent ».
+- [x] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran
+      d'accueil ; la recherche dans le coffre dans le Centre de contrôle. Livré sous la forme du
+      widget « Point de la semaine » (`Widget/PointSemaineWidget.swift`, point 10), validé par
+      Patrick le 6/12/2026. Pas fait : un widget du dernier rapport fornews ou des documents récents,
+      et la commande du Centre de contrôle — à reprendre dans une version suivante si on les veut.
