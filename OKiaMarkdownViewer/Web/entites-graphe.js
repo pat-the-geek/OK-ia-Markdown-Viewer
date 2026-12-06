@@ -1011,7 +1011,15 @@
     var h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fichesEntites;
     if (!h) return;
     eg.fichesDemandees = true;
-    try { h.postMessage({ cle: eg.cle, entites: eg.section.noms.slice(0, MAX_NOMS).map(function (n) { return n.nom; }) }); }
+    // Le genre de chaque nom (le titre de sa liste) et le texte : pour les noms que l'analyse du
+    // coffre ne connaît pas encore, l'app cherche leur fiche — dans la langue du document, le texte
+    // départageant les homonymes — et renvoie les photos dès qu'elles arrivent.
+    var noms = eg.section.noms.slice(0, MAX_NOMS);
+    var texte = ((eg.container && eg.container.innerText) || '').slice(0, 20000);
+    try {
+      h.postMessage({ cle: eg.cle, entites: noms.map(function (n) { return n.nom; }),
+                      genres: noms.map(function (n) { return n.genre || ''; }), texte: texte });
+    }
     catch (e) { /* navigateur */ }
   }
 

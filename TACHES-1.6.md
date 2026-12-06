@@ -1478,6 +1478,15 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
         `photo` envoyé d'emblée, puis, une fois les photos chargées, retiré aux noms dont la photo
         n'a pas pu venir (un cercle ordinaire plutôt qu'un grand rond vide). Vu au simulateur : dix
         photos sur le document Climat du 6/12 ; Mac compilé.
+      - les photos tout de suite (Patrick : « Dès que les photos sont traitées on doit pouvoir
+        visualiser les albums à jour immédiatement ») : un document tout neuf n'avait ses photos
+        qu'après l'analyse du coffre et sa recherche des fiches, puis en le rouvrant. Désormais la page
+        envoie aussi le genre de chaque nom (le titre de sa liste) et son texte ; les noms que personne
+        ne connaît se cherchent aussitôt dans Wikidata (si accepté ; trois à la fois, trente au plus,
+        dans la langue du document, le texte départageant les homonymes), et la page reste abonnée :
+        elle se redessine au fil des réponses et chaque fois que l'analyse du coffre change ses
+        entités. Ce qui est appris profite aussi à la galerie. Vu au simulateur : un document anglais
+        jamais vu, huit photos en une quinzaine de secondes, sans le rouvrir ; Mac compilé.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran

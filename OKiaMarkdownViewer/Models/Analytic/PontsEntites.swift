@@ -1,4 +1,6 @@
+import Combine
 import Foundation
+import NaturalLanguage
 import SwiftUI
 import UIKit
 import WebKit
@@ -107,38 +109,180 @@ enum FichesDiagramme {
         var image: String?
     }
 
-    /// La réponse à la page (`fichesEntites` : {cle, entites}) — le lecteur comme le diaporama : les
-    /// types d'emblée, puis les photos une fois chargées.
+    /// Une page qui montre un diagramme : ce qu'elle a demandé, et ce qu'on lui a envoyé en dernier.
     @MainActor
-    static func repondre(_ corps: Any, vue: WKWebView?) {
-        guard let d = corps as? [String: Any], let cle = d["cle"] as? String, let entites = d["entites"] as? [String] else { return }
-        weak var vue = vue
-        Task { @MainActor in
-            let types = types(entites: entites)
-            guard !types.isEmpty else { return }
-            let c = (try? JSONEncoder().encode(cle)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
-            func envoyer(_ f: [String: Fiche]) {
-                guard let j = (try? JSONEncoder().encode(f)).flatMap({ String(data: $0, encoding: .utf8) }) else { return }
-                vue?.evaluateJavaScript("window.OKIA_ENTITES_GRAPHE && window.OKIA_ENTITES_GRAPHE.fiches(\(c), \(j));", completionHandler: nil)
-            }
-            envoyer(fiches(types))
-            guard types.values.contains(where: { $0.1 != nil }) else { return }
-            // Une fois les photos chargées : un nom dont la photo n'a pas pu venir reprend un cercle
-            // ordinaire, au lieu d'un grand rond vide.
-            envoyer(fiches(types, images: await images(types), chargees: true))
+    private final class Abonne {
+        weak var vue: WKWebView?
+        let cle: String
+        let noms: [String]
+        /// Le type que donne le titre de la liste (« Organisations », « Places »…), pour les noms que
+        /// l'analyse du coffre ne connaît pas encore.
+        let genres: [String: TypeEntite]
+        let langue: String
+        let contexte: ContexteWikidata
+        var dernier: String?
+        init(vue: WKWebView?, cle: String, noms: [String], genres: [String: TypeEntite], langue: String, contexte: ContexteWikidata) {
+            self.vue = vue; self.cle = cle; self.noms = noms; self.genres = genres; self.langue = langue; self.contexte = contexte
         }
     }
 
-    /// Le type de chaque nom connu de l'analyse, et l'adresse de sa photo.
+    @MainActor private static var abonnes: [Abonne] = []
+    @MainActor private static var observation: AnyCancellable?
+    /// Les noms dont la fiche est en cours de recherche (clé du cache) : deux pages, une recherche.
+    @MainActor private static var enRecherche: Set<String> = []
+
+    /// La réponse à la page (`fichesEntites` : {cle, entites, genres, texte}) — le lecteur comme le
+    /// diaporama : les types d'emblée, puis les photos une fois chargées.
+    ///
+    /// Puis la page reste abonnée (Patrick, 6/12/2026 : « dès que les photos sont traitées on doit
+    /// pouvoir visualiser les albums à jour immédiatement ») : les noms que personne ne connaît
+    /// encore — un document tout neuf — se cherchent aussitôt dans Wikidata, et le diagramme se
+    /// redessine avec leurs photos dès qu'elles arrivent, comme à chaque fois que l'analyse du coffre
+    /// apprend quelque chose. Avant, il fallait rouvrir le document après l'analyse du coffre.
     @MainActor
-    static func types(entites: [String]) -> [String: (TypeEntite, String?)] {
-        let cles = Dictionary(entites.prefix(60).map { (EntiteDocument.cle($0), $0) }, uniquingKeysWith: { a, _ in a })
+    static func repondre(_ corps: Any, vue: WKWebView?) {
+        guard let d = corps as? [String: Any], let cle = d["cle"] as? String, let entites = d["entites"] as? [String] else { return }
+        let noms = Array(entites.prefix(60))
+        let titres = d["genres"] as? [String] ?? []
+        var genres: [String: TypeEntite] = [:]
+        for (i, nom) in noms.enumerated() where i < titres.count {
+            let t = LecteurRapportFornews.typeDuGenre(titres[i])
+            if t != .autre { genres[nom] = t }
+        }
+        let texte = d["texte"] as? String ?? ""
+        let reconnaisseur = NLLanguageRecognizer()
+        reconnaisseur.processString(String(texte.prefix(4000)))
+        let langue = reconnaisseur.dominantLanguage?.rawValue ?? "fr"
+        let a = Abonne(vue: vue, cle: cle, noms: noms, genres: genres, langue: langue,
+                       contexte: ContexteWikidata(textes: [texte]))
+        // La page redemande (un nouveau rendu) : l'ancienne demande s'efface.
+        abonnes.removeAll { $0.vue == nil || ($0.vue === vue && $0.cle == cle) }
+        abonnes.append(a)
+        if observation == nil {
+            observation = AnalyseCoffre.partage.$entites
+                .dropFirst()
+                .debounce(for: .seconds(1), scheduler: RunLoop.main)
+                .sink { _ in Task { @MainActor in await rafraichir() } }
+        }
+        Task { @MainActor in
+            await servir(a, premiere: true)
+            await chercherFiches(a)
+        }
+    }
+
+    /// Chaque page encore ouverte reçoit ce qui a changé.
+    @MainActor
+    private static func rafraichir() async {
+        abonnes.removeAll { $0.vue == nil }
+        for a in abonnes { await servir(a, premiere: false) }
+    }
+
+    /// Les fiches de la page : la première fois, les types d'emblée puis les photos ; ensuite,
+    /// seulement si quelque chose a changé.
+    @MainActor
+    private static func servir(_ a: Abonne, premiere: Bool) async {
+        let types = types(a)
+        guard !types.isEmpty else { return }
+        func envoyer(_ f: [String: Fiche]) {
+            guard let vue = a.vue,
+                  let j = (try? JSONEncoder().encode(f)).flatMap({ String(data: $0, encoding: .utf8) }),
+                  j != a.dernier else { return }
+            a.dernier = j
+            let c = (try? JSONEncoder().encode(a.cle)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
+            vue.evaluateJavaScript("window.OKIA_ENTITES_GRAPHE && window.OKIA_ENTITES_GRAPHE.fiches(\(c), \(j));", completionHandler: nil)
+        }
+        if premiere { envoyer(fiches(types)) }
+        guard types.values.contains(where: { $0.1 != nil }) else { envoyer(fiches(types)); return }
+        // Une fois les photos chargées : un nom dont la photo n'a pas pu venir reprend un cercle
+        // ordinaire, au lieu d'un grand rond vide.
+        envoyer(fiches(types, images: await images(types), chargees: true))
+    }
+
+    /// Le type de chaque nom et l'adresse de sa photo : ce que l'analyse du coffre en sait, sinon le
+    /// titre de la liste et le cache des fiches (`CacheEntites`, rempli aussi par `chercherFiches`).
+    @MainActor
+    private static func types(_ a: Abonne) -> [String: (TypeEntite, String?)] {
+        let cles = Dictionary(a.noms.map { (EntiteDocument.cle($0), $0) }, uniquingKeysWith: { x, _ in x })
         var r: [String: (TypeEntite, String?)] = [:]
         for e in AnalyseCoffre.partage.entites {
             guard let nom = cles[e.id], r[nom] == nil else { continue }
             r[nom] = (e.entite.type, e.entite.image)
         }
+        for nom in a.noms where r[nom]?.1 == nil {
+            guard let t = r[nom]?.0 ?? a.genres[nom] else { continue }
+            r[nom] = (t, ficheEnCache(nom, type: t, langue: a.langue).flatMap(\.image))
+        }
         return r
+    }
+
+    /// La fiche d'un nom : celle que l'utilisateur a choisie, sinon celle du cache — ni refusée, ni
+    /// « sans photo ».
+    @MainActor
+    private static func ficheEnCache(_ nom: String, type: TypeEntite, langue: String) -> (qid: String?, image: String?)? {
+        let c = CorrectionsEntites.partage.correction(nom)
+        if c?.sansFiche == true { return nil }
+        if let f = c?.fiche { return (f.qid, c?.sansImage == true ? nil : f.image) }
+        guard let r = CacheEntites.partage.resolution(nom, type: type, langue: langue) else { return nil }
+        if let q = r.qid, c?.qidsRefuses.contains(q) == true { return nil }
+        return (r.qid, c?.sansImage == true ? nil : r.image)
+    }
+
+    /// Les noms sans fiche ni réponse en cache se cherchent dans Wikidata — si l'utilisateur l'a
+    /// accepté, comme l'analyse d'un document (`AnalyseEntites.completerParWikidata`) : seuls les
+    /// noms partent, trois à la fois, trente au plus ; le diagramme se complète au fil des réponses.
+    @MainActor
+    private static func chercherFiches(_ a: Abonne) async {
+        guard AnalyseCoffre.wikidataAcceptee, AchatAnalytic.partage.acces else { return }
+        let connus = Dictionary(AnalyseCoffre.partage.entites.map { ($0.id, $0.entite) }, uniquingKeysWith: { x, _ in x })
+        let types = types(a)
+        var liste: [(String, TypeEntite, Bool, Set<String>)] = []
+        for nom in a.noms {
+            guard let (t, image) = types[nom], image == nil, EntiteDocument.sansArticle(nom).count > 2 else { continue }
+            // Une fiche déjà trouvée, sans photo : Wikidata n'en a pas.
+            if connus[EntiteDocument.cle(nom)]?.qid != nil { continue }
+            let c = CorrectionsEntites.partage.correction(nom)
+            guard c?.sansFiche != true, c?.fiche == nil,
+                  CacheEntites.partage.resolution(nom, type: t, langue: a.langue) == nil else { continue }
+            let cle = "\(a.langue)|\(t.rawValue)|\(EntiteDocument.cle(nom))"
+            guard !enRecherche.contains(cle) else { continue }
+            enRecherche.insert(cle)
+            liste.append((nom, t, a.genres[nom] != nil || c?.type != nil, Set(c?.qidsRefuses ?? [])))
+            if liste.count >= 30 { break }
+        }
+        guard !liste.isEmpty else { return }
+        defer { for (nom, t, _, _) in liste { enRecherche.remove("\(a.langue)|\(t.rawValue)|\(EntiteDocument.cle(nom))") } }
+        let resolveur = ResolveurWikidata(), langue = a.langue, contexte = a.contexte
+        var retenues = 0
+        await withTaskGroup(of: (String, TypeEntite, ResolutionEntite?).self) { groupe in
+            var suivant = 0
+            func lancer() {
+                guard suivant < liste.count else { return }
+                let (nom, t, fiable, refuses) = liste[suivant]; suivant += 1
+                groupe.addTask {
+                    let r = try? await resolveur.resoudre(nom, type: t, typeFiable: fiable, refuses: refuses,
+                                                         langue: langue, contexte: contexte)
+                    return (nom, t, r)
+                }
+            }
+            for _ in 0..<3 { lancer() }
+            var fait = 0, echecs = 0
+            var servieLe = Date()
+            while let (nom, t, r) = await groupe.next() {
+                fait += 1
+                if let r { CacheEntites.partage.retenir(r, nom: nom, type: t, langue: langue); retenues += 1 } else { echecs += 1 }
+                // Wikidata muet dès le début (hors ligne, quota) : on s'arrête net.
+                if echecs >= 5, echecs == fait { groupe.cancelAll(); break }
+                if Date().timeIntervalSince(servieLe) >= 1.5 {
+                    await servir(a, premiere: false)
+                    servieLe = Date()
+                }
+                lancer()
+            }
+        }
+        guard retenues > 0 else { return }
+        await servir(a, premiere: false)
+        // La galerie et les fiches du coffre profitent aussi de ce qui vient d'être appris.
+        AnalyseCoffre.partage.rassembler()
     }
 
     /// La couleur d'un type, en clair (« 0,122,255 ») : la page n'a pas les couleurs du système.
