@@ -353,6 +353,9 @@
     });
   }
 
+  // Les grappes déjà démêlées (`placer`), par graine, noms et liens.
+  var GRAPPES_DEMELEES = {};
+
   // Un hasard toujours le même : le même graphe pour les mêmes noms.
   function alea(graine) {
     var s = graine >>> 0 || 1;
@@ -447,40 +450,211 @@
       }
     }
 
+    // Deux segments qui se coupent vraiment (un bout commun ne compte pas : le lien part du même nom).
+    function coupe(ax, ay, bx, by, cx, cy, dx, dy) {
+      function o(px, py, qx, qy, rx, ry) { var v = (qx - px) * (ry - py) - (qy - py) * (rx - px); return v > 1e-9 ? 1 : (v < -1e-9 ? -1 : 0); }
+      return o(ax, ay, bx, by, cx, cy) * o(ax, ay, bx, by, dx, dy) < 0 && o(cx, cy, dx, dy, ax, ay) * o(cx, cy, dx, dy, bx, by) < 0;
+    }
+    // Un lien qui passe sur un nom qui n'est pas l'un de ses bouts.
+    function couvre(l, i) {
+      if (l.a === i || l.b === i) return false;
+      var lim0 = noeuds[i].rayon + 6, xi = x[i], yi = y[i];
+      if (xi + lim0 < Math.min(x[l.a], x[l.b]) || xi - lim0 > Math.max(x[l.a], x[l.b]) ||
+          yi + lim0 < Math.min(y[l.a], y[l.b]) || yi - lim0 > Math.max(y[l.a], y[l.b])) return false;
+      var ax = x[l.a], ay = y[l.a], vx = x[l.b] - ax, vy = y[l.b] - ay, n2 = vx * vx + vy * vy;
+      var t = n2 ? Math.max(0, Math.min(1, ((x[i] - ax) * vx + (y[i] - ay) * vy) / n2)) : 0;
+      var ex = ax + t * vx - x[i], ey = ay + t * vy - y[i], lim = noeuds[i].rayon + 6;
+      return ex * ex + ey * ey < lim * lim;
+    }
+    function croisent(p, q) {
+      if (p.a === q.a || p.a === q.b || p.b === q.a || p.b === q.b) return false;
+      // Les boîtes d'abord : deux liens loin l'un de l'autre ne se coupent pas (le gros du travail).
+      var pa = x[p.a], pb = x[p.b], qa = x[q.a], qb = x[q.b];
+      if ((pa < pb ? pb : pa) < (qa < qb ? qa : qb) || (qa < qb ? qb : qa) < (pa < pb ? pa : pb)) return false;
+      pa = y[p.a]; pb = y[p.b]; qa = y[q.a]; qb = y[q.b];
+      if ((pa < pb ? pb : pa) < (qa < qb ? qa : qb) || (qa < qb ? qb : qa) < (pa < pb ? pa : pb)) return false;
+      return coupe(x[p.a], y[p.a], x[p.b], y[p.b], x[q.a], y[q.a], x[q.b], y[q.b]);
+    }
+    /** Démêle une grappe : chaque nom, tour à tour, essaie d'autres places — au milieu de ses
+     *  voisins, autour d'eux, près de la sienne — et prend celle où ses liens croisent le moins
+     *  (un lien qui passe sur un nom compte pour un croisement et demi), sans trop s'allonger ni
+     *  s'approcher d'un autre nom. Rend ce qui reste de croisements. */
+    function demeler(g, lg, kk, final) {
+      if (lg.length < 2) return 0;
+      var inc = {}, vois = {};
+      g.forEach(function (i) { inc[i] = []; vois[i] = []; });
+      lg.forEach(function (l, k) { inc[l.a].push(k); inc[l.b].push(k); vois[l.a].push(l.b); vois[l.b].push(l.a); });
+      var proche = kk * 0.6;
+      function total() {
+        var c = 0;
+        for (var k1 = 0; k1 < lg.length; k1++) {
+          for (var k2 = k1 + 1; k2 < lg.length; k2++) if (croisent(lg[k1], lg[k2])) c += 1;
+          for (var n = 0; n < g.length; n++) if (couvre(lg[k1], g[n])) c += 1.5;
+        }
+        return c;
+      }
+      // Ce qui dépend de la place de i.
+      function cout(i) {
+        var c = 0;
+        inc[i].forEach(function (k1) {
+          var l = lg[k1];
+          for (var k2 = 0; k2 < lg.length; k2++) if (k2 !== k1 && croisent(l, lg[k2])) c += 1;
+          for (var n = 0; n < g.length; n++) if (couvre(l, g[n])) c += 1.5;
+          var ex = x[l.a] - x[l.b], ey = y[l.a] - y[l.b], d = Math.sqrt(ex * ex + ey * ey) / kk;
+          c += 0.15 * (d - 1) * (d - 1);
+        });
+        for (var k = 0; k < lg.length; k++) if (couvre(lg[k], i)) c += 1.5;
+        // Deux liens qui partent d'un même nom presque dans la même direction se confondent : pire
+        // qu'un croisement franc (vu au banc : des grappes en fuseau, liens superposés).
+        c += serres(i, -1);
+        vois[i].forEach(function (j) { c += serres(j, i); });
+        for (var n = 0; n < g.length; n++) {
+          var j = g[n];
+          if (j === i) continue;
+          if (final) {
+            // Sur le dessin final : les étiquettes ne se chevauchent pas (la règle d'`ecarter`).
+            var ox = demi(i) + demi(j) + 22 - Math.abs(x[i] - x[j]);
+            var oy = Math.min(bas(i), bas(j)) - Math.max(haut(i), haut(j)) + 18;
+            if (ox > 0 && oy > 0) c += 6;
+            continue;
+          }
+          var dx = x[j] - x[i], dy = y[j] - y[i], d = Math.sqrt(dx * dx + dy * dy);
+          if (d < proche) c += 1 + 4 * (1 - d / proche);
+        }
+        return c;
+      }
+      // Les liens de v trop proches en angle ; seul : ne compter que les paires avec le lien v–seul.
+      var SERRE = 0.3, POIDS_SERRE = 0.8;  // ~17°
+      function serres(v, seul) {
+        var c = 0, vs = vois[v];
+        for (var p = 0; p < vs.length; p++) {
+          for (var q = p + 1; q < vs.length; q++) {
+            if (seul >= 0 && vs[p] !== seul && vs[q] !== seul) continue;
+            var ax = x[vs[p]] - x[v], ay = y[vs[p]] - y[v], bx = x[vs[q]] - x[v], by = y[vs[q]] - y[v];
+            var na = Math.sqrt(ax * ax + ay * ay), nb = Math.sqrt(bx * bx + by * by);
+            if (!na || !nb) { c += 1.5; continue; }
+            var ang = Math.acos(Math.max(-1, Math.min(1, (ax * bx + ay * by) / (na * nb))));
+            if (ang < SERRE) c += POIDS_SERRE * (1 - ang / SERRE);
+          }
+        }
+        return c;
+      }
+      var depart = total();
+      // Sur le dessin final, seulement si réduire et écarter ont rajouté des croisements.
+      if (!depart || (final && depart <= final.avant)) return depart;
+      // Sur le dessin final, un nom reste dans le cadre de sa grappe (sa largeur est celle de la
+      // page) ; la longueur de référence est celle des liens tels qu'ils sont.
+      var bx0 = Infinity, bx1 = -Infinity, by0 = Infinity, by1 = -Infinity;
+      if (final) {
+        g.forEach(function (i) {
+          bx0 = Math.min(bx0, x[i] - demi(i)); bx1 = Math.max(bx1, x[i] + demi(i));
+          by0 = Math.min(by0, y[i]); by1 = Math.max(by1, y[i]);
+        });
+        by0 -= kk * 0.3; by1 += kk * 0.3;
+        var longueurs = lg.map(function (l) { return Math.sqrt(Math.pow(x[l.a] - x[l.b], 2) + Math.pow(y[l.a] - y[l.b], 2)); }).sort(function (p, q) { return p - q; });
+        kk = Math.max(40, longueurs[Math.floor(longueurs.length / 2)]);
+      }
+      // Le centre de la grappe : un nom peut aussi passer au milieu des autres, ou tout autour.
+      var gx = 0, gy = 0;
+      g.forEach(function (i) { gx += x[i]; gy += y[i]; });
+      gx /= g.length; gy /= g.length;
+      for (var passe = 0; passe < 12; passe++) {
+        var gagne = false;
+        g.forEach(function (i) {
+          if (!inc[i].length) return;
+          var bx = x[i], by = y[i], base = cout(i), mieux = base, mx = bx, my = by;
+          var vx = 0, vy = 0;
+          vois[i].forEach(function (j) { vx += x[j]; vy += y[j]; });
+          vx /= vois[i].length; vy /= vois[i].length;
+          var c = [[vx, vy]];
+          for (var a = 0; a < 12; a++) {
+            var t = 2 * Math.PI * a / 12;
+            c.push([vx + Math.cos(t) * kk * 0.7, vy + Math.sin(t) * kk * 0.7]);
+            c.push([vx + Math.cos(t + 0.26) * kk * 1.2, vy + Math.sin(t + 0.26) * kk * 1.2]);
+            if (a % 2 === 0) c.push([bx + Math.cos(t) * kk * 0.5, by + Math.sin(t) * kk * 0.5]);
+            if (a % 3 === 0) c.push([gx + Math.cos(t) * kk * 0.45, gy + Math.sin(t) * kk * 0.45]);
+          }
+          c.forEach(function (p) {
+            if (final && (p[0] - demi(i) < bx0 || p[0] + demi(i) > bx1 || p[1] < by0 || p[1] > by1)) return;
+            x[i] = p[0]; y[i] = p[1];
+            var v = cout(i);
+            if (v < mieux - 0.01) { mieux = v; mx = p[0]; my = p[1]; }
+          });
+          x[i] = mx; y[i] = my;
+          if (mieux < base - 0.01) gagne = true;
+        });
+        if (!gagne) break;
+      }
+      return total();
+    }
+
     var boites = grappes.map(function (g) {
-      var m = g.length, kk = 110, dans = {};
+      var m = g.length, kk = 110, dans = {}, r = alea((graine + 7919 * g[0] + 104729 * m) >>> 0);
       g.forEach(function (i) { dans[i] = 1; });
       var lg = ls.filter(function (l) { return !l.pont && dans[l.a] && dans[l.b]; });
       var rayon = kk * Math.sqrt(m) / 2;
-      g.forEach(function (i, k) {
-        var a = 2 * Math.PI * k / m;
-        x[i] = Math.cos(a) * rayon + (r() - 0.5) * 10;
-        y[i] = Math.sin(a) * rayon + (r() - 0.5) * 10;
-      });
-      var t = kk;
-      for (var it = 0; it < 300 && m > 1; it++) {
-        var dx = {}, dy = {};
-        g.forEach(function (i) { dx[i] = 0; dy[i] = 0; });
-        for (var p = 0; p < m; p++) {
-          for (var q = p + 1; q < m; q++) {
-            var i = g[p], j = g[q], ex = x[i] - x[j], ey = y[i] - y[j];
-            var d = Math.max(0.01, Math.sqrt(ex * ex + ey * ey)), f = kk * kk / d;
-            dx[i] += ex / d * f; dy[i] += ey / d * f; dx[j] -= ex / d * f; dy[j] -= ey / d * f;
+      // Les forces, depuis un cercle où les noms se suivent dans l'ordre donné.
+      // `dedans` : les premiers noms partent d'un petit cercle au milieu — une grappe où tous se
+      // tiennent ne se dessine sans croisement qu'en anneaux (un triangle dans un triangle).
+      function forcer(ordre, dedans) {
+        dedans = dedans || 0;
+        ordre.forEach(function (i, k) {
+          var interieur = k < dedans, n = interieur ? dedans : m - dedans, kk2 = interieur ? k : k - dedans;
+          var a = 2 * Math.PI * kk2 / n + (interieur ? Math.PI / n : 0);
+          x[i] = Math.cos(a) * rayon * (interieur ? 0.35 : 1) + (r() - 0.5) * 10;
+          y[i] = Math.sin(a) * rayon * (interieur ? 0.35 : 1) + (r() - 0.5) * 10;
+        });
+        var t = kk;
+        for (var it = 0; it < 300 && m > 1; it++) {
+          var dx = {}, dy = {};
+          g.forEach(function (i) { dx[i] = 0; dy[i] = 0; });
+          for (var p = 0; p < m; p++) {
+            for (var q = p + 1; q < m; q++) {
+              var i = g[p], j = g[q], ex = x[i] - x[j], ey = y[i] - y[j];
+              var d = Math.max(0.01, Math.sqrt(ex * ex + ey * ey)), f = kk * kk / d;
+              dx[i] += ex / d * f; dy[i] += ey / d * f; dx[j] -= ex / d * f; dy[j] -= ey / d * f;
+            }
           }
+          lg.forEach(function (l) {
+            var ex = x[l.a] - x[l.b], ey = y[l.a] - y[l.b];
+            var d = Math.max(0.01, Math.sqrt(ex * ex + ey * ey));
+            var f = d * d / kk * (0.6 + 0.8 * l.communs / maxC);
+            dx[l.a] -= ex / d * f; dy[l.a] -= ey / d * f; dx[l.b] += ex / d * f; dy[l.b] += ey / d * f;
+          });
+          g.forEach(function (i) {
+            dx[i] -= x[i] * 0.05; dy[i] -= y[i] * 0.05;
+            var d = Math.max(0.01, Math.sqrt(dx[i] * dx[i] + dy[i] * dy[i]));
+            x[i] += dx[i] / d * Math.min(d, t); y[i] += dy[i] / d * Math.min(d, t);
+          });
+          t = Math.max(0.5, t * 0.98);
         }
-        lg.forEach(function (l) {
-          var ex = x[l.a] - x[l.b], ey = y[l.a] - y[l.b];
-          var d = Math.max(0.01, Math.sqrt(ex * ex + ey * ey));
-          var f = d * d / kk * (0.6 + 0.8 * l.communs / maxC);
-          dx[l.a] -= ex / d * f; dy[l.a] -= ey / d * f; dx[l.b] += ex / d * f; dy[l.b] += ey / d * f;
-        });
-        g.forEach(function (i) {
-          dx[i] -= x[i] * 0.05; dy[i] -= y[i] * 0.05;
-          var d = Math.max(0.01, Math.sqrt(dx[i] * dx[i] + dy[i] * dy[i]));
-          x[i] += dx[i] / d * Math.min(d, t); y[i] += dy[i] / d * Math.min(d, t);
-        });
-        t = Math.max(0.5, t * 0.98);
       }
+      // Les liens qui se croisent, ou qui passent sur un nom (Patrick, 6/12/2026 : « met en place un
+      // système d'auto arrange pour éviter trop de croisements de liens ») : plusieurs départs, l'ordre
+      // des noms sur le cercle changeant, puis, sur chacun, des noms qui échangent leurs places tant
+      // que l'échange défait des croisements. Le dessin le moins emmêlé l'emporte. Tourner, étirer
+      // ou resserrer ensuite ne crée pas de croisement.
+      // Le même dessin pour les mêmes noms et les mêmes liens : calculer() essaie plusieurs formes
+      // de page, la grappe, elle, ne change pas — elle ne se démêle qu'une fois.
+      var cleG = graine + '|' + g.map(function (i) { return i + ':' + noeuds[i].rayon; }).join(',') + '|' +
+                 lg.map(function (l) { return l.a + '-' + l.b + '-' + l.communs; }).join(',');
+      var mieux = GRAPPES_DEMELEES[cleG];
+      if (!mieux) {
+        var departs = m < 4 || !lg.length ? 1 : (m <= 8 ? 16 : (m <= 24 ? 6 : 1));
+        for (var dep = 0; dep < departs; dep++) {
+          var ordre = g.slice();
+          for (var s = dep ? ordre.length - 1 : 0; s > 0; s--) {
+            var z = Math.floor(r() * (s + 1)), tmp = ordre[s]; ordre[s] = ordre[z]; ordre[z] = tmp;
+          }
+          forcer(ordre, m >= 5 && m <= 12 ? [0, 1, 2, 3][dep % 4] : 0);
+          var cout = demeler(g, lg, kk);
+          if (!mieux || cout < mieux.cout) mieux = { cout: cout, x: g.map(function (i) { return x[i]; }), y: g.map(function (i) { return y[i]; }) };
+          if (cout === 0) break;
+        }
+        if (Object.keys(GRAPPES_DEMELEES).length > 300) GRAPPES_DEMELEES = {};
+        GRAPPES_DEMELEES[cleG] = mieux;
+      }
+      g.forEach(function (i, k) { x[i] = mieux.x[k]; y[i] = mieux.y[k]; });
       // Les noms sont plus larges que hauts, et l'écran a sa forme : en paysage la grappe s'étale
       // en largeur, en portrait elle reste ramassée (Patrick, 6/12/2026 : « si je choisis une
       // orientation du device en paysage ou portrait on peut refaire une présentation adaptée »).
@@ -514,6 +688,17 @@
       } else {
         g.forEach(function (i) { x[i] *= 1.5; });
       }
+      // Trop large pour la page : d'abord la réduire en entier (largeur et hauteur ensemble), ce qui
+      // garde ses angles — la resserrer en largeur seulement tassait les liens les uns sur les
+      // autres et défaisait le démêlage (vu au banc). Les noms s'écartent ensuite s'il le faut.
+      if (m > 2) {
+        var lx0 = Infinity, lx1 = -Infinity;
+        g.forEach(function (i) { lx0 = Math.min(lx0, x[i] - demi(i)); lx1 = Math.max(lx1, x[i] + demi(i)); });
+        if (lx1 - lx0 > utile) {
+          var cxg = (lx0 + lx1) / 2, eg0 = Math.max(0.55, (utile - 4) / (lx1 - lx0));
+          g.forEach(function (i) { x[i] = cxg + (x[i] - cxg) * eg0; y[i] *= eg0; });
+        }
+      }
       ecarter(g, false);
       // Trop large pour la page : on resserre en largeur, et les noms s'écartent en hauteur.
       for (var essai = 0; essai < 4; essai++) {
@@ -523,6 +708,16 @@
         var c = (gx + dx2) / 2, e = Math.max(0.3, (utile - 4) / (dx2 - gx));
         g.forEach(function (i) { x[i] = c + (x[i] - c) * e; });
         ecarter(g, true);
+      }
+      // Les noms ont bougé (réduits, écartés) : un dernier démêlage, sur le dessin tel qu'il sera.
+      if (m > 3 && lg.length > 2) {
+        var cleF = cleG + '|' + Math.round(utile) + '|' + Math.round((proportion || 1.5) * 100);
+        var fin = GRAPPES_DEMELEES[cleF];
+        if (!fin) {
+          demeler(g, lg, kk, { avant: mieux.cout });
+          fin = GRAPPES_DEMELEES[cleF] = { x: g.map(function (i) { return x[i]; }), y: g.map(function (i) { return y[i]; }) };
+        }
+        g.forEach(function (i, k) { x[i] = fin.x[k]; y[i] = fin.y[k]; });
       }
       var b = { g: g, x0: Infinity, x1: -Infinity, y0: Infinity, y1: -Infinity };
       g.forEach(function (i) {

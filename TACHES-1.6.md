@@ -1487,6 +1487,19 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
         elle se redessine au fil des réponses et chaque fois que l'analyse du coffre change ses
         entités. Ce qui est appris profite aussi à la galerie. Vu au simulateur : un document anglais
         jamais vu, huit photos en une quinzaine de secondes, sans le rouvrir ; Mac compilé.
+      - moins de liens qui se croisent (Patrick, sur le diagramme chargé de « Dix minutes de vol,
+        quarante satellites perdus » : « Met en place un système de auto arrange pour éviter trop de
+        croisement de lien ») : chaque grappe est d'abord dessinée plusieurs fois (jusqu'à seize
+        départs pour les petites, dont certains en anneau), la moins emmêlée est gardée, puis chaque
+        nom essaie d'autres places (au milieu de ses voisins, autour, au centre de la grappe) tant
+        que cela défait des croisements, sans poser un lien sur un nom ni serrer deux liens l'un
+        contre l'autre. Une grappe plus large que la page est réduite des deux côtés au lieu d'être
+        écrasée en largeur (d'où les fuseaux), puis démêlée une dernière fois. Le résultat est gardé
+        en mémoire : les trois essais de forme et les redessins ne recalculent rien. Au banc (54
+        noms, 103 liens) : 19 croisements au lieu de 28, 1 381 px de haut au lieu de 1 799, ~0,24 s
+        au premier dessin au lieu de 0,03 s. Vu au simulateur sur le document Climat du 6/12 ; Mac
+        compilé. Reste : une petite grappe peut garder un croisement qu'un seul déplacement ne défait
+        pas.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran
