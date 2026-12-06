@@ -677,7 +677,7 @@
     });
     return { liens: m.liens, ponts: m.ponts, noeuds: m.noeuds.map(function (n, i) {
       var fi = f[n.nom] || (genres[i] && parGenre[genres[i].genre]);
-      var photo = !!(f[n.nom] && f[n.nom].photo);
+      var photo = !!(f[n.nom] && (f[n.nom].photo || f[n.nom].image));
       return { nom: n.nom, couleur: fi ? 'rgb(' + fi.rgb + ')' : n.couleur, largeur: n.largeur, photo: photo,
                rayon: photo ? Math.max(n.rayon * 1.45, 20) : n.rayon };
     }) };
@@ -1026,7 +1026,7 @@
       eg.fiches = f;
       if (!(eg.on && eg.carte && !eg.carte.hidden)) return;
       var memeForme = avant && Object.keys(f).every(function (k) {
-        return avant[k] && avant[k].rgb === f[k].rgb && !!avant[k].photo === !!f[k].photo;
+        return avant[k] && avant[k].rgb === f[k].rgb && !!(avant[k].photo || avant[k].image) === !!(f[k].photo || f[k].image);
       });
       if (!memeForme || !eg.dessin) { dessiner(eg); return; }
       // Les photos, à leur place.

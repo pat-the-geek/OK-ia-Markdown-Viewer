@@ -1471,8 +1471,13 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
         grande grappe ; deux ordres essayés, le plus court gardé. Au banc, sur le cas de la capture
         (chaîne de cinq noms, noms seuls reliés par des ponts) : 745 → 507 points de haut ;
       - vu au navigateur (couleurs, six photos, légende, ⤢, rangement) et au simulateur (couleurs,
-        légende, plein écran avec pincement et +/−) ; Mac compilé. Pas vu dans l'app : les photos
-        (les entités du coffre d'essai n'ont pas de fiche Wikidata).
+        légende, plein écran avec pincement et +/−) ; Mac compilé ;
+      - les photos manquaient dans le build 242 (Patrick : « Je ne vous pas les images des
+        entités ») : la réponse de l'app ne disait pas qu'un nom AVAIT une photo (`Fiche.photo`),
+        donc la page ne lui réservait ni grand cercle ni image — le banc, lui, le disait. Corrigé :
+        `photo` envoyé d'emblée, puis, une fois les photos chargées, retiré aux noms dont la photo
+        n'a pas pu venir (un cercle ordinaire plutôt qu'un grand rond vide). Vu au simulateur : dix
+        photos sur le document Climat du 6/12 ; Mac compilé.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran

@@ -101,6 +101,9 @@ enum FichesDiagramme {
         var type: String
         var rgb: String
         var libelle: String
+        /// Le nom a une photo dans sa fiche : la page lui réserve un cercle plus grand d'emblée,
+        /// avant que l'image n'arrive (sans cela, elle n'avait nulle part où la poser — build 242).
+        var photo: Bool
         var image: String?
     }
 
@@ -119,8 +122,10 @@ enum FichesDiagramme {
                 vue?.evaluateJavaScript("window.OKIA_ENTITES_GRAPHE && window.OKIA_ENTITES_GRAPHE.fiches(\(c), \(j));", completionHandler: nil)
             }
             envoyer(fiches(types))
-            let images = await images(types)
-            if !images.isEmpty { envoyer(fiches(types, images: images)) }
+            guard types.values.contains(where: { $0.1 != nil }) else { return }
+            // Une fois les photos chargées : un nom dont la photo n'a pas pu venir reprend un cercle
+            // ordinaire, au lieu d'un grand rond vide.
+            envoyer(fiches(types, images: await images(types), chargees: true))
         }
     }
 
@@ -145,10 +150,12 @@ enum FichesDiagramme {
 
     /// Les fiches, sans les photos (d'emblée) ou avec (une fois chargées).
     @MainActor
-    static func fiches(_ types: [String: (TypeEntite, String?)], images: [String: String] = [:]) -> [String: Fiche] {
+    static func fiches(_ types: [String: (TypeEntite, String?)], images: [String: String] = [:],
+                       chargees: Bool = false) -> [String: Fiche] {
         var r: [String: Fiche] = [:]
-        for (nom, (t, _)) in types {
-            r[nom] = Fiche(type: t.rawValue, rgb: rgb(t), libelle: tr(t.libelle), image: images[nom])
+        for (nom, (t, adresse)) in types {
+            let photo = chargees ? images[nom] != nil : adresse != nil
+            r[nom] = Fiche(type: t.rawValue, rgb: rgb(t), libelle: tr(t.libelle), photo: photo, image: images[nom])
         }
         return r
     }
