@@ -13,6 +13,10 @@ struct BaseCoffreSection: View {
     /// 1.6 : autonome, fournisseur (Mac), client (PLAN-FOURNISSEUR-CLIENT.md).
     @AppStorage(ModeCoffre.cle) private var mode = ModeCoffre.autonome.rawValue
     @ObservedObject private var relies = AppareilsRelies.partage
+    /// Le pas à pas du site, dans la langue de l'app (le site parle français et anglais).
+    private static var pageGuide: URL {
+        URL(string: "https://ok-ia.ch/mdviewer/partage-mac.html" + (Localization.shared.code == "fr" ? "" : "?lang=en"))!
+    }
 
     var body: some View {
         Section {
@@ -71,6 +75,9 @@ struct BaseCoffreSection: View {
                 Text(tr("Une copie de travail sur cet appareil, pour chercher et afficher le coffre vite. Les fichiers du coffre restent la référence ; la base ne quitte pas l’appareil."))
                 if ModeCoffre.disponibles.count > 1 {
                     Text(tr("Autonome : cet appareil lit le coffre lui-même. Fournisseur : ce Mac sert aussi vos autres appareils, par Tailscale. Client : cet appareil reçoit tout du Mac relié."))
+                    // 1.6 (6/12/2026) : l'app ne disait nulle part qu'il faut Tailscale, des deux côtés.
+                    Text(tr("Fournisseur et Client passent par Tailscale : installez-le sur le Mac et sur chaque appareil, connecté au même compte."))
+                    Link(tr("Partager le coffre de votre Mac, pas à pas"), destination: Self.pageGuide)
                 }
             }
         }

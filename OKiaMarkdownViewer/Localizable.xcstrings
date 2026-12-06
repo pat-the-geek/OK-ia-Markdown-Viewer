@@ -85667,6 +85667,196 @@
           }
         }
       }
+    },
+    "Fournisseur et Client passent par Tailscale : installez-le sur le Mac et sur chaque appareil, connecté au même compte.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fournisseur et Client passent par Tailscale : installez-le sur le Mac et sur chaque appareil, connecté au même compte."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider and Client go through Tailscale: install it on the Mac and on each device, signed in to the same account."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anbieter und Client laufen über Tailscale: Installieren Sie es auf dem Mac und auf jedem Gerät, mit demselben Konto angemeldet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Proveedor y Cliente pasan por Tailscale: instálalo en el Mac y en cada dispositivo, con la misma cuenta."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fornitore e Client passano da Tailscale: installalo sul Mac e su ogni dispositivo, collegato allo stesso account."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "「提供元」と「クライアント」は Tailscale を経由します。Mac と各デバイスにインストールし、同じアカウントでサインインしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제공자와 클라이언트는 Tailscale을 거칩니다. Mac과 각 기기에 설치하고 같은 계정으로 로그인하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "“提供方”和“客户端”通过 Tailscale 连接：请在 Mac 和每台设备上安装它，并登录同一个账户。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provedor e Cliente passam pelo Tailscale: instale-o no Mac e em cada dispositivo, conectado à mesma conta."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aanbieder en Client lopen via Tailscale: installeer het op de Mac en op elk apparaat, aangemeld met hetzelfde account."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поставщик и клиент работают через Tailscale: установите его на Mac и на каждое устройство, войдя в одну и ту же учётную запись."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Постачальник і клієнт працюють через Tailscale: установіть його на Mac і на кожен пристрій, увійшовши в той самий обліковий запис."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcı ve İstemci Tailscale üzerinden çalışır: Mac'e ve her aygıta kurun, aynı hesapla oturum açın."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nhà cung cấp và Máy khách đi qua Tailscale: hãy cài đặt trên Mac và trên từng thiết bị, đăng nhập cùng một tài khoản."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्रदाता और क्लाइंट Tailscale से होकर चलते हैं: इसे Mac और हर डिवाइस पर इंस्टॉल करें, एक ही खाते से साइन इन करके।"
+          }
+        }
+      }
+    },
+    "Partager le coffre de votre Mac, pas à pas": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager le coffre de votre Mac, pas à pas"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share your Mac’s vault, step by step"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ablage Ihres Macs teilen, Schritt für Schritt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir el archivo de tu Mac, paso a paso"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividere l’archivio del tuo Mac, passo dopo passo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac の保管庫を共有する（手順）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 보관함 공유하기, 단계별 안내"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分步共享 Mac 上的资料库"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartilhar o cofre do seu Mac, passo a passo"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De kluis van je Mac delen, stap voor stap"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Как открыть хранилище Mac для других устройств, шаг за шагом"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Як відкрити сховище Mac для інших пристроїв, крок за кроком"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac'inizin kasasını paylaşın, adım adım"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chia sẻ kho trên Mac, từng bước"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपने Mac का वॉल्ट साझा करें, चरण-दर-चरण"
+          }
+        }
+      }
     }
   }
 }

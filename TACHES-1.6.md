@@ -847,9 +847,11 @@ Mac ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
 - [ ] **8. Le site et l'aide.** Le site, fait le 6/12/2026 : la page « Partager le coffre de votre
       Mac » (`mdviewer/partage-mac.html`, FR/EN, OK-ia#746), reliée depuis la page MCP, la
       confidentialité, `mdviewer-kb.md` et le plan du site ; la confidentialité disait déjà que rien
-      ne passe par OK-ia. Reste, dans l'app : l'écran des réglages ne dit pas qu'il faut installer
-      Tailscale (au même compte) sur le Mac et l'appareil — « Tailscale n'est pas connecté sur ce
-      Mac » seulement ; et un lien depuis la page produit, à la mise en vente.
+      ne passe par OK-ia. L'app, le même jour : sous le choix du mode (Réglages ▸ Base locale du
+      coffre), « Fournisseur et Client passent par Tailscale : installez-le sur le Mac et sur chaque
+      appareil, connecté au même compte. » et un lien vers la page (en anglais hors du français),
+      quinze langues ; vu au simulateur, Mac compilé. Reste : un lien depuis la page produit, à la
+      mise en vente.
 
 ## Le mode serveur du Mac (demandé le 30/11/2026)
 
