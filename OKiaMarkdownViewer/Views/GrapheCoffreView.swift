@@ -61,7 +61,13 @@ struct GrapheCoffreView: View, Equatable {
             let vue = CGSize(width: geo.size.width, height: max(geo.size.height - 48, 100))
             ZStack {
                 if let g = graphe, !g.noeuds.isEmpty, sim.x.count == g.noeuds.count {
-                    toile(g, parId: parId, vue: vue)
+                    // Posé, le graphe reste vivant : chaque nom flotte doucement (Patrick, 6/12/2026 :
+                    // « il faut aussi laisser vivantes les entités de la partie analytique du
+                    // coffre »). Rien ne bouge si l'on a demandé moins de mouvement.
+                    TimelineView(.animation(minimumInterval: 1.0 / 30, paused: mouvementReduit)) { temps in
+                        toile(g, parId: parId, vue: vue,
+                              t: mouvementReduit ? nil : temps.date.timeIntervalSinceReferenceDate)
+                    }
                 } else if !calcul && graphe != nil {
                     ContentUnavailableView(tr("Aucun lien"), systemImage: "point.3.connected.trianglepath.dotted",
                                            description: Text(tr("Deux noms se relient quand ils paraissent dans un même document.")))
@@ -148,10 +154,17 @@ struct GrapheCoffreView: View, Equatable {
     // MARK: - Le dessin
 
     /// Le fond (qui se glisse et se pince), les liens d'un trait, les nœuds par-dessus.
-    private func toile(_ g: GrapheCoffre, parId: [String: AnalyseCoffre.EntiteCoffre], vue: CGSize) -> some View {
+    private func toile(_ g: GrapheCoffre, parId: [String: AnalyseCoffre.EntiteCoffre], vue: CGSize,
+                       t: TimeInterval?) -> some View {
         let cam = camera(vue: vue)
         let px = sim.x, py = sim.y
-        func point(_ i: Int) -> CGPoint { versEcran(px[i], py[i], cam, vue: vue) }
+        let tenuMaintenant = sim.tenu
+        func point(_ i: Int) -> CGPoint {
+            let p = versEcran(px[i], py[i], cam, vue: vue)
+            guard let t, i != tenuMaintenant else { return p }
+            let f = Self.flottement(g.noeuds[i].id, t)
+            return CGPoint(x: p.x + f.width, y: p.y + f.height)
+        }
         // Dézoomé, les photos rapetissent un peu ; zoomé, elles gardent leur taille.
         let taille = min(1, max(0.5, cam.s))
         let maxCommuns = Double(g.liens.map(\.communs).max() ?? 1)
@@ -246,6 +259,17 @@ struct GrapheCoffreView: View, Equatable {
     }
 
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
+
+    /// Le flottement d'un nom, en points d'écran : une ellipse de deux ou trois points parcourue en
+    /// sept à onze secondes, d'une phase propre au nom (toujours la même), comme dans le diagramme
+    /// des entités d'un document (`entites-graphe.js`).
+    private static func flottement(_ id: String, _ t: TimeInterval) -> CGSize {
+        var h: UInt32 = 0
+        for u in id.unicodeScalars { h = h &* 31 &+ u.value }
+        let ax = 2 + Double(h % 7) / 6, ay = 1.6 + Double((h >> 3) % 7) / 6
+        let w = 2 * Double.pi / (7 + Double(h % 41) / 10), ph = Double(h % 628) / 100
+        return CGSize(width: ax * sin(t * w + ph), height: ay * cos(t * w * 0.83 + ph * 1.7))
+    }
 
     /// Les noms qui s'affichent : du plus présent au moins présent, un nom ne s'affiche que s'il ne
     /// recouvre ni un nom déjà placé ni la photo d'un autre nœud.

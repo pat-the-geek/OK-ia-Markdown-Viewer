@@ -331,7 +331,7 @@
 
   /** Placement par forces des noms liés, grappe par grappe ; ceux sans lien, dessous, en rangées.
    *  Les noms gardent leur taille : une grappe trop large se resserre en largeur et s'allonge. */
-  function placer(noeuds, ls, L, graine) {
+  function placer(noeuds, ls, L, graine, proportion) {
     var lies = {}, voisins = {};
     // Les grappes se forment par les liens du document ; un pont (coffre, Wikidata) ne fond pas
     // deux constellations en une, il les range côte à côte.
@@ -445,8 +445,22 @@
         });
         t = Math.max(0.5, t * 0.98);
       }
-      // Les noms sont plus larges que hauts : on étire un peu en largeur avant d'écarter.
-      g.forEach(function (i) { x[i] *= 1.5; });
+      // Les noms sont plus larges que hauts, et l'écran a sa forme : en paysage la grappe s'étale
+      // en largeur, en portrait elle reste ramassée (Patrick, 6/12/2026 : « si je choisis une
+      // orientation du device en paysage ou portrait on peut refaire une présentation adaptée »).
+      // La grappe vise la proportion voulue (largeur sur hauteur de ses centres), puis s'écarte.
+      if (m > 2) {
+        var cx0 = Infinity, cx1 = -Infinity, cy0 = Infinity, cy1 = -Infinity;
+        g.forEach(function (i) {
+          cx0 = Math.min(cx0, x[i]); cx1 = Math.max(cx1, x[i]); cy0 = Math.min(cy0, y[i]); cy1 = Math.max(cy1, y[i]);
+        });
+        var actuelle = Math.max(1, cx1 - cx0) / Math.max(1, cy1 - cy0);
+        var sx = Math.sqrt((proportion || 1.5) / actuelle);
+        sx = Math.max(0.6, Math.min(2.2, sx));
+        g.forEach(function (i) { x[i] *= sx * 1.15; y[i] /= sx; });
+      } else {
+        g.forEach(function (i) { x[i] *= 1.5; });
+      }
       ecarter(g, false);
       // Trop large pour la page : on resserre en largeur, et les noms s'écartent en hauteur.
       for (var essai = 0; essai < 4; essai++) {
@@ -534,7 +548,18 @@
       return { nom: n.nom, couleur: n.couleur, rayon: rayon, largeur: Math.min(n.nom.length * 6.6 + 10, 180), x: 0, y: 0 };
     });
     var ls = relierGrappes(noeuds.length, liens(noeuds.length, parNom, eg.relations), eg.pontsListe);
-    var g = placer(noeuds, ls, L, parseInt(eg.cle, 36));
+    // La forme de l'écran : largeur du diagramme sur la hauteur visible (paysage > 1, portrait < 1).
+    var forme = L / Math.max(260, (window.innerHeight || 800) - 140);
+    // Plusieurs proportions de grappe s'essaient : des grappes aplaties s'empilent, des grappes
+    // rondes se rangent côte à côte. On garde le dessin dont l'ensemble épouse le mieux l'écran.
+    var essais = [Math.max(0.9, Math.min(3, forme * 1.3)), 1.4, 1.0], g = null, meilleur = Infinity, places = null;
+    essais.forEach(function (prop) {
+      var copie = noeuds.map(function (n) { return { rayon: n.rayon, largeur: n.largeur, x: 0, y: 0 }; });
+      var r = placer(copie, ls, L, parseInt(eg.cle, 36), prop);
+      var ecart = Math.abs(Math.log((L / r.H) / forme));
+      if (ecart < meilleur - 0.05) { meilleur = ecart; g = r; places = copie; }
+    });
+    places.forEach(function (c, i) { noeuds[i].x = c.x; noeuds[i].y = c.y; });
     raccourcirPonts(ls, eg.pontsListe, noeuds);
     eg.dessin = { noeuds: noeuds, liens: ls };
 
@@ -543,6 +568,7 @@
     var svg = svgEl('svg', { viewBox: '0 0 ' + L + ' ' + Math.round(g.H), width: '100%', role: 'img',
                              'aria-label': eg.section.titre.textContent.trim() }, toile);
     var gl = svgEl('g', { 'class': 'okia-eg-liens' }, svg);
+    var vie = { noeuds: [], lignes: [], mots: [] };
     var maxC = ls.reduce(function (s, l) { return Math.max(s, l.communs); }, 1);
     ls.forEach(function (l, k) {
       var a = noeuds[l.a], b = noeuds[l.b], f = l.pont ? 0.3 : l.communs / maxC;
@@ -551,6 +577,7 @@
                                   'class': l.pont ? 'okia-eg-lien okia-eg-pont' : l.relation ? 'okia-eg-lien okia-eg-nomme' : 'okia-eg-lien' }, gl);
       ligne.style.opacity = l.pont ? '0.7' : (0.25 + 0.5 * f).toFixed(2);
       ligne.style.animationDelay = (0.15 + k * 0.008).toFixed(3) + 's';
+      vie.lignes.push({ el: ligne, a: l.a, b: l.b });
     });
     // Les relations nommées : leur mot au milieu du lien, montré quand l'un des deux est choisi,
     // ou d'emblée s'il y en a peu.
@@ -570,17 +597,18 @@
       var w = mot.length * 5.4 + 6, place = null;
       [0.5, 0.4, 0.6, 0.3, 0.7].some(function (f) {
         var cx = a.x + (b.x - a.x) * f, cy = a.y + (b.y - a.y) * f;
-        var bx = { x0: cx - w / 2, x1: cx + w / 2, y0: cy - 9, y1: cy + 5, cx: cx, cy: cy };
+        var bx = { x0: cx - w / 2, x1: cx + w / 2, y0: cy - 9, y1: cy + 5, cx: cx, cy: cy, f: f };
         if (libre(bx)) { place = bx; return true; }
         return false;
       });
       var visible = !!place && nommes.length <= 12;
-      if (!place) place = { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2 };
+      if (!place) place = { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, f: 0.5 };
       else pris.push(place);
       var t = svgEl('text', { x: place.cx.toFixed(1), y: (place.cy + 3).toFixed(1),
                               'text-anchor': 'middle', 'data-a': l.a, 'data-b': l.b,
                               'class': 'okia-eg-relation' + (l.pont ? ' okia-eg-pont-mot' : '') + (visible ? ' okia-eg-voit' : '') }, gr);
       t.textContent = mot;
+      vie.mots.push({ el: t, a: l.a, b: l.b, f: place.f });
     });
     var gn = svgEl('g', { 'class': 'okia-eg-noeuds' }, svg);
     noeuds.forEach(function (nd, i) {
@@ -594,7 +622,15 @@
       svgEl('circle', { r: nd.rayon.toFixed(1), fill: 'rgba(' + c + ',.18)', stroke: 'rgb(' + c + ')', 'stroke-width': 2 }, corps);
       var t = svgEl('text', { y: (nd.rayon + 13).toFixed(1), 'text-anchor': 'middle', 'class': 'okia-eg-nom' }, corps);
       t.textContent = nd.nom.length > 28 ? nd.nom.slice(0, 26) + '…' : nd.nom;
+      // Chaque nom flotte à son rythme : une ellipse de deux ou trois points, en sept à onze
+      // secondes, d'une phase à lui (toujours la même pour le même nom).
+      var h = 0;
+      for (var c2 = 0; c2 < nd.nom.length; c2++) h = (h * 31 + nd.nom.charCodeAt(c2)) >>> 0;
+      vie.noeuds.push({ el: gg, x: nd.x, y: nd.y, ax: 2 + (h % 7) / 6, ay: 1.6 + ((h >> 3) % 7) / 6,
+                        w: 2 * Math.PI / (7 + (h % 41) / 10), ph: (h % 628) / 100, dx: 0, dy: 0 });
     });
+    eg.vie = vie;
+    vivre(eg);
     if (g.titreSeuls) {
       var ts = svgEl('text', { x: 14, y: (g.titreSeuls + 10).toFixed(1), 'class': 'okia-eg-seuls' }, svg);
       ts.textContent = TXT('Sans lien');
@@ -602,6 +638,54 @@
     choisir(eg, eg.choisi);
     majPied(eg);
   }
+
+  /* ---- La vie : les noms flottent doucement ------------------------------------------------ */
+
+  // Patrick, 6/12/2026 : « faire vivre les entités en les faisant bouger légèrement ». Rien ne
+  // bouge si l'utilisateur a demandé moins de mouvement, en mode livre, ni quand le diagramme est
+  // hors de l'écran ou la page cachée : la boucle s'arrête d'elle-même.
+  var mouvementReduit = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+  var boucle = null, derniere = 0;
+  function peutVivre(eg) {
+    return eg && eg.on && eg.carte && !eg.carte.hidden && eg.vie && eg.visible !== false && !document.hidden &&
+           !(mouvementReduit && mouvementReduit.matches) &&
+           !document.documentElement.classList.contains('okia-livre');
+  }
+  function vivre(eg) {
+    if (!eg.observe && eg.carte && window.IntersectionObserver) {
+      eg.observe = true;
+      new IntersectionObserver(function (e) {
+        eg.visible = e[0].isIntersecting;
+        if (eg.visible) vivre(eg);
+      }).observe(eg.carte);
+    }
+    if (boucle || !peutVivre(eg)) return;
+    // Une seule boucle, qui anime toujours le diagramme courant (un nouveau rendu la reprend).
+    boucle = requestAnimationFrame(function pas(t) {
+      if (!peutVivre(courant)) { boucle = null; return; }
+      boucle = requestAnimationFrame(pas);
+      if (t - derniere < 33) return;           // trente images par seconde suffisent
+      derniere = t;
+      var s = t / 1000, v = courant.vie;
+      v.noeuds.forEach(function (n) {
+        n.dx = n.ax * Math.sin(s * n.w + n.ph);
+        n.dy = n.ay * Math.cos(s * n.w * 0.83 + n.ph * 1.7);
+        n.el.setAttribute('transform', 'translate(' + (n.x + n.dx).toFixed(1) + ' ' + (n.y + n.dy).toFixed(1) + ')');
+      });
+      v.lignes.forEach(function (l) {
+        var a = v.noeuds[l.a], b = v.noeuds[l.b];
+        l.el.setAttribute('x1', (a.x + a.dx).toFixed(1)); l.el.setAttribute('y1', (a.y + a.dy).toFixed(1));
+        l.el.setAttribute('x2', (b.x + b.dx).toFixed(1)); l.el.setAttribute('y2', (b.y + b.dy).toFixed(1));
+      });
+      v.mots.forEach(function (m) {
+        var a = v.noeuds[m.a], b = v.noeuds[m.b];
+        var x0 = a.x + a.dx, y0 = a.y + a.dy, x1 = b.x + b.dx, y1 = b.y + b.dy;
+        m.el.setAttribute('x', (x0 + (x1 - x0) * m.f).toFixed(1));
+        m.el.setAttribute('y', (y0 + (y1 - y0) * m.f + 3).toFixed(1));
+      });
+    });
+  }
+  document.addEventListener('visibilitychange', function () { if (courant) vivre(courant); });
 
   /** Un nom choisi : ses liens et leurs relations ressortent, le reste s'efface. */
   function choisir(eg, i) {

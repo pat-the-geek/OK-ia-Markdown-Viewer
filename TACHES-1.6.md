@@ -1384,6 +1384,20 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
       - vu au simulateur avec deux rapports d'essai (ponts du coffre) ; les ponts Wikidata ne s'y
         voient pas (le coffre d'essai n'a pas de fiches pour ces noms) : la recherche dans les
         descriptions est vérifiée à part (accents, apostrophes, mots entiers).
+- [x] **Le diagramme selon l'orientation, et des entités vivantes** — fait le 6/12/2026 (Patrick :
+      « si je choisis une orientation du device en paysage ou portrait on peut refaire une
+      présentation adaptée », « vivre les entités en les faisant bouger légèrement », puis « il
+      faut aussi laisser vivantes les entités de la partie analytique du coffre ») :
+      - chaque grappe vise la forme de l'écran : le diagramme essaie trois proportions et garde
+        celle qui va le mieux à la largeur et à la hauteur visibles ; en paysage les grappes se
+        rangent côte à côte, en portrait l'une sous l'autre ; refait à chaque rotation ;
+      - chaque nom flotte doucement (2 à 3 pt, une ellipse de 7 à 11 s, une phase propre à chaque
+        nom), les traits et les mots de relation suivent ; arrêté si « Réduire les animations »,
+        en mode livre, hors de l'écran ou application en arrière-plan ;
+      - le graphe de l'analyse du coffre flotte de même (`TimelineView`, 30 i/s), sauf le nom
+        qu'on tient du doigt ;
+      - vu au simulateur (iPhone 18 Pro Max : paysage, retour en portrait, graphe du coffre qui
+        bouge) ; Mac compilé, pas regardé.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran
