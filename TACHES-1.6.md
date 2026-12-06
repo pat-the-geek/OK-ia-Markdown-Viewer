@@ -809,7 +809,9 @@ Mac ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
       Vu avec deux simulateurs (30/11) : 26 documents téléchargés en avance ; l'iPad éteint, un
       document jamais ouvert s'ouvre sur l'iPhone et s'y surligne ; l'iPad rallumé, le surlignage
       arrive dans son fichier à la synchronisation suivante, et la file de l'iPhone se vide.
-- [ ] **7. Essais** : deux simulateurs, puis l'iMac et l'iPhone par Tailscale.
+- [x] **7. Essais** : deux simulateurs, puis l'iMac et l'iPhone par Tailscale. Validé par l'usage :
+      Patrick, le 6/12/2026 : « cela fait plusieurs jours que j'utilise uniquement le mode client /
+      serveur ».
       Build 209 chez Patrick (30/11) : l'appairage marche, le fichier « se charge rapidement ».
       Corrigé ensuite : « Coffre de iPad » (sur Mac, `UIDevice.current.name` ne rend que
       « iPad » ; le nom réseau local du Mac le redonne, et le client le reprend à la
