@@ -44,6 +44,11 @@ enum OutilsAppareils {
                                "key": .texte("La clé du document annoté (IdentiteDocument)."),
                                "block": .texte("Le bloc d'annotations (commentaire md-viewer-annotations).")],
                   requis: ["id", "key", "block"], ecrit: true),
+        MCP.Outil("mdviewer_app_set_entities_tag", "Garder le diagramme des entités",
+                  "Pour les appareils reliés : la balise du diagramme des entités (`<!-- okia:entites -->`, 1.6), écrite sous le titre des entités du fichier du Mac. Jamais pour un assistant.",
+                  proprietes: ["id": .texte("L'identifiant du document."),
+                               "json": .texte("Le contenu de la balise, en JSON.")],
+                  requis: ["id", "json"], ecrit: true),
         MCP.Outil("mdviewer_app_set_corrections", "Les corrections d'entités",
                   "Pour les appareils reliés : les corrections d'entités faites sur l'appareil (une autre fiche, un genre, « aucune fiche »…), appliquées à l'analyse du Mac (1.6, build 230). Jamais pour un assistant.",
                   proprietes: ["changes": .texte("Les corrections, en JSON : [{nom, correction}] ; sans correction, elle est oubliée."),
@@ -74,6 +79,11 @@ enum OutilsAppareils {
                 return (MCP.erreurOutil("Paramètres « id », « key » et « block » requis."), nil)
             }
             return (await ecrireAnnotations(id, cle: cle, bloc: bloc), id)
+        case "mdviewer_app_set_entities_tag":
+            guard let id = a["id"]?.texteOuNil, let json = a["json"]?.texteOuNil else {
+                return (MCP.erreurOutil("Paramètres « id » et « json » requis."), nil)
+            }
+            return (await ecrireBalise(id, json: json), id)
         case "mdviewer_app_followed": return (nomsSuivis(a), nil)
         case "mdviewer_app_set_corrections": return (corrections(a), nil)
         case "mdviewer_app_ask":
@@ -286,6 +296,37 @@ enum OutilsAppareils {
             }
             // La date lue sur le disque : `resourceValues` rendait celle d'avant l'écriture (mise en
             // cache par l'URL), et l'appareil retéléchargeait le document pour rien.
+            if resultat["written"] as? Bool == true,
+               let m = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date {
+                resultat["modified"] = m.timeIntervalSince1970
+            }
+            return resultat
+        }.value
+        return MCP.contenuAppareil(r)
+    }
+
+    /// La balise du diagramme des entités d'un appareil client (Patrick, 6/12/2026 : « il ne faudra
+    /// pas oublier de sauvegarder le document aussi depuis le client en mode client serveur ») :
+    /// écrite sous le titre des entités du fichier, comme le ferait le Mac lui-même (`BaliseEntites`).
+    /// Rien à changer — la même balise, pas de section des entités — : rien n'est écrit.
+    private static func ecrireBalise(_ id: String, json: String) async -> Data {
+        guard let d = json.data(using: .utf8), (try? JSONSerialization.jsonObject(with: d)) is [String: Any] else {
+            return MCP.erreurOutil("Balise illisible.")
+        }
+        guard let (url, racine) = await emplacement(id) else { return MCP.erreurOutil("Document inconnu.") }
+        let r = await Task.detached(priority: .userInitiated) { () -> [String: Any] in
+            let acces = racine.startAccessingSecurityScopedResource()
+            defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+            var resultat: [String: Any] = ["written": false]
+            var erreur: NSError?
+            NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &erreur) { cible in
+                guard let donnees = try? Data(contentsOf: cible), let texte = String(data: donnees, encoding: .utf8) else {
+                    resultat["reason"] = "unreadable"; return
+                }
+                guard let nouveau = BaliseEntites.avec(json, dans: texte) else { resultat["reason"] = "unchanged"; return }
+                do { try nouveau.write(to: cible, atomically: true, encoding: .utf8) } catch { resultat["reason"] = "write"; return }
+                resultat["written"] = true
+            }
             if resultat["written"] as? Bool == true,
                let m = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date {
                 resultat["modified"] = m.timeIntervalSince1970

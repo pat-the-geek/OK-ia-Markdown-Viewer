@@ -659,6 +659,7 @@ final class ClientMac: ObservableObject {
     /// file ; ce qui n'a pas pu partir (Mac injoignable) y reste.
     func envoyerAnnotationsEnAttente() async {
         guard actif else { return }
+        await envoyerBalisesEnAttente()
         for (id, a) in Self.annotationsEnAttente() {
             guard let r = try? await appeler("mdviewer_app_set_annotations", ["id": id, "key": a.cle, "block": a.bloc]) else { return }
             var attente = Self.annotationsEnAttente()
@@ -670,6 +671,48 @@ final class ClientMac: ObservableObject {
             }
             #if DEBUG
             print("[client] annotations de", id, ":", r)
+            #endif
+        }
+    }
+
+    // MARK: - Le diagramme des entités, gardé dans le fichier du Mac (1.6)
+
+    private static let cleBalises = "okia.client.balisesEntitesEnAttente"
+
+    /// La balise du diagramme des entités d'un document du Mac part au Mac, qui l'écrit dans son
+    /// fichier (`BaliseEntites`) ; le Mac injoignable, elle attend la synchronisation suivante. La
+    /// dernière balise d'un document l'emporte.
+    func envoyerBalise(fichier: URL, json: String) {
+        guard let id = Self.idDuCache(fichier) else { return }
+        var attente = Self.balisesEnAttente()
+        attente[id] = json
+        Self.garderBalises(attente)
+        Task { await envoyerBalisesEnAttente() }
+    }
+
+    private static func balisesEnAttente() -> [String: String] {
+        UserDefaults.standard.dictionary(forKey: cleBalises) as? [String: String] ?? [:]
+    }
+
+    private static func garderBalises(_ b: [String: String]) {
+        if b.isEmpty { UserDefaults.standard.removeObject(forKey: cleBalises) }
+        else { UserDefaults.standard.set(b, forKey: cleBalises) }
+    }
+
+    /// Envoie ce qui attend. Un Mac injoignable, ou d'avant l'outil : la balise reste, sans retenir
+    /// les annotations qui suivent.
+    private func envoyerBalisesEnAttente() async {
+        guard actif else { return }
+        for (id, json) in Self.balisesEnAttente() {
+            guard let r = try? await appeler("mdviewer_app_set_entities_tag", ["id": id, "json": json]) else { break }
+            var attente = Self.balisesEnAttente()
+            if attente[id] == json { attente[id] = nil }
+            Self.garderBalises(attente)
+            if r["written"] as? Bool == true, let m = r["modified"] as? Double, let local = Self.cheminCache(id) {
+                try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: m)], ofItemAtPath: local.path)
+            }
+            #if DEBUG
+            print("[client] balise des entités de", id, ":", r)
             #endif
         }
     }

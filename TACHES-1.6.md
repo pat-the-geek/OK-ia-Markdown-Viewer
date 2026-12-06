@@ -1419,8 +1419,36 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
         diaporama : diagramme vivant, export PowerPoint en image) et au simulateur (lecteur) ;
         découpage Swift vérifié sur le rapport d'essai ; pas vu : un fichier Word ou PowerPoint
         ouvert, la conversion complète au simulateur ; Mac compilé.
-      - le diagramme n'est pas écrit dans le fichier .md (question de Patrick) : il reste sur
-        l'appareil.
+      - le diagramme n'était pas écrit dans le fichier .md (question de Patrick) : fait, voir
+        l'entrée suivante.
+- [x] **Le diagramme des entités gardé dans le fichier .md** — fait le 6/12/2026 (Patrick : « est-ce
+      que le diagramme "calculé" est mémorisé dans le fichier md avec des tags adaptés à md
+      viewer ? », « Oui, dans le .md », puis « il ne faudra pas oublier de sauvegarder le document
+      aussi depuis le client en mode client serveur ») :
+      - une balise `<!-- okia:entites {json} -->` sous le titre de la section des entités
+        (`BaliseEntites`, dans NotesOrateur.swift) : le choix (`vue` : diagramme ou liste), la clé
+        des noms, les paragraphes où paraît chaque nom, les relations du modèle, les ponts. Pas le
+        placement : il se refait à chaque écran (largeur, orientation) ;
+      - commentaire HTML : invisible dans tout éditeur, hors de l'empreinte des annotations, de
+        l'analyse du coffre, du MCP et des notes de l'orateur (`okia:`) ; le JSON sans `[[` (pas de
+        lien wiki parasite), ses `--` écrits `--` ;
+      - écrite par la page (`garder`, message `baliseEntites`) quand le diagramme a été montré, une
+        fois les relations et les ponts reçus, et au retour à la liste ; l'app n'écrit que si la
+        balise change (rouvrir ne réécrit pas le fichier, vérifié) ; une note de l'orateur écrite
+        ensuite repart du texte avec la balise (`NotesOrateur.retenir`) ;
+      - relue à l'ouverture (lecteur, diaporama, présentation générée, tout appareil) : le document
+        s'ouvre sur son diagramme, relations et ponts repris sans redemander le modèle ; sur une
+        diapositive, les paragraphes de la balise remplacent le modèle gardé en localStorage ;
+      - la liste reste dans le fichier : elle est la source des noms, des liens du coffre et de ce
+        que lisent les autres éditeurs ; à l'écran, le diagramme la remplace déjà ;
+      - appareil relié au Mac : la copie d'ici prend la balise, et elle part au Mac
+        (`ClientMac.envoyerBalise`, outil `mdviewer_app_set_entities_tag`), qui l'écrit dans son
+        fichier ; Mac injoignable : elle attend la synchronisation suivante, comme les annotations ;
+      - vu au navigateur (une seule balise écrite après les réponses ; relue : diagramme d'emblée,
+        rien redemandé ; diaporama localStorage vidé : 16 noms, 27 liens) et au simulateur
+        (écriture, réouverture sans réécriture, retour à la liste) ; insertion Swift essayée à
+        part (même balise → rien, une seule balise, sans section → rien) ; Mac compilé.
+        Pas vu : le chemin client → Mac de bout en bout (il faut un Mac fournisseur de ce build).
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran

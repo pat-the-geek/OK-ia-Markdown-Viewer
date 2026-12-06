@@ -25,6 +25,12 @@
      l'imprime tel qu'il est.
    - Le diaporama le montre vivant sur sa diapositive : le lecteur garde, par document, les noms
      et leurs liens (`okia.entites.modele.<clé>`), qu'une diapositive seule ne saurait recalculer.
+   - Le fichier le garde (Patrick : « Oui, dans le .md ») : une balise `<!-- okia:entites {…} -->`
+     sous le titre, écrite par l'app (`BaliseEntites`) — le choix du diagramme, les paragraphes où
+     paraît chaque nom, les relations du modèle et les ponts. Relue à l'ouverture, au lecteur
+     comme au diaporama et dans la présentation générée, sur tout appareil : rien ne se recalcule,
+     et le document s'ouvre sur son diagramme. La liste reste dans le fichier : elle est la source
+     des noms, des liens du coffre et de ce que lisent les autres éditeurs.
    ========================================================================= */
 (function () {
   'use strict';
@@ -164,7 +170,25 @@
                       nombre: nombreApres(w) });
         });
       });
-      if (noms.length >= 2) return { titre: h, elements: elements, noms: noms };
+      if (noms.length >= 2) return { titre: h, elements: elements, noms: noms, balise: lireBalise(h, n) };
+    }
+    return null;
+  }
+
+  /**
+   * La balise du fichier (`BaliseEntites` côté app) : un commentaire `<!-- okia:entites {…} -->`
+   * sous le titre. Elle garde les entrées du calcul — les paragraphes où paraît chaque nom, les
+   * relations du modèle, les ponts — et le choix du diagramme ; le placement se refait à l'écran.
+   */
+  function lireBalise(h, n) {
+    for (var nd = h.nextSibling; nd && !(niveau(nd) && niveau(nd) <= n); nd = nd.nextSibling) {
+      if (nd.nodeType !== 8) continue;
+      var t = String(nd.nodeValue || '').replace(/^\s+/, '');
+      if (t.indexOf('okia:entites') !== 0) continue;
+      try {
+        var b = JSON.parse(t.slice('okia:entites'.length));
+        if (b && b.v === 1) return b;
+      } catch (e) { /* abîmée : comme sans balise */ }
     }
     return null;
   }
@@ -558,7 +582,8 @@
   }
   function modele(eg) {
     var texte = aLeTexte(eg);
-    if (!texte) {
+    var b = eg.section.balise;
+    if (!texte && !(b && b.cle === eg.cle && b.paragraphes)) {
       try {
         var garde = JSON.parse(localStorage.getItem(MODELE + eg.cle) || 'null');
         if (garde && garde.noeuds && garde.noeuds.length) return garde;
@@ -567,7 +592,9 @@
     var noms = eg.section.noms.slice(0, MAX_NOMS);
     var index = {};
     noms.forEach(function (n, i) { index[n.nom] = i; });
-    var parNom = paragraphes(eg.container, eg.section, index);
+    var parBalise = !texte && b && b.cle === eg.cle && b.paragraphes;
+    var parNom = parBalise ? depuisBalise(b.paragraphes, index) : paragraphes(eg.container, eg.section, index);
+    eg.parNom = texte ? parNom : null;
     var maxN = noms.reduce(function (s, n) {
       return Math.max(s, n.nombre || (parNom[index[n.nom]] ? Object.keys(parNom[index[n.nom]]).length : 1));
     }, 1);
@@ -580,6 +607,18 @@
               ponts: eg.pontsListe || [] };
     if (texte) { try { localStorage.setItem(MODELE + eg.cle, JSON.stringify(m)); } catch (e) { /* privé */ } }
     return m;
+  }
+
+  // Les paragraphes de la balise, par noms → par index.
+  function depuisBalise(par, index) {
+    var parNom = {};
+    Object.keys(par || {}).forEach(function (nom) {
+      var i = index[nom];
+      if (i === undefined || !Array.isArray(par[nom])) return;
+      parNom[i] = {};
+      par[nom].forEach(function (k) { parNom[i][k] = 1; });
+    });
+    return parNom;
   }
 
   /**
@@ -781,7 +820,7 @@
   }
 
   function majPied(eg) {
-    var p = eg.carte.querySelector('.okia-eg-pied');
+    var p = eg.carte && eg.carte.querySelector('.okia-eg-pied');
     if (!p) return;
     var lignes = [TXT('Liens : cités dans un même paragraphe.')];
     if (eg.attente) lignes.push(TXT('Le modèle de l’appareil lit les relations…'));
@@ -826,7 +865,7 @@
     try { if (on) localStorage.setItem(PREFIXE + eg.cle, '1'); else localStorage.removeItem(PREFIXE + eg.cle); } catch (e) { /* privé */ }
     majBascule(eg);
     eg.section.elements.forEach(function (e) { e.classList.toggle('okia-eg-cache', on); });
-    if (!on) { if (eg.carte) eg.carte.hidden = true; return; }
+    if (!on) { if (eg.carte) eg.carte.hidden = true; garder(eg); return; }
     if (!eg.carte) {
       var c = document.createElement('div');
       c.className = 'okia-eg-carte';
@@ -854,6 +893,30 @@
     dessiner(eg);
     demanderPonts(eg);
     demanderRelations(eg);
+    garder(eg);
+  }
+
+  /**
+   * Garde le diagramme dans le fichier : seulement au lecteur (le texte entier sous les yeux),
+   * une fois le diagramme montré, et les relations et les ponts reçus. L'app n'écrit que si la
+   * balise change.
+   */
+  function garder(eg) {
+    var h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.baliseEntites;
+    if (!h || !(eg.on || eg.section.balise) || !aLeTexte(eg)) return;
+    clearTimeout(eg.minuteur);
+    eg.minuteur = setTimeout(function () {
+      if (eg.attente || (eg.pontsDemandes && eg.pontsBruts === undefined) || !eg.parNom) return;
+      var noms = eg.section.noms.slice(0, MAX_NOMS), par = {};
+      noms.forEach(function (n, i) {
+        if (eg.parNom[i]) par[n.nom] = Object.keys(eg.parNom[i]).map(Number).sort(function (x, y) { return x - y; });
+      });
+      var b = { v: 1, vue: eg.on ? 'diagramme' : 'liste', cle: eg.cle, paragraphes: par,
+                relations: eg.relationsBrutes === undefined ? null : eg.relationsBrutes,
+                ponts: eg.pontsBruts || [] };
+      eg.section.balise = b;
+      try { h.postMessage({ json: JSON.stringify(b) }); } catch (e) { /* navigateur */ }
+    }, 800);
   }
 
   /** Les ponts entre grappes, à l'app (Wikidata et le coffre ; immédiat, sans le modèle). */
@@ -873,6 +936,9 @@
     memeCle(c).forEach(function (eg) { pontsDe(eg, liste); });
   }
   function pontsDe(eg, liste) {
+    eg.pontsBruts = liste.map(function (p) {
+      return { a: p.a, b: p.b, sorte: p.sorte, n: p.n || 0, force: p.force || 0, r: p.r || '' };
+    });
     var index = {};
     eg.section.noms.slice(0, MAX_NOMS).forEach(function (n, i) { index[n.nom] = i; });
     eg.pontsListe = liste.map(function (p) {
@@ -880,6 +946,7 @@
                r: (p.r || '').length > 26 ? p.r.slice(0, 25) + '…' : (p.r || '') };
     }).filter(function (p) { return p.a !== undefined && p.b !== undefined && p.a !== p.b; });
     if (eg.pontsListe.length && eg.on && eg.carte && !eg.carte.hidden) dessiner(eg);
+    garder(eg);
   }
 
   /** Les relations du texte, au modèle de l'appareil (une fois par document ; l'app les garde). */
@@ -903,12 +970,14 @@
   }
   function relationsDe(eg, liste) {
     eg.attente = false;
-    if (!liste) { eg.relations = null; majPied(eg); return; }
+    eg.relationsBrutes = liste ? liste.map(function (r) { return { a: r.a, b: r.b, r: r.r }; }) : null;
+    if (!liste) { eg.relations = null; majPied(eg); garder(eg); return; }
     var index = {};
     eg.section.noms.slice(0, MAX_NOMS).forEach(function (n, i) { index[n.nom] = i; });
     eg.relations = liste.map(function (r) { return { a: index[r.a], b: index[r.b], r: r.r }; })
       .filter(function (r) { return r.a !== undefined && r.b !== undefined && r.a !== r.b && r.r; });
     if (eg.on && eg.carte && !eg.carte.hidden) dessiner(eg); else majPied(eg);
+    garder(eg);
   }
 
   function poser(container) {
@@ -929,6 +998,16 @@
     eg.bascule = b;
     var garde = false;
     try { garde = localStorage.getItem(PREFIXE + eg.cle) === '1'; } catch (e) { /* privé */ }
+    // La balise du fichier l'emporte : le choix suit le document d'un appareil à l'autre, et ce
+    // que l'app a déjà calculé — relations du modèle, ponts — ne se redemande pas.
+    var bal = section.balise;
+    if (bal) {
+      garde = bal.vue === 'diagramme';
+      if (bal.cle === eg.cle) {
+        if (Array.isArray(bal.relations)) { relationsDe(eg, bal.relations); eg.demande = true; }
+        if (Array.isArray(bal.ponts)) { pontsDe(eg, bal.ponts); eg.pontsDemandes = true; }
+      }
+    }
     if (garde) montrer(eg, true); else majBascule(eg);
   }
 

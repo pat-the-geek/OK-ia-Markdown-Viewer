@@ -28,7 +28,7 @@ struct MarkdownWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -246,6 +246,12 @@ struct MarkdownWebView: UIViewRepresentable {
                     let c = (try? JSONEncoder().encode(cle)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
                     vue?.evaluateJavaScript("window.OKIA_ENTITES_GRAPHE && window.OKIA_ENTITES_GRAPHE.ponts(\(c), \(liste));", completionHandler: nil)
                 }
+            case "baliseEntites":
+                // Le diagramme des entités se garde dans le fichier (`BaliseEntites`) : ses entrées
+                // de calcul et le choix du diagramme, en commentaire sous le titre de la section.
+                guard AchatAnalytic.partage.acces, let d = message.body as? [String: Any],
+                      let json = d["json"] as? String else { return }
+                BaliseEntites.inscrire(json, document: parent.document)
             case "annotationsPosees":
                 let orphelines = (message.body as? [String: Any])?["orphelines"] as? [String] ?? []
                 parent.webController.onAnnotationsOrphelines?(orphelines)
