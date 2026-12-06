@@ -1341,6 +1341,29 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
       - **corrigé** : sur un appareil relié, la recherche, l'analyse et les annotations manquaient à
         la barre (la condition ne regardait que le coffre de l'appareil, vide en mode client) ;
       - vu au simulateur (iPad, iPhone relié). Pas vu : la barre du Mac.
+- [x] **Les entités d'un document en diagramme** — fait le 6/12/2026 (Patrick : « présenter les
+      entités sous la forme de diagramme plutôt que d'une liste », « une option à activer dans le
+      document », « comme pour les graphiques… produits depuis les tableaux », « actif que avec
+      l'option analytique », « utiliser le llm local ») :
+      - une pastille à côté du titre « Entités » bascule la liste en diagramme et retour ; le choix
+        est gardé par document (`localStorage`, empreinte des noms), comme les graphiques des
+        tableaux ; sans l'option Analytic, ni pastille ni diagramme (la liste revient) ;
+      - les liens : deux noms cités dans un même paragraphe, une même ligne de liste ou une même
+        cellule ; la force = paragraphes communs rapportés à la fréquence de chacun (comme le
+        graphe du coffre), trois liens au plus par nom ;
+      - le modèle de l'appareil lit le texte (sans la section Entités, trois morceaux au plus) et
+        nomme les relations dites par le document, une étiquette de un à trois mots (« a jugé »,
+        « diffuse images ») ; une relation nommée renforce le lien et reste toujours ; le résultat
+        est gardé par document (`Caches/RelationsEntites`) ; sans modèle, les liens des paragraphes
+        seuls ;
+      - placement grappe par grappe, noms jamais couverts, bien écartés (Patrick : « il faut
+        suffisamment écarter les entités pour donner une excellente visibilité ») ; une grappe trop
+        large pour l'iPhone se resserre en largeur et s'allonge, les noms gardent leur taille ;
+        les mots de relation se posent là où ils ne couvrent rien, sinon au toucher ;
+      - toucher un nom montre ses liens et leurs relations, le toucher encore ouvre sa fiche ;
+      - `Web/entites-graphe.js`, `Models/Analytic/RelationsEntites.swift` ; l'export Word garde la
+        liste ;
+      - vu au simulateur (iPhone 18 Pro Max, le modèle y a répondu) ; Mac compilé, pas regardé.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran

@@ -1756,6 +1756,7 @@
       svgSeuls(container);                                        // un <svg> seul se centre
       poserBoutonsAgrandir(container);                            // ⤢ sur chaque objet agrandissable
       if (window.OKIA_GRAPHIQUES) window.OKIA_GRAPHIQUES.poser(container); // un tableau devient graphique
+      if (window.OKIA_ENTITES_GRAPHE) window.OKIA_ENTITES_GRAPHE.poser(container); // les entités en diagramme
       clearSearch();
       applyFontScale();                                           // keep chosen size across renders
       tableauxDefilants(container);                               // un tableau trop large défile seul
@@ -3179,6 +3180,8 @@
         return;
       }
       if (tag === 'TABLE' && el.classList.contains('okia-g-cache')) return;
+      // Le diagramme des entités n'exporte rien : sa liste, cachée dans la page, part telle quelle.
+      if (el.classList && el.classList.contains('okia-eg-carte')) return;
       // La section Notes devient les notes de fin de Word : chaque note avec son texte et
       // l'adresse de l'article, que le lien seul aurait perdue.
       if (el.classList && el.classList.contains('footnotes')) {

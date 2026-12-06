@@ -296,6 +296,59 @@ pre.mermaid[data-rendered="1"] { overflow: visible; }
 html.okia-livre-droite .okia-g-bascule { right: auto; left: 52px; }
 
 table.okia-g-cache { display: none !important; }
+
+/* ---- La section « Entités » devient un diagramme (entites-graphe.js) ----------------------
+   La pastille sur le titre, comme celle d'un tableau ; la liste cachée ; le diagramme dessiné
+   dans la page, qui éclot à l'ouverture. Option Analytic. */
+.okia-eg-bascule {
+  display: inline-flex; align-items: center; justify-content: center;
+  vertical-align: middle; margin-left: 10px; width: 32px; height: 32px; padding: 0;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  background: color-mix(in srgb, var(--card-bg) 70%, transparent);
+  -webkit-backdrop-filter: blur(12px) saturate(1.8); backdrop-filter: blur(12px) saturate(1.8);
+  box-shadow: 0 2px 10px rgba(0, 0, 0, .14), inset 0 1px 0 rgba(255, 255, 255, .5);
+  color: var(--accent); cursor: pointer;
+  -webkit-tap-highlight-color: transparent; -webkit-user-select: none; user-select: none;
+  transition: transform .2s ease, background .2s ease, color .2s ease;
+}
+.okia-eg-bascule:active { transform: scale(.9); }
+.okia-eg-bascule svg { display: block; pointer-events: none; }
+.okia-eg-bascule.okia-eg-actif { background: var(--accent); color: #fff; border-color: transparent; }
+.okia-eg-cache { display: none !important; }
+.okia-eg-carte[hidden] { display: none; }
+.okia-eg-carte {
+  margin: .6em 0 1.4em; padding: 8px 4px 10px; border-radius: 16px;
+  background: var(--card-bg); border: 1px solid var(--rule);
+}
+.okia-eg-toile svg { display: block; width: 100%; height: auto; overflow: visible; }
+.okia-eg-fond { fill: var(--card-bg); }
+.okia-eg-lien { stroke: var(--fg); transition: opacity .25s ease, stroke .25s ease; }
+.okia-eg-lien.okia-eg-nomme { stroke: var(--accent); }
+.okia-eg-nom { font: 600 11px var(--font-body); fill: var(--fg); paint-order: stroke;
+  stroke: var(--card-bg); stroke-width: 3px; stroke-linejoin: round; }
+.okia-eg-relation { font: italic 600 10px var(--font-body); fill: var(--accent); paint-order: stroke;
+  stroke: var(--card-bg); stroke-width: 3px; stroke-linejoin: round; opacity: 0; transition: opacity .25s ease;
+  pointer-events: none; }
+.okia-eg-relation.okia-eg-voit { opacity: 1; }
+.okia-eg-seuls { font: 600 11px var(--font-body); fill: var(--muted); text-transform: uppercase; letter-spacing: .04em; }
+.okia-eg-noeud { cursor: pointer; outline: none; }
+.okia-eg-noeud circle { transition: stroke-width .2s ease; }
+.okia-eg-noeud.okia-eg-choisi circle { stroke-width: 4; }
+.okia-eg-focus .okia-eg-noeud:not(.okia-eg-proche) { opacity: .25; }
+.okia-eg-focus .okia-eg-lien:not(.okia-eg-proche) { opacity: .06 !important; }
+.okia-eg-focus .okia-eg-lien.okia-eg-proche { opacity: .9 !important; stroke: var(--accent); }
+.okia-eg-focus .okia-eg-relation { opacity: 0; }
+.okia-eg-focus .okia-eg-relation.okia-eg-proche { opacity: 1; }
+.okia-eg-pied { font-size: .78em; color: var(--muted); padding: 6px 12px 0; line-height: 1.4; }
+.okia-eg-attente .okia-eg-pied::before { content: ''; display: inline-block; width: 8px; height: 8px;
+  margin-right: 6px; border-radius: 50%; background: var(--accent); animation: okia-eg-pouls 1s ease-in-out infinite alternate; }
+@keyframes okia-eg-pouls { from { opacity: .25; } to { opacity: 1; } }
+.okia-eg-joue .okia-eg-corps { animation: okia-g-eclot .45s cubic-bezier(.2,.9,.3,1.25) both; transform-box: fill-box; transform-origin: center; }
+.okia-eg-joue .okia-eg-lien { animation: okia-eg-trace .5s ease-out both; }
+@keyframes okia-eg-trace { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .okia-eg-joue * { animation: none !important; } }
+html.okia-livre .okia-eg-joue * { animation: none !important; }
 table.okia-g-revient { animation: okia-g-apparait .35s ease-out both; }
 .okia-graphique[hidden] { display: none; }
 
@@ -442,6 +495,8 @@ table.okia-g-revient { animation: okia-g-apparait .35s ease-out both; }
 html.okia-livre .okia-g-attente .okia-g-donnees { opacity: 1; }
 @media print {
   .okia-g-bascule, .okia-g-outils, .okia-g-puces, .okia-g-bulle { display: none !important; }
+  .okia-eg-bascule, .okia-eg-pied { display: none !important; }
+  .okia-eg-carte { break-inside: avoid; }
   .okia-graphique { box-shadow: none; break-inside: avoid; }
   .okia-g-attente .okia-g-donnees { opacity: 1 !important; }
   .okia-g-joue * { animation: none !important; }

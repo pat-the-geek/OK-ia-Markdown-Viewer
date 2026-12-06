@@ -28,7 +28,7 @@ struct MarkdownWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -99,6 +99,7 @@ struct MarkdownWebView: UIViewRepresentable {
         if context.coordinator.pageReady, context.coordinator.analytic != AchatAnalytic.partage.acces {
             context.coordinator.analytic = AchatAnalytic.partage.acces
             webView.evaluateJavaScript("window.OKIA_GRAPHIQUES && window.OKIA_GRAPHIQUES.permettre(\(AchatAnalytic.partage.acces));")
+            webView.evaluateJavaScript("window.OKIA_ENTITES_GRAPHE && window.OKIA_ENTITES_GRAPHE.permettre(\(AchatAnalytic.partage.acces));")
         }
     }
 
@@ -218,6 +219,20 @@ struct MarkdownWebView: UIViewRepresentable {
             case "wikiLien":
                 if let d = message.body as? [String: Any], let nom = d["nom"] as? String, !nom.isEmpty {
                     parent.webController.onWikiLien?(nom)
+                }
+            case "relationsEntites":
+                // Le diagramme des entités (entites-graphe.js) demande les relations du texte au
+                // modèle de l'appareil ; la réponse revient à la page, ou null sans modèle.
+                guard AchatAnalytic.partage.acces, let d = message.body as? [String: Any],
+                      let cle = d["cle"] as? String, let entites = d["entites"] as? [String],
+                      let texte = d["texte"] as? String else { return }
+                let langue = d["langue"] as? String ?? "fr"
+                weak var vue = message.webView
+                Task { @MainActor in
+                    let r = await RelationsEntites.relations(texte: texte, entites: entites, langue: langue)
+                    let liste = r.flatMap { try? JSONEncoder().encode($0) }.flatMap { String(data: $0, encoding: .utf8) } ?? "null"
+                    let c = (try? JSONEncoder().encode(cle)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
+                    vue?.evaluateJavaScript("window.OKIA_ENTITES_GRAPHE && window.OKIA_ENTITES_GRAPHE.relations(\(c), \(liste));", completionHandler: nil)
                 }
             case "annotationsPosees":
                 let orphelines = (message.body as? [String: Any])?["orphelines"] as? [String] ?? []
