@@ -858,3 +858,8 @@ body.okia-capture .present-duree, body.okia-capture-ui .present-duree { display:
   background: rgba(0, 0, 0, 0.55); color: #fff;
   font-size: 12px; font-variant-numeric: tabular-nums;
 }
+
+/* Le diagramme des entités sur sa diapositive (6/12/2026) : vivant, sans le mode d'emploi du
+   toucher, qui ne parle pas au public. */
+.slide-inner .okia-eg-pied { display: none; }
+.slide-inner .okia-eg-carte { margin: .3em 0 0; padding: 6px 4px; }

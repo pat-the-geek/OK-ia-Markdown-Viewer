@@ -1398,6 +1398,29 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
         qu'on tient du doigt ;
       - vu au simulateur (iPhone 18 Pro Max : paysage, retour en portrait, graphe du coffre qui
         bouge) ; Mac compilé, pas regardé.
+- [x] **Le diagramme des entités dans les exports et le diaporama** — fait le 6/12/2026 (Patrick :
+      « comment est prévu l'exportation du graphique », « dans un pdf, powerpoint, etc. », « dans
+      une présentation générée », puis « le diagramme pourra rester vivant sur la présentation md
+      viewer ») :
+      - Word, ePub et PowerPoint : l'image du diagramme sur fond clair (SVG écrit avec ses couleurs,
+        rastérisé ×2,5), sa légende dessous, à la place de la liste ; plus large sur une
+        diapositive ; sans image, les noms en une ligne ; le PDF imprime le diagramme tel quel ;
+      - le diaporama le montre vivant sur sa diapositive, plus grand, sans le mode d'emploi du
+        toucher : le lecteur garde par document les noms et leurs liens, relations et ponts compris
+        (`okia.entites.modele.<clé>`), qu'une diapositive seule ne saurait recalculer ;
+      - la présentation générée ne confie plus la section Entités au modèle : elle lui donne sa
+        diapositive, la liste telle quelle, après le contenu (les mêmes noms font la même clé : le
+        diagramme y paraît s'il est choisi pour le document) ;
+      - plusieurs diagrammes par page (diapositives, rendu hors écran de l'export), une seule
+        boucle d'animation ;
+      - les grappes se rangent depuis un bout de la chaîne des ponts : celle qui en relie deux se
+        met entre elles, un pont ne traverse plus une constellation ;
+      - vu au navigateur (modèle d'export Word : l'image et sa légende à la place de la liste ;
+        diaporama : diagramme vivant, export PowerPoint en image) et au simulateur (lecteur) ;
+        découpage Swift vérifié sur le rapport d'essai ; pas vu : un fichier Word ou PowerPoint
+        ouvert, la conversion complète au simulateur ; Mac compilé.
+      - le diagramme n'est pas écrit dans le fichier .md (question de Patrick) : il reste sur
+        l'appareil.
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran

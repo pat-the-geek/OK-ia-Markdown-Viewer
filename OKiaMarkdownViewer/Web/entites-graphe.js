@@ -20,8 +20,11 @@
    - Placement par forces (Fruchterman-Reingold), toujours le même pour les mêmes noms, sans
      chevauchement ; les noms sans lien se rangent dessous.
    - Toucher un nom : ses liens et leurs relations ressortent ; le toucher encore ouvre sa fiche.
-   - La liste reste dans la page, cachée : traduction, recherche, export Word et PowerPoint la
-     voient toujours.
+   - La liste reste dans la page, cachée : traduction et recherche la voient toujours. Les exports
+     Word, ePub et PowerPoint reçoivent l'image du diagramme, avec sa légende, à sa place ; le PDF
+     l'imprime tel qu'il est.
+   - Le diaporama le montre vivant sur sa diapositive : le lecteur garde, par document, les noms
+     et leurs liens (`okia.entites.modele.<clé>`), qu'une diapositive seule ne saurait recalculer.
    ========================================================================= */
 (function () {
   'use strict';
@@ -370,7 +373,13 @@
       (pontsEntre[ga] = pontsEntre[ga] || {})[gb] = 1; (pontsEntre[gb] = pontsEntre[gb] || {})[ga] = 1;
     });
     if (grappes.length > 2) {
-      var ordre = [0], reste = grappes.map(function (_, k) { return k; }).slice(1);
+      // On part d'un bout de la chaîne des ponts (la grappe qui en a le moins, la plus grande à
+      // égalité) : celle qu'un pont relie à deux autres se range alors entre elles, et ses ponts
+      // ne traversent plus une constellation entière (vu le 6/12/2026, un pont de haut en bas).
+      var degre = grappes.map(function (_, k) { return pontsEntre[k] ? Object.keys(pontsEntre[k]).length : 0; });
+      var depart = 0;
+      degre.forEach(function (d, k) { if (d > 0 && (degre[depart] === 0 || d < degre[depart])) depart = k; });
+      var ordre = [depart], reste = grappes.map(function (_, k) { return k; }).filter(function (k) { return k !== depart; });
       while (reste.length) {
         var choix = -1;
         for (var o = ordre.length - 1; o >= 0 && choix < 0; o--) {
@@ -533,8 +542,28 @@
     return m ? m[1] + ',' + m[2] + ',' + m[3] : '232,151,46';
   }
 
-  function dessiner(eg) {
-    var carte = eg.carte, L = Math.max(280, Math.round(carte.clientWidth || eg.section.titre.clientWidth || 600));
+  /* ---- Le modèle : ce qui ne dépend pas de l'écran --------------------------------------- */
+
+  // Une diapositive n'a sous les yeux que la liste, sans les paragraphes du document : le lecteur
+  // garde donc, par document, les noms et leurs liens (relations du modèle et ponts compris). Le
+  // diaporama, son export PowerPoint et la présentation générée les reprennent tels quels.
+  var MODELE = 'okia.entites.modele.';
+  function aLeTexte(eg) {
+    var marks = eg.container.querySelectorAll('mark.ner-tag');
+    for (var i = 0; i < marks.length; i++) {
+      var m = marks[i];
+      if (!eg.section.elements.some(function (e) { return e.contains(m); })) return true;
+    }
+    return false;
+  }
+  function modele(eg) {
+    var texte = aLeTexte(eg);
+    if (!texte) {
+      try {
+        var garde = JSON.parse(localStorage.getItem(MODELE + eg.cle) || 'null');
+        if (garde && garde.noeuds && garde.noeuds.length) return garde;
+      } catch (e) { /* privé, ou abîmé */ }
+    }
     var noms = eg.section.noms.slice(0, MAX_NOMS);
     var index = {};
     noms.forEach(function (n, i) { index[n.nom] = i; });
@@ -544,28 +573,86 @@
     }, 1);
     var noeuds = noms.map(function (n, i) {
       var poids = n.nombre || (parNom[i] ? Object.keys(parNom[i]).length : 1);
-      var rayon = 7 + 15 * Math.sqrt(poids / maxN);
-      return { nom: n.nom, couleur: n.couleur, rayon: rayon, largeur: Math.min(n.nom.length * 6.6 + 10, 180), x: 0, y: 0 };
+      return { nom: n.nom, couleur: n.couleur, rayon: 7 + 15 * Math.sqrt(poids / maxN),
+               largeur: Math.min(n.nom.length * 6.6 + 10, 180) };
     });
-    var ls = relierGrappes(noeuds.length, liens(noeuds.length, parNom, eg.relations), eg.pontsListe);
-    // La forme de l'écran : largeur du diagramme sur la hauteur visible (paysage > 1, portrait < 1).
-    var forme = L / Math.max(260, (window.innerHeight || 800) - 140);
-    // Plusieurs proportions de grappe s'essaient : des grappes aplaties s'empilent, des grappes
-    // rondes se rangent côte à côte. On garde le dessin dont l'ensemble épouse le mieux l'écran.
+    var m = { noeuds: noeuds, liens: relierGrappes(noeuds.length, liens(noeuds.length, parNom, eg.relations), eg.pontsListe),
+              ponts: eg.pontsListe || [] };
+    if (texte) { try { localStorage.setItem(MODELE + eg.cle, JSON.stringify(m)); } catch (e) { /* privé */ } }
+    return m;
+  }
+
+  /**
+   * Le placement pour une largeur et une forme (largeur sur hauteur visible : paysage > 1,
+   * portrait < 1). Plusieurs proportions de grappe s'essaient : des grappes aplaties s'empilent,
+   * des grappes rondes se rangent côte à côte ; on garde le dessin qui épouse le mieux la forme.
+   */
+  function calculer(m, L, forme, graine) {
+    var noeuds = m.noeuds.map(function (n) {
+      return { nom: n.nom, couleur: n.couleur, rayon: n.rayon, largeur: n.largeur, x: 0, y: 0 };
+    });
+    var ls = m.liens.map(function (l) { var c = {}; for (var k in l) c[k] = l[k]; return c; });
     var essais = [Math.max(0.9, Math.min(3, forme * 1.3)), 1.4, 1.0], g = null, meilleur = Infinity, places = null;
     essais.forEach(function (prop) {
       var copie = noeuds.map(function (n) { return { rayon: n.rayon, largeur: n.largeur, x: 0, y: 0 }; });
-      var r = placer(copie, ls, L, parseInt(eg.cle, 36), prop);
+      var r = placer(copie, ls, L, graine, prop);
       var ecart = Math.abs(Math.log((L / r.H) / forme));
       if (ecart < meilleur - 0.05) { meilleur = ecart; g = r; places = copie; }
     });
     places.forEach(function (c, i) { noeuds[i].x = c.x; noeuds[i].y = c.y; });
-    raccourcirPonts(ls, eg.pontsListe, noeuds);
-    eg.dessin = { noeuds: noeuds, liens: ls };
+    raccourcirPonts(ls, m.ponts, noeuds);
+    return { noeuds: noeuds, liens: ls, L: L, H: Math.round(g.H), titreSeuls: g.titreSeuls };
+  }
+
+  /**
+   * Les mots des relations nommées : chacun le long de son lien, là où il ne couvre ni un nom ni
+   * un autre mot ; sans place libre, il ne paraît qu'au toucher d'un des deux noms.
+   */
+  function placerMots(d) {
+    var noeuds = d.noeuds, nommes = d.liens.filter(function (l) { return l.relation; });
+    var pris = noeuds.map(function (nd) {
+      var w = Math.max(nd.largeur, 2 * nd.rayon) / 2;
+      return { x0: nd.x - w, x1: nd.x + w, y0: nd.y - nd.rayon, y1: nd.y + nd.rayon + 17 };
+    });
+    function libre(bx) {
+      return pris.every(function (p) { return bx.x1 < p.x0 || bx.x0 > p.x1 || bx.y1 < p.y0 || bx.y0 > p.y1; });
+    }
+    return nommes.map(function (l) {
+      var a = noeuds[l.a], b = noeuds[l.b], mot = l.relation.length > 26 ? l.relation.slice(0, 25) + '…' : l.relation;
+      var w = mot.length * 5.4 + 6, place = null;
+      [0.5, 0.4, 0.6, 0.3, 0.7].some(function (f) {
+        var cx = a.x + (b.x - a.x) * f, cy = a.y + (b.y - a.y) * f;
+        var bx = { x0: cx - w / 2, x1: cx + w / 2, y0: cy - 9, y1: cy + 5, cx: cx, cy: cy, f: f };
+        if (libre(bx)) { place = bx; return true; }
+        return false;
+      });
+      var libreTrouve = !!place;
+      if (!place) place = { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, f: 0.5 };
+      else pris.push(place);
+      return { l: l, mot: mot, cx: place.cx, cy: place.cy, f: place.f, libre: libreTrouve,
+               visible: libreTrouve && nommes.length <= 12 };
+    });
+  }
+
+  // Une diapositive : la toile fait 720 de haut, marges et titre ôtés il en reste environ 530.
+  function dansDiapositive(carte) { return !!(carte && carte.closest && carte.closest('.slide-inner')); }
+
+  function dessiner(eg) {
+    var carte = eg.carte, large = Math.max(280, Math.round(carte.clientWidth || eg.section.titre.clientWidth || 600));
+    // La forme de l'écran : largeur du diagramme sur la hauteur visible (paysage > 1, portrait < 1).
+    var diapo = dansDiapositive(carte);
+    var forme = large / (diapo ? 530 : Math.max(260, (window.innerHeight || 800) - 140));
+    // Sur une diapositive, le dessin se fait plus étroit et s'agrandit à la largeur : les noms se
+    // lisent de loin, comme le reste du texte projeté.
+    var L = diapo ? Math.min(large, 820) : large;
+    var d = calculer(modele(eg), L, forme, parseInt(eg.cle, 36));
+    var noeuds = d.noeuds, ls = d.liens;
+    eg.dessin = d;
+    eg.largeur = large;
 
     var toile = carte.querySelector('.okia-eg-toile');
     toile.innerHTML = '';
-    var svg = svgEl('svg', { viewBox: '0 0 ' + L + ' ' + Math.round(g.H), width: '100%', role: 'img',
+    var svg = svgEl('svg', { viewBox: '0 0 ' + L + ' ' + d.H, width: '100%', role: 'img',
                              'aria-label': eg.section.titre.textContent.trim() }, toile);
     var gl = svgEl('g', { 'class': 'okia-eg-liens' }, svg);
     var vie = { noeuds: [], lignes: [], mots: [] };
@@ -582,33 +669,13 @@
     // Les relations nommées : leur mot au milieu du lien, montré quand l'un des deux est choisi,
     // ou d'emblée s'il y en a peu.
     var gr = svgEl('g', { 'class': 'okia-eg-relations' }, svg);
-    var nommes = ls.filter(function (l) { return l.relation; });
-    // Chaque mot se pose le long de son lien, là où il ne couvre ni un nom ni un autre mot ;
-    // sans place libre, il ne paraît qu'au toucher d'un des deux noms.
-    var pris = noeuds.map(function (nd) {
-      var w = Math.max(nd.largeur, 2 * nd.rayon) / 2;
-      return { x0: nd.x - w, x1: nd.x + w, y0: nd.y - nd.rayon, y1: nd.y + nd.rayon + 17 };
-    });
-    function libre(bx) {
-      return pris.every(function (p) { return bx.x1 < p.x0 || bx.x0 > p.x1 || bx.y1 < p.y0 || bx.y0 > p.y1; });
-    }
-    nommes.forEach(function (l) {
-      var a = noeuds[l.a], b = noeuds[l.b], mot = l.relation.length > 26 ? l.relation.slice(0, 25) + '…' : l.relation;
-      var w = mot.length * 5.4 + 6, place = null;
-      [0.5, 0.4, 0.6, 0.3, 0.7].some(function (f) {
-        var cx = a.x + (b.x - a.x) * f, cy = a.y + (b.y - a.y) * f;
-        var bx = { x0: cx - w / 2, x1: cx + w / 2, y0: cy - 9, y1: cy + 5, cx: cx, cy: cy, f: f };
-        if (libre(bx)) { place = bx; return true; }
-        return false;
-      });
-      var visible = !!place && nommes.length <= 12;
-      if (!place) place = { cx: (a.x + b.x) / 2, cy: (a.y + b.y) / 2, f: 0.5 };
-      else pris.push(place);
-      var t = svgEl('text', { x: place.cx.toFixed(1), y: (place.cy + 3).toFixed(1),
+    placerMots(d).forEach(function (p) {
+      var l = p.l;
+      var t = svgEl('text', { x: p.cx.toFixed(1), y: (p.cy + 3).toFixed(1),
                               'text-anchor': 'middle', 'data-a': l.a, 'data-b': l.b,
-                              'class': 'okia-eg-relation' + (l.pont ? ' okia-eg-pont-mot' : '') + (visible ? ' okia-eg-voit' : '') }, gr);
-      t.textContent = mot;
-      vie.mots.push({ el: t, a: l.a, b: l.b, f: place.f });
+                              'class': 'okia-eg-relation' + (l.pont ? ' okia-eg-pont-mot' : '') + (p.visible ? ' okia-eg-voit' : '') }, gr);
+      t.textContent = p.mot;
+      vie.mots.push({ el: t, a: l.a, b: l.b, f: p.f });
     });
     var gn = svgEl('g', { 'class': 'okia-eg-noeuds' }, svg);
     noeuds.forEach(function (nd, i) {
@@ -631,8 +698,8 @@
     });
     eg.vie = vie;
     vivre(eg);
-    if (g.titreSeuls) {
-      var ts = svgEl('text', { x: 14, y: (g.titreSeuls + 10).toFixed(1), 'class': 'okia-eg-seuls' }, svg);
+    if (d.titreSeuls) {
+      var ts = svgEl('text', { x: 14, y: (d.titreSeuls + 10).toFixed(1), 'class': 'okia-eg-seuls' }, svg);
       ts.textContent = TXT('Sans lien');
     }
     choisir(eg, eg.choisi);
@@ -647,45 +714,49 @@
   var mouvementReduit = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
   var boucle = null, derniere = 0;
   function peutVivre(eg) {
-    return eg && eg.on && eg.carte && !eg.carte.hidden && eg.vie && eg.visible !== false && !document.hidden &&
-           !(mouvementReduit && mouvementReduit.matches) &&
+    return eg && eg.on && eg.carte && eg.carte.isConnected && !eg.carte.hidden && eg.vie && eg.visible !== false &&
+           !document.hidden && !(mouvementReduit && mouvementReduit.matches) &&
            !document.documentElement.classList.contains('okia-livre');
   }
   function vivre(eg) {
-    if (!eg.observe && eg.carte && window.IntersectionObserver) {
+    if (eg && !eg.observe && eg.carte && window.IntersectionObserver) {
       eg.observe = true;
       new IntersectionObserver(function (e) {
         eg.visible = e[0].isIntersecting;
         if (eg.visible) vivre(eg);
       }).observe(eg.carte);
     }
-    if (boucle || !peutVivre(eg)) return;
-    // Une seule boucle, qui anime toujours le diagramme courant (un nouveau rendu la reprend).
+    if (boucle || !tous.some(peutVivre)) return;
+    // Une seule boucle pour tous les diagrammes de la page (le lecteur, une diapositive) ; elle
+    // s'arrête quand aucun n'est à l'écran.
     boucle = requestAnimationFrame(function pas(t) {
-      if (!peutVivre(courant)) { boucle = null; return; }
+      var vivants = tous.filter(peutVivre);
+      if (!vivants.length) { boucle = null; return; }
       boucle = requestAnimationFrame(pas);
       if (t - derniere < 33) return;           // trente images par seconde suffisent
       derniere = t;
-      var s = t / 1000, v = courant.vie;
-      v.noeuds.forEach(function (n) {
-        n.dx = n.ax * Math.sin(s * n.w + n.ph);
-        n.dy = n.ay * Math.cos(s * n.w * 0.83 + n.ph * 1.7);
-        n.el.setAttribute('transform', 'translate(' + (n.x + n.dx).toFixed(1) + ' ' + (n.y + n.dy).toFixed(1) + ')');
-      });
-      v.lignes.forEach(function (l) {
-        var a = v.noeuds[l.a], b = v.noeuds[l.b];
-        l.el.setAttribute('x1', (a.x + a.dx).toFixed(1)); l.el.setAttribute('y1', (a.y + a.dy).toFixed(1));
-        l.el.setAttribute('x2', (b.x + b.dx).toFixed(1)); l.el.setAttribute('y2', (b.y + b.dy).toFixed(1));
-      });
-      v.mots.forEach(function (m) {
-        var a = v.noeuds[m.a], b = v.noeuds[m.b];
-        var x0 = a.x + a.dx, y0 = a.y + a.dy, x1 = b.x + b.dx, y1 = b.y + b.dy;
-        m.el.setAttribute('x', (x0 + (x1 - x0) * m.f).toFixed(1));
-        m.el.setAttribute('y', (y0 + (y1 - y0) * m.f + 3).toFixed(1));
-      });
+      vivants.forEach(function (e) { bouger(e.vie, t / 1000); });
     });
   }
-  document.addEventListener('visibilitychange', function () { if (courant) vivre(courant); });
+  function bouger(v, s) {
+    v.noeuds.forEach(function (n) {
+      n.dx = n.ax * Math.sin(s * n.w + n.ph);
+      n.dy = n.ay * Math.cos(s * n.w * 0.83 + n.ph * 1.7);
+      n.el.setAttribute('transform', 'translate(' + (n.x + n.dx).toFixed(1) + ' ' + (n.y + n.dy).toFixed(1) + ')');
+    });
+    v.lignes.forEach(function (l) {
+      var a = v.noeuds[l.a], b = v.noeuds[l.b];
+      l.el.setAttribute('x1', (a.x + a.dx).toFixed(1)); l.el.setAttribute('y1', (a.y + a.dy).toFixed(1));
+      l.el.setAttribute('x2', (b.x + b.dx).toFixed(1)); l.el.setAttribute('y2', (b.y + b.dy).toFixed(1));
+    });
+    v.mots.forEach(function (m) {
+      var a = v.noeuds[m.a], b = v.noeuds[m.b];
+      var x0 = a.x + a.dx, y0 = a.y + a.dy, x1 = b.x + b.dx, y1 = b.y + b.dy;
+      m.el.setAttribute('x', (x0 + (x1 - x0) * m.f).toFixed(1));
+      m.el.setAttribute('y', (y0 + (y1 - y0) * m.f + 3).toFixed(1));
+    });
+  }
+  document.addEventListener('visibilitychange', function () { vivre(null); });
 
   /** Un nom choisi : ses liens et leurs relations ressortent, le reste s'efface. */
   function choisir(eg, i) {
@@ -734,7 +805,10 @@
     '<circle cx="4.5" cy="12" r=".9" fill="currentColor"/><circle cx="4.5" cy="17.5" r=".9" fill="currentColor"/></svg>';
 
   var PREFIXE = 'okia.entites.diagramme.';
-  var courant = null;
+  // Les diagrammes de la page : celui du lecteur, ou ceux des diapositives rendues (le diaporama
+  // en rend plusieurs, et une de plus, hors de l'écran, pour l'export PowerPoint).
+  var tous = [];
+  function memeCle(c) { return tous.filter(function (eg) { return eg.cle === c; }); }
 
   function permis() { return window.okiaAnalytic === true; }
 
@@ -759,6 +833,7 @@
       c.innerHTML = '<div class="okia-eg-toile"></div><div class="okia-eg-pied"></div>';
       eg.section.titre.parentNode.insertBefore(c, eg.section.titre.nextSibling);
       eg.carte = c;
+      c.__okiaEg = eg;
       c.addEventListener('click', function (ev) {
         var n = ev.target.closest && ev.target.closest('.okia-eg-noeud');
         if (!n) { choisir(eg, null); return; }
@@ -794,8 +869,10 @@
 
   /** La réponse de l'app : [{a, b, sorte, n, force, r}] par noms. */
   function ponts(c, liste) {
-    var eg = courant;
-    if (!eg || eg.cle !== c || !liste) return;
+    if (!liste) return;
+    memeCle(c).forEach(function (eg) { pontsDe(eg, liste); });
+  }
+  function pontsDe(eg, liste) {
     var index = {};
     eg.section.noms.slice(0, MAX_NOMS).forEach(function (n, i) { index[n.nom] = i; });
     eg.pontsListe = liste.map(function (p) {
@@ -822,8 +899,9 @@
 
   /** La réponse de l'app : [{a, b, r}] par noms, ou null (pas de modèle). */
   function relations(c, liste) {
-    var eg = courant;
-    if (!eg || eg.cle !== c) return;
+    memeCle(c).forEach(function (eg) { relationsDe(eg, liste); });
+  }
+  function relationsDe(eg, liste) {
     eg.attente = false;
     if (!liste) { eg.relations = null; majPied(eg); return; }
     var index = {};
@@ -835,12 +913,14 @@
 
   function poser(container) {
     if (!container || !container.querySelectorAll || !permis()) return;
-    if (courant && courant.container === container && courant.section.titre.isConnected) return;
+    // Ceux dont la page a été refaite s'en vont ; un conteneur déjà posé ne l'est pas deux fois.
+    tous = tous.filter(function (e) { return e.section.titre.isConnected && e.container.contains(e.section.titre); });
+    if (tous.some(function (e) { return e.container === container; })) return;
     var section = trouverSection(container);
-    if (!section) { courant = null; return; }
+    if (!section) return;
     var eg = { container: container, section: section, cle: cle(section.noms), on: false, carte: null,
                relations: undefined, demande: false, attente: false, choisi: null };
-    courant = eg;
+    tous.push(eg);
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'okia-eg-bascule';
@@ -853,29 +933,125 @@
   }
 
   // La largeur change (rotation, fenêtre, Duo) : le diagramme se refait à la nouvelle mesure.
-  var attente = null, largeur = 0;
+  var attente = null;
   window.addEventListener('resize', function () {
-    if (!courant || !courant.on || !courant.carte) return;
     clearTimeout(attente);
     attente = setTimeout(function () {
-      var l = courant.carte.clientWidth;
-      if (l && Math.abs(l - largeur) > 20) { largeur = l; dessiner(courant); }
+      tous.forEach(function (eg) {
+        if (!eg.on || !eg.carte || !eg.carte.isConnected || eg.carte.hidden) return;
+        var l = eg.carte.clientWidth;
+        if (l && Math.abs(l - (eg.largeur || 0)) > 20) dessiner(eg);
+      });
     }, 200);
   });
 
   // L'option achetée (ou rendue) pendant la lecture.
   function permettre(oui) {
     oui = !!oui;
-    if (oui === permis() && (oui ? courant : !courant)) return;
+    if (oui === permis() && (oui ? tous.length : !tous.length)) return;
     window.okiaAnalytic = oui;
     var racine = document.getElementById('content');
     if (oui) { poser(racine); return; }
-    if (courant) {
-      courant.section.elements.forEach(function (e) { e.classList.remove('okia-eg-cache'); });
-      if (courant.bascule) courant.bascule.remove();
-      if (courant.carte) courant.carte.remove();
-      courant = null;
+    tous.forEach(function (eg) {
+      eg.section.elements.forEach(function (e) { e.classList.remove('okia-eg-cache'); });
+      if (eg.bascule) eg.bascule.remove();
+      if (eg.carte) eg.carte.remove();
+    });
+    tous = [];
+  }
+
+  /* ---- L'export : une image sur fond clair ------------------------------------------------ */
+
+  // Word, ePub et PowerPoint reçoivent une image fixe (le diaporama, lui, garde le diagramme
+  // vivant) : un SVG écrit ici, couleurs en clair dans ses attributs — dessiné depuis une adresse
+  // data:, il ne voit pas la feuille de style —, sur fond blanc quel que soit le thème.
+  var CLAIR = { fond: '#FFFFFF', fg: '#131313', muted: '#6b6b63', accent: '#E8972E' };
+  var POLICE = "-apple-system, BlinkMacSystemFont, 'Helvetica Neue', Helvetica, Arial, sans-serif";
+  function echapper(t) {
+    return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  }
+  function svgTexte(d) {
+    var P = CLAIR, marge = 18, W = d.L + 2 * marge, H = d.H + 2 * marge, o = [];
+    o.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="' +
+           (-marge) + ' ' + (-marge) + ' ' + W + ' ' + H + '">');
+    o.push('<rect x="' + (-marge) + '" y="' + (-marge) + '" width="' + W + '" height="' + H + '" fill="' + P.fond + '"/>');
+    var maxC = d.liens.reduce(function (s, l) { return Math.max(s, l.communs); }, 1);
+    d.liens.forEach(function (l) {
+      var a = d.noeuds[l.a], b = d.noeuds[l.b], f = l.pont ? 0.3 : l.communs / maxC;
+      o.push('<line x1="' + a.x.toFixed(1) + '" y1="' + a.y.toFixed(1) + '" x2="' + b.x.toFixed(1) + '" y2="' + b.y.toFixed(1) +
+             '" stroke="' + (l.pont ? P.muted : l.relation ? P.accent : P.fg) + '" stroke-width="' +
+             (l.pont ? 1.6 : 0.8 + 3.2 * f).toFixed(2) + '" stroke-opacity="' + (l.pont ? 0.7 : l.relation ? 0.8 : 0.16 + 0.36 * f).toFixed(2) +
+             '"' + (l.pont ? ' stroke-dasharray="5 4"' : '') + ' stroke-linecap="round"/>');
+    });
+    var halo = ' paint-order="stroke" stroke="' + P.fond + '" stroke-width="3" stroke-linejoin="round"';
+    placerMots(d).forEach(function (p) {
+      if (!p.libre) return;
+      o.push('<text x="' + p.cx.toFixed(1) + '" y="' + (p.cy + 3).toFixed(1) + '" text-anchor="middle" font-family="' +
+             echapper(POLICE) + '" font-size="10" font-style="italic" font-weight="600" fill="' +
+             (p.l.pont ? P.muted : P.accent) + '"' + halo + '>' + echapper(p.mot) + '</text>');
+    });
+    d.noeuds.forEach(function (nd) {
+      var c = couleur(nd), x = nd.x.toFixed(1), y = nd.y.toFixed(1), r = nd.rayon.toFixed(1);
+      o.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + P.fond + '"/>');
+      o.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="rgb(' + c + ')" fill-opacity="0.18" stroke="rgb(' +
+             c + ')" stroke-width="2"/>');
+      o.push('<text x="' + x + '" y="' + (nd.y + nd.rayon + 13).toFixed(1) + '" text-anchor="middle" font-family="' +
+             echapper(POLICE) + '" font-size="11" font-weight="600" fill="' + P.fg + '"' + halo + '>' +
+             echapper(nd.nom.length > 28 ? nd.nom.slice(0, 26) + '…' : nd.nom) + '</text>');
+    });
+    if (d.titreSeuls) {
+      o.push('<text x="14" y="' + (d.titreSeuls + 10).toFixed(1) + '" font-family="' + echapper(POLICE) +
+             '" font-size="11" font-weight="600" letter-spacing="0.5" fill="' + P.muted + '">' +
+             echapper(TXT('Sans lien').toUpperCase()) + '</text>');
     }
+    o.push('</svg>');
+    return { svg: o.join(''), W: W, H: H };
+  }
+
+  /** L'image du diagramme d'une carte : {png (base64), w, h}, ou null. */
+  function image(carte) {
+    return new Promise(function (resolve) {
+      var eg = carte && carte.__okiaEg;
+      if (!eg || !eg.on) { resolve(null); return; }
+      try {
+        // Une page de Word : plutôt haute ; une diapositive : large.
+        var diapo = dansDiapositive(carte), echelle = 2.5;
+        var d = calculer(modele(eg), diapo ? 820 : 720, diapo ? 2.1 : 1.35, parseInt(eg.cle, 36));
+        var r = svgTexte(d);
+        var img = new Image();
+        img.onload = function () {
+          try {
+            var cv = document.createElement('canvas');
+            cv.width = Math.round(r.W * echelle); cv.height = Math.round(r.H * echelle);
+            var ctx = cv.getContext('2d');
+            ctx.fillStyle = '#FFFFFF'; ctx.fillRect(0, 0, cv.width, cv.height);
+            ctx.drawImage(img, 0, 0, cv.width, cv.height);
+            resolve({ png: cv.toDataURL('image/png').split(',')[1], w: cv.width, h: cv.height });
+          } catch (err) { resolve(null); }
+        };
+        img.onerror = function () { resolve(null); };
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(r.svg);
+      } catch (err) { resolve(null); }
+    });
+  }
+
+  /** Sa légende, pour l'export : ce que disent les traits, sans le mode d'emploi du toucher. */
+  function legende(carte) {
+    var eg = carte && carte.__okiaEg;
+    if (!eg) return '';
+    var lignes = [TXT('Liens : cités dans un même paragraphe.')];
+    var d = eg.dessin;
+    if (d && d.liens.some(function (l) { return l.relation && !l.pont; })) lignes.push(TXT('Relations lues par le modèle de l’appareil.'));
+    if (d && d.liens.some(function (l) { return l.pont; })) {
+      lignes.push(TXT('Pointillés : ce que votre coffre relie au-delà de ce document — noms cités ensemble ailleurs, ou liés par Wikidata.'));
+    }
+    return lignes.join(' ');
+  }
+
+  /** Les noms, si l'image manque : la liste revient, en une ligne. */
+  function noms(carte) {
+    var eg = carte && carte.__okiaEg;
+    return eg ? eg.section.noms.map(function (n) { return n.nom; }) : [];
   }
 
   window.OKIA_ENTITES_GRAPHE = {
@@ -883,6 +1059,9 @@
     permettre: permettre,
     relations: relations,
     ponts: ponts,
+    image: image,
+    legende: legende,
+    noms: noms,
     // Pour les essais.
     section: trouverSection
   };

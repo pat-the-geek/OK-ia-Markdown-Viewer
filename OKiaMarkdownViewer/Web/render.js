@@ -1797,6 +1797,9 @@
     svgSeuls(container);
     poserBoutonsAgrandir(container);
     if (window.OKIA_GRAPHIQUES) window.OKIA_GRAPHIQUES.poser(container);
+    // Le diagramme des entités, vivant sur sa diapositive (Patrick, 6/12/2026), d'après ce que le
+    // lecteur a gardé du document.
+    if (window.OKIA_ENTITES_GRAPHE) window.OKIA_ENTITES_GRAPHE.poser(container);
     return renderMermaid(container, '');
   }
 
@@ -3180,8 +3183,23 @@
         return;
       }
       if (tag === 'TABLE' && el.classList.contains('okia-g-cache')) return;
-      // Le diagramme des entités n'exporte rien : sa liste, cachée dans la page, part telle quelle.
-      if (el.classList && el.classList.contains('okia-eg-carte')) return;
+      // Le diagramme des entités montré part en image, avec sa légende, à la place de sa liste
+      // (cachée dans la page) ; l'image manque-t-elle : les noms, en une ligne. Pas montré, sa
+      // carte cachée n'exporte rien et la liste part telle quelle.
+      if (el.classList && el.classList.contains('okia-eg-carte')) {
+        var EG = window.OKIA_ENTITES_GRAPHE;
+        if (el.hidden || !EG || !EG.image) return;
+        var legendeE = EG.legende ? EG.legende(el) : '';
+        var blocE = { t: 'image', png: null, w: 0, h: 0, caption: legendeE ? [{ text: legendeE }] : [] };
+        blocks.push(blocE);
+        tasks.push(EG.image(el).then(function (res) {
+          if (res) { blocE.png = res.png; blocE.w = res.w; blocE.h = res.h; return; }
+          blocE.t = 'paragraph'; blocE.runs = [{ text: EG.noms(el).join(' · ') }];
+          delete blocE.png; delete blocE.caption;
+        }));
+        return;
+      }
+      if (el.classList && el.classList.contains('okia-eg-cache')) return;
       // La section Notes devient les notes de fin de Word : chaque note avec son texte et
       // l'adresse de l'article, que le lien seul aurait perdue.
       if (el.classList && el.classList.contains('footnotes')) {

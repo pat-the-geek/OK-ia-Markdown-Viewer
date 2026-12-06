@@ -35,6 +35,8 @@ struct RapportDecoupe {
         var estSources: Bool
         /// Ses images, chacune sa ligne Markdown entière, telle quelle.
         var images: [String] = []
+        /// La section « Entités » : elle n'est pas confiée au modèle, sa liste passe telle quelle.
+        var estEntites: Bool = false
         /// Ses visuels, une diapositive chacun, dans l'ordre du rapport : cartes, diagrammes, tableaux
         /// — un long tableau en tranches, son en-tête repris. Tous, jamais un seul par section
         /// (Patrick, 27/10/2026 : « dans les présentations il faut le plus possible prendre les
@@ -71,7 +73,11 @@ struct RapportDecoupe {
     /// fr, en, de, es ou it — détectée sur la prose seule.
     var langue: String
 
-    var contenu: [Section] { sections.filter { !$0.estSources } }
+    var contenu: [Section] { sections.filter { !$0.estSources && !$0.estEntites } }
+    /// La section « Entités », titre et liste tels que le rapport les écrit (6/12/2026) : une
+    /// diapositive où le diaporama montre la liste, ou le diagramme des entités, vivant, quand il
+    /// est choisi pour le document — les mêmes noms font la même empreinte.
+    var entites: (titre: String, corps: String)?
     var sources: Section? { sections.first { $0.estSources } }
 
     init(markdown: String, titreParDefaut: String) {
@@ -149,7 +155,8 @@ struct RapportDecoupe {
             if l.hasPrefix("## ") {
                 clore()
                 let t = Self.sansNumero(String(l.dropFirst(3)))
-                courante = Section(titre: t, texte: "", blocs: [], estSources: Self.estTitreDeSources(t))
+                courante = Section(titre: t, texte: "", blocs: [], estSources: Self.estTitreDeSources(t),
+                                   estEntites: Self.estTitreEntites(t))
                 continue
             }
             if Self.estImageAffichable(l) { images.append(l.trimmingCharacters(in: .whitespaces)); continue }
@@ -161,6 +168,7 @@ struct RapportDecoupe {
         self.chapeau = chapeau
         self.imagesChapeau = imagesChapeau
         self.sections = sections
+        self.entites = Self.sectionEntites(lignes)
         self.langue = Self.langue(de: chapeau + "\n" + sections.map(\.texte).joined(separator: "\n"))
     }
 
@@ -241,6 +249,32 @@ struct RapportDecoupe {
     /// Les `<div` ouverts moins les `</div>` fermés d'une ligne.
     static func profondeurDiv(_ l: String) -> Int {
         l.components(separatedBy: "<div").count - l.components(separatedBy: "</div>").count
+    }
+
+    /// Le titre de la section des entités, comme le lecteur le reconnaît (`isEntityHeading`,
+    /// `entites-graphe.js`) : quinze langues, accents et casse indifférents, liste fermée.
+    static func estTitreEntites(_ t: String) -> Bool {
+        let bas = t.trimmingCharacters(in: .whitespaces).lowercased().precomposedStringWithCanonicalMapping
+        if ["エンティティ", "개체", "实体", "сущности", "сутності", "इकाइयाँ", "varlıklar", "varliklar"].contains(bas) { return true }
+        let ascii = bas.folding(options: .diacriticInsensitive, locale: nil)
+        return ascii.range(of: #"^(?:entit(?:es?|y|ies|a|at(?:en)?|aet(?:en)?|eit(?:en)?)|entidad(?:es)?|thuc the|varl[iı]klar)$"#,
+                           options: .regularExpression) != nil
+    }
+
+    /// La section des entités, telle quelle : son titre, puis ses lignes jusqu'au titre suivant.
+    static func sectionEntites(_ lignes: [String]) -> (titre: String, corps: String)? {
+        guard let debut = lignes.firstIndex(where: { $0.hasPrefix("## ") && estTitreEntites(sansNumero(String($0.dropFirst(3)))) })
+        else { return nil }
+        var corps: [String] = []
+        for l in lignes[(debut + 1)...] {
+            if l.hasPrefix("## ") || l.hasPrefix("# ") { break }
+            let t = l.trimmingCharacters(in: .whitespaces)
+            if t == "---" || t == "***" || t == "___" { continue }
+            corps.append(l)
+        }
+        let texte = corps.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard texte.contains("[[") else { return nil }
+        return (sansNumero(String(lignes[debut].dropFirst(3))), texte)
     }
 
     static func estTitreDeSources(_ t: String) -> Bool {
@@ -655,6 +689,9 @@ final class ConvertisseurPresentation {
                 legende = ""
             }
         }
+
+        // Les entités, après le contenu : la liste du rapport, telle quelle.
+        if let e = rapport.entites { diapos.append("## \(e.titre)\n\n\(e.corps)") }
 
         // Ouverture, plan, à retenir, sources : l'app les écrit ; le modèle ne fournit que la phrase
         // et les trois constats, chacun sous schéma — la seule demande libre du banc était revenue
