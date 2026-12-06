@@ -2835,7 +2835,7 @@ struct PresentationWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["presentReady", "presentStarted", "presentExit", "diagramTapped", "imageTapped", "exportPptx", "slideRendered", "annoter",
+        for name in ["presentReady", "presentStarted", "presentExit", "diagramTapped", "imageTapped", "exportPptx", "slideRendered", "annoter", "fichesEntites",
                      "diapositive", "choix", "presentateur", "notes", "repeter", "polycopie", "marque", "images"] {
             controller.add(context.coordinator, name: name)
         }
@@ -3125,6 +3125,10 @@ struct PresentationWebView: UIViewRepresentable {
         func userContentController(_ controller: WKUserContentController,
                                    didReceive message: WKScriptMessage) {
             switch message.name {
+            case "fichesEntites":
+                // Le diagramme des entités d'une diapositive : types, couleurs et photos.
+                guard AchatAnalytic.partage.acces else { return }
+                FichesDiagramme.repondre(message.body, vue: message.webView)
             case "annoter":
                 parent.onAnnoter()
             case "diapositive":

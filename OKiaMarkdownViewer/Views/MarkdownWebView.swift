@@ -28,7 +28,7 @@ struct MarkdownWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -246,6 +246,10 @@ struct MarkdownWebView: UIViewRepresentable {
                     let c = (try? JSONEncoder().encode(cle)).flatMap { String(data: $0, encoding: .utf8) } ?? "\"\""
                     vue?.evaluateJavaScript("window.OKIA_ENTITES_GRAPHE && window.OKIA_ENTITES_GRAPHE.ponts(\(c), \(liste));", completionHandler: nil)
                 }
+            case "fichesEntites":
+                // Le type, la couleur et la photo de chaque nom du diagramme des entités.
+                guard AchatAnalytic.partage.acces else { return }
+                FichesDiagramme.repondre(message.body, vue: message.webView)
             case "baliseEntites":
                 // Le diagramme des entités se garde dans le fichier (`BaliseEntites`) : ses entrées
                 // de calcul et le choix du diagramme, en commentaire sous le titre de la section.

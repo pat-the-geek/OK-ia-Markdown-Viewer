@@ -863,3 +863,4 @@ body.okia-capture .present-duree, body.okia-capture-ui .present-duree { display:
    toucher, qui ne parle pas au public. */
 .slide-inner .okia-eg-pied { display: none; }
 .slide-inner .okia-eg-carte { margin: .3em 0 0; padding: 6px 4px; }
+.slide-inner .okia-eg-agrandir { display: none; }

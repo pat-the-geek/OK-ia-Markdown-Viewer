@@ -1188,3 +1188,12 @@ li.okia-nouveau { box-shadow: -10px 0 0 -6px #E8972E; }
 /* L'écoute (1.6) : le bloc lu, et la phrase dite. */
 .okia-lecture-bloc { box-shadow: -6px 0 0 -3px rgba(232, 151, 46, 0.55); }
 ::highlight(okia-lecture) { background-color: rgba(232, 151, 46, 0.32); }
+
+/* Le diagramme des entités (1.6) : ⤢ dans le coin de la carte, la légende des types. */
+.okia-eg-carte { position: relative; }
+.okia-eg-carte > .okia-eg-agrandir { top: 8px; right: 8px; }
+.okia-eg-types { display: flex; flex-wrap: wrap; gap: 4px 12px; margin-bottom: 4px; }
+.okia-eg-type { display: inline-flex; align-items: center; gap: 5px; font-weight: 600; color: var(--fg); }
+.okia-eg-type::before { content: ''; width: 9px; height: 9px; border-radius: 50%;
+  background: rgba(var(--okia-eg-rgb), .25); border: 2px solid rgb(var(--okia-eg-rgb)); }
+@media print { .okia-eg-agrandir { display: none !important; } }

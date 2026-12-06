@@ -109,6 +109,9 @@
     'Sans lien': { en: 'No link', de: 'Ohne Verbindung', es: 'Sin vínculo', it: 'Senza collegamento',
       ja: 'つながりなし', ko: '연결 없음', 'zh-Hans': '无连线', 'pt-BR': 'Sem ligação', nl: 'Zonder verband',
       ru: 'Без связей', uk: 'Без зв’язків', tr: 'Bağsız', vi: 'Không liên kết', hi: 'बिना संबंध' },
+    'Plein écran': { en: 'Full screen', de: 'Vollbild', es: 'Pantalla completa', it: 'Schermo intero',
+      ja: '全画面', ko: '전체 화면', 'zh-Hans': '全屏', 'pt-BR': 'Tela cheia', nl: 'Volledig scherm',
+      ru: 'Во весь экран', uk: 'На весь екран', tr: 'Tam ekran', vi: 'Toàn màn hình', hi: 'पूर्ण स्क्रीन' },
     'Toucher un nom montre ses liens ; le toucher encore ouvre sa fiche.': {
       en: 'Tap a name to see its links; tap it again to open its card.',
       de: 'Einen Namen antippen zeigt seine Verbindungen; erneut antippen öffnet sein Profil.',
@@ -483,13 +486,30 @@
       // orientation du device en paysage ou portrait on peut refaire une présentation adaptée »).
       // La grappe vise la proportion voulue (largeur sur hauteur de ses centres), puis s'écarte.
       if (m > 2) {
+        // D'abord tourner : l'axe long de la grappe suit l'écran (couché en paysage, debout en
+        // portrait). Une rotation garde la longueur des liens — l'étirer allongeait une chaîne de
+        // noms sur toute la hauteur et laissait le reste vide (Patrick, 6/12/2026 : « beaucoup de
+        // place perdue », « essaie de bien utiliser l'espace d'affichage »).
+        var mx = 0, my = 0;
+        g.forEach(function (i) { mx += x[i]; my += y[i]; });
+        mx /= m; my /= m;
+        var sxx = 0, syy = 0, sxy = 0;
+        g.forEach(function (i) { var ux = x[i] - mx, uy = y[i] - my; sxx += ux * ux; syy += uy * uy; sxy += ux * uy; });
+        var axe = 0.5 * Math.atan2(2 * sxy, sxx - syy);           // l'axe long, depuis l'horizontale
+        var vise = (proportion || 1.5) >= 1 ? 0 : Math.PI / 2;
+        var tour = vise - axe, co = Math.cos(tour), si = Math.sin(tour);
+        g.forEach(function (i) {
+          var ux = x[i] - mx, uy = y[i] - my;
+          x[i] = ux * co - uy * si; y[i] = ux * si + uy * co;
+        });
+        // Puis, à peine, vers la proportion voulue : les noms sont plus larges que hauts.
         var cx0 = Infinity, cx1 = -Infinity, cy0 = Infinity, cy1 = -Infinity;
         g.forEach(function (i) {
           cx0 = Math.min(cx0, x[i]); cx1 = Math.max(cx1, x[i]); cy0 = Math.min(cy0, y[i]); cy1 = Math.max(cy1, y[i]);
         });
         var actuelle = Math.max(1, cx1 - cx0) / Math.max(1, cy1 - cy0);
         var sx = Math.sqrt((proportion || 1.5) / actuelle);
-        sx = Math.max(0.6, Math.min(2.2, sx));
+        sx = Math.max(0.8, Math.min(1.35, sx));
         g.forEach(function (i) { x[i] *= sx * 1.15; y[i] /= sx; });
       } else {
         g.forEach(function (i) { x[i] *= 1.5; });
@@ -513,27 +533,46 @@
       return b;
     });
 
-    // Les grappes rangées en lignes, chaque ligne centrée.
-    var ECART = 44, hauteur = marge, ligne = [], largeurLigne = 0;
-    function poserLigne() {
-      if (!ligne.length) return;
-      var h = 0, cx = marge + (utile - largeurLigne) / 2;
-      ligne.forEach(function (b) {
-        b.g.forEach(function (i) {
-          noeuds[i].x = Math.max(marge + demi(i), Math.min(L - marge - demi(i), cx + (x[i] - b.x0)));
-          noeuds[i].y = hauteur + (y[i] - b.y0);
+    // Les grappes rangées comme des pièces : chacune se loge au plus haut qu'elle peut, contre le
+    // bord gauche ou contre une grappe déjà posée — une petite grappe remplit le creux à côté
+    // d'une grande, au lieu d'ouvrir une ligne à elle (les lignes de jadis prenaient la hauteur
+    // de leur plus grande grappe et laissaient le reste vide). Deux ordres s'essaient — celui des
+    // ponts, et du plus haut au plus bas — et le plus court l'emporte (l'ordre des ponts à 8 % près).
+    var ECART = 30;
+    function ranger(ordre) {
+      var poses = [];
+      ordre.forEach(function (b) {
+        var w = b.l, h = b.h, xs = [0];
+        poses.forEach(function (q) { xs.push(q.x + q.w + ECART); xs.push(q.x + q.w - w); });
+        var mieux = null;
+        xs.forEach(function (x0) {
+          if (x0 < 0 || x0 + w > utile + 0.5) return;
+          var y0 = 0;
+          poses.forEach(function (q) {
+            if (x0 < q.x + q.w + ECART && x0 + w + ECART > q.x) y0 = Math.max(y0, q.y + q.h + ECART);
+          });
+          if (!mieux || y0 < mieux.y - 0.5 || (Math.abs(y0 - mieux.y) <= 0.5 && x0 < mieux.x)) mieux = { x: x0, y: y0 };
         });
-        cx += b.l + ECART; h = Math.max(h, b.h);
+        if (!mieux) mieux = { x: 0, y: poses.reduce(function (s, q) { return Math.max(s, q.y + q.h + ECART); }, 0) };
+        poses.push({ b: b, x: mieux.x, y: mieux.y, w: w, h: h });
       });
-      hauteur += h + ECART; ligne = []; largeurLigne = 0;
+      var H = poses.reduce(function (s, q) { return Math.max(s, q.y + q.h); }, 0);
+      var W = poses.reduce(function (s, q) { return Math.max(s, q.x + q.w); }, 0);
+      return { poses: poses, H: H, W: W };
     }
-    boites.forEach(function (b) {
-      if (ligne.length && largeurLigne + ECART + b.l > utile) poserLigne();
-      largeurLigne += (ligne.length ? ECART : 0) + b.l;
-      ligne.push(b);
+    var rangement = ranger(boites);
+    if (boites.length > 2) {
+      var autre = ranger(boites.slice().sort(function (p, q) { return q.h - p.h || q.l - p.l; }));
+      if (autre.H < rangement.H * 0.92) rangement = autre;
+    }
+    var decale = marge + Math.max(0, (utile - rangement.W) / 2);
+    rangement.poses.forEach(function (q) {
+      q.b.g.forEach(function (i) {
+        noeuds[i].x = Math.max(marge + demi(i), Math.min(L - marge - demi(i), decale + q.x + (x[i] - q.b.x0)));
+        noeuds[i].y = marge + q.y + (y[i] - q.b.y0);
+      });
     });
-    poserLigne();
-    if (boites.length) hauteur += marge - ECART;
+    var hauteur = boites.length ? marge + rangement.H + marge : marge;
 
     // Les noms sans lien, en rangées sous le graphe.
     var titreSeuls = 0;
@@ -622,13 +661,36 @@
   }
 
   /**
+   * Les fiches de l'app (`FichesDiagramme`) posées sur le modèle : la couleur du TYPE de chaque nom
+   * — celle du graphe du coffre et des fiches —, et un cercle plus grand pour qui a une photo
+   * (Patrick, 6/12/2026 : « agrandir le cercle des entités et y mettre leur image », « utiliser des
+   * couleurs par type d'entités »). Un nom que l'analyse ne connaît pas prend le type des autres
+   * noms de son genre dans la liste (« Personnes »), sinon garde la couleur de la liste.
+   */
+  function avecFiches(m, eg) {
+    var f = eg.fiches;
+    if (!f) return m;
+    var genres = eg.section.noms, parGenre = {};
+    m.noeuds.forEach(function (n, i) {
+      var g = genres[i] && genres[i].genre, fi = f[n.nom];
+      if (g && fi && !parGenre[g]) parGenre[g] = fi;
+    });
+    return { liens: m.liens, ponts: m.ponts, noeuds: m.noeuds.map(function (n, i) {
+      var fi = f[n.nom] || (genres[i] && parGenre[genres[i].genre]);
+      var photo = !!(f[n.nom] && f[n.nom].photo);
+      return { nom: n.nom, couleur: fi ? 'rgb(' + fi.rgb + ')' : n.couleur, largeur: n.largeur, photo: photo,
+               rayon: photo ? Math.max(n.rayon * 1.45, 20) : n.rayon };
+    }) };
+  }
+
+  /**
    * Le placement pour une largeur et une forme (largeur sur hauteur visible : paysage > 1,
    * portrait < 1). Plusieurs proportions de grappe s'essaient : des grappes aplaties s'empilent,
    * des grappes rondes se rangent côte à côte ; on garde le dessin qui épouse le mieux la forme.
    */
   function calculer(m, L, forme, graine) {
     var noeuds = m.noeuds.map(function (n) {
-      return { nom: n.nom, couleur: n.couleur, rayon: n.rayon, largeur: n.largeur, x: 0, y: 0 };
+      return { nom: n.nom, couleur: n.couleur, rayon: n.rayon, largeur: n.largeur, photo: n.photo, x: 0, y: 0 };
     });
     var ls = m.liens.map(function (l) { var c = {}; for (var k in l) c[k] = l[k]; return c; });
     var essais = [Math.max(0.9, Math.min(3, forme * 1.3)), 1.4, 1.0], g = null, meilleur = Infinity, places = null;
@@ -684,7 +746,7 @@
     // Sur une diapositive, le dessin se fait plus étroit et s'agrandit à la largeur : les noms se
     // lisent de loin, comme le reste du texte projeté.
     var L = diapo ? Math.min(large, 820) : large;
-    var d = calculer(modele(eg), L, forme, parseInt(eg.cle, 36));
+    var d = calculer(avecFiches(modele(eg), eg), L, forme, parseInt(eg.cle, 36));
     var noeuds = d.noeuds, ls = d.liens;
     eg.dessin = d;
     eg.largeur = large;
@@ -725,7 +787,17 @@
       corps.style.animationDelay = (i * 0.012).toFixed(3) + 's';
       // Un fond plein d'abord : les liens s'arrêtent au bord du cercle au lieu de le traverser.
       svgEl('circle', { r: nd.rayon.toFixed(1), 'class': 'okia-eg-fond' }, corps);
-      svgEl('circle', { r: nd.rayon.toFixed(1), fill: 'rgba(' + c + ',.18)', stroke: 'rgb(' + c + ')', 'stroke-width': 2 }, corps);
+      var src = nd.photo && eg.fiches && eg.fiches[nd.nom] && eg.fiches[nd.nom].image;
+      if (nd.photo) {
+        var id = 'okia-eg-rond-' + (++numero);
+        var cp = svgEl('clipPath', { id: id }, corps);
+        svgEl('circle', { r: (nd.rayon - 1).toFixed(1) }, cp);
+        svgEl('image', { href: src || '', x: (-nd.rayon).toFixed(1), y: (-nd.rayon).toFixed(1),
+                         width: (2 * nd.rayon).toFixed(1), height: (2 * nd.rayon).toFixed(1),
+                         preserveAspectRatio: 'xMidYMid slice', 'clip-path': 'url(#' + id + ')', 'class': 'okia-eg-photo' }, corps);
+      }
+      svgEl('circle', { r: nd.rayon.toFixed(1), fill: src ? 'none' : 'rgba(' + c + ',.18)', stroke: 'rgb(' + c + ')',
+                        'stroke-width': nd.photo ? 2.5 : 2, 'class': 'okia-eg-anneau' }, corps);
       var t = svgEl('text', { y: (nd.rayon + 13).toFixed(1), 'text-anchor': 'middle', 'class': 'okia-eg-nom' }, corps);
       t.textContent = nd.nom.length > 28 ? nd.nom.slice(0, 26) + '…' : nd.nom;
       // Chaque nom flotte à son rythme : une ellipse de deux ou trois points, en sept à onze
@@ -744,6 +816,8 @@
     choisir(eg, eg.choisi);
     majPied(eg);
   }
+
+  var numero = 0;
 
   /* ---- La vie : les noms flottent doucement ------------------------------------------------ */
 
@@ -831,6 +905,24 @@
     }
     lignes.push(TXT('Toucher un nom montre ses liens ; le toucher encore ouvre sa fiche.'));
     p.textContent = lignes.join(' ');
+    // Les couleurs des types, dans l'ordre où ils paraissent.
+    var types = [], vus = {};
+    if (eg.fiches && eg.dessin) eg.dessin.noeuds.forEach(function (n) {
+      var fi = eg.fiches[n.nom];
+      if (fi && !vus[fi.type]) { vus[fi.type] = 1; types.push(fi); }
+    });
+    if (types.length) {
+      var lg = document.createElement('div');
+      lg.className = 'okia-eg-types';
+      types.forEach(function (fi) {
+        var t = document.createElement('span');
+        t.className = 'okia-eg-type';
+        t.style.setProperty('--okia-eg-rgb', fi.rgb);
+        t.textContent = fi.libelle;
+        lg.appendChild(t);
+      });
+      p.insertBefore(lg, p.firstChild);
+    }
     eg.carte.classList.toggle('okia-eg-attente', !!eg.attente);
   }
 
@@ -870,6 +962,22 @@
       var c = document.createElement('div');
       c.className = 'okia-eg-carte';
       c.innerHTML = '<div class="okia-eg-toile"></div><div class="okia-eg-pied"></div>';
+      // ⤢ : le diagramme en plein écran, où il se pince et s'agrandit (comme un diagramme Mermaid).
+      var z = document.createElement('button');
+      z.type = 'button';
+      z.className = 'okia-agrandir okia-eg-agrandir';
+      z.title = TXT('Plein écran');
+      z.setAttribute('aria-label', z.title);
+      z.innerHTML = ICONE_AGRANDIR;
+      z.addEventListener('click', function (ev) {
+        ev.preventDefault(); ev.stopPropagation();
+        if (!eg.dessin) return;
+        try {
+          window.webkit.messageHandlers.diagramTapped.postMessage({
+            svg: svgTexte(eg.dessin, eg.fiches).svg, title: eg.section.titre.textContent.trim() });
+        } catch (e) { /* navigateur */ }
+      });
+      c.appendChild(z);
       eg.section.titre.parentNode.insertBefore(c, eg.section.titre.nextSibling);
       eg.carte = c;
       c.__okiaEg = eg;
@@ -891,9 +999,46 @@
     void eg.carte.offsetWidth;
     eg.carte.classList.add('okia-eg-joue');
     dessiner(eg);
+    demanderFiches(eg);
     demanderPonts(eg);
     demanderRelations(eg);
     garder(eg);
+  }
+
+  /** Le type, la couleur et la photo de chaque nom, à l'app (l'analyse et le cache des photos). */
+  function demanderFiches(eg) {
+    if (eg.fichesDemandees) return;
+    var h = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.fichesEntites;
+    if (!h) return;
+    eg.fichesDemandees = true;
+    try { h.postMessage({ cle: eg.cle, entites: eg.section.noms.slice(0, MAX_NOMS).map(function (n) { return n.nom; }) }); }
+    catch (e) { /* navigateur */ }
+  }
+
+  /**
+   * La réponse : {nom: {type, rgb, libelle, photo, image}} — d'abord sans les images, puis avec.
+   * Les photos arrivées, le dessin ne bouge pas : la place des cercles était déjà prise.
+   */
+  function fiches(c, f) {
+    if (!f) return;
+    memeCle(c).forEach(function (eg) {
+      var avant = eg.fiches;
+      eg.fiches = f;
+      if (!(eg.on && eg.carte && !eg.carte.hidden)) return;
+      var memeForme = avant && Object.keys(f).every(function (k) {
+        return avant[k] && avant[k].rgb === f[k].rgb && !!avant[k].photo === !!f[k].photo;
+      });
+      if (!memeForme || !eg.dessin) { dessiner(eg); return; }
+      // Les photos, à leur place.
+      Array.prototype.forEach.call(eg.carte.querySelectorAll('.okia-eg-noeud'), function (gg) {
+        var nd = eg.dessin.noeuds[+gg.getAttribute('data-i')], fi = nd && f[nd.nom];
+        var img = gg.querySelector('.okia-eg-photo');
+        if (!fi || !fi.image || !img) return;
+        img.setAttribute('href', fi.image);
+        gg.querySelector('.okia-eg-anneau').setAttribute('fill', 'none');
+      });
+      majPied(eg);
+    });
   }
 
   /**
@@ -1049,7 +1194,7 @@
   function echapper(t) {
     return String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
   }
-  function svgTexte(d) {
+  function svgTexte(d, fiches) {
     var P = CLAIR, marge = 18, W = d.L + 2 * marge, H = d.H + 2 * marge, o = [];
     o.push('<svg xmlns="http://www.w3.org/2000/svg" width="' + W + '" height="' + H + '" viewBox="' +
            (-marge) + ' ' + (-marge) + ' ' + W + ' ' + H + '">');
@@ -1069,11 +1214,18 @@
              echapper(POLICE) + '" font-size="10" font-style="italic" font-weight="600" fill="' +
              (p.l.pont ? P.muted : P.accent) + '"' + halo + '>' + echapper(p.mot) + '</text>');
     });
-    d.noeuds.forEach(function (nd) {
+    d.noeuds.forEach(function (nd, i) {
       var c = couleur(nd), x = nd.x.toFixed(1), y = nd.y.toFixed(1), r = nd.rayon.toFixed(1);
+      var src = nd.photo && fiches && fiches[nd.nom] && fiches[nd.nom].image;
       o.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + P.fond + '"/>');
-      o.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="rgb(' + c + ')" fill-opacity="0.18" stroke="rgb(' +
-             c + ')" stroke-width="2"/>');
+      if (src) {
+        o.push('<clipPath id="r' + i + '"><circle cx="' + x + '" cy="' + y + '" r="' + (nd.rayon - 1).toFixed(1) + '"/></clipPath>');
+        o.push('<image href="' + src + '" x="' + (nd.x - nd.rayon).toFixed(1) + '" y="' + (nd.y - nd.rayon).toFixed(1) +
+               '" width="' + (2 * nd.rayon).toFixed(1) + '" height="' + (2 * nd.rayon).toFixed(1) +
+               '" preserveAspectRatio="xMidYMid slice" clip-path="url(#r' + i + ')"/>');
+      }
+      o.push('<circle cx="' + x + '" cy="' + y + '" r="' + r + '" fill="' + (src ? 'none' : 'rgb(' + c + ')') +
+             '" fill-opacity="0.18" stroke="rgb(' + c + ')" stroke-width="' + (src ? 2.5 : 2) + '"/>');
       o.push('<text x="' + x + '" y="' + (nd.y + nd.rayon + 13).toFixed(1) + '" text-anchor="middle" font-family="' +
              echapper(POLICE) + '" font-size="11" font-weight="600" fill="' + P.fg + '"' + halo + '>' +
              echapper(nd.nom.length > 28 ? nd.nom.slice(0, 26) + '…' : nd.nom) + '</text>');
@@ -1095,8 +1247,8 @@
       try {
         // Une page de Word : plutôt haute ; une diapositive : large.
         var diapo = dansDiapositive(carte), echelle = 2.5;
-        var d = calculer(modele(eg), diapo ? 820 : 720, diapo ? 2.1 : 1.35, parseInt(eg.cle, 36));
-        var r = svgTexte(d);
+        var d = calculer(avecFiches(modele(eg), eg), diapo ? 820 : 720, diapo ? 2.1 : 1.35, parseInt(eg.cle, 36));
+        var r = svgTexte(d, eg.fiches);
         var img = new Image();
         img.onload = function () {
           try {
@@ -1133,10 +1285,15 @@
     return eg ? eg.section.noms.map(function (n) { return n.nom; }) : [];
   }
 
+  var ICONE_AGRANDIR = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" ' +
+    'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
+    '<path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5"/></svg>';
+
   window.OKIA_ENTITES_GRAPHE = {
     poser: poser,
     permettre: permettre,
     relations: relations,
+    fiches: fiches,
     ponts: ponts,
     image: image,
     legende: legende,

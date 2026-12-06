@@ -1449,6 +1449,30 @@ Pris de l'ancienne « 1.7 — Le coffre » le 12 novembre 2026 :
         (écriture, réouverture sans réécriture, retour à la liste) ; insertion Swift essayée à
         part (même balise → rien, une seule balise, sans section → rien) ; Mac compilé.
         Pas vu : le chemin client → Mac de bout en bout (il faut un Mac fournisseur de ce build).
+- [x] **Le diagramme des entités : photos, couleurs par type, plein écran, place mieux utilisée** —
+      fait le 6/12/2026 (Patrick : « peut-on zoomer dans le diagramme. agrandir le cercle des
+      entités et y mettre leur image ? », « utiliser des couleurs par type d'entités », puis, capture
+      d'un iPad à l'appui, « il y a beaucoup de place perdue sur le diagramme », « essaie de bien
+      utiliser l'espace d'affichage ») :
+      - la couleur du TYPE que l'analyse connaît (personnes, organisations, entités géopolitiques,
+        lieux…), celle du graphe du coffre et des fiches, avec sa légende sous le diagramme ; un nom
+        inconnu de l'analyse prend le type des noms de son genre dans la liste, sinon la couleur de
+        la liste. La capture de Patrick : tout en orange, la liste n'avait qu'un genre ;
+      - la photo de la fiche dans un cercle agrandi (×1,45, 20 au moins), rognée sur son point fort
+        (`Cadrage`), 160 px en JPEG, depuis le cache des photos (`FichesDiagramme`, message
+        `fichesEntites`, au lecteur et au diaporama) ; les types d'abord, les photos ensuite, posées
+        à leur place sans redessiner ; aussi dans l'image des exports et le plein écran ;
+      - ⤢ dans le coin de la carte : le diagramme en plein écran, où il se pince et s'agrandit
+        (la vue des diagrammes Mermaid) ; caché sur les diapositives ;
+      - la place : chaque grappe est TOURNÉE dans le sens de l'écran (axe long couché en paysage,
+        debout en portrait) au lieu d'être étirée — une chaîne de noms s'allongeait sur toute la
+        hauteur ; puis les grappes se rangent comme des pièces, chacune au plus haut qu'elle peut,
+        contre le bord ou contre une autre, au lieu de lignes qui prenaient la hauteur de leur plus
+        grande grappe ; deux ordres essayés, le plus court gardé. Au banc, sur le cas de la capture
+        (chaîne de cinq noms, noms seuls reliés par des ponts) : 745 → 507 points de haut ;
+      - vu au navigateur (couleurs, six photos, légende, ⤢, rangement) et au simulateur (couleurs,
+        légende, plein écran avec pincement et +/−) ; Mac compilé. Pas vu dans l'app : les photos
+        (les entités du coffre d'essai n'ont pas de fiche Wikidata).
 - [ ] **Lecture à voix haute** par les voix de l'appareil (`AVSpeechSynthesizer`), dans les quinze
       langues, le passage lu surligné.
 - [ ] **Widgets et contrôles** : le dernier rapport fornews et les documents récents sur l'écran
