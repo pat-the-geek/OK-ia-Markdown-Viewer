@@ -934,8 +934,9 @@ par mégarde coupait l'iPhone de son coffre.
             (4 annotations, 2 documents, un document annoté hors du coffre écarté, un diaporama à
             notes de l'orateur reconnu). Pas vu : la mise à jour après une annotation posée à
             l'écran.
-      - [ ] Essayer le dossier ouvert dans Claude Code, Codex et VS Code ; le réglage n'a pas été vu
-            à l'écran (popover des réglages du coffre).
+      - [→] Essayer le dossier ouvert dans Claude Code, Codex et VS Code ; le réglage n'a pas été vu
+            à l'écran (popover des réglages du coffre). **Reporté à la 1.7 le 7/12/2026** (Patrick :
+            « Reporter à la 1.7 ») : TACHES-1.7.md, point 2 ter.
 
       **B. Le serveur MCP du coffre (Mac, option Analytic).**
       - **Le modèle** : celui de fornews.ai, en reprenant le cœur MCP de l'édition Agence

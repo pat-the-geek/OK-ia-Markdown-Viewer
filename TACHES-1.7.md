@@ -14,7 +14,7 @@ même Private Cloud Compute), pas de pistage. La lecture reste gratuite.
 | Version | Thème | Contenu |
 |---|---|---|
 | 1.6 | Le coffre ouvert à vos assistants | revue le 13/11/2026 : un coffre qui s'explique (`AGENTS.md`), un serveur MCP sur Mac, « Envoyer à un assistant », puis l'interrogation sur l'appareil (TACHES-1.6.md) |
-| 1.7 | Écrire | l'éditeur de documents (1), l'éditeur de présentations (1 bis, avec six idées reprises d'iA Presenter), écrire avec l'IA de l'appareil (1 ter), des diagrammes sur demande (1 quater), parler à l'IA (1 quinquies), piloter l'éditeur par MCP depuis Claude ou Codex (1 sexies), les modèles (2), deux widgets et une commande du Centre de contrôle reportés de la 1.6 (2 bis) ; ~~comparer deux versions (3)~~ avancé à la 1.6 |
+| 1.7 | Écrire | l'éditeur de documents (1), l'éditeur de présentations (1 bis, avec six idées reprises d'iA Presenter), écrire avec l'IA de l'appareil (1 ter), des diagrammes sur demande (1 quater), parler à l'IA (1 quinquies), piloter l'éditeur par MCP depuis Claude ou Codex (1 sexies), les modèles (2), deux widgets et une commande du Centre de contrôle reportés de la 1.6 (2 bis), l'essai d'`AGENTS.md` dans les assistants (2 ter) ; ~~comparer deux versions (3)~~ avancé à la 1.6 |
 | 1.8 | Le coffre qui veille | étiquettes (4) ; ~~liens entre documents (5), surveiller un nom (6), frise (7), réseau des entités (8)~~ avancés à la 1.6 |
 
 **29/11/2026** : les points 3, 5, 6, 7 et 8 passent à la 1.6 (Patrick : « Ajoute tous dans 1.6 »,
@@ -565,6 +565,17 @@ semaine » (`Widget/PointSemaineWidget.swift`, TACHES-1.6.md point 10) ; le rest
       appui sur l'un l'ouvre.
 - [ ] **La recherche dans le coffre depuis le Centre de contrôle** : une commande (`ControlWidget`)
       qui ouvre md Viewer sur la recherche du coffre.
+
+### 2 ter. AGENTS.md essayé dans les assistants — reporté de la 1.6 (7/12/2026)
+
+Patrick, le 7/12/2026 : « Reporter à la 1.7 ». La 1.6 écrit `AGENTS.md` dans le coffre (réglage
+coupé par défaut, popover des réglages du coffre ; TACHES-1.6.md, « Le coffre ouvert à vos
+assistants », point A) ; il n'a été vu qu'au simulateur iPad, sur un coffre d'essai.
+
+- [ ] **Ouvrir le dossier du coffre dans Claude Code, Codex et VS Code** et voir si chacun lit
+      `AGENTS.md` et s'en sert (où sont les documents, les annotations, les diaporamas).
+- [ ] **Voir le réglage à l'écran** (popover des réglages du coffre), et la mise à jour du fichier
+      après une annotation posée à l'écran.
 
 ---
 
