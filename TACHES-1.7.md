@@ -101,6 +101,35 @@ modèles et la comparaison.
 - conflit : le même fichier modifié dans TextEdit sur le Mac pendant l'édition sur l'iPad ;
 - Duo plié et déplié, clavier matériel sur iPad, Mac.
 
+**Où on en est (8/12/2026, projet en 1.7, build 245 inchangé, rien d'envoyé) :**
+
+- **Fait** (`EditeurDocumentView.swift`, `EditionDocument.swift`) :
+  - « Modifier » (⌘E) dans la barre et le menu « … » du lecteur, seulement sur un fichier
+    modifiable (`EditionDocument.modifiable` : comme les notes de l'orateur, et pas la copie en cache
+    d'un document du Mac relié) ;
+  - texte TextKit 2 coloré ; aperçu `render.js` côte à côte dès 600 pt de large (Duo déplié, iPad,
+    Mac), bascule Texte / Aperçu sur l'iPhone et le Duo plié ; l'aperçu suit le titre où est le
+    curseur ;
+  - barre de mise en forme : titres 1–4, gras ⌘B, italique ⌘I, barré, code, listes, tâches,
+    citation, lien ⌘K, tableau, bloc de code, séparateur ; diagramme Mermaid et carte depuis le menu ;
+  - images `data:` repliées en puce `⟦image N⟧`, en-tête YAML dans la feuille « Propriétés », bloc
+    des annotations jamais montré et toujours réécrit ;
+  - enregistrement automatique 2 s après la dernière frappe, ⌘S, en quittant et en passant en
+    arrière-plan ; annuler / rétablir ; annotations passées sous la nouvelle clé ;
+  - conflit : « Garder les deux » (copie « nom (ma version).md » à côté) / « Garder la mienne » /
+    « Prendre l'autre » / « Plus tard » ;
+  - « Nouveau document » en tête du menu du dossier de l'accueil, au mois en cours du coffre ; caché
+    en mode client ;
+  - textes en 15 langues.
+- **Essais passés au simulateur** (iPhone 18 Pro Max, Duo plié et déplié) : en-tête YAML et image
+  `data:` intacts après enregistrement ; surlignage gardé sous la nouvelle clé, dans l'app et dans
+  le bloc du fichier ; conflit détecté après une modification extérieure, « Garder les deux » crée
+  la copie ; nouveau document créé et ouvert au clavier.
+- **Reste à faire :** insérer une image (Photos, Fichiers) ; toucher l'aperçu pour placer le
+  curseur ; « Dupliquer pour modifier » sur une carte ; « Enregistrer une copie dans le coffre » pour
+  les documents non modifiables ; « Comparer » dans le choix du conflit ; essais sur iPad (clavier
+  matériel) et sur Mac ; le bouton « Plus tard » est compilé mais pas encore réessayé.
+
 ### 1 bis. L'éditeur de présentations
 
 Le format ne change pas : un document Markdown, des diapositives séparées par `---`, les notes en

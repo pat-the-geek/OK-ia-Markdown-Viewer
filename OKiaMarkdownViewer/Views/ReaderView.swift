@@ -27,6 +27,8 @@ struct ReaderView: View {
     @State private var sharePayload: SharePayload?
     /// 1.6 : « Envoyer à un assistant », ce document seul.
     @State private var dossierAssistant: DemandeDossier?
+    /// 1.7 : le document ouvert dans l'éditeur.
+    @State private var edition: MarkdownDocument?
     @State private var externalLink: ExternalLink?
     @State private var showTextSize = false
     @State private var showSummary = false
@@ -379,6 +381,13 @@ struct ReaderView: View {
         .fullScreenCover(item: $tappedCarte) { carte in
             CarteZoomView(carte: carte)
         }
+        // 1.7 : l'éditeur. Au retour, le lecteur montre le texte enregistré.
+        .fullScreenCover(item: $edition) { d in
+            EditeurDocumentView(document: d) { fini in
+                edition = nil
+                if fini.text != document.text { store.document = fini }
+            }
+        }
         // Le diaporama a pu annoter le document : le lecteur relit ses annotations au retour.
         .onChange(of: presenting) { _, ouvert in if !ouvert { annotationsDoc.charger(document) } }
         .fullScreenCover(isPresented: $presenting) {
@@ -608,6 +617,11 @@ struct ReaderView: View {
             annotationsDoc.livre = livre
             web.onAnnotationsOrphelines = { [weak annotationsDoc] in annotationsDoc?.signalerOrphelines($0) }
             annotationsDoc.charger(document)
+            // 1.7 : « Nouveau document » ouvre le document créé dans l'éditeur.
+            if let u = store.editionDemandee, u.cheminSansDisque == document.sourceURL?.cheminSansDisque {
+                store.editionDemandee = nil
+                modifier()
+            }
             web.onEntite = { toucherEntite($0) }
             // 1.6 : un [[Titre]] ouvre le document du coffre de ce nom, sinon la fiche de l'entité.
             web.onWikiLien = { nom in
@@ -1339,6 +1353,7 @@ struct ReaderView: View {
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
+                boutonModifier
                 boutonPartage
                 boutonOuvrir
             }
@@ -1350,10 +1365,10 @@ struct ReaderView: View {
     /// sont en colonne et le titre garde sa rangée.
     private var titreEnVerre: Bool { tailleHorizontale != .compact && !appareilPliable && largeurTitre >= 120 }
 
-    /// Ce que la barre peut laisser au titre : maison et commandes en prennent environ 870 points
-    /// (820 avant le bouton d'écoute). Sur iPad tenu droit, un titre trop large faisait tomber le
+    /// Ce que la barre peut laisser au titre : maison et commandes en prennent environ 920 points
+    /// (820 avant le bouton d’écoute, 870 avant « Modifier », 1.7). Sur iPad tenu droit, un titre trop large faisait tomber le
     /// groupe du bouton Aa — et avec lui la taille du texte et le livre (Patrick).
-    private var largeurTitre: CGFloat { min(360, max(0, tailleEcran.width - 870)) }
+    private var largeurTitre: CGFloat { min(360, max(0, tailleEcran.width - 920)) }
 
     // MARK: Les commandes
 
@@ -1496,6 +1511,24 @@ struct ReaderView: View {
         }
         .teinteBarre()
         .accessibilityLabel(tr("Annoter"))
+    }
+
+    /// 1.7 : écrire le document — pour tous, dans un fichier Markdown où l'app peut écrire.
+    @ViewBuilder private var boutonModifier: some View {
+        if EditionDocument.modifiable(document) {
+            Button { modifier() } label: { Label(tr("Modifier"), systemImage: "square.and.pencil") }
+                .teinteBarre()
+                .keyboardShortcut("e", modifiers: .command)
+                .accessibilityLabel(tr("Modifier"))
+        }
+    }
+
+    private func modifier() {
+        guard EditionDocument.modifiable(document) else { return }
+        annotationsDoc.actif = false
+        isSearching = false
+        ecoute.arreter()
+        edition = NotesOrateur.aJour(document)
     }
 
     /// Avant l'achat, l'option se présente (l'aperçu des entités) au lieu d'ouvrir la palette.
@@ -1679,6 +1712,9 @@ struct ReaderView: View {
                 .disabled(web.toc.isEmpty)
             Button { ouvrir(.entites) } label: { Label(tr("Entités"), systemImage: "person.2") }
             Button { annoter() } label: { Label(tr("Annoter"), systemImage: "pencil.tip.crop.circle") }
+            if EditionDocument.modifiable(document) {
+                Button { modifier() } label: { Label(tr("Modifier"), systemImage: "square.and.pencil") }
+            }
             // 1.6 : l'écoute du document.
             Button { if ecoute.etat == .arret { ecouter() } else { ecoute.arreter() } } label: {
                 Label(ecoute.etat == .arret ? tr("Écouter le document") : tr("Arrêter l’écoute"),

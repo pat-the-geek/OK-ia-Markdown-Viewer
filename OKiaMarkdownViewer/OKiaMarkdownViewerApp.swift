@@ -133,6 +133,8 @@ final class DocumentStore: ObservableObject {
     @Published var entiteDemandee: String?
     /// L'annotation touchée dans la liste de toutes les annotations (1.5.1) : le lecteur y défile.
     @Published var annotationDemandee: String?
+    /// 1.7 : le document qui s'ouvre (« Nouveau document ») part dans l'éditeur.
+    @Published var editionDemandee: URL?
     /// Une action de Raccourcis (1.4) demande au lecteur d'ouvrir les entités du document.
     @Published var entitesDemandees = false
     /// 1.6 : Raccourcis (`EnvoyerAssistantIntent`) demande le dossier d'un document pour un assistant.
@@ -886,6 +888,8 @@ struct OKiaMarkdownViewerApp: App {
             // Avec son fichier : les notes de l'orateur (1.5) s'y écrivent, comme dans un vrai document.
             let (lu, integrees) = AnnotationsIntegrees.separer(texte)
             store.document = MarkdownDocument(filename: name, text: lu, sourceURL: URL(fileURLWithPath: chemin), integrees: integrees)
+            // OKIA_EDITER : le document s'ouvre dans l'éditeur (1.7).
+            if env["OKIA_EDITER"] != nil { store.editionDemandee = URL(fileURLWithPath: chemin) }
         }
         // OKIA_COFFRE=<dossier> : le coffre, sans le sélecteur (un dossier du conteneur au simulateur) ;
         // OKIA_MARQUE=<fond>|<accent>|<police> : le thème « à vos couleurs » (1.6), sans sa feuille.
