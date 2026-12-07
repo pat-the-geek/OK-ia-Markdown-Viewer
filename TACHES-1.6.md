@@ -844,14 +844,15 @@ Mac ». Le plan détaillé : PLAN-FOURNISSEUR-CLIENT.md.
       l'option n'est pas encore vérifiée au lancement (elle sortait pour de bon). Vu au
       simulateur : un document ajouté au coffre du Mac arrive sur l'iPhone en 10 s, retiré il en
       part en 10 s.
-- [ ] **8. Le site et l'aide.** Le site, fait le 6/12/2026 : la page « Partager le coffre de votre
+- [x] **8. Le site et l'aide.** Le site, fait le 6/12/2026 : la page « Partager le coffre de votre
       Mac » (`mdviewer/partage-mac.html`, FR/EN, OK-ia#746), reliée depuis la page MCP, la
       confidentialité, `mdviewer-kb.md` et le plan du site ; la confidentialité disait déjà que rien
       ne passe par OK-ia. L'app, le même jour : sous le choix du mode (Réglages ▸ Base locale du
       coffre), « Fournisseur et Client passent par Tailscale : installez-le sur le Mac et sur chaque
       appareil, connecté au même compte. » et un lien vers la page (en anglais hors du français),
-      quinze langues ; vu au simulateur, Mac compilé. Reste : un lien depuis la page produit, à la
-      mise en vente.
+      quinze langues ; vu au simulateur, Mac compilé. À la mise en vente, le 7/12/2026 (Patrick :
+      « Fusionne », OK-ia#748) : la page produit et la feuille de route passent la 1.6 « en vente »
+      et renvoient vers la page, en français et en anglais.
 
 ## Le mode serveur du Mac (demandé le 30/11/2026)
 
