@@ -824,7 +824,9 @@ par ia ») — dans l'éditeur (1), avec l'option Analytic comme le reste de l'�
 
 ## À décider par Patrick
 
-- La répartition ci-dessus, et l'ordre : l'éditeur d'abord ?
+- ~~La répartition ci-dessus~~ **Tout reste dans la 1.7** (8/12/2026, Patrick : « Pour le moment on
+  garde tout dans la 1.7. On développe tellement vite ») : pas de 1.7.x ni de report à la 1.8.
+  Reste l'ordre : l'éditeur d'abord ?
 - ~~Écrire un document : pour tous, ou dans l'option Analytic ?~~ **Pour tous** (13/11/2026).
 - Les outils d'écriture du système : les laisser actifs (après vérification) ou les remplacer par
   nos seules commandes ?
