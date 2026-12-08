@@ -152,6 +152,15 @@ MacBook relié par ce lien. **Validé par Patrick le 8/12/2026 (build 262)** : q
 à l'iMac, le lien envoyé par AirDrop — « ça marche du tonnerre ». Clients nommés par Patrick :
 l'iPhone Duo, le MacBook Air et l'iPad Air.
 
+**Tests automatiques de la frappe Markdown** (Patrick, 8/12/2026 : « comment peut-on automatiser le
+test de l'éditeur markdown » → « Oui, commence ») : cible `TestsEditeur` (paquet de tests Mac, sans
+l'app ni simulateur, Swift Testing), `Tests/Editeur/FrappeMarkdownTests.swift` : Retour, Effacer,
+Tab / Maj-Tab, renumérotation, boutons puce / numéro / case, adresse collée sur une sélection,
+reconnaissance des lignes — environ 70 cas, notation « | » pour le curseur. `scripts/tests.sh`
+(≈ 9 s) ; `deploy-testflight.sh` les lance avant d'archiver et s'arrête s'ils échouent. Contre-
+épreuve faite : un cas faussé exprès est bien signalé. Suite possible : le nom par défaut et
+l'en-tête (`EditionDocument`), le rendu de `render.js`, quelques parcours XCUITest.
+
 **Un Mac client ne sert pas de coffre aux assistants** (Patrick, 8/12/2026 : un MacBook client d'un
 iMac peut-il ouvrir son serveur MCP et laisser une IA lire le coffre « via la machine relai » ?).
 Non : en mode client, le Mac ne lit pas son disque, mais son serveur MCP lisait `VaultStore` et le
