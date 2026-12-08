@@ -23,12 +23,15 @@ struct MarkdownWebView: UIViewRepresentable {
     /// Draw the document header (big title + meta bar). The chat sheet turns it off: it
     /// already shows the title, and an H1 per render would eat the top of the thread.
     var showsHeader: Bool = true
+    /// 1.7 : l'aperçu de l'éditeur. Un toucher y place le curseur du texte (`blocTouche`) au lieu
+    /// d'ouvrir un diagramme ou une image en grand.
+    var edition: Bool = false
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -167,13 +170,34 @@ struct MarkdownWebView: UIViewRepresentable {
         }
 
         func renderCurrentDocument() {
-            guard let webView else { return }
+            guard webView != nil else { return }
             let doc = parent.document
-            guard let mdJSON = jsonString(doc.text),
-                  let nameJSON = jsonString(doc.filename) else { return }
             loadedDocumentID = doc.id
             loadedText = doc.text
             loadedFilename = doc.filename
+            // 1.7 : les images rangées à côté du document (`images/photo.jpg`) — la page ne lit que
+            // ses propres fichiers. Lues hors du fil principal, passées en `data:` le temps du rendu.
+            if let source = doc.sourceURL, source.isFileURL,
+               doc.text.contains("![") || doc.text.range(of: "<img", options: .caseInsensitive) != nil {
+                let texte = doc.text
+                let racine = MainActor.assumeIsolated { VaultStore.partage.resolveFolder() }
+                let id = doc.id
+                Task { @MainActor [weak self] in
+                    let rendu = await Task.detached(priority: .userInitiated) {
+                        ImagesLocales.integrer(texte, source: source, racine: racine)
+                    }.value
+                    guard let self, self.loadedDocumentID == id else { return }
+                    self.rendre(rendu ?? texte, nom: doc.filename)
+                }
+                return
+            }
+            rendre(doc.text, nom: doc.filename)
+        }
+
+        private func rendre(_ texte: String, nom: String) {
+            guard let webView,
+                  let mdJSON = jsonString(texte),
+                  let nameJSON = jsonString(nom) else { return }
             let call = parent.showsHeader
                 ? "window.OKIA.render(\(mdJSON), \(nameJSON))"
                 : "window.OKIA.renderPlain(\(mdJSON))"
@@ -181,7 +205,7 @@ struct MarkdownWebView: UIViewRepresentable {
             let theme = parent.webController.themeScript
             // L'option, avant le rendu : les tableaux reçoivent leur pastille de graphique avec elle.
             analytic = AchatAnalytic.partage.acces
-            webView.evaluateJavaScript("window.okiaAnalytic = \(AchatAnalytic.partage.acces); window.OKIA && (\(theme), \(call));", completionHandler: nil)
+            webView.evaluateJavaScript("window.okiaAnalytic = \(AchatAnalytic.partage.acces); window.okiaEdition = \(parent.edition); window.OKIA && (\(theme), \(call));", completionHandler: nil)
         }
 
         private func jsonString(_ value: String) -> String? {
@@ -212,6 +236,10 @@ struct MarkdownWebView: UIViewRepresentable {
                 }
             case "tapPage":
                 parent.webController.onTapPage?()
+            case "blocTouche":
+                if let d = message.body as? [String: Any] {
+                    parent.webController.onBlocTouche?(d["titre"] as? String ?? "", d["texte"] as? String ?? "")
+                }
             case "entiteTapped":
                 if let d = message.body as? [String: Any], let nom = d["nom"] as? String, !nom.isEmpty {
                     parent.webController.onEntite?(nom)

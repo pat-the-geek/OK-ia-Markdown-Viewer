@@ -1,5 +1,7 @@
 import SwiftUI
 import UIKit
+import PhotosUI
+import UniformTypeIdentifiers
 
 // 1.7 — L'éditeur de documents (TACHES-1.7.md, point 1). Le modèle est dans `EditionDocument.swift`.
 //
@@ -21,6 +23,16 @@ struct EditeurDocumentView: View {
     @State private var diagrammeTouche: TappedDiagram?
     @State private var imageTouchee: TappedImage?
     @State private var largeur: CGFloat = 0
+    // Les images (Patrick, 8/12/2026) : un lien (web ou fichier) ou intégrée dans le .md.
+    @State private var choixPhotos = false
+    @State private var photo: PhotosPickerItem?
+    @State private var choixFichier = false
+    @State private var demandeAdresse = false
+    @State private var adresseImage = "https://"
+    @State private var imageChoisie: ImageChoisie?
+    @State private var erreurImage: String?
+    /// Les différences entre ma version et l'autre, pendant un conflit.
+    @State private var comparaison: ComparaisonConflit?
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("okia.readerTheme") private var readerTheme = ReaderTheme.okia.rawValue
     @AppStorage("okia.fontScale") private var fontScale: Double = 1.0
@@ -78,6 +90,12 @@ struct EditeurDocumentView: View {
             web.setFontScale(fontScale)
             texte.apercu = web
             texte.apercuVisible = coteACote || mode == .apercu
+            // Toucher l'aperçu place le curseur sur ce passage ; sur l'iPhone, on revient au texte.
+            web.onBlocTouche = { [weak texte] titre, passage in
+                guard let texte else { return }
+                if !coteACote { mode = .texte }
+                DispatchQueue.main.async { texte.placer(titre: titre, passage: passage) }
+            }
         }
         .onChange(of: coteACote) { _, c in texte.apercuVisible = c || mode == .apercu }
         // Le sommaire de l'aperçu arrive après son rendu : le curseur posé avant y est suivi alors.
@@ -91,12 +109,66 @@ struct EditeurDocumentView: View {
         }
         .onChange(of: session.etat) { _, e in if e == .conflit { alerteConflit = true } }
         .alert(tr("Ce document a changé ailleurs"), isPresented: $alerteConflit) {
+            Button(tr("Comparer")) { comparer() }
             Button(tr("Garder les deux")) { Task { await session.garderLesDeux() } }
             Button(tr("Garder la mienne")) { Task { await session.garderLaMienne() } }
             Button(tr("Prendre l’autre"), role: .destructive) { session.prendreLAutre() }
             Button(tr("Plus tard"), role: .cancel) {}
         } message: {
             Text(tr("Le fichier a été modifié par un autre appareil ou une autre app pendant que vous l’écriviez. « Garder les deux » enregistre votre version dans une copie à côté, puis ouvre l’autre."))
+        }
+        .photosPicker(isPresented: $choixPhotos, selection: $photo, matching: .images)
+        .onChange(of: photo) { _, p in
+            guard let p else { return }
+            photo = nil
+            Task { await chargerPhoto(p) }
+        }
+        .fileImporter(isPresented: $choixFichier, allowedContentTypes: [.image]) { r in
+            if case .success(let u) = r { Task { await chargerFichier(u) } }
+        }
+        .alert(tr("Image depuis le web"), isPresented: $demandeAdresse) {
+            TextField("https://", text: $adresseImage)
+                .keyboardType(.URL)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button(tr("Lier")) { lierAdresse() }
+            Button(tr("Intégrer")) { Task { await integrerAdresse() } }
+            Button(tr("Annuler"), role: .cancel) {}
+        } message: {
+            Text(tr("« Lier » garde l’adresse : l’image s’affiche tant que le site la publie. « Intégrer » la télécharge dans le document."))
+        }
+        .confirmationDialog(tr("Insérer l’image"), isPresented: Binding(get: { imageChoisie != nil },
+                                                                       set: { if !$0 { imageChoisie = nil } }),
+                            titleVisibility: .visible, presenting: imageChoisie) { img in
+            if session.dansLeCoffre {
+                Button(img.fichier.map { session.dansLeCoffre($0) } == true
+                       ? tr("Lien vers ce fichier du coffre") : tr("Lien vers une copie à côté du document")) {
+                    Task { await lier(img) }
+                }
+            }
+            Button(tr("Intégrée dans le document")) { Task { await integrer(img) } }
+            Button(tr("Annuler"), role: .cancel) {}
+        } message: { _ in
+            Text(session.dansLeCoffre
+                 ? tr("Un lien garde le document léger, mais l’image doit voyager avec lui. Intégrée, elle est dans le fichier .md : plus lourd, mais rien ne se perd.")
+                 : tr("Ce document est hors du coffre : l’image ne peut qu’être intégrée dans le fichier .md."))
+        }
+        .alert(tr("Image non insérée"), isPresented: Binding(get: { erreurImage != nil },
+                                                            set: { if !$0 { erreurImage = nil } })) {
+            Button(tr("OK"), role: .cancel) {}
+        } message: {
+            Text(erreurImage ?? "")
+        }
+        .sheet(item: $comparaison) { c in
+            ComparaisonConflitView(changements: c.changements) { choix in
+                comparaison = nil
+                switch choix {
+                case .lesDeux: Task { await session.garderLesDeux() }
+                case .laMienne: Task { await session.garderLaMienne() }
+                case .lAutre: session.prendreLAutre()
+                case .plusTard: break
+                }
+            }
         }
         .sheet(isPresented: $proprietes) {
             ProprietesView(entete: $session.entete)
@@ -117,7 +189,8 @@ struct EditeurDocumentView: View {
                         tappedImage: $imageTouchee,
                         onTitle: { _ in },
                         webController: web,
-                        onExternalLink: { _ in })
+                        onExternalLink: { _ in },
+                        edition: true)
             .background(Color(uiColor: .secondarySystemBackground))
             .onReceive(session.$apercu) { _ in
                 // Le nouveau rendu repart de la même place.
@@ -226,6 +299,16 @@ struct EditeurDocumentView: View {
                 bouton(.citation, "text.quote", tr("Citation"))
                 Divider().frame(height: 22)
                 bouton(.lien, "link", tr("Lien"), raccourci: "k")
+                Menu {
+                    Button { choixPhotos = true } label: { Label(tr("Photos…"), systemImage: "photo.on.rectangle") }
+                    Button { choixFichier = true } label: { Label(tr("Fichiers…"), systemImage: "folder") }
+                    Button { adresseImage = "https://"; demandeAdresse = true } label: {
+                        Label(tr("Adresse web…"), systemImage: "globe")
+                    }
+                } label: {
+                    Image(systemName: "photo").frame(width: 36, height: 32)
+                }
+                .accessibilityLabel(tr("Image"))
                 bouton(.tableau, "tablecells", tr("Tableau"))
                 bouton(.blocCode, "curlybraces", tr("Bloc de code"))
                 bouton(.separateur, "minus", tr("Séparateur"))
@@ -249,6 +332,95 @@ struct EditeurDocumentView: View {
         }
     }
 
+    /// Ce qui distingue l'autre version de la mienne : ses paragraphes à elle, et les miens.
+    private func comparer() {
+        guard let autre = session.autre else { return }
+        let mienne = session.complet
+        Task {
+            let c = await Task.detached(priority: .userInitiated) {
+                VersionsLues.comparer(ancien: mienne, nouveau: autre, depuis: Date())
+            }.value
+            comparaison = ComparaisonConflit(changements: c)
+        }
+    }
+
+    // MARK: Les images
+
+    private func chargerPhoto(_ p: PhotosPickerItem) async {
+        guard let octets = try? await p.loadTransferable(type: Data.self) else {
+            erreurImage = tr("Cette photo n’a pas pu être lue."); return
+        }
+        let f = DateFormatter()
+        f.dateFormat = "yyyy-MM-dd-HHmmss"
+        imageChoisie = ImageChoisie(octets: octets, type: p.supportedContentTypes.first,
+                                    nom: "photo-" + f.string(from: Date()))
+    }
+
+    private func chargerFichier(_ u: URL) async {
+        let octets: Data? = await Task.detached(priority: .userInitiated) {
+            let ouvert = u.startAccessingSecurityScopedResource()
+            defer { if ouvert { u.stopAccessingSecurityScopedResource() } }
+            var lu: Data?
+            NSFileCoordinator().coordinate(readingItemAt: u, options: [], error: nil) { c in lu = try? Data(contentsOf: c) }
+            return lu
+        }.value
+        guard let octets else { erreurImage = tr("Ce fichier n’a pas pu être lu."); return }
+        imageChoisie = ImageChoisie(octets: octets, type: UTType(filenameExtension: u.pathExtension.lowercased()),
+                                    nom: u.deletingPathExtension().lastPathComponent, fichier: u)
+    }
+
+    /// Un lien : le fichier du coffre tel quel, sinon une copie dans `images/` à côté du document.
+    private func lier(_ img: ImageChoisie) async {
+        let dossier = session.url.deletingLastPathComponent()
+        if let f = img.fichier, session.dansLeCoffre(f) {
+            texte.insererImage(legende: img.legende, adresse: ImageChoisie.cheminRelatif(de: f, depuis: dossier))
+            return
+        }
+        let document = session.url
+        let racine = VaultStore.partage.resolveFolder()
+        let resultat: Result<String, Error>? = await Task.detached(priority: .userInitiated) {
+            guard let p = img.preparer(integree: false) else { return nil }
+            return Result { try ImageChoisie.copier(p.octets, nom: img.nom, ext: p.ext, aCoteDe: document, racine: racine) }
+        }.value
+        switch resultat {
+        case .success(let chemin)?: texte.insererImage(legende: img.legende, adresse: chemin)
+        case .failure(let e)?: erreurImage = e.localizedDescription
+        case nil: erreurImage = tr("Ce fichier n’est pas une image lisible.")
+        }
+    }
+
+    /// Intégrée : l'image en `data:` dans le fichier, repliée dans le texte en « ⟦image N⟧ ».
+    private func integrer(_ img: ImageChoisie) async {
+        let adresse = await Task.detached(priority: .userInitiated) { img.adresseData() }.value
+        guard let adresse else { erreurImage = tr("Ce fichier n’est pas une image lisible."); return }
+        texte.insererImage(legende: img.legende, adresse: session.ajouterImage(adresse))
+    }
+
+    private var adresseWeb: URL? {
+        let t = adresseImage.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let u = URL(string: t), let s = u.scheme?.lowercased(), ["http", "https"].contains(s), u.host != nil else { return nil }
+        return u
+    }
+
+    private func lierAdresse() {
+        guard let u = adresseWeb else { erreurImage = tr("Cette adresse n’est pas une adresse web."); return }
+        let nom = u.deletingPathExtension().lastPathComponent
+        let img = ImageChoisie(octets: Data(), type: nil, nom: nom.isEmpty || nom == "/" ? tr("image") : nom, adresseWeb: u)
+        texte.insererImage(legende: img.legende, adresse: u.absoluteString)
+    }
+
+    private func integrerAdresse() async {
+        guard let u = adresseWeb else { erreurImage = tr("Cette adresse n’est pas une adresse web."); return }
+        do {
+            let (octets, reponse) = try await URLSession.shared.data(from: u)
+            let type = reponse.mimeType.flatMap { UTType(mimeType: $0) } ?? UTType(filenameExtension: u.pathExtension.lowercased())
+            let nom = u.deletingPathExtension().lastPathComponent
+            await integrer(ImageChoisie(octets: octets, type: type, nom: nom.isEmpty || nom == "/" ? tr("image") : nom, adresseWeb: u))
+        } catch {
+            erreurImage = error.localizedDescription
+        }
+    }
+
     private func terminer() {
         Task {
             await session.enregistrer()
@@ -256,6 +428,72 @@ struct EditeurDocumentView: View {
             var d = MarkdownDocument(filename: session.nom, text: session.complet, sourceURL: session.url)
             d.integrees = document.integrees
             onFin(d)
+        }
+    }
+}
+
+// MARK: - Comparer, pendant un conflit
+
+private struct ComparaisonConflit: Identifiable {
+    let id = UUID()
+    let changements: VersionsLues.Changements
+}
+
+/// Les paragraphes qui ne sont que dans l'autre version, et ceux qui ne sont que dans la mienne —
+/// puis le choix, sans repasser par l'alerte.
+private struct ComparaisonConflitView: View {
+    enum Choix { case lesDeux, laMienne, lAutre, plusTard }
+    let changements: VersionsLues.Changements
+    var choisir: (Choix) -> Void
+    private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
+
+    var body: some View {
+        NavigationStack {
+            List {
+                if changements.vide {
+                    Text(tr("Les deux versions ont les mêmes paragraphes ; seuls des espaces ou l’ordre diffèrent."))
+                        .foregroundStyle(.secondary)
+                }
+                section(tr("Seulement dans l’autre version"), changements.ajoutes, couleur: orange)
+                section(tr("Seulement dans la vôtre"), changements.retires, couleur: .blue)
+            }
+            .navigationTitle(tr("Comparer"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Plus tard")) { choisir(.plusTard) } }
+            }
+            .safeAreaInset(edge: .bottom) {
+                VStack(spacing: 8) {
+                    Button { choisir(.lesDeux) } label: { Text(tr("Garder les deux")).frame(maxWidth: .infinity) }
+                        .buttonStyle(.borderedProminent)
+                    HStack(spacing: 8) {
+                        Button { choisir(.laMienne) } label: { Text(tr("Garder la mienne")).frame(maxWidth: .infinity) }
+                        Button(role: .destructive) { choisir(.lAutre) } label: {
+                            Text(tr("Prendre l’autre")).frame(maxWidth: .infinity)
+                        }
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .controlSize(.large)
+                .padding()
+                .background(.bar)
+            }
+        }
+    }
+
+    @ViewBuilder private func section(_ titre: String, _ paragraphes: [String], couleur: Color) -> some View {
+        if !paragraphes.isEmpty {
+            Section(titre + " · \(paragraphes.count)") {
+                ForEach(Array(paragraphes.enumerated()), id: \.offset) { _, p in
+                    HStack(alignment: .top, spacing: 10) {
+                        Rectangle().fill(couleur).frame(width: 3)
+                        Text(VersionsLues.texteSimple(p))
+                            .font(.callout)
+                            .lineLimit(8)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                }
+            }
         }
     }
 }
@@ -365,6 +603,56 @@ final class ControleurTexte: ObservableObject {
         }
     }
 
+    /// `![légende](adresse)` sur sa propre ligne.
+    func insererImage(legende: String, adresse: String) {
+        guard let tv = vue else { return }
+        insererBloc(tv, "![\(legende)](\(adresse))")
+    }
+
+    // MARK: Toucher l'aperçu
+
+    /// Place le curseur sur le passage touché dans l'aperçu : la section de ce titre, puis le début
+    /// du passage, cherché par morceaux (le Markdown a des marques que le rendu n'a plus).
+    func placer(titre: String, passage: String) {
+        guard let tv = vue else { return }
+        let ns = tv.text as NSString
+        var debut = 0, fin = ns.length
+        let cherche = Self.normaliser(titre)
+        if !cherche.isEmpty {
+            var trouve = false
+            ns.enumerateSubstrings(in: NSRange(location: 0, length: ns.length), options: .byLines) { ligne, r, _, stop in
+                guard let ligne else { return }
+                let estTitre = ligne.range(of: #"^#{1,6}\s+"#, options: .regularExpression)
+                if trouve {
+                    if estTitre != nil { fin = r.location; stop.pointee = true }
+                    return
+                }
+                if let m = estTitre, Self.normaliser(String(ligne[m.upperBound...])) == cherche {
+                    debut = r.location + r.length
+                    trouve = true
+                }
+            }
+        }
+        var position = debut
+        let mots = passage.split(separator: " ").map(String.init)
+        if !mots.isEmpty, fin > debut {
+            let zone = NSRange(location: debut, length: fin - debut)
+            var essais: [String] = []
+            for n in [6, 4, 3, 2] where mots.count >= n { essais.append(mots.prefix(n).joined(separator: " ")) }
+            if mots.count < 2 { essais.append(mots[0]) }
+            essais += mots.filter { $0.count >= 5 }
+            for e in essais {
+                let r = ns.range(of: e, options: [.caseInsensitive, .diacriticInsensitive], range: zone)
+                if r.location != NSNotFound { position = r.location; break }
+            }
+        }
+        // Le titre du curseur est déjà celui-là : l'aperçu ne repart pas vers le haut de la section.
+        titreCourant = Self.titre(avant: position, dans: ns)
+        if !tv.isFirstResponder { tv.becomeFirstResponder() }
+        tv.selectedRange = NSRange(location: position, length: 0)
+        tv.scrollRangeToVisible(NSRange(location: position, length: 0))
+    }
+
     /// Remplace `range` par `texte` comme une frappe : annulable, et la session le sait.
     private func remplacer(_ tv: UITextView, _ range: NSRange, par texte: String, selection: NSRange) {
         guard let debut = tv.position(from: tv.beginningOfDocument, offset: range.location),
@@ -444,7 +732,16 @@ final class ControleurTexte: ObservableObject {
     /// Un bloc sur ses propres lignes, entouré de lignes vides.
     private func insererBloc(_ tv: UITextView, _ bloc: String, curseur: Int? = nil) {
         let ns = tv.text as NSString
-        let r = tv.selectedRange
+        var r = tv.selectedRange
+        // Le curseur au milieu d'une ligne écrite : le bloc va après elle, sans la couper (une image
+        // posée dans « - Williams » cassait la liste).
+        let ligne = ns.lineRange(for: NSRange(location: r.location, length: 0))
+        let contenu = ns.substring(with: ligne).trimmingCharacters(in: .whitespacesAndNewlines)
+        if r.length == 0, !contenu.isEmpty {
+            var fin = ligne.location + ligne.length
+            if fin > ligne.location, ns.character(at: fin - 1) == 10 /* \n */ { fin -= 1 }
+            r = NSRange(location: fin, length: 0)
+        }
         var avant = ""
         if r.location > 0 {
             let precedent = r.location >= 2 ? ns.substring(with: NSRange(location: r.location - 2, length: 2)) : ns.substring(to: r.location)

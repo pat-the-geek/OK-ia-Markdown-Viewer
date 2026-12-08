@@ -993,6 +993,32 @@
   document.addEventListener('click', function (e) {
     var t = e.target;
     if (e.defaultPrevented || !t || !t.closest) return;
+    // 1.7 — l'aperçu de l'éditeur : un toucher place le curseur du texte sur ce passage. L'app
+    // reçoit le titre de la section et le début du texte touché, et les retrouve dans le Markdown.
+    if (window.okiaEdition) {
+      if (t.closest('a') || (window.getSelection && String(window.getSelection()).length)) return;
+      var contenu = document.getElementById('content');
+      var passage = t.closest('h1, h2, h3, h4, h5, h6, li, p, blockquote, pre, table, figure, .okia-map');
+      if (!contenu || !passage || !contenu.contains(passage)) passage = null;
+      var texteTouche = '', titreTouche = '';
+      if (passage && /^H[1-6]$/.test(passage.tagName)) {
+        titreTouche = passage.textContent.trim();
+      } else {
+        if (passage && !passage.closest('pre.mermaid, .okia-map')) {
+          // Le texte du passage lui-même, sans ses sous-listes.
+          var copiePassage = passage.cloneNode(true);
+          Array.prototype.forEach.call(copiePassage.querySelectorAll('ul, ol'), function (l) { l.remove(); });
+          texteTouche = copiePassage.textContent.replace(/\s+/g, ' ').trim().slice(0, 80);
+        }
+        // Le dernier titre avant le passage, dans l'ordre du document (quelle que soit l'enveloppe).
+        var repere = passage || t;
+        Array.prototype.forEach.call(contenu ? contenu.querySelectorAll('h1, h2, h3, h4, h5, h6') : [], function (h) {
+          if (h.compareDocumentPosition(repere) & Node.DOCUMENT_POSITION_FOLLOWING) titreTouche = h.textContent.trim();
+        });
+      }
+      post('blocTouche', { titre: titreTouche, texte: texteTouche });
+      return;
+    }
     // Une entité colorée : l'app ouvre sa fiche (Patrick, 12/11/2026 : « En cliquant sur les
     // entités on devrait afficher le détail de l'entité »). Pas dans un lien, ni pendant une
     // sélection de texte.

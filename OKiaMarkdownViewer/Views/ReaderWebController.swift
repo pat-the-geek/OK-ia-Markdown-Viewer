@@ -78,6 +78,8 @@ final class ReaderWebController: ObservableObject {
     var onRecouper: (() -> Void)?
     /// Un toucher sur la page elle-même (ni lien, ni image, ni carte…).
     var onTapPage: (() -> Void)?
+    /// 1.7 : l'aperçu de l'éditeur touché — le titre de la section et le début du passage.
+    var onBlocTouche: ((String, String) -> Void)?
     /// Une carte à ouvrir en plein écran (depuis le livre).
     var onCarte: ((TappedCarte) -> Void)?
     /// Une entité colorée touchée dans la page : son nom, pour ouvrir sa fiche.

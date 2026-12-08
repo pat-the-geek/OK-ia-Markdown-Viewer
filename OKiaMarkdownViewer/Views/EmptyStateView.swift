@@ -206,7 +206,7 @@ struct EmptyStateView: View {
                                      duCoffre: true) {
                 try vault.supprimer(r)
             }
-        }, onEnvoyer: { dossierAssistant = $0 })
+        }, onEnvoyer: { dossierAssistant = $0 }, onDupliquer: { dupliquer($0) })
     }
 
     @ToolbarContentBuilder private var barreAccueil: some ToolbarContent {
@@ -327,6 +327,26 @@ struct EmptyStateView: View {
             }
                 .teinteBarre()
                 .accessibilityLabel(tr("Ouvrir un fichier"))
+        }
+    }
+
+    /// 1.7 : « Dupliquer pour modifier » — « nom copie.md » à côté, ouvert dans l'éditeur.
+    private func dupliquer(_ r: VaultReport) {
+        guard let racine = vault.resolveFolder() else { return }
+        let u = r.url(dans: racine)
+        let suffixe = tr("copie")
+        Task {
+            let resultat = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
+                Result { try EditionDocument.dupliquer(u, racine: racine, suffixe: suffixe) }
+            }.value
+            switch resultat {
+            case .success(let copie):
+                store.editionDemandee = copie
+                store.ouvrirHorsFil(url: copie)
+                vault.refresh()
+            case .failure(let e):
+                store.errorMessage = e.localizedDescription
+            }
         }
     }
 

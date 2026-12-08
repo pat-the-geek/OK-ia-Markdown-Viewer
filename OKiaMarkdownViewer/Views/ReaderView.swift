@@ -1520,6 +1520,32 @@ struct ReaderView: View {
                 .teinteBarre()
                 .keyboardShortcut("e", modifiers: .command)
                 .accessibilityLabel(tr("Modifier"))
+        } else if EditionDocument.copiable(document) {
+            // Un exemple, une pièce jointe, un document converti : on écrit dans une copie.
+            Button { modifierUneCopie() } label: { Label(tr("Modifier une copie"), systemImage: "square.and.pencil") }
+                .teinteBarre()
+                .keyboardShortcut("e", modifiers: .command)
+                .accessibilityLabel(tr("Modifier une copie"))
+                .help(tr("Ce document ne peut pas être modifié ici : une copie s’enregistre dans le coffre."))
+        }
+    }
+
+    /// Le document recopié dans le coffre (au mois en cours), puis ouvert dans l'éditeur.
+    private func modifierUneCopie() {
+        let texte = document.text
+        let nom = document.filename
+        Task {
+            let resultat = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
+                Result { try EditionDocument.copierDansCoffre(texte: texte, nom: nom) }
+            }.value
+            switch resultat {
+            case .success(let u):
+                store.editionDemandee = u
+                store.ouvrirHorsFil(url: u)
+                VaultStore.partage.refresh()
+            case .failure(let e):
+                store.errorMessage = e.localizedDescription
+            }
         }
     }
 
@@ -1714,6 +1740,8 @@ struct ReaderView: View {
             Button { annoter() } label: { Label(tr("Annoter"), systemImage: "pencil.tip.crop.circle") }
             if EditionDocument.modifiable(document) {
                 Button { modifier() } label: { Label(tr("Modifier"), systemImage: "square.and.pencil") }
+            } else if EditionDocument.copiable(document) {
+                Button { modifierUneCopie() } label: { Label(tr("Modifier une copie"), systemImage: "square.and.pencil") }
             }
             // 1.6 : l'écoute du document.
             Button { if ecoute.etat == .arret { ecouter() } else { ecoute.arreter() } } label: {

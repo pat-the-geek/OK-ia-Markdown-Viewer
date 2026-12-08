@@ -11,6 +11,8 @@ struct VaultSectionView: View {
     /// de l'accueil : posée sur cette section, dans une pile paresseuse, elle se fermait d'elle-même
     /// quand la liste se recalculait.
     var onEnvoyer: (DemandeDossier) -> Void = { _ in }
+    /// 1.7 : « Dupliquer pour modifier » — une copie à côté, ouverte dans l'éditeur.
+    var onDupliquer: ((VaultReport) -> Void)? = nil
 
     @State private var showSettings = false
     @State private var patternDraft = ""
@@ -316,6 +318,9 @@ struct VaultSectionView: View {
     }
 
     @ViewBuilder private func boutonEnvoyer(_ report: VaultReport) -> some View {
+        if let onDupliquer, report.downloaded {
+            Button { onDupliquer(report) } label: { Label(tr("Dupliquer pour modifier"), systemImage: "plus.square.on.square") }
+        }
         if report.downloaded {
             Button { envoyer(report) } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
         }

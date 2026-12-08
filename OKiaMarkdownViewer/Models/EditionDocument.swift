@@ -39,14 +39,50 @@ enum EditionDocument {
         else { throw RangementDocuments.ErreurCoffre.injoignable }
         let dossier = RangementDocuments.dossierDansCoffre(racine)
         try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
-        let base = titre.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
-        var cible = dossier.appendingPathComponent(base + ".md", isDirectory: false)
-        var n = 2
-        while FileManager.default.fileExists(atPath: cible.path) {
-            cible = dossier.appendingPathComponent("\(base) \(n).md", isDirectory: false); n += 1
-        }
         let jour = ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: [.withFullDate])
         let texte = "---\ntitre: \(titre)\ndate: \(jour)\n---\n\n# \(titre)\n\n"
+        return try ecrireNouveau(texte, dans: dossier, base: titre)
+    }
+
+    /// « Modifier une copie » : un document qu'on ne peut pas écrire (un exemple, une pièce jointe,
+    /// un document converti, la copie d'un document du Mac relié) recopié dans le coffre, au mois en
+    /// cours, sous son nom en `.md`.
+    nonisolated static func copierDansCoffre(texte: String, nom: String) throws -> URL {
+        guard let racine = RangementDocuments.racineCoffre() else { throw RangementDocuments.ErreurCoffre.aucun }
+        let ouvert = racine.startAccessingSecurityScopedResource()
+        defer { if ouvert { racine.stopAccessingSecurityScopedResource() } }
+        let dossier = RangementDocuments.dossierDansCoffre(racine)
+        try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+        let base = (nom as NSString).deletingPathExtension
+        return try ecrireNouveau(texte, dans: dossier, base: base.isEmpty ? "document" : base)
+    }
+
+    /// « Dupliquer pour modifier » : « nom copie.md » à côté de l'original, tel quel (son bloc
+    /// d'annotations compris : la copie garde les surlignages).
+    nonisolated static func dupliquer(_ u: URL, racine: URL?, suffixe: String) throws -> URL {
+        let coffre = racine.flatMap { r in
+            u.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
+        }
+        defer { coffre?.stopAccessingSecurityScopedResource() }
+        var lu: Data?
+        var erreur: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: u, options: [], error: &erreur) { c in lu = try? Data(contentsOf: c) }
+        if let erreur { throw erreur }
+        guard let lu else { throw CocoaError(.fileReadUnknown) }
+        let base = u.deletingPathExtension().lastPathComponent + " " + suffixe
+        return try ecrireNouveau(MarkdownLoader.decode(lu), dans: u.deletingLastPathComponent(), base: base,
+                                 ext: u.pathExtension.isEmpty ? "md" : u.pathExtension)
+    }
+
+    /// Un fichier neuf, numéroté s'il en existe déjà un de ce nom (« nom 2.md »). L'appelant tient
+    /// l'accès au dossier.
+    nonisolated private static func ecrireNouveau(_ texte: String, dans dossier: URL, base: String, ext: String = "md") throws -> URL {
+        let propre = base.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: "-")
+        var cible = dossier.appendingPathComponent(propre + "." + ext, isDirectory: false)
+        var n = 2
+        while FileManager.default.fileExists(atPath: cible.path) {
+            cible = dossier.appendingPathComponent("\(propre) \(n).\(ext)", isDirectory: false); n += 1
+        }
         var erreurCoordination: NSError?
         var erreurEcriture: Error?
         NSFileCoordinator().coordinate(writingItemAt: cible, options: .forReplacing, error: &erreurCoordination) { u in
@@ -54,6 +90,13 @@ enum EditionDocument {
         }
         if let e = erreurCoordination ?? erreurEcriture { throw e }
         return cible
+    }
+
+    /// « Modifier une copie » se propose : un document qu'on ne peut pas écrire, avec un coffre où
+    /// le recopier (pas sur un appareil client, dont le coffre est celui du Mac).
+    @MainActor
+    static func copiable(_ d: MarkdownDocument) -> Bool {
+        !modifiable(d) && !d.text.isEmpty && VaultStore.partage.hasFolder && ModeCoffre.courant != .client
     }
 }
 
@@ -69,8 +112,6 @@ struct TexteEditable: Sendable {
     /// Une adresse `data:` plus longue que ça est repliée.
     static let seuil = 200
     private static let marqueImage = try! NSRegularExpression(pattern: #"⟦image (\d+)⟧"#)
-    private static let adresseData = try! NSRegularExpression(pattern: #"data:[^\s)"'<>\]]{200,}"#)
-
     init(_ texte: String) {
         var reste = texte
         entete = nil
@@ -78,26 +119,45 @@ struct TexteEditable: Sendable {
             entete = e
             reste = String(texte.dropFirst(e.count))
         }
-        images = [:]
         // Un texte qui contient déjà des marques ne se replie pas : on ne saurait plus lesquelles
         // remettre.
         guard reste.count > Self.seuil, reste.contains("data:"), !reste.contains("⟦image ") else {
-            corps = reste; return
+            corps = reste; images = [:]; return
         }
-        let ns = reste as NSString
+        (corps, images) = Self.replier(reste)
+    }
+
+    /// Les adresses `data:` de plus de `seuil` caractères remplacées par « ⟦image N⟧ ». Un parcours
+    /// du texte, pas une expression régulière : celle d'ICU renonçait sans rien dire sur une image
+    /// de deux millions de caractères (une photo intégrée), qui restait alors en clair dans
+    /// l'éditeur — dix secondes à l'ouverture, et un texte qui semblait s'arrêter là.
+    nonisolated static func replier(_ texte: String) -> (corps: String, images: [String: String]) {
+        let ns = texte as NSString
+        let longueur = ns.length
+        // Ce qui termine une adresse : espace, fin de ligne, ) " ' < > ]
+        let fins: Set<unichar> = [32, 9, 10, 13, 41, 34, 39, 60, 62, 93]
+        var images: [String: String] = [:]
         var sortie = ""
-        sortie.reserveCapacity(min(ns.length, 200_000))
         var depuis = 0, n = 0
-        for m in Self.adresseData.matches(in: reste, range: NSRange(location: 0, length: ns.length)) {
-            n += 1
-            let marque = "⟦image \(n)⟧"
-            sortie += ns.substring(with: NSRange(location: depuis, length: m.range.location - depuis))
-            sortie += marque
-            images[marque] = ns.substring(with: m.range)
-            depuis = m.range.location + m.range.length
+        var cherche = NSRange(location: 0, length: longueur)
+        while cherche.length > 0 {
+            let r = ns.range(of: "data:", options: .literal, range: cherche)
+            guard r.location != NSNotFound else { break }
+            var i = r.location + r.length
+            while i < longueur, !fins.contains(ns.character(at: i)) { i += 1 }
+            if i - (r.location + r.length) >= seuil {
+                n += 1
+                let marque = "⟦image \(n)⟧"
+                sortie += ns.substring(with: NSRange(location: depuis, length: r.location - depuis))
+                sortie += marque
+                images[marque] = ns.substring(with: NSRange(location: r.location, length: i - r.location))
+                depuis = i
+            }
+            cherche = NSRange(location: i, length: longueur - i)
         }
+        guard n > 0 else { return (texte, [:]) }
         sortie += ns.substring(from: depuis)
-        corps = sortie
+        return (sortie, images)
     }
 
     /// `corps` avec ses images remises, précédé de l'en-tête : le fichier tel qu'il s'écrit.
@@ -192,6 +252,31 @@ final class SessionEdition: ObservableObject {
 
     /// Le texte tel qu'il s'écrit.
     var complet: String { (entete ?? "") + TexteEditable.deplier(corps, images) }
+
+    // MARK: Les images
+
+    /// Une image intégrée : son adresse `data:` est gardée de côté, le texte reçoit sa marque
+    /// « ⟦image N⟧ », comme les images des imports.
+    func ajouterImage(_ adresse: String) -> String {
+        let n = (images.keys.compactMap { Int($0.filter(\.isNumber)) }.max() ?? 0) + 1
+        let marque = "⟦image \(n)⟧"
+        images[marque] = adresse
+        return marque
+    }
+
+    /// Le document est-il dans le coffre ? Là seulement l'app peut écrire à côté de lui (un fichier
+    /// ouvert seul ne donne accès qu'à lui-même) : une image peut y être copiée et liée.
+    var dansLeCoffre: Bool {
+        guard let r = VaultStore.partage.resolveFolder() else { return false }
+        return url.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/")
+    }
+
+    /// Un fichier du coffre, à lier tel quel plutôt que copié.
+    func dansLeCoffre(_ fichier: URL) -> Bool {
+        guard let r = VaultStore.partage.resolveFolder() else { return false }
+        let chemin = fichier.standardizedFileURL.resolvingSymlinksInPath().path
+        return chemin.hasPrefix(r.standardizedFileURL.resolvingSymlinksInPath().path + "/")
+    }
 
     /// Le texte de la vue a changé.
     func texteChange(_ nouveau: String) {

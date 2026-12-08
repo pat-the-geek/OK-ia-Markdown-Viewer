@@ -120,15 +120,34 @@ modèles et la comparaison.
     « Prendre l'autre » / « Plus tard » ;
   - « Nouveau document » en tête du menu du dossier de l'accueil, au mois en cours du coffre ; caché
     en mode client ;
+  - **images**, bouton « Image » de la barre (Photos, Fichiers, adresse web), deux façons au choix :
+    - **lien** : vers le fichier s'il est déjà dans le coffre (chemin relatif), sinon vers une copie
+      rangée dans `images/` à côté du document (`ImagesDocument.swift`) ; une adresse web reste un
+      lien `https://` ;
+    - **intégrée** : `data:` dans le fichier .md, réduite à 1 600 px, montrée en puce `⟦image N⟧` ;
+    - un document hors du coffre n'a que l'image intégrée ; une image n'est jamais insérée au milieu
+      d'une ligne (elle passe à la fin, sinon elle cassait une liste) ;
+  - les images locales (chemin relatif ou `file:`) s'affichent enfin dans le lecteur et l'aperçu :
+    la WKWebView ne lit que son paquet, `ImagesLocales.integrer` les passe en `data:` avant le rendu ;
+  - toucher un passage de l'aperçu place le curseur dessus (`blocTouche` dans `render.js`) ;
+  - « Dupliquer pour modifier » sur une carte du coffre (« nom copie.md » à côté, ouvert dans
+    l'éditeur) ; « Modifier une copie » dans le lecteur pour un document non modifiable du coffre
+    (l'exemple, un document hors coffre) : la copie va au mois en cours et s'ouvre dans l'éditeur ;
+  - conflit : « Comparer » en premier, une feuille avec les paragraphes « Seulement dans l'autre
+    version » / « Seulement dans la vôtre » et les trois choix ;
   - textes en 15 langues.
+- **Corrigé en chemin :** une image `data:` de 2 millions de caractères n'était pas repliée (la regex
+  ICU rend 0 résultat sans erreur sur une si longue chaîne) : l'éditeur montrait 2 Mo de texte brut
+  et s'ouvrait en 10 s. Le repli parcourt maintenant le texte à la main.
 - **Essais passés au simulateur** (iPhone 18 Pro Max, Duo plié et déplié) : en-tête YAML et image
   `data:` intacts après enregistrement ; surlignage gardé sous la nouvelle clé, dans l'app et dans
   le bloc du fichier ; conflit détecté après une modification extérieure, « Garder les deux » crée
-  la copie ; nouveau document créé et ouvert au clavier.
-- **Reste à faire :** insérer une image (Photos, Fichiers) ; toucher l'aperçu pour placer le
-  curseur ; « Dupliquer pour modifier » sur une carte ; « Enregistrer une copie dans le coffre » pour
-  les documents non modifiables ; « Comparer » dans le choix du conflit ; essais sur iPad (clavier
-  matériel) et sur Mac ; le bouton « Plus tard » est compilé mais pas encore réessayé.
+  la copie, « Comparer » liste les bons paragraphes, « Plus tard » laisse l'icône orange ; nouveau
+  document créé et ouvert au clavier ; photo liée (copie dans `images/`) et photo intégrée ; image
+  relative avec `%20` affichée ; toucher l'aperçu place le curseur ; « Dupliquer pour modifier » et
+  « Modifier une copie » (sur « Voir un exemple »).
+- **Reste à faire :** essayer « Adresse web… » (Lier et Intégrer) et « Fichiers… » ; essais sur iPad
+  (clavier matériel) et sur Mac ; l'aperçu met quelques secondes à rendre un document de 2 Mo.
 
 ### 1 bis. L'éditeur de présentations
 
