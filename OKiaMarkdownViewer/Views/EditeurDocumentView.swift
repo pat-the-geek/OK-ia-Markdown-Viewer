@@ -50,6 +50,8 @@ struct EditeurDocumentView: View {
     /// La recherche des lieux d'une carte en cours, puis ce qu'elle n'a pas trouvé.
     @State private var lieuxEnRecherche = 0
     @State private var messageCarte: String?
+    /// 1.7 : « Enregistrer comme modèle », le compte rendu.
+    @State private var messageModele: String?
     /// L'image dont on demande le contenu et un libellé (« Décrire l'image… »).
     @State private var aDecrire: ControleurTexte.ImageDuTexte?
     /// « Écrire avec Apple Intelligence » : un texte, un tableau ou un diagramme rédigé sur demande.
@@ -342,6 +344,12 @@ struct EditeurDocumentView: View {
                  ? tr("Un lien garde le document léger, mais l’image doit voyager avec lui. Intégrée, elle est dans le fichier .md : plus lourd, mais rien ne se perd.")
                  : tr("Ce document est hors du coffre : l’image ne peut qu’être intégrée dans le fichier .md."))
         }
+        .alert(tr("Enregistrer comme modèle"), isPresented: Binding(get: { messageModele != nil },
+                                                                     set: { if !$0 { messageModele = nil } })) {
+            Button(tr("OK"), role: .cancel) {}
+        } message: {
+            Text(messageModele ?? "")
+        }
         .alert(tr("Carte des lieux"), isPresented: Binding(get: { messageCarte != nil },
                                                            set: { if !$0 { messageCarte = nil } })) {
             Button(tr("OK"), role: .cancel) {}
@@ -421,6 +429,25 @@ struct EditeurDocumentView: View {
     // MARK: La carte des lieux
 
     /// La carte des villes sélectionnées (`CarteDesLieux`) ; sans sélection, la carte exemple.
+    /// 1.7 : le document, enregistré d'abord, recopié dans le dossier des modèles du coffre.
+    private func enregistrerCommeModele() async {
+        await session.enregistrer()
+        let texteComplet = session.apercu.text
+        let nom = (session.nom as NSString).deletingPathExtension
+        let dossier = tr("Modèles")
+        let r = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
+            Result { try EditionDocument.enregistrerCommeModele(texte: texteComplet, nom: nom, dossierModeles: dossier) }
+        }.value
+        switch r {
+        case .success(let u):
+            VaultStore.partage.refresh()
+            messageModele = tr("« %@ » est dans le dossier %@ du coffre. Il se propose dans « Nouveau document », sous « Mes modèles ».",
+                               u.deletingPathExtension().lastPathComponent, dossier)
+        case .failure(let e):
+            messageModele = e.localizedDescription
+        }
+    }
+
     private func carteDesLieux() async {
         guard lieuxEnRecherche == 0 else { return }
         guard let selection = texte.lieuxSelectionnes() else { texte.inserer(.carte); return }
@@ -523,6 +550,12 @@ struct EditeurDocumentView: View {
                     Label(tr("Annuler les modifications depuis l’ouverture…"), systemImage: "arrow.uturn.backward.circle")
                 }
                 .disabled(!session.modifieDepuisOuverture)
+                // 1.7 : les modèles (TACHES-1.7.md point 2) — ce document devient un modèle du coffre.
+                if VaultStore.partage.folderName != nil && ModeCoffre.courant != .client {
+                    Button { Task { await enregistrerCommeModele() } } label: {
+                        Label(tr("Enregistrer comme modèle"), systemImage: "doc.badge.gearshape")
+                    }
+                }
                 Divider()
                 Button { texte.inserer(.diagramme) } label: {
                     Label(tr("Insérer un diagramme Mermaid"), systemImage: "flowchart")

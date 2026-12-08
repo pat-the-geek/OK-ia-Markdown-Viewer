@@ -706,10 +706,13 @@ final class ClientMac: ObservableObject {
     /// « Nouveau document » dans le coffre, depuis un appareil relié (Patrick, 8/12/2026 : « On doit
     /// pouvoir créer un fichier dans le coffre ») : le Mac le crée dans son coffre, au mois en cours ;
     /// sa copie arrive ici et s'ouvre dans l'éditeur. Le Mac injoignable : rien n'est créé.
-    func creerDocument(titre: String, store: DocumentStore) {
+    /// `texte` : celui d'un modèle (1.7) ; le Mac l'écrit tel quel.
+    func creerDocument(titre: String, texte: String? = nil, store: DocumentStore) {
         Task {
             do {
-                let r = try await appeler("mdviewer_app_new_document", ["title": titre])
+                var arguments: [String: Any] = ["title": titre]
+                if let texte { arguments["text"] = texte }
+                let r = try await appeler("mdviewer_app_new_document", arguments)
                 guard let id = r["id"] as? String, let local = Self.cheminCache(id) else {
                     throw Erreur.reponse("Réponse illisible du Mac.")
                 }

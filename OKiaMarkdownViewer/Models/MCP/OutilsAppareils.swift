@@ -48,7 +48,9 @@ enum OutilsAppareils {
         // appareil relié crée un document dans le coffre du Mac et l'écrit dans son éditeur.
         MCP.Outil("mdviewer_app_new_document", "Nouveau document",
                   "Pour les appareils reliés : un nouveau document dans le coffre du Mac, au mois en cours, avec l'en-tête titre et date (1.7) ; rend son identifiant, son texte et sa date. Jamais pour un assistant.",
-                  proprietes: ["title": .texte("Le titre.")], requis: ["title"], ecrit: true),
+                  proprietes: ["title": .texte("Le titre."),
+                               "text": .texte("Le texte du document, tiré d'un modèle (facultatif ; sans lui, l'en-tête et le titre).")],
+                  requis: ["title"], ecrit: true),
         MCP.Outil("mdviewer_app_write_document", "Écrire un document",
                   "Pour les appareils reliés : le texte de l'éditeur de l'appareil, à la place de celui d'un document du coffre du Mac, son bloc d'annotations gardé (1.7). Si le fichier a changé depuis la version que l'appareil connaissait (`base`), le texte qu'il remplace est d'abord gardé dans l'historique des versions du Mac. Jamais pour un assistant.",
                   proprietes: ["id": .texte("L'identifiant du document (« coffre:… »)."),
@@ -91,7 +93,7 @@ enum OutilsAppareils {
             }
             return (await ecrireAnnotations(id, cle: cle, bloc: bloc), id)
         case "mdviewer_app_new_document":
-            return (await nouveauDocument(a["title"]?.texteOuNil ?? tr("Sans titre")), nil)
+            return (await nouveauDocument(a["title"]?.texteOuNil ?? tr("Sans titre"), texte: a["text"]?.texteOuNil), nil)
         case "mdviewer_app_write_document":
             guard let id = a["id"]?.texteOuNil, let texte = a["text"]?.texteOuNil else {
                 return (MCP.erreurOutil("Paramètres « id » et « text » requis."), nil)
@@ -330,10 +332,10 @@ enum OutilsAppareils {
     /// 1.7 : un nouveau document dans le coffre, pour un appareil relié — comme « Nouveau document »
     /// sur le Mac (`EditionDocument.creerDansCoffre`). Son identifiant est celui que la liste lui
     /// donnera (« coffre:<dossier>/<nom> ») : la liste est relue tout de suite.
-    private static func nouveauDocument(_ titre: String) async -> Data {
+    private static func nouveauDocument(_ titre: String, texte: String? = nil) async -> Data {
         let r = await Task.detached(priority: .userInitiated) { () -> Result<[String: Any], Error> in
             Result {
-                let u = try EditionDocument.creerDansCoffre(titre: titre)
+                let u = try EditionDocument.creerDansCoffre(titre: titre, texte: texte)
                 guard let racine = RangementDocuments.racineCoffre() else { throw RangementDocuments.ErreurCoffre.aucun }
                 let acces = racine.startAccessingSecurityScopedResource()
                 defer { if acces { racine.stopAccessingSecurityScopedResource() } }

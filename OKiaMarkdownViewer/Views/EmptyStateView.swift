@@ -345,27 +345,15 @@ struct EmptyStateView: View {
     /// Un « + » (Patrick, 8/12/2026, Duo replié) : le ✎ se confondait avec le surligneur, juste au-dessus.
     /// Relié au Mac (client) : « Dans le coffre » le fait créer par le Mac, dans son coffre (Patrick,
     /// 8/12/2026 : « On doit pouvoir créer un fichier dans le coffre »).
+    /// 1.7 : les modèles (TACHES-1.7.md point 2) — le menu propose le document vide et les modèles.
     @ViewBuilder private var boutonNouveau: some View {
-        if vault.folderName != nil || ModeCoffre.courant == .client {
-            Menu {
-                Button { store.nouveauDocument() } label: {
-                    Label(tr("Dans le coffre"), systemImage: "archivebox")
-                }
-                Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
-                    Label(tr("Ailleurs (Fichiers)…"), systemImage: "folder")
-                }
-            } label: {
-                Image(systemName: "plus")
-            }
-            .teinteBarre()
-            .accessibilityLabel(tr("Nouveau document"))
-        } else {
-            Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
-                Image(systemName: "plus")
-            }
-            .teinteBarre()
-            .accessibilityLabel(tr("Nouveau document…"))
+        Menu {
+            ContenuNouveauDocument(store: store)
+        } label: {
+            Image(systemName: "plus")
         }
+        .teinteBarre()
+        .accessibilityLabel(tr("Nouveau document"))
     }
 
     /// 1.7 : « Dupliquer pour modifier » — « nom copie.md » à côté, ouvert dans l'éditeur.
@@ -727,20 +715,67 @@ private struct BandeauAnalyseAssistant: View {
 struct ElementsNouveauDocument: View {
     @ObservedObject var store: DocumentStore
     var body: some View {
-        if store.vault.folderName != nil || ModeCoffre.courant == .client {
+        Menu {
+            ContenuNouveauDocument(store: store)
+        } label: {
+            Label(tr("Nouveau document"), systemImage: "plus")
+        }
+    }
+}
+
+/// 1.7 : partir d'un modèle (TACHES-1.7.md point 2 ; Patrick, 8/12/2026 : « Les modèles »). Le
+/// document vide, les cinq modèles livrés, puis ceux du dossier « Modèles » du coffre. Un toucher crée
+/// le document dans le coffre (au mois en cours) ; « Ailleurs (Fichiers) » propose la même liste
+/// pour un dossier choisi dans Fichiers. Sans coffre, la liste mène droit à Fichiers. Relié au coffre
+/// du Mac (client), le Mac crée le document ; les modèles du coffre n'y sont pas proposés (leur
+/// fichier est sur le Mac).
+struct ContenuNouveauDocument: View {
+    @ObservedObject var store: DocumentStore
+    @ObservedObject private var vault: VaultStore
+
+    init(store: DocumentStore) {
+        self.store = store
+        self._vault = ObservedObject(wrappedValue: store.vault)
+    }
+
+    private var avecCoffre: Bool { vault.folderName != nil || ModeCoffre.courant == .client }
+
+    private var modelesDuCoffre: [ModeleDocument] {
+        ModeCoffre.courant == .client ? [] : ModeleDocument.duCoffre(vault.reports)
+    }
+
+    private func ailleurs(_ m: ModeleDocument) {
+        store.modeleAilleurs = m
+        NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store)
+    }
+
+    @ViewBuilder private func liste(_ action: @escaping (ModeleDocument) -> Void) -> some View {
+        ForEach(ModeleDocument.livres) { m in
+            Button { action(m) } label: { Label(m.nom, systemImage: m.icone) }
+        }
+        let miens = modelesDuCoffre
+        if !miens.isEmpty {
+            Section(tr("Mes modèles")) {
+                ForEach(miens) { m in
+                    Button { action(m) } label: { Label(m.nom, systemImage: m.icone) }
+                }
+            }
+        }
+    }
+
+    var body: some View {
+        if avecCoffre {
+            Section(tr("Dans le coffre")) {
+                liste { store.nouveauDocument(modele: $0) }
+            }
             Menu {
-                Button { store.nouveauDocument() } label: {
-                    Label(tr("Dans le coffre"), systemImage: "archivebox")
-                }
-                Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
-                    Label(tr("Ailleurs (Fichiers)…"), systemImage: "folder")
-                }
+                liste { ailleurs($0) }
             } label: {
-                Label(tr("Nouveau document"), systemImage: "plus")
+                Label(tr("Ailleurs (Fichiers)…"), systemImage: "folder")
             }
         } else {
-            Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
-                Label(tr("Nouveau document…"), systemImage: "plus")
+            Section(tr("Ailleurs (Fichiers)…")) {
+                liste { ailleurs($0) }
             }
         }
     }

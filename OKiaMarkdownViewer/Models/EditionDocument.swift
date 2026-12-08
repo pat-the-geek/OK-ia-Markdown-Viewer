@@ -33,7 +33,8 @@ enum EditionDocument {
     /// « Nouveau document » : un fichier dans `coffre md viewer/AAAA/MM/` du coffre, avec l'en-tête
     /// que décrit `AGENTS.md` (`titre`, `date`). Hors du fil principal : le coffre peut être sur un
     /// partage. Rend le fichier créé.
-    nonisolated static func creerDansCoffre(titre: String) throws -> URL {
+    /// `texte` : celui d'un modèle (1.7) ; sans lui, l'en-tête et le titre seuls.
+    nonisolated static func creerDansCoffre(titre: String, texte: String? = nil) throws -> URL {
         guard let racine = RangementDocuments.racineCoffre() else { throw RangementDocuments.ErreurCoffre.aucun }
         let ouvert = racine.startAccessingSecurityScopedResource()
         defer { if ouvert { racine.stopAccessingSecurityScopedResource() } }
@@ -42,17 +43,17 @@ enum EditionDocument {
         else { throw RangementDocuments.ErreurCoffre.injoignable }
         let dossier = RangementDocuments.dossierDansCoffre(racine)
         try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
-        return try ecrireNouveau(contenuNeuf(titre), dans: dossier, base: titre)
+        return try ecrireNouveau(texte ?? contenuNeuf(titre), dans: dossier, base: titre)
     }
 
     /// « Nouveau document » ailleurs (Patrick, 8/12/2026 : « on doit pouvoir indiquer où on le
     /// stocke ») : dans un dossier choisi dans Fichiers — iCloud Drive, Sur l'iPad, un partage, un
     /// fournisseur. Rend le fichier par son signet résolu : l'accès du dossier s'arrête ici, et
     /// l'éditeur doit pouvoir écrire le fichier ensuite.
-    nonisolated static func creerDans(dossier: URL, titre: String) throws -> URL {
+    nonisolated static func creerDans(dossier: URL, titre: String, texte: String? = nil) throws -> URL {
         let ouvert = dossier.startAccessingSecurityScopedResource()
         defer { if ouvert { dossier.stopAccessingSecurityScopedResource() } }
-        let u = try ecrireNouveau(contenuNeuf(titre), dans: dossier, base: titre)
+        let u = try ecrireNouveau(texte ?? contenuNeuf(titre), dans: dossier, base: titre)
         var perime = false
         guard let signet = try? u.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil),
               let resolu = try? URL(resolvingBookmarkData: signet, options: [], relativeTo: nil, bookmarkDataIsStale: &perime)
@@ -64,6 +65,22 @@ enum EditionDocument {
     nonisolated private static func contenuNeuf(_ titre: String) -> String {
         let jour = ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: [.withFullDate])
         return "---\ntitre: \(titre)\ndate: \(jour)\n---\n\n# \(titre)\n\n"
+    }
+
+    /// 1.7 : « Enregistrer comme modèle » (TACHES-1.7.md point 2) — le texte, sans annotations, dans
+    /// `coffre md viewer/<Modèles>/` : il apparaît ensuite dans « Nouveau document », sous « Mes
+    /// modèles ». Un modèle du même nom n'est pas écrasé (« nom 2.md »).
+    nonisolated static func enregistrerCommeModele(texte: String, nom: String, dossierModeles: String) throws -> URL {
+        guard let racine = RangementDocuments.racineCoffre() else { throw RangementDocuments.ErreurCoffre.aucun }
+        let ouvert = racine.startAccessingSecurityScopedResource()
+        defer { if ouvert { racine.stopAccessingSecurityScopedResource() } }
+        var dossierExiste: ObjCBool = false
+        guard FileManager.default.fileExists(atPath: racine.path, isDirectory: &dossierExiste), dossierExiste.boolValue
+        else { throw RangementDocuments.ErreurCoffre.injoignable }
+        let dossier = racine.appendingPathComponent(RangementDocuments.dossierDuCoffre, isDirectory: true)
+            .appendingPathComponent(dossierModeles, isDirectory: true)
+        try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+        return try ecrireNouveau(AnnotationsIntegrees.sans(texte), dans: dossier, base: nom)
     }
 
     /// « Modifier une copie » : un document qu'on ne peut pas écrire (un exemple, une pièce jointe,

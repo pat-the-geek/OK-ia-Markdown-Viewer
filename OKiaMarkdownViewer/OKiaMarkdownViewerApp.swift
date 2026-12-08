@@ -137,6 +137,8 @@ final class DocumentStore: ObservableObject {
     @Published var annotationDemandee: String?
     /// 1.7 : le document qui s'ouvre (« Nouveau document ») part dans l'éditeur.
     @Published var editionDemandee: URL?
+    /// 1.7 : le modèle d'un « Nouveau document » ailleurs, le temps de choisir le dossier dans Fichiers.
+    var modeleAilleurs: ModeleDocument = .vide
     /// Une action de Raccourcis (1.4) demande au lecteur d'ouvrir les entités du document.
     @Published var entitesDemandees = false
     /// 1.6 : Raccourcis (`EnvoyerAssistantIntent`) demande le dossier d'un document pour un assistant.
@@ -757,18 +759,26 @@ final class DocumentStore: ObservableObject {
 
     /// 1.7 : « Nouveau document » — dans le coffre au mois en cours (`dossier` nil), ou dans un
     /// dossier choisi dans Fichiers ; puis ouvert dans l'éditeur.
-    func nouveauDocument(dans dossier: URL? = nil) {
-        let titre = tr("Sans titre")
+    /// Partir d'un modèle (1.7, TACHES-1.7.md point 2) : `modele` donne le titre et le texte ; un
+    /// modèle du coffre se lit dans son fichier, hors du fil principal.
+    func nouveauDocument(dans dossier: URL? = nil, modele: ModeleDocument = .vide) {
+        let jour = Date()
+        let titre = modele.titre(le: jour)
+        let texte = modele.texte(titre: titre, le: jour)
         // Relié au coffre du Mac (1.7) : le Mac le crée dans son coffre.
         if dossier == nil, ModeCoffre.courant == .client {
-            ClientMac.partage.creerDocument(titre: titre, store: self)
+            ClientMac.partage.creerDocument(titre: titre, texte: texte, store: self)
             return
         }
         Task {
             let resultat = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
                 Result {
-                    if let dossier { try EditionDocument.creerDans(dossier: dossier, titre: titre) }
-                    else { try EditionDocument.creerDansCoffre(titre: titre) }
+                    var contenu = texte
+                    if case .coffre(let chemin) = modele.sorte {
+                        contenu = try ModeleDocument.texteDuCoffre(chemin, titre: titre, le: jour)
+                    }
+                    if let dossier { return try EditionDocument.creerDans(dossier: dossier, titre: titre, texte: contenu) }
+                    return try EditionDocument.creerDansCoffre(titre: titre, texte: contenu)
                 }
             }.value
             switch resultat {

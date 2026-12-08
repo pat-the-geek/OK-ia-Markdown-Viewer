@@ -903,6 +903,34 @@ casserait le fichier.
 Les modèles sont des fichiers Markdown livrés avec l'app. On en ajoute à soi en mettant un document
 dans un dossier « Modèles » du coffre. Rangé dans le coffre au mois en cours.
 
+- **Fait** (Patrick, 8/12/2026 : « Les modèles » ; `ModelesDocument.swift`) :
+  - le « + » de l'accueil (et « Nouveau document » du lecteur) ouvre la liste : **Dans le coffre**,
+    document vide, compte rendu de réunion, fiche de lecture, note de veille (les parties d'un
+    rapport fornews : synthèse exécutive, acteurs clés, chronologie, points clés, perspectives,
+    sources), diaporama (titre, plan, trois parties, conclusion, merci, avec des notes de
+    l'orateur en exemple), diaporama de rapport (l'essentiel, les chiffres, constats,
+    recommandations, prochaines étapes, sources) ; puis **Mes modèles** ; puis « Ailleurs
+    (Fichiers) › » avec la même liste. Sans coffre, la liste mène droit à Fichiers ;
+  - les modèles livrés ne sont pas des fichiers mais du texte écrit dans la langue de l'app
+    (66 chaînes, 15 langues) ; le titre est daté pour une réunion ou une veille (« Réunion du
+    8 décembre 2026 »), l'en-tête `titre` / `date` mis comme pour un document vide. Aucun chiffre
+    d'exemple dans les modèles (règle de 1 ter : jamais un chiffre inventé) ;
+  - **Mes modèles** : tout document d'un dossier « Modèles » (ou « Templates », celui d'Obsidian,
+    ou son nom dans la langue de l'app) n'importe où dans le coffre lu. Les variables d'Obsidian
+    sont remplacées (`{{title}}`, `{{date}}`, `{{time}}`, et `{{titre}}`, `{{heure}}`), l'en-tête
+    `titre`/`title` et `date` mis au nouveau document, ses autres champs gardés, son bloc
+    d'annotations retiré ;
+  - **« Enregistrer comme modèle »** dans le menu « … » de l'éditeur : le document, enregistré,
+    est recopié dans `coffre md viewer/Modèles/` (nom traduit), sans ses annotations ;
+  - relié au coffre du Mac : le Mac crée le document avec le texte du modèle
+    (`mdviewer_app_new_document` prend un `text` facultatif) ; « Mes modèles » n'y est pas
+    proposé, leurs fichiers étant sur le Mac.
+  Essayé au simulateur Duo replié : la liste, un compte rendu créé et ouvert dans l'éditeur, un
+  modèle du coffre (« Fiche projet », variables et en-tête remplis, `tags` gardé), le diaporama
+  (sept diapositives et leurs notes), « Enregistrer comme modèle » puis le modèle dans la liste.
+  Mac compilé, pas essayé. Pas essayés : « Ailleurs (Fichiers) › » avec un modèle, l'appareil
+  relié, une autre langue que le français à l'écran.
+
 ### 2 bis. Widgets et contrôle — reporté de la 1.6 (6/12/2026)
 
 Patrick, le 6/12/2026 : « reporte pour la prochaine version ». La 1.6 livre le widget « Point de la

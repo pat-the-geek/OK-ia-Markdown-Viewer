@@ -111,7 +111,7 @@ struct RootView: View {
             case .success(let urls):
                 guard let url = urls.first else { return }
                 if choisirSurveille { choisirSurveille = false; surveille.choisir(url) }
-                else if nouveauIci { nouveauIci = false; store.nouveauDocument(dans: url) }
+                else if nouveauIci { nouveauIci = false; store.nouveauDocument(dans: url, modele: store.modeleAilleurs) }
                 else if importFolder {
                     // ⚠️ Le coffre choisi s'arrête ici. La condition `importFolder, !setFolder(url)`
                     // laissait un choix RÉUSSI glisser jusqu'à `store.open(url:)`, qui lisait le
