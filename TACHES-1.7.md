@@ -135,6 +135,16 @@ modèles et la comparaison.
     (l'exemple, un document hors coffre) : la copie va au mois en cours et s'ouvre dans l'éditeur ;
   - conflit : « Comparer » en premier, une feuille avec les paragraphes « Seulement dans l'autre
     version » / « Seulement dans la vôtre » et les trois choix ;
+  - **images venues d'ailleurs** : glisser-déposer depuis une autre app (au point de dépôt), « Coller »
+    du menu d'édition et ⌘V quand le presse-papiers ne tient qu'une image (capture d'écran, photo
+    copiée : `VueTexteMarkdown`), « Coller l'image » dans le menu Image ; puis le même choix
+    lien / intégrée ;
+  - « Adresse web… » est une feuille avec le bouton « Coller » du système (`PasteButton`) : iOS
+    refuse de lire le presse-papiers hors d'un geste de l'utilisateur (`detectedValues` → erreur 13),
+    donc pas de pré-remplissage automatique ;
+  - **thèmes** dans le menu « … » de l'éditeur (`ThemesEditeur.swift`) : « Thème du texte »
+    (Document, Texte coloré, Code, Solarized, clair et sombre, gardé dans `okia.themeEditeur`) et
+    « Thème de l'aperçu », qui est le thème de lecture de l'app (le changer change aussi le lecteur) ;
   - textes en 15 langues.
 - **Corrigé en chemin :** une image `data:` de 2 millions de caractères n'était pas repliée (la regex
   ICU rend 0 résultat sans erreur sur une si longue chaîne) : l'éditeur montrait 2 Mo de texte brut
@@ -145,9 +155,13 @@ modèles et la comparaison.
   la copie, « Comparer » liste les bons paragraphes, « Plus tard » laisse l'icône orange ; nouveau
   document créé et ouvert au clavier ; photo liée (copie dans `images/`) et photo intégrée ; image
   relative avec `%20` affichée ; toucher l'aperçu place le curseur ; « Dupliquer pour modifier » et
-  « Modifier une copie » (sur « Voir un exemple »).
-- **Reste à faire :** essayer « Adresse web… » (Lier et Intégrer) et « Fichiers… » ; essais sur iPad
-  (clavier matériel) et sur Mac ; l'aperçu met quelques secondes à rendre un document de 2 Mo.
+  « Modifier une copie » (sur « Voir un exemple ») ; adresse web collée puis liée ; photo copiée
+  dans Photos puis collée (menu d'édition et « Coller l'image ») ; thème Code clair et sombre ;
+  aperçu passé en Éditorial.
+- **Reste à faire :** glisser-déposer pour de vrai (iPad en Split View, Mac) ; « Intégrer » une
+  adresse web et « Fichiers… » ; regarder Texte coloré et Solarized de près ; essais sur iPad
+  (clavier matériel) et sur Mac ; l'aperçu met quelques secondes à rendre un document de 2 Mo ;
+  une image web cassée laisse son bouton d'agrandissement flotter dans l'aperçu.
 
 ### 1 bis. L'éditeur de présentations
 

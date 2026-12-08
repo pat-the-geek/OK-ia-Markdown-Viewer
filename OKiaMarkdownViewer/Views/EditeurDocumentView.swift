@@ -30,12 +30,17 @@ struct EditeurDocumentView: View {
     @State private var demandeAdresse = false
     @State private var adresseImage = "https://"
     @State private var imageChoisie: ImageChoisie?
+    /// Les images déposées à plusieurs : une à une, chacune avec son choix.
+    @State private var imagesEnAttente: [ImageChoisie] = []
     @State private var erreurImage: String?
     /// Les différences entre ma version et l'autre, pendant un conflit.
     @State private var comparaison: ComparaisonConflit?
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("okia.readerTheme") private var readerTheme = ReaderTheme.okia.rawValue
     @AppStorage("okia.fontScale") private var fontScale: Double = 1.0
+    @AppStorage(ThemeEditeur.cle) private var themeEditeur = ThemeEditeur.document.rawValue
+
+    private var theme: ThemeEditeur { ThemeEditeur(rawValue: themeEditeur) ?? .document }
 
     private let document: MarkdownDocument
 
@@ -96,6 +101,14 @@ struct EditeurDocumentView: View {
                 if !coteACote { mode = .texte }
                 DispatchQueue.main.async { texte.placer(titre: titre, passage: passage) }
             }
+            texte.surImageRecue = { img in recevoir(img) }
+        }
+        .onChange(of: readerTheme) { _, v in web.setTheme(v) }
+        .onChange(of: imageChoisie?.id) { _, id in
+            guard id == nil, !imagesEnAttente.isEmpty else { return }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                if imageChoisie == nil, !imagesEnAttente.isEmpty { imageChoisie = imagesEnAttente.removeFirst() }
+            }
         }
         .onChange(of: coteACote) { _, c in texte.apercuVisible = c || mode == .apercu }
         // Le sommaire de l'aperçu arrive après son rendu : le curseur posé avant y est suivi alors.
@@ -126,16 +139,11 @@ struct EditeurDocumentView: View {
         .fileImporter(isPresented: $choixFichier, allowedContentTypes: [.image]) { r in
             if case .success(let u) = r { Task { await chargerFichier(u) } }
         }
-        .alert(tr("Image depuis le web"), isPresented: $demandeAdresse) {
-            TextField("https://", text: $adresseImage)
-                .keyboardType(.URL)
-                .textInputAutocapitalization(.never)
-                .autocorrectionDisabled()
-            Button(tr("Lier")) { lierAdresse() }
-            Button(tr("Intégrer")) { Task { await integrerAdresse() } }
-            Button(tr("Annuler"), role: .cancel) {}
-        } message: {
-            Text(tr("« Lier » garde l’adresse : l’image s’affiche tant que le site la publie. « Intégrer » la télécharge dans le document."))
+        .sheet(isPresented: $demandeAdresse) {
+            AdresseImageView(adresse: $adresseImage) { integree in
+                demandeAdresse = false
+                if integree { Task { await integrerAdresse() } } else { lierAdresse() }
+            }
         }
         .confirmationDialog(tr("Insérer l’image"), isPresented: Binding(get: { imageChoisie != nil },
                                                                        set: { if !$0 { imageChoisie = nil } }),
@@ -179,8 +187,8 @@ struct EditeurDocumentView: View {
     // MARK: Les deux parties
 
     private var editeur: some View {
-        EditeurTexte(session: session, controleur: texte)
-            .background(Color(uiColor: .systemBackground))
+        EditeurTexte(session: session, controleur: texte, theme: theme)
+            .background(Color(uiColor: theme.palette.fond))
     }
 
     private var apercu: some View {
@@ -241,6 +249,20 @@ struct EditeurDocumentView: View {
                 Button { texte.inserer(.carte) } label: {
                     Label(tr("Insérer une carte"), systemImage: "map")
                 }
+                Divider()
+                Picker(selection: $themeEditeur) {
+                    ForEach(ThemeEditeur.allCases) { Text($0.nom).tag($0.rawValue) }
+                } label: {
+                    Label(tr("Thème du texte"), systemImage: "paintpalette")
+                }
+                .pickerStyle(.menu)
+                // Le thème de lecture de l'app : le changer ici le change aussi dans le lecteur.
+                Picker(selection: $readerTheme) {
+                    ForEach(ReaderTheme.allCases) { Text($0.nom).tag($0.rawValue) }
+                } label: {
+                    Label(tr("Thème de l’aperçu"), systemImage: "eye")
+                }
+                .pickerStyle(.menu)
             } label: {
                 Image(systemName: "ellipsis")
             }
@@ -302,8 +324,11 @@ struct EditeurDocumentView: View {
                 Menu {
                     Button { choixPhotos = true } label: { Label(tr("Photos…"), systemImage: "photo.on.rectangle") }
                     Button { choixFichier = true } label: { Label(tr("Fichiers…"), systemImage: "folder") }
-                    Button { adresseImage = "https://"; demandeAdresse = true } label: {
+                    Button { Task { await ouvrirAdresse() } } label: {
                         Label(tr("Adresse web…"), systemImage: "globe")
+                    }
+                    Button { collerImage() } label: {
+                        Label(tr("Coller l’image"), systemImage: "doc.on.clipboard")
                     }
                 } label: {
                     Image(systemName: "photo").frame(width: 36, height: 32)
@@ -396,6 +421,23 @@ struct EditeurDocumentView: View {
         texte.insererImage(legende: img.legende, adresse: session.ajouterImage(adresse))
     }
 
+    /// Une image collée, déposée ou prise au presse-papiers : le choix « lien ou intégrée » ;
+    /// s'il est déjà ouvert, elle attend son tour.
+    private func recevoir(_ img: ImageChoisie) {
+        if imageChoisie == nil { imageChoisie = img } else { imagesEnAttente.append(img) }
+    }
+
+    private func collerImage() {
+        let p = UIPasteboard.general.itemProviders.first { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }
+        guard let p else { erreurImage = tr("Le presse-papiers ne contient pas d’image."); return }
+        ImageRecue.charger(p) { img in MainActor.assumeIsolated { recevoir(img) } }
+    }
+
+    private func ouvrirAdresse() async {
+        adresseImage = "https://"
+        demandeAdresse = true
+    }
+
     private var adresseWeb: URL? {
         let t = adresseImage.trimmingCharacters(in: .whitespacesAndNewlines)
         guard let u = URL(string: t), let s = u.scheme?.lowercased(), ["http", "https"].contains(s), u.host != nil else { return nil }
@@ -429,6 +471,54 @@ struct EditeurDocumentView: View {
             d.integrees = document.integrees
             onFin(d)
         }
+    }
+}
+
+// MARK: - Une image depuis le web
+
+/// L'adresse d'une image : tapée, ou reprise du presse-papiers par le bouton « Coller » du système
+/// (iOS ne livre pas le presse-papiers sans ce geste), puis « Lier » ou « Intégrer ».
+private struct AdresseImageView: View {
+    @Binding var adresse: String
+    var choisir: (_ integree: Bool) -> Void
+    @Environment(\.dismiss) private var fermer
+
+    private var valide: Bool {
+        let t = adresse.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        return (t.hasPrefix("http://") || t.hasPrefix("https://")) && t.count > 8
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    HStack {
+                        TextField("https://", text: $adresse)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                        PasteButton(payloadType: String.self) { textes in
+                            guard let t = textes.first?.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+                            DispatchQueue.main.async { adresse = t }
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonBorderShape(.capsule)
+                    }
+                } footer: {
+                    Text(tr("« Lier » garde l’adresse : l’image s’affiche tant que le site la publie. « Intégrer » la télécharge dans le document."))
+                }
+                Section {
+                    Button(tr("Lier")) { choisir(false) }.disabled(!valide)
+                    Button(tr("Intégrer")) { choisir(true) }.disabled(!valide)
+                }
+            }
+            .navigationTitle(tr("Image depuis le web"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { fermer() } }
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 
@@ -561,6 +651,8 @@ final class ControleurTexte: ObservableObject {
     /// sommaire vide.
     weak var apercu: ReaderWebController?
     var apercuVisible = false
+    /// Une image collée ou déposée dans le texte, qui attend le choix « lien ou intégrée ».
+    var surImageRecue: ((ImageChoisie) -> Void)?
     private(set) var titreCourant: String?
 
     enum Format: Equatable {
@@ -809,16 +901,29 @@ final class ControleurTexte: ObservableObject {
 struct EditeurTexte: UIViewRepresentable {
     @ObservedObject var session: SessionEdition
     var controleur: ControleurTexte
+    var theme: ThemeEditeur
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> UITextView {
-        let tv = UITextView(usingTextLayoutManager: true)
+        Surligneur.palette = theme.palette
+        context.coordinator.theme = theme
+        let tv = VueTexteMarkdown(usingTextLayoutManager: true)
         tv.delegate = context.coordinator
-        tv.backgroundColor = .clear
+        tv.backgroundColor = theme.palette.fond
         tv.font = Surligneur.police
-        tv.textColor = .label
+        tv.textColor = theme.palette.texte
         tv.allowsEditingTextAttributes = false
+        // Les images collées (une capture d'écran) ou glissées depuis une autre app : elles passent
+        // par le choix « lien ou intégrée », pas dans le texte.
+        let accepte = tv.pasteConfiguration ?? UIPasteConfiguration(forAccepting: NSString.self)
+        accepte.addTypeIdentifiers(forAccepting: UIImage.self)
+        tv.pasteConfiguration = accepte
+        tv.pasteDelegate = context.coordinator
+        tv.textDropDelegate = context.coordinator
+        tv.surCollerImage = { [weak controleur = controleur] p in
+            ImageRecue.charger(p) { img in MainActor.assumeIsolated { controleur?.surImageRecue?(img) } }
+        }
         // Le Markdown se tape tel quel : pas de « — » à la place de « --- », pas de guillemets
         // retournés dans un bloc de code.
         tv.smartDashesType = .no
@@ -851,6 +956,16 @@ struct EditeurTexte: UIViewRepresentable {
     }
 
     func updateUIView(_ tv: UITextView, context: Context) {
+        // Un autre thème : tout le texte est recoloré.
+        if context.coordinator.theme != theme {
+            context.coordinator.theme = theme
+            Surligneur.palette = theme.palette
+            tv.backgroundColor = theme.palette.fond
+            let selection = tv.selectedRange
+            Surligneur.colorer(tv.textStorage, dans: NSRange(location: 0, length: tv.textStorage.length))
+            tv.selectedRange = selection
+            tv.typingAttributes = Surligneur.base
+        }
         // Le texte vient d'ailleurs (« Prendre l'autre ») : on le relit.
         if context.coordinator.revision != session.revision {
             context.coordinator.revision = session.revision
@@ -860,9 +975,10 @@ struct EditeurTexte: UIViewRepresentable {
         }
     }
 
-    final class Coordinator: NSObject, UITextViewDelegate {
+    final class Coordinator: NSObject, UITextViewDelegate, UITextPasteDelegate, UITextDropDelegate {
         let parent: EditeurTexte
         var revision = 0
+        var theme: ThemeEditeur = .document
         /// Ce que la dernière frappe a touché, pour ne recolorer que ses paragraphes.
         private var touche: NSRange?
         private var minuterieCurseur: DispatchWorkItem?
@@ -907,6 +1023,94 @@ struct EditeurTexte: UIViewRepresentable {
             minuterieCurseur = travail
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: travail)
         }
+
+        // MARK: Coller ou déposer une image
+
+        func textPasteConfigurationSupporting(_ textPasteConfigurationSupporting: any UITextPasteConfigurationSupporting,
+                                              transform item: UITextPasteItem) {
+            guard ImageRecue.estImage(item.itemProvider) else { item.setDefaultResult(); return }
+            item.setNoResult()
+            let controleur = parent.controleur
+            ImageRecue.charger(item.itemProvider) { img in
+                MainActor.assumeIsolated { controleur.surImageRecue?(img) }
+            }
+        }
+
+        func textDroppableView(_ textDroppableView: any UIView & UITextDroppable,
+                               proposalForDrop drop: any UITextDropRequest) -> UITextDropProposal {
+            guard drop.dropSession.hasItemsConforming(toTypeIdentifiers: [UTType.image.identifier]) else {
+                return drop.suggestedProposal
+            }
+            let p = UITextDropProposal(operation: .copy)
+            p.dropAction = .insert
+            return p
+        }
+
+        /// L'image déposée se place là où le doigt l'a lâchée.
+        func textDroppableView(_ textDroppableView: any UIView & UITextDroppable,
+                               willPerformDrop drop: any UITextDropRequest) {
+            guard let tv = textDroppableView as? UITextView,
+                  drop.dropSession.hasItemsConforming(toTypeIdentifiers: [UTType.image.identifier]),
+                  let r = tv.textRange(from: drop.dropPosition, to: drop.dropPosition) else { return }
+            tv.selectedTextRange = r
+        }
+    }
+}
+
+/// La vue de texte, qui propose « Coller » aussi quand le presse-papiers ne tient qu'une image (une
+/// capture d'écran) : UITextView ne le fait pas quand il n'accepte pas d'attributs.
+final class VueTexteMarkdown: UITextView {
+    var surCollerImage: ((NSItemProvider) -> Void)?
+
+    private var imageSeule: Bool {
+        let pb = UIPasteboard.general
+        return pb.hasImages && !pb.hasStrings && !pb.hasURLs
+    }
+
+    override func canPerformAction(_ action: Selector, withSender sender: Any?) -> Bool {
+        if action == #selector(paste(_:)), isEditable, imageSeule { return true }
+        return super.canPerformAction(action, withSender: sender)
+    }
+
+    override func paste(_ sender: Any?) {
+        if imageSeule, let p = UIPasteboard.general.itemProviders.first(where: {
+            $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
+        }) {
+            surCollerImage?(p)
+            return
+        }
+        super.paste(sender)
+    }
+}
+
+/// Une image venue du presse-papiers ou d'un glisser-déposer.
+enum ImageRecue {
+    /// Une image, et non du texte qui en contient (du texte riche se colle en texte).
+    nonisolated static func estImage(_ p: NSItemProvider) -> Bool {
+        p.hasItemConformingToTypeIdentifier(UTType.image.identifier)
+            && !p.hasItemConformingToTypeIdentifier(UTType.plainText.identifier)
+            && !p.hasItemConformingToTypeIdentifier(UTType.rtf.identifier)
+            && !p.hasItemConformingToTypeIdentifier(UTType.flatRTFD.identifier)
+    }
+
+    /// Lit les octets de l'image ; `fin` est appelé sur le fil principal, seulement si c'est lu.
+    nonisolated static func charger(_ p: NSItemProvider, fin: @escaping @Sendable (ImageChoisie) -> Void) {
+        let types = p.registeredTypeIdentifiers.filter { UTType($0)?.conforms(to: .image) == true }
+        guard let id = types.first else { return }
+        let suggere = p.suggestedName.map { ($0 as NSString).deletingPathExtension }
+        p.loadDataRepresentation(forTypeIdentifier: id) { data, _ in
+            guard let data, !data.isEmpty else { return }
+            let nom: String
+            if let suggere, !suggere.isEmpty {
+                nom = suggere
+            } else {
+                let f = DateFormatter()
+                f.dateFormat = "yyyy-MM-dd-HHmmss"
+                nom = "image-" + f.string(from: Date())
+            }
+            let img = ImageChoisie(octets: data, type: UTType(id), nom: nom)
+            DispatchQueue.main.async { fin(img) }
+        }
     }
 }
 
@@ -915,16 +1119,25 @@ struct EditeurTexte: UIViewRepresentable {
 /// Colore le Markdown sans le changer : titres, gras, italique, listes, liens, code, citations,
 /// tableaux, commentaires (les notes de l'orateur, en gris) et images repliées.
 enum Surligneur {
-    static var police: UIFont { UIFont.preferredFont(forTextStyle: .body) }
+    /// Le thème du texte (`ThemesEditeur.swift`), posé par la vue avant de colorer.
+    nonisolated(unsafe) static var palette = ThemeEditeur.courant.palette
+    static var taille: CGFloat { UIFont.preferredFont(forTextStyle: .body).pointSize }
+    static var police: UIFont { fonte(.regular) }
     static var mono: UIFont {
-        UIFont.monospacedSystemFont(ofSize: police.pointSize * 0.92, weight: .regular)
+        UIFont.monospacedSystemFont(ofSize: taille * 0.92, weight: .regular)
     }
     static let accent = UIColor(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255, alpha: 1)
+
+    /// La police du thème : proportionnelle, ou en chasse fixe pour les thèmes « code ».
+    static func fonte(_ poids: UIFont.Weight, echelle: CGFloat = 1) -> UIFont {
+        palette.mono ? UIFont.monospacedSystemFont(ofSize: taille * 0.92 * echelle, weight: poids)
+                     : UIFont.systemFont(ofSize: taille * echelle, weight: poids)
+    }
 
     static var base: [NSAttributedString.Key: Any] {
         let p = NSMutableParagraphStyle()
         p.lineSpacing = 3
-        return [.font: police, .foregroundColor: UIColor.label, .paragraphStyle: p]
+        return [.font: police, .foregroundColor: palette.texte, .paragraphStyle: p]
     }
 
     private static func re(_ motif: String, _ options: NSRegularExpression.Options = [.anchorsMatchLines]) -> NSRegularExpression {
@@ -951,7 +1164,7 @@ enum Surligneur {
     static func colorer(_ s: NSTextStorage, dans plage: NSRange) {
         guard plage.length > 0 || s.length == 0 else { return }
         let texte = s.string
-        let gris = UIColor.secondaryLabel
+        let pal = palette
         let police = Self.police
         s.beginEditing()
         s.setAttributes(base, range: plage)
@@ -960,47 +1173,48 @@ enum Surligneur {
         }
         chaque(titre) { m in
             let niveau = m.range(at: 1).length
-            let echelle: CGFloat = [1.45, 1.3, 1.17, 1.08, 1.0, 1.0][niveau - 1]
-            let f = UIFont.systemFont(ofSize: police.pointSize * echelle, weight: .bold)
-            s.addAttributes([.font: f], range: m.range)
-            s.addAttribute(.foregroundColor, value: accent, range: m.range(at: 1))
+            let echelle: CGFloat = pal.titresGrands ? [1.45, 1.3, 1.17, 1.08, 1.0, 1.0][niveau - 1] : 1
+            s.addAttributes([.font: fonte(.bold, echelle: echelle), .foregroundColor: pal.titre], range: m.range)
+            s.addAttribute(.foregroundColor, value: pal.marque, range: m.range(at: 1))
         }
-        chaque(separateur) { s.addAttribute(.foregroundColor, value: gris, range: $0.range) }
-        chaque(marqueListe) { s.addAttribute(.foregroundColor, value: accent, range: $0.range) }
-        chaque(citation) { s.addAttribute(.foregroundColor, value: gris, range: $0.range) }
+        chaque(separateur) { s.addAttribute(.foregroundColor, value: pal.adresse, range: $0.range) }
+        chaque(marqueListe) { s.addAttribute(.foregroundColor, value: pal.marque, range: $0.range) }
+        chaque(citation) { s.addAttribute(.foregroundColor, value: pal.citation, range: $0.range) }
         chaque(gras) { m in
-            s.addAttribute(.font, value: UIFont.systemFont(ofSize: police.pointSize, weight: .bold), range: m.range)
+            s.addAttribute(.font, value: fonte(.bold), range: m.range)
+            if let c = pal.gras { s.addAttribute(.foregroundColor, value: c, range: m.range) }
         }
         chaque(italique) { m in
             if let d = police.fontDescriptor.withSymbolicTraits(.traitItalic) {
                 s.addAttribute(.font, value: UIFont(descriptor: d, size: police.pointSize), range: m.range)
             }
+            if let c = pal.italique { s.addAttribute(.foregroundColor, value: c, range: m.range) }
         }
         chaque(barre) { s.addAttribute(.strikethroughStyle, value: NSUnderlineStyle.single.rawValue, range: $0.range) }
         chaque(lien) { m in
-            s.addAttribute(.foregroundColor, value: UIColor.link, range: m.range)
+            s.addAttribute(.foregroundColor, value: pal.lien, range: m.range)
         }
         chaque(adresse) { m in
-            s.addAttribute(.foregroundColor, value: gris, range: m.range(at: 1))
+            s.addAttribute(.foregroundColor, value: pal.adresse, range: m.range(at: 1))
         }
-        chaque(wiki) { s.addAttribute(.foregroundColor, value: UIColor.link, range: $0.range) }
-        chaque(reference) { s.addAttribute(.foregroundColor, value: gris, range: $0.range) }
+        chaque(wiki) { s.addAttribute(.foregroundColor, value: pal.lien, range: $0.range) }
+        chaque(reference) { s.addAttribute(.foregroundColor, value: pal.adresse, range: $0.range) }
         chaque(tableau) { s.addAttribute(.font, value: mono, range: $0.range) }
         chaque(codeEnLigne) { m in
-            s.addAttributes([.font: mono, .backgroundColor: UIColor.tertiarySystemFill], range: m.range)
+            s.addAttributes([.font: mono, .foregroundColor: pal.code, .backgroundColor: pal.codeFond], range: m.range)
         }
         chaque(blocCode) { m in
-            s.addAttributes([.font: mono, .foregroundColor: UIColor.label, .backgroundColor: UIColor.quaternarySystemFill],
+            s.addAttributes([.font: mono, .foregroundColor: pal.code, .backgroundColor: pal.codeFond],
                             range: m.range)
         }
         // Les commentaires : les notes de l'orateur et les marques de l'app, en gris.
         chaque(commentaire) { m in
-            s.addAttributes([.foregroundColor: UIColor.tertiaryLabel, .font: police, .backgroundColor: UIColor.clear],
+            s.addAttributes([.foregroundColor: pal.commentaire, .font: police, .backgroundColor: UIColor.clear],
                             range: m.range)
         }
         chaque(image) { m in
-            s.addAttributes([.foregroundColor: UIColor.secondaryLabel, .backgroundColor: UIColor.tertiarySystemFill,
-                             .font: UIFont.systemFont(ofSize: police.pointSize * 0.9, weight: .medium)], range: m.range)
+            s.addAttributes([.foregroundColor: pal.adresse, .backgroundColor: pal.codeFond,
+                             .font: fonte(.medium, echelle: 0.9)], range: m.range)
         }
         s.endEditing()
     }
