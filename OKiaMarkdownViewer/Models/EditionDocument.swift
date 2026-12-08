@@ -264,6 +264,9 @@ final class SessionEdition: ObservableObject {
         return marque
     }
 
+    /// L'adresse `data:` d'une image repliée en « ⟦image N⟧ ».
+    func adresseImage(_ marque: String) -> String? { images[marque] }
+
     /// Le document est-il dans le coffre ? Là seulement l'app peut écrire à côté de lui (un fichier
     /// ouvert seul ne donne accès qu'à lui-même) : une image peut y être copiée et liée.
     var dansLeCoffre: Bool {

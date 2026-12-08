@@ -33,6 +33,8 @@ struct EditeurDocumentView: View {
     /// Les images déposées à plusieurs : une à une, chacune avec son choix.
     @State private var imagesEnAttente: [ImageChoisie] = []
     @State private var erreurImage: String?
+    /// L'image dont on demande le contenu et un libellé (« Décrire l'image… »).
+    @State private var aDecrire: ControleurTexte.ImageDuTexte?
     /// Les différences entre ma version et l'autre, pendant un conflit.
     @State private var comparaison: ComparaisonConflit?
     @Environment(\.scenePhase) private var scenePhase
@@ -102,6 +104,7 @@ struct EditeurDocumentView: View {
                 DispatchQueue.main.async { texte.placer(titre: titre, passage: passage) }
             }
             texte.surImageRecue = { img in recevoir(img) }
+            texte.surDecrireImage = { decrireImage() }
         }
         .onChange(of: readerTheme) { _, v in web.setTheme(v) }
         .onChange(of: imageChoisie?.id) { _, id in
@@ -185,6 +188,12 @@ struct EditeurDocumentView: View {
         }
         .sheet(isPresented: $proprietes) {
             ProprietesView(entete: $session.entete)
+        }
+        .sheet(item: $aDecrire) { img in
+            DescriptionImageView(image: img, charger: { await octets(img.adresse) }) { libelle, description in
+                texte.remplacerLibelle(img, par: libelle)
+                if let description { texte.ajouterDescription(img, description) }
+            }
         }
         .interactiveDismissDisabled()
     }
@@ -335,6 +344,10 @@ struct EditeurDocumentView: View {
                     Button { collerImage() } label: {
                         Label(tr("Coller l’image"), systemImage: "doc.on.clipboard")
                     }
+                    Divider()
+                    Button { decrireImage() } label: {
+                        Label(tr("Décrire l’image…"), systemImage: "text.viewfinder")
+                    }
                 } label: {
                     Image(systemName: "photo").frame(width: 36, height: 32)
                 }
@@ -438,6 +451,33 @@ struct EditeurDocumentView: View {
         ImageRecue.charger(p) { img in MainActor.assumeIsolated { recevoir(img) } }
     }
 
+    /// L'image de la ligne du curseur : son contenu, et un libellé proposé.
+    private func decrireImage() {
+        guard let img = texte.imageSousLeCurseur() else {
+            erreurImage = tr("Placez le curseur sur la ligne d’une image, puis recommencez.")
+            return
+        }
+        aDecrire = img
+    }
+
+    /// Les octets d'une image du document, d'où qu'elle vienne : repliée, `data:`, web, fichier.
+    private func octets(_ adresse: String) async -> Data? {
+        var a = adresse
+        if a.hasPrefix("⟦"), let d = session.adresseImage(a) { a = d }
+        let bas = a.lowercased()
+        if bas.hasPrefix("data:") {
+            guard let virgule = a.firstIndex(of: ","), a[..<virgule].lowercased().contains(";base64") else { return nil }
+            return Data(base64Encoded: String(a[a.index(after: virgule)...]), options: .ignoreUnknownCharacters)
+        }
+        if bas.hasPrefix("http://") || bas.hasPrefix("https://") {
+            guard let u = URL(string: a) else { return nil }
+            return try? await URLSession.shared.data(from: u).0
+        }
+        let source = session.url
+        let racine = VaultStore.partage.resolveFolder()
+        return await Task.detached(priority: .userInitiated) { ImagesLocales.octets(a, source: source, racine: racine) }.value
+    }
+
     private func ouvrirAdresse() async {
         adresseImage = "https://"
         demandeAdresse = true
@@ -524,6 +564,119 @@ private struct AdresseImageView: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+// MARK: - Décrire une image
+
+/// Le contenu d'une image du document et un libellé proposé, par le modèle de l'appareil
+/// (`AnalyseImage`) ; le libellé se modifie avant de remplacer celui du texte.
+private struct DescriptionImageView: View {
+    let image: ControleurTexte.ImageDuTexte
+    let charger: () async -> Data?
+    /// Le libellé retenu, et la description si elle va sous l'image.
+    var appliquer: (_ libelle: String, _ description: String?) -> Void
+    @Environment(\.dismiss) private var fermer
+    @State private var octets: Data?
+    @State private var vignette: UIImage?
+    @State private var contenu: ContenuImage?
+    @State private var libelle = ""
+    @State private var ajouterDescription = false
+    @State private var erreur: String?
+    @State private var enCours = true
+    @State private var essai = 0
+
+    private var libellePropre: String {
+        libelle.replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
+            .replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let vignette {
+                    Section {
+                        Image(uiImage: vignette).resizable().scaledToFit()
+                            .frame(maxWidth: .infinity, maxHeight: 220)
+                            .accessibilityHidden(true)
+                    }
+                }
+                if enCours {
+                    Section {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text(tr("Analyse de l’image sur l’appareil…")).foregroundStyle(.secondary)
+                        }
+                    }
+                } else if let erreur {
+                    Section { Text(erreur).foregroundStyle(.secondary) }
+                } else if let contenu {
+                    Section {
+                        TextField(tr("Libellé"), text: $libelle, axis: .vertical)
+                    } header: {
+                        Text(tr("Libellé proposé"))
+                    } footer: {
+                        Text(tr("Le texte entre les crochets de l’image, que lisent VoiceOver et les lecteurs d’écran. Actuel : %@", image.libelle.isEmpty ? "—" : image.libelle))
+                    }
+                    if !contenu.description.isEmpty {
+                        Section(tr("Contenu de l’image")) {
+                            Text(contenu.description).textSelection(.enabled)
+                            Toggle(tr("Ajouter cette description sous l’image"), isOn: $ajouterDescription)
+                        }
+                    }
+                    if !contenu.texteLu.isEmpty {
+                        Section(tr("Texte lu dans l’image")) {
+                            Text(contenu.texteLu).font(.callout).textSelection(.enabled)
+                        }
+                    }
+                    Section {
+                        Button(tr("Utiliser ce libellé")) {
+                            appliquer(libellePropre, ajouterDescription ? contenu.description : nil)
+                            fermer()
+                        }
+                        .disabled(libellePropre.isEmpty)
+                        Button(tr("Proposer à nouveau")) { essai += 1 }
+                    } footer: {
+                        Text(source(contenu.source) + LangueIA.mention)
+                    }
+                }
+            }
+            .navigationTitle(tr("Décrire l’image"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { fermer() } }
+            }
+            .task(id: essai) { await analyser() }
+        }
+        .presentationDetents([.large])
+    }
+
+    private func source(_ s: ContenuImage.Source) -> String {
+        switch s {
+        case .modeleVoit: tr("Décrit par Apple Intelligence sur l’appareil : l’image n’en sort pas.")
+        case .modeleDApresVision: tr("Apple Intelligence ne voit pas les images sur cet appareil : rédigé d’après les objets et le texte qu’il y a reconnus.")
+        case .visionSeul: tr("Sans Apple Intelligence : les objets et le texte reconnus par l’appareil.")
+        }
+    }
+
+    private func analyser() async {
+        enCours = true
+        erreur = nil
+        if octets == nil { octets = await charger() }
+        guard let octets else {
+            erreur = tr("L’image n’a pas pu être lue.")
+            enCours = false
+            return
+        }
+        if vignette == nil, let cg = AnalyseImage.vignette(octets, cote: 700) { vignette = UIImage(cgImage: cg) }
+        do {
+            let c = try await AnalyseImage.decrire(octets)
+            contenu = c
+            libelle = c.libelle
+        } catch {
+            erreur = error.localizedDescription
+        }
+        enCours = false
     }
 }
 
@@ -658,6 +811,8 @@ final class ControleurTexte: ObservableObject {
     var apercuVisible = false
     /// Une image collée ou déposée dans le texte, qui attend le choix « lien ou intégrée ».
     var surImageRecue: ((ImageChoisie) -> Void)?
+    /// « Décrire l'image… » choisi dans le menu contextuel du texte.
+    var surDecrireImage: (() -> Void)?
     private(set) var titreCourant: String?
 
     enum Format: Equatable {
@@ -704,6 +859,68 @@ final class ControleurTexte: ObservableObject {
     func insererImage(legende: String, adresse: String) {
         guard let tv = vue else { return }
         insererBloc(tv, "![\(legende)](\(adresse))")
+    }
+
+    // MARK: L'image du curseur
+
+    /// Une image du texte : son libellé (entre les crochets) et son adresse.
+    struct ImageDuTexte: Identifiable {
+        let id = UUID()
+        var libelle: String
+        var plageLibelle: NSRange
+        var adresse: String
+    }
+
+    /// `![libellé](adresse)` ou `![libellé][référence]` ; une image repliée « ⟦image N⟧ » a une
+    /// espace, d'où sa place dans le motif.
+    private static let motifImage = try! NSRegularExpression(
+        pattern: #"!\[([^\]\n]*)\](?:\(\s*(<[^>\n]+>|⟦image \d+⟧|[^)\s]+)[^)\n]*\)|\[([^\]\n]*)\])"#)
+
+    /// L'image de la ligne du curseur (celle qu'il touche s'il y en a plusieurs).
+    func imageSousLeCurseur() -> ImageDuTexte? {
+        guard let tv = vue else { return nil }
+        let ns = tv.text as NSString
+        let curseur = min(tv.selectedRange.location, ns.length)
+        let ligne = ns.lineRange(for: NSRange(location: curseur, length: 0))
+        let trouvees = Self.motifImage.matches(in: tv.text, range: ligne)
+        guard let m = trouvees.first(where: { NSLocationInRange(curseur, $0.range) || curseur == NSMaxRange($0.range) })
+                ?? trouvees.first else { return nil }
+        let plage = m.range(at: 1)
+        var adresse = ""
+        if m.range(at: 2).location != NSNotFound {
+            adresse = ns.substring(with: m.range(at: 2))
+        } else if m.range(at: 3).location != NSNotFound {
+            var ref = ns.substring(with: m.range(at: 3))
+            if ref.isEmpty { ref = ns.substring(with: plage) }
+            let motif = "^\\s{0,3}\\[" + NSRegularExpression.escapedPattern(for: ref) + "\\]:\\s*(<[^>\\n]+>|⟦image \\d+⟧|\\S+)"
+            if let def = try? NSRegularExpression(pattern: motif, options: [.anchorsMatchLines, .caseInsensitive]),
+               let d = def.firstMatch(in: tv.text, range: NSRange(location: 0, length: ns.length)) {
+                adresse = ns.substring(with: d.range(at: 1))
+            }
+        }
+        if adresse.hasPrefix("<") { adresse = String(adresse.dropFirst().dropLast()) }
+        guard !adresse.isEmpty else { return nil }
+        return ImageDuTexte(libelle: ns.substring(with: plage), plageLibelle: plage, adresse: adresse)
+    }
+
+    /// Le libellé de l'image remplacé, comme une frappe (annulable).
+    func remplacerLibelle(_ img: ImageDuTexte, par libelle: String) {
+        guard let tv = vue else { return }
+        let ns = tv.text as NSString
+        guard NSMaxRange(img.plageLibelle) <= ns.length, ns.substring(with: img.plageLibelle) == img.libelle,
+              libelle != img.libelle else { return }
+        remplacer(tv, img.plageLibelle, par: libelle,
+                  selection: NSRange(location: img.plageLibelle.location + (libelle as NSString).length, length: 0))
+    }
+
+    /// La description en italique, dans un paragraphe sous l'image.
+    func ajouterDescription(_ img: ImageDuTexte, _ description: String) {
+        guard let tv = vue else { return }
+        let propre = description.replacingOccurrences(of: "*", with: "")
+            .replacingOccurrences(of: "\n", with: " ").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !propre.isEmpty, img.plageLibelle.location <= (tv.text as NSString).length else { return }
+        tv.selectedRange = NSRange(location: img.plageLibelle.location, length: 0)
+        insererBloc(tv, "*" + propre + "*")
     }
 
     // MARK: Toucher l'aperçu
@@ -1027,6 +1244,17 @@ struct EditeurTexte: UIViewRepresentable {
             }
             minuterieCurseur = travail
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.35, execute: travail)
+        }
+
+        /// « Décrire l'image… » dans le menu contextuel, quand le curseur est sur une image.
+        func textView(_ textView: UITextView, editMenuForTextIn range: NSRange,
+                      suggestedActions: [UIMenuElement]) -> UIMenu? {
+            let controleur = parent.controleur
+            guard controleur.imageSousLeCurseur() != nil else { return nil }
+            let decrire = UIAction(title: tr("Décrire l’image…"), image: UIImage(systemName: "text.viewfinder")) { _ in
+                controleur.surDecrireImage?()
+            }
+            return UIMenu(children: suggestedActions + [decrire])
         }
 
         // MARK: Coller ou déposer une image

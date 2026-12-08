@@ -76,6 +76,17 @@ enum ImagesLocales {
         return TexteEditable.deplier(sortie, donnees)
     }
 
+    /// Les octets d'une image locale du document (relative, `file:` ou chemin), avec l'accès au
+    /// coffre. Hors du fil principal.
+    nonisolated static func octets(_ adresse: String, source: URL, racine: URL?) -> Data? {
+        guard let u = fichier(adresse, dossier: source.deletingLastPathComponent()) else { return nil }
+        let coffre = racine.flatMap { r in
+            source.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
+        }
+        defer { coffre?.stopAccessingSecurityScopedResource() }
+        return try? Data(contentsOf: u)
+    }
+
     nonisolated private static func fichier(_ adresse: String, dossier: URL) -> URL? {
         if adresse.lowercased().hasPrefix("file:") { return URL(string: adresse) }
         let chemin = adresse.removingPercentEncoding ?? adresse

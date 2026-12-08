@@ -147,6 +147,16 @@ modèles et la comparaison.
   - « Adresse web… » est une feuille avec le bouton « Coller » du système (`PasteButton`) : iOS
     refuse de lire le presse-papiers hors d'un geste de l'utilisateur (`detectedValues` → erreur 13),
     donc pas de pré-remplissage automatique ;
+  - **« Décrire l'image… »** (menu Image, et menu contextuel du texte quand le curseur est sur
+    une image ; `AnalyseImage.swift`) : le contenu de l'image et un libellé proposé pour son
+    `![…]`, modifiable, puis « Utiliser ce libellé » (annulable) et, au choix, la description en
+    italique sous l'image. Toutes les images : lien relatif, `file:`, web, intégrée `⟦image N⟧`,
+    par référence `![…][ref]`. Uniquement le modèle de l'appareil, jamais Private Cloud Compute :
+    - iOS / macOS 27 avec la vue (`capabilities.contains(.vision)`) : le modèle regarde l'image,
+      aidé des objets et du texte reconnus par Vision ;
+    - Apple Intelligence sans la vue : rédigé d'après Vision seulement, sans rien ajouter ;
+    - sans Apple Intelligence : les objets et le texte reconnus, tels quels ;
+    - dans la langue des réponses d'Apple Intelligence (`LangueIA`), la mention si elle diffère ;
   - **thèmes** dans le menu « … » de l'éditeur (`ThemesEditeur.swift`) : « Thème du texte »
     (Document, Texte coloré, Code, Solarized, clair et sombre, gardé dans `okia.themeEditeur`) et
     « Thème de l'aperçu », qui est le thème de lecture de l'app (le changer change aussi le lecteur) ;
@@ -163,9 +173,12 @@ modèles et la comparaison.
   « Modifier une copie » (sur « Voir un exemple ») ; adresse web collée puis liée ; photo copiée
   dans Photos puis collée (menu d'édition et « Coller l'image ») ; thème Code clair et sombre ;
   aperçu passé en Éditorial ; sur iPad, image glissée de l'aperçu vers le texte, liée au point de
-  dépôt.
+  dépôt ; « Décrire l'image » au simulateur iPad (iOS 27.2) : la photo de fleurs → « fleurs
+  colorées » et une description juste, faite par le modèle qui voit ; l'image intégrée par
+  référence (un dégradé) → « fond d'écran arc-en-ciel ».
 - **Reste à faire :** glisser-déposer depuis une autre app (Photos, Safari, Fichiers, le Finder) :
-  le simulateur iPad est en apps plein écran, on n'a pas pu poser deux apps côte à côte ; « Intégrer » une
+  le simulateur iPad est en apps plein écran, on n'a pas pu poser deux apps côte à côte ;
+  « Décrire l'image » sur un appareil sans la vue (iOS 26) et sans Apple Intelligence, et sur Mac ; « Intégrer » une
   adresse web et « Fichiers… » ; regarder Texte coloré et Solarized de près ; essais sur iPad
   (clavier matériel) et sur Mac ; l'aperçu met quelques secondes à rendre un document de 2 Mo ;
   une image web cassée laisse son bouton d'agrandissement flotter dans l'aperçu.
