@@ -9,6 +9,10 @@ Patrick, 8/12/2026 : « pour la 1.8, on pourra faire un relai pour partager le c
 réseau mesh » ; « chaque poste connecté pourrait disposer de sa propre copie du coffre mais qui
 pourrait être partagé avec un grand nombre de personnes ».
 
+**Condition** (Patrick, 8/12/2026) : le réseau maillé ne se construit que si le nombre
+d'utilisateurs le justifie. D'ici là, le partage de machine de Tailscale (ci-dessous) suffit, sans
+rien construire côté réseau.
+
 **Aujourd'hui (1.7)** : un Mac fournisseur sert ses appareils clients par Tailscale ; un client ne
 sert personne (son serveur MCP ne démarre pas en mode client, TACHES-1.7.md). Un assistant se
 branche directement sur le Mac fournisseur.
