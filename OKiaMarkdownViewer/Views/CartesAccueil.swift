@@ -726,6 +726,16 @@ struct CarteDocument<Menu: View>: View {
     }
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
+    /// 1.7 : un fichier resté « Sans titre » (ou « Untitled »…) alors que le document a un titre
+    /// (Patrick, 8/12/2026 : « Je vois toujours sans titre alors qu'il y en a un ») : la carte dit
+    /// le titre. Le fichier, lui, n'est renommé qu'à la sortie de l'éditeur.
+    private var nomAffiche: String {
+        guard EditionDocument.estNomParDefaut(nom, defaut: tr("Sans titre")),
+              let t = apercu?.titre.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty,
+              !EditionDocument.estNomParDefaut(t, defaut: tr("Sans titre")) else { return nom }
+        return t
+    }
+
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 8) {
@@ -749,7 +759,7 @@ struct CarteDocument<Menu: View>: View {
                             .alignmentGuide(.firstTextBaseline) { $0[.bottom] - 1 }
                             .accessibilityLabel(tr("Non lu"))
                     }
-                    Text(nom)
+                    Text(nomAffiche)
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(.primary)
                         .lineLimit(2)

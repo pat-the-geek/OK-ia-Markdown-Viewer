@@ -130,6 +130,18 @@ Essayé au simulateur : la carte et le lecteur de « Sans titre 9 » affichent �
 renommage » ; Modifier → Terminé renomme le fichier et corrige son `titre:`. Les fichiers déjà mal
 nommés le restent tant qu'on ne les ouvre pas dans l'éditeur.
 
+**Correction (Patrick, 8/12/2026 : « C'est faux : il n'y a pas de fichier qui appartient au Mac »)**
+: le coffre de Patrick n'est pas celui d'un Mac relié, la première cause ne le concerne pas. Son
+`coffre md viewer/2026/12/Sans titre.md` montre la vraie panne : l'en-tête a bien pris
+`titre: It’s a mini mac` à la sortie de l'éditeur (build 260), mais le fichier n'a pas été renommé
+— le déplacement a échoué en silence. Renommer écrit dans le DOSSIER : l'accès au seul fichier
+(celui d'un récent) suffit pour enregistrer, pas pour renommer. L'accès au coffre est maintenant
+ouvert dès que le fichier y est, chemins comparés liens résolus (`/private/var` et `/var`), et un
+échec est écrit dans le journal (catégorie `renommage`). Cause probable, pas prouvée : à vérifier
+sur le Duo avec le build suivant. Et le nom sous la carte dit le titre du document quand le
+fichier porte encore un nom par défaut, sans attendre le renommage (vu au simulateur : « Sans
+titre 3 » → « Listes »).
+
 **Les essais :**
 
 - un document du coffre annoté : retouches avant, dans et après un passage surligné ; les

@@ -1,4 +1,5 @@
 import Foundation
+import OSLog
 import SwiftUI
 
 // 1.7 — L'éditeur de documents (TACHES-1.7.md, point 1 ; Patrick, 8/12/2026 : « Oui l'éditeur »).
@@ -93,9 +94,12 @@ enum EditionDocument {
     nonisolated static func renommerSelonTitre(_ u: URL, texte: String, defaut: String) -> URL? {
         guard let titre = nomSelonTitre(base: u.deletingPathExtension().lastPathComponent, texte: texte, defaut: defaut) else { return nil }
 
+        // Renommer, c'est écrire dans le DOSSIER : l'accès au seul fichier (celui d'un récent) ne suffit
+        // pas, contrairement à l'enregistrement. L'accès au coffre est donc ouvert dès que le fichier
+        // y est, chemins comparés liens résolus (« /private/var » et « /var » sur iOS).
         let racine = RangementDocuments.racineCoffre()
         let coffre = racine.flatMap { r in
-            u.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
+            Self.estDans(u, r) && r.startAccessingSecurityScopedResource() ? r : nil
         }
         defer { coffre?.stopAccessingSecurityScopedResource() }
         let propre = u.startAccessingSecurityScopedResource()
@@ -109,6 +113,7 @@ enum EditionDocument {
             cible = dossier.appendingPathComponent("\(titre) \(n).\(ext)", isDirectory: false); n += 1
         }
         var erreurCoordination: NSError?
+        var erreurDeplacement: Error?
         var deplace = false
         let coordination = NSFileCoordinator()
         coordination.coordinate(writingItemAt: u, options: .forMoving, writingItemAt: cible, options: .forReplacing,
@@ -117,15 +122,27 @@ enum EditionDocument {
                 try FileManager.default.moveItem(at: a, to: b)
                 coordination.item(at: a, didMoveTo: b)
                 deplace = true
-            } catch {}
+            } catch { erreurDeplacement = error }
         }
-        guard deplace, erreurCoordination == nil else { return nil }
+        guard deplace, erreurCoordination == nil else {
+            // Silencieux pour l'utilisateur (le document est enregistré), mais dit dans le journal.
+            Logger(subsystem: "ch.ok-ia.markdownviewer", category: "renommage").error(
+                "Renommage selon le titre impossible (coffre ouvert : \(coffre != nil, privacy: .public)) : \(String(describing: erreurCoordination ?? erreurDeplacement as NSError?), privacy: .public)")
+            return nil
+        }
         // L'historique des versions est rangé sous l'empreinte du chemin : il suit le fichier.
         let ancien = HistoriqueEdition.dossier(u), nouveau = HistoriqueEdition.dossier(cible)
         if FileManager.default.fileExists(atPath: ancien.path), !FileManager.default.fileExists(atPath: nouveau.path) {
             try? FileManager.default.moveItem(at: ancien, to: nouveau)
         }
         return cible
+    }
+
+    /// `u` est dans le dossier `r` (ou plus bas), liens symboliques résolus des deux côtés.
+    nonisolated static func estDans(_ u: URL, _ r: URL) -> Bool {
+        let f = u.standardizedFileURL.resolvingSymlinksInPath().path
+        let d = r.standardizedFileURL.resolvingSymlinksInPath().path
+        return f.hasPrefix(d.hasSuffix("/") ? d : d + "/")
     }
 
     /// Le nom que prendrait un fichier nommé `base` (sans extension) d'après son titre : nil si son
