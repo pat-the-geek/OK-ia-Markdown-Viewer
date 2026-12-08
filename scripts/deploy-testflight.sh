@@ -94,6 +94,12 @@ step "Génération du projet Xcode"
 xcodegen generate >/dev/null
 ok "project.yml → $PROJECT"
 
+# 1.7 — Les tests de la frappe Markdown de l'éditeur, avant d'archiver : un build qui casse la
+# frappe ne part pas dans TestFlight. Quelques secondes, sur ce Mac, sans simulateur.
+step "Tests de l'éditeur"
+scripts/tests.sh -q || die "des tests de l'éditeur échouent : rien n'est archivé (scripts/tests.sh pour le détail)"
+ok "frappe Markdown"
+
 # Une plateforme, de l'archive à l'envoi. Tout ce qui diffère entre iOS et Mac tient dans
 # les cinq variables ci-dessous ; les contrôles, eux, sont les mêmes des deux côtés — ils
 # valent précisément parce qu'on ne les allège pas pour la plateforme qu'on livre moins

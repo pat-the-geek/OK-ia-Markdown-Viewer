@@ -175,6 +175,27 @@ targets:
         CODE_SIGN_ENTITLEMENTS[sdk=iphoneos*]: Widget/Widget-iOS.entitlements
         CODE_SIGN_ENTITLEMENTS[sdk=iphonesimulator*]: Widget/Widget-iOS.entitlements
 
+  # 1.7 — Les tests de la frappe Markdown de l'éditeur (Patrick, 8/12/2026 : « comment peut-on
+  # automatiser le test de l'éditeur »). Un paquet de tests Mac, SANS l'app : il compile seulement la
+  # logique pure qu'il teste (du Swift sans interface), donc il tourne en quelques secondes, sans
+  # simulateur. Lancé par `scripts/tests.sh`, et par `deploy-testflight.sh` avant d'archiver.
+  TestsEditeur:
+    type: bundle.unit-test
+    platform: macOS
+    deploymentTarget: "26.4"
+    sources:
+      - path: Tests/Editeur
+      - path: OKiaMarkdownViewer/Models/ListesMarkdown.swift
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.ok-ia.markdownviewer.tests-editeur
+        GENERATE_INFOPLIST_FILE: YES
+        # Signé pour ce Mac seulement : rien ne part chez Apple.
+        CODE_SIGN_STYLE: Manual
+        CODE_SIGN_IDENTITY: "-"
+        DEVELOPMENT_TEAM: ""
+        SWIFT_VERSION: "5.0"   # comme l’app : ListesMarkdown y est compilé tel quel
+
 # Scheme named "md Viewer" so archives are filed under that name in the Organizer
 # (the archive's Name = scheme name). The target keeps its internal id.
 schemes:
@@ -193,3 +214,11 @@ schemes:
     archive:
       config: Release
       revealInOrganizer: true
+  Tests:
+    build:
+      targets:
+        TestsEditeur: [test]
+    test:
+      config: Debug
+      targets:
+        - TestsEditeur
