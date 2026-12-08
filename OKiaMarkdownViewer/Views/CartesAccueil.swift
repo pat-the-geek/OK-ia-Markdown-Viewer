@@ -396,6 +396,9 @@ final class ApercusDocuments {
         // Les balises HTML d'abord, même sur plusieurs lignes (les en-têtes des revues de presse).
         let debut = String(corps.prefix(8000)).replacingOccurrences(of: #"<[^>]*>"#, with: "\n", options: .regularExpression)
         var titre = entete["titre"] ?? entete["title"] ?? ""
+        // 1.7 : un en-tête resté « Sans titre » (« Nouveau document ») ne cache pas le titre `#` que
+        // le texte a reçu (Patrick, 8/12/2026 : « Je vois toujours sans titre alors qu'il y en a un »).
+        if EditionDocument.estNomParDefaut(titre, defaut: "Sans titre") { titre = "" }
         // 1.7 : l'extrait suit le document rendu, pas son code (Patrick, 8/12/2026 : « La vignette
         // doit être calculée sur le document pas sur le code markdown ») — une ligne par paragraphe
         // ou élément, les puces, les cases et les numéros dessinés, le gras et l'italique gardés en
@@ -475,9 +478,9 @@ final class ApercusDocuments {
     }
 
     /// La forme de l'extrait : 2 depuis la 1.7 (une ligne par élément, marques dessinées), 3 avec les
-    /// numéros du rendu. Un aperçu
+    /// numéros du rendu, 4 quand un en-tête « Sans titre » laisse la place au titre `#`. Un aperçu
     /// gardé d'une autre forme est refait.
-    nonisolated static let formeExtrait = 3
+    nonisolated static let formeExtrait = 4
 
     /// La première image du document : une balise HTML, une image Markdown en ligne ou par référence.
     nonisolated private static func premiereImage(_ texte: String, dossier: URL) -> String? {

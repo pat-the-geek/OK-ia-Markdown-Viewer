@@ -114,6 +114,22 @@ noms suivis (de l'analyse) restent à l'option. Le widget vide dit « Ouvrez md 
 qui est entré dans le coffre » (15 langues). Essayé au simulateur (OKIA_ACHAT=vitrine) : le fichier
 du groupe passe à 17 documents, titres à jour, sans noms. Pas vu le widget lui-même à l'écran.
 
+**« Sans titre » alors que le document a un titre** (Patrick, 8/12/2026 : « Je vois toujours sans
+titre alors qu'il y en a un ») — trois causes, corrigées :
+- **Les appareils reliés à un Mac** ne renommaient pas : à la fermeture de l'éditeur, le
+  renommage selon le titre n'était fait que pour un fichier local. Le client le demande maintenant
+  au Mac (outil d'appareil `mdviewer_app_rename_by_title`, écriture), puis déplace sa copie en
+  cache et son récent. Il faut le build sur le Mac ET sur l'appareil. Pas essayé de bout en bout
+  (il faudrait écrire dans le vrai coffre).
+- **Les cartes de l'accueil** préféraient le `titre:` de l'en-tête, resté « Sans titre » : un nom
+  par défaut y est maintenant ignoré au profit du premier titre (`formeExtrait = 4`).
+- **Le titre du lecteur et l'en-tête de page** (`render.js`, `buildHeader`) : même règle.
+- Le nom par défaut est reconnu dans les 15 langues (Swift `estNomParDefaut`, JS
+  `TITRES_PAR_DEFAUT`) : un document créé en allemand, l'app passée en français.
+Essayé au simulateur : la carte et le lecteur de « Sans titre 9 » affichent « Essai du
+renommage » ; Modifier → Terminé renomme le fichier et corrige son `titre:`. Les fichiers déjà mal
+nommés le restent tant qu'on ne les ouvre pas dans l'éditeur.
+
 **Les essais :**
 
 - un document du coffre annoté : retouches avant, dans et après un passage surligné ; les

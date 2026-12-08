@@ -128,6 +128,15 @@ final class RecentFilesStore: ObservableObject {
         return u
     }
 
+    /// Ce fichier est-il parmi les récents ? (1.7 : un document renommé d'après son titre.)
+    func contient(url: URL) -> Bool {
+        let chemin = Self.chemin(url)
+        return items.contains { item in
+            guard item.bookmark != nil, let u = resolve(item) else { return false }
+            return Self.chemin(u) == chemin
+        }
+    }
+
     /// Retire des récents le fichier qu'on va supprimer : son signet le suivrait jusqu'à la corbeille.
     func retirer(url: URL) {
         let chemin = Self.chemin(url)

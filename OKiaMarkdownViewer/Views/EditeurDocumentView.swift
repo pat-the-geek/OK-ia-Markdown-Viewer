@@ -932,9 +932,18 @@ struct EditeurDocumentView: View {
             await session.enregistrer()
             guard session.etat != .conflit else { alerteConflit = true; return }
             // 1.7 : un « Sans titre » prend le nom de son titre (`EditionDocument.renommerSelonTitre`).
-            // Pas la copie d'un document du Mac relié : son nom est celui du Mac.
+            // La copie d'un document du Mac relié : c'est le Mac qui renomme son fichier.
             var url = session.url
-            if ClientMac.idDuCache(url) == nil, session.etat == .aJour {
+            if ClientMac.idDuCache(url) != nil, session.etat == .aJour {
+                let avant = url
+                if let nouvelle = await ClientMac.partage.renommerSelonTitre(fichier: avant, texte: session.complet) {
+                    url = nouvelle
+                    if RecentFilesStore.partage.contient(url: avant) {
+                        RecentFilesStore.partage.retirer(url: avant)
+                        RecentFilesStore.partage.add(url: nouvelle)
+                    }
+                }
+            } else if session.etat == .aJour {
                 let texteComplet = session.complet, avant = url, defaut = tr("Sans titre")
                 if let nouvelle = await Task.detached(priority: .userInitiated, operation: {
                     EditionDocument.renommerSelonTitre(avant, texte: texteComplet, defaut: defaut)

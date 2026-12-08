@@ -792,6 +792,52 @@ final class ClientMac: ObservableObject {
         } while envoiTextesARefaire
     }
 
+    // MARK: - Un « Sans titre » nommé d'après son titre, sur le Mac (1.7)
+
+    /// À la fermeture de l'éditeur, un document du Mac encore nommé « Sans titre » prend le nom de
+    /// son titre — c'est le Mac, qui garde le fichier, qui le renomme (Patrick, 8/12/2026 : « Je
+    /// vois toujours sans titre alors qu'il y en a un »). Son texte part d'abord : le Mac renomme
+    /// d'après le texte qu'il a. La copie en cache suit le nouveau nom. Rend la nouvelle copie, ou
+    /// nil : rien à renommer, le texte pas encore parti, le Mac injoignable ou d'une version
+    /// antérieure (l'outil lui manque).
+    func renommerSelonTitre(fichier: URL, texte: String) async -> URL? {
+        guard actif, let id = Self.idDuCache(fichier), id.hasPrefix("coffre:"),
+              EditionDocument.nomSelonTitre(base: fichier.deletingPathExtension().lastPathComponent,
+                                            texte: texte, defaut: tr("Sans titre")) != nil else { return nil }
+        // Le dernier texte doit être chez le Mac : un envoi peut être en cours, on l'attend un peu.
+        for _ in 0..<20 where Self.texteEnAttente(id) {
+            await envoyerTextesEnAttente()
+            if Self.texteEnAttente(id) { try? await Task.sleep(for: .milliseconds(500)) }
+        }
+        guard !Self.texteEnAttente(id),
+              let r = try? await appeler("mdviewer_app_rename_by_title", ["id": id], delai: 30),
+              r["renamed"] as? Bool == true, let nouvel = r["id"] as? String,
+              let ancien = Self.cheminCache(id), let local = Self.cheminCache(nouvel) else { return nil }
+        let fm = FileManager.default
+        try? fm.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)
+        if fm.fileExists(atPath: local.path) { try? fm.removeItem(at: local) }
+        guard (try? fm.moveItem(at: ancien, to: local)) != nil else { return nil }
+        if let m = r["modified"] as? Double {
+            try? fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: m)], ofItemAtPath: local.path)
+        }
+        Self.renommerDansIndex(id, en: nouvel, fichier: local)
+        Task { await synchroniser() }
+        return local
+    }
+
+    /// L'entrée du cache suit le document renommé : son identifiant, et son fichier principal.
+    nonisolated private static func renommerDansIndex(_ ancien: String, en nouvel: String, fichier: URL) {
+        verrouCache.lock(); defer { verrouCache.unlock() }
+        var i = lireIndex()
+        guard var e = i.removeValue(forKey: ancien) else { return }
+        let base = dossierCache.standardizedFileURL.path + "/"
+        let rel = String(fichier.standardizedFileURL.path.dropFirst(base.count))
+        let nomAncien = (ancien as NSString).lastPathComponent
+        e.fichiers = e.fichiers.map { ($0 as NSString).lastPathComponent == nomAncien ? rel : $0 }
+        i[nouvel] = e
+        ecrireIndex(i)
+    }
+
     // MARK: - Le diagramme des entités, gardé dans le fichier du Mac (1.6)
 
     private static let cleBalises = "okia.client.balisesEntitesEnAttente"

@@ -269,8 +269,20 @@
     return m ? m[1].trim() : null;
   }
 
+  // 1.7 : le titre que « Nouveau document » donne à l'en-tête (« Sans titre », « Sans titre 2 »,
+  // « Untitled », ou leur nom dans les 15 langues de l'app) n'est pas un vrai titre : le premier titre `#` du texte passe
+  // devant (Patrick, 8/12/2026 : « Je vois toujours sans titre alors qu'il y en a un »).
+  var TITRES_PAR_DEFAUT = ['sans titre', 'untitled', 'ohne titel', 'sin título', 'senza titolo', 'sem título', 'naamloos', 'без названия', 'без назви', 'adsız', 'không tên', 'शीर्षकहीन', '名称未設定', '未命名', '제목 없음'];
+  function titreParDefaut(t) {
+    var b = String(t || '').trim().replace(/\s+\d+$/, '').toLowerCase();
+    return TITRES_PAR_DEFAUT.indexOf(b) >= 0;
+  }
+
   function buildHeader(meta, body, filename) {
-    var title = pick(meta, 'title', 'titre') || firstH1(body) || cleanFilename(filename) || 'Document';
+    var duEntete = pick(meta, 'title', 'titre');
+    var h1 = firstH1(body);
+    if (duEntete && h1 && titreParDefaut(duEntete) && !titreParDefaut(h1)) duEntete = null;
+    var title = duEntete || h1 || cleanFilename(filename) || 'Document';
     var source = pick(meta, 'source');
     var dateStr = formatDate(pick(meta, 'date', 'date_publication'));
     var lecture = pick(meta, 'temps_lecture');

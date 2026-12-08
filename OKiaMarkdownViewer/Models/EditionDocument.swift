@@ -91,14 +91,7 @@ enum EditionDocument {
     /// fichier du même nom n'est pas écrasé (« titre 2.md »). L'historique des versions suit le
     /// fichier. Rend la nouvelle adresse, ou nil si rien n'a changé.
     nonisolated static func renommerSelonTitre(_ u: URL, texte: String, defaut: String) -> URL? {
-        let base = u.deletingPathExtension().lastPathComponent
-        guard estNomParDefaut(base, defaut: defaut) else { return nil }
-        var f = CoffreExplique.Fiche(chemin: "", titre: "", date: nil, source: nil, etiquettes: [], modifie: 0)
-        CoffreExplique.lireEntete(texte, dans: &f)
-        var titre = nomDeFichier(f.titre)
-        // L'en-tête dit encore « Sans titre » : le premier titre `#` du texte.
-        if titre.isEmpty || estNomParDefaut(titre, defaut: defaut) { titre = nomDeFichier(premierTitre(texte) ?? "") }
-        guard !titre.isEmpty, !estNomParDefaut(titre, defaut: defaut) else { return nil }
+        guard let titre = nomSelonTitre(base: u.deletingPathExtension().lastPathComponent, texte: texte, defaut: defaut) else { return nil }
 
         let racine = RangementDocuments.racineCoffre()
         let coffre = racine.flatMap { r in
@@ -133,6 +126,19 @@ enum EditionDocument {
             try? FileManager.default.moveItem(at: ancien, to: nouveau)
         }
         return cible
+    }
+
+    /// Le nom que prendrait un fichier nommé `base` (sans extension) d'après son titre : nil si son
+    /// nom n'est pas celui de « Nouveau document », ou si le texte n'a pas d'autre titre.
+    nonisolated static func nomSelonTitre(base: String, texte: String, defaut: String) -> String? {
+        guard estNomParDefaut(base, defaut: defaut) else { return nil }
+        var f = CoffreExplique.Fiche(chemin: "", titre: "", date: nil, source: nil, etiquettes: [], modifie: 0)
+        CoffreExplique.lireEntete(texte, dans: &f)
+        var titre = nomDeFichier(f.titre)
+        // L'en-tête dit encore « Sans titre » : le premier titre `#` du texte.
+        if titre.isEmpty || estNomParDefaut(titre, defaut: defaut) { titre = nomDeFichier(premierTitre(texte) ?? "") }
+        guard !titre.isEmpty, !estNomParDefaut(titre, defaut: defaut) else { return nil }
+        return titre
     }
 
     /// Le premier titre `#` d'un texte, hors de l'en-tête YAML et des blocs de code.
@@ -177,7 +183,10 @@ enum EditionDocument {
         if let espace = b.lastIndex(of: " "), Int(b[b.index(after: espace)...]) != nil {
             b = String(b[..<espace])
         }
-        return [defaut, "Sans titre", "Untitled"].contains { b.compare($0, options: [.caseInsensitive]) == .orderedSame }
+        // Le nom de « Nouveau document » dans les 15 langues de l'app : un document créé dans une
+        // langue, l'app passée ensuite dans une autre.
+        return ([defaut] + ["Sans titre", "Untitled", "Ohne Titel", "Sin título", "Senza titolo", "Sem título", "Naamloos", "Без названия", "Без назви", "Adsız", "Không tên", "शीर्षकहीन", "名称未設定", "未命名", "제목 없음"])
+            .contains { b.compare($0, options: [.caseInsensitive]) == .orderedSame }
     }
 
     /// Un titre devenu nom de fichier : sans « / », « : » ni caractère de contrôle, sans point au

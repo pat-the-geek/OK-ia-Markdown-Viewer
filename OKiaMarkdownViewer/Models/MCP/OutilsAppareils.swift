@@ -57,6 +57,10 @@ enum OutilsAppareils {
                                "base": .texte("L'empreinte SHA-256 du texte, sans annotations, de la version du Mac que l'appareil connaissait."),
                                "text": .texte("Le texte, sans le bloc d'annotations.")],
                   requis: ["id", "text"], ecrit: true),
+        MCP.Outil("mdviewer_app_rename_by_title", "Nommer un document d'après son titre",
+                  "Pour les appareils reliés : un document du coffre du Mac encore nommé « Sans titre » (ou « Untitled ») prend le nom de son titre, comme à la fermeture de l'éditeur du Mac (1.7). Rend son nouvel identifiant. Jamais pour un assistant.",
+                  proprietes: ["id": .texte("L'identifiant du document (« coffre:… »).")],
+                  requis: ["id"], ecrit: true),
         MCP.Outil("mdviewer_app_set_entities_tag", "Garder le diagramme des entités",
                   "Pour les appareils reliés : la balise du diagramme des entités (`<!-- okia:entites -->`, 1.6), écrite sous le titre des entités du fichier du Mac. Jamais pour un assistant.",
                   proprietes: ["id": .texte("L'identifiant du document."),
@@ -99,6 +103,9 @@ enum OutilsAppareils {
                 return (MCP.erreurOutil("Paramètres « id » et « text » requis."), nil)
             }
             return (await ecrireDocument(id, base: a["base"]?.texteOuNil, texte: texte), id)
+        case "mdviewer_app_rename_by_title":
+            guard let id = a["id"]?.texteOuNil else { return (MCP.erreurOutil("Paramètre « id » manquant."), nil) }
+            return (await renommerSelonTitre(id), id)
         case "mdviewer_app_set_entities_tag":
             guard let id = a["id"]?.texteOuNil, let json = a["json"]?.texteOuNil else {
                 return (MCP.erreurOutil("Paramètres « id » et « json » requis."), nil)
@@ -392,6 +399,45 @@ enum OutilsAppareils {
             return resultat
         }.value
         return MCP.contenuAppareil(r)
+    }
+
+    /// 1.7 : un « Sans titre » écrit depuis un appareil relié prend le nom de son titre, sur le Mac
+    /// qui garde le fichier (Patrick, 8/12/2026 : « Je vois toujours sans titre alors qu'il y en a
+    /// un » — le renommage ne se faisait qu'à la fermeture de l'éditeur du Mac). Même règle
+    /// (`EditionDocument.renommerSelonTitre`) : un nom choisi n'est jamais touché.
+    private static func renommerSelonTitre(_ id: String) async -> Data {
+        guard id.hasPrefix("coffre:") else { return MCP.erreurOutil("Seul un document du coffre se renomme.") }
+        guard let (url, racine) = await emplacement(id) else { return MCP.erreurOutil("Document inconnu.") }
+        let defaut = tr("Sans titre")
+        let r = await Task.detached(priority: .userInitiated) { () -> [String: Any] in
+            let acces = racine.startAccessingSecurityScopedResource()
+            defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+            guard let octets = try? Data(contentsOf: url),
+                  let cible = EditionDocument.renommerSelonTitre(url, texte: MarkdownLoader.decode(octets), defaut: defaut)
+            else { return ["renamed": false] }
+            let dossier = (String(id.dropFirst("coffre:".count)) as NSString).deletingLastPathComponent
+            var reponse: [String: Any] = ["renamed": true,
+                                          "id": "coffre:" + (dossier.hasSuffix("/") ? dossier : dossier + "/") + cible.lastPathComponent]
+            if let m = (try? FileManager.default.attributesOfItem(atPath: cible.path))?[.modificationDate] as? Date {
+                reponse["modified"] = m.timeIntervalSince1970
+            }
+            reponse["from"] = url.path
+            reponse["to"] = cible.path
+            return reponse
+        }.value
+        if r["renamed"] as? Bool == true, let de = r["from"] as? String, let a = r["to"] as? String {
+            // Les récents du Mac suivent, s'il l'avait ouvert.
+            let avant = URL(fileURLWithPath: de)
+            if RecentFilesStore.partage.contient(url: avant) {
+                RecentFilesStore.partage.retirer(url: avant)
+                RecentFilesStore.partage.add(url: URL(fileURLWithPath: a))
+            }
+            VaultStore.partage.refresh()
+            await listeAJour(force: true)
+        }
+        var reponse = r
+        reponse["from"] = nil; reponse["to"] = nil
+        return MCP.contenuAppareil(reponse)
     }
 
     /// La balise du diagramme des entités d'un appareil client (Patrick, 6/12/2026 : « il ne faudra
