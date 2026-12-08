@@ -1342,6 +1342,7 @@
           }
           var full = mapEl.classList.toggle('okia-map-fullscreen');
           document.body.classList.toggle('okia-map-has-fullscreen', full);
+          if (mapEl._okiaGestes) mapEl._okiaGestes();
           a.innerHTML = full ? '✕' : ICONE_AGRANDIR;
           a.title = full ? TXT('Quitter le plein écran') : TXT('Plein écran');
           // Let the layout settle, then tell Leaflet its size changed.
@@ -1351,6 +1352,39 @@
       }
     });
     return new Ctl();
+  }
+
+  // Une carte au milieu du texte ne capte pas le défilement de la page (Patrick, 8/12/2026 : en
+  // faisant défiler, arrivé sur une carte, le geste zoomait dans la carte au lieu de descendre).
+  //  - Au doigt : un doigt fait défiler la page ; deux doigts pincent ET déplacent la carte
+  //    (le zoom tactile de Leaflet suit le centre du pincement).
+  //  - Molette ou trackpad : la page défile ; un clic sur la carte lui rend la molette, jusqu'à
+  //    ce que le pointeur en sorte. Le glisser à la souris reste à la carte : il ne gêne rien.
+  // En plein écran, dans la carte seule (plein écran natif, carte des entités) ou sur une
+  // diapositive, rien ne défile autour : la carte garde tous ses gestes.
+  function carteSansPage(el) {
+    return el.classList.contains('okia-map-fullscreen') ||
+      document.documentElement.classList.contains('okia-carte-seule') ||
+      !!(el.closest && el.closest('.slide-inner')) ||
+      !!(document.body && document.body.classList.contains('present-body'));
+  }
+  function gestesDeCarte(el, map) {
+    var tactile = typeof window !== 'undefined' && 'ontouchstart' in window;
+    var choisie = false;   // cliquée à la souris : la molette est à elle
+    function appliquer() {
+      if (!tactile || !map.dragging) return;
+      if (carteSansPage(el)) map.dragging.enable(); else map.dragging.disable();
+    }
+    el._okiaGestes = appliquer;
+    appliquer();
+    // Capturée sur le cadre, la molette n'atteint pas Leaflet, et la page défile. Un pincement
+    // au trackpad (ctrlKey) reste à la carte.
+    el.addEventListener('wheel', function (e) {
+      if (e.ctrlKey || choisie || carteSansPage(el)) return;
+      e.stopPropagation();
+    }, { capture: true, passive: true });
+    el.addEventListener('mousedown', function () { choisie = true; });
+    el.addEventListener('mouseleave', function () { choisie = false; });
   }
 
   // A map whose tiles never arrive is a mute grey rectangle — the reader cannot tell an
@@ -1441,6 +1475,7 @@
       });
       el._leafletMap = map;   // expose for the slideshow to re-measure on fit/resize
       suivreLeCadre(el);
+      gestesDeCarte(el, map);
 
       // The backgrounds come from OpenFreeMap: the very "positron" and "dark" styles CARTO
       // withdrew behind an API key, rebuilt from OpenStreetMap data and served without key,
@@ -4155,7 +4190,8 @@
       parseLeafletBlock: parseLeafletBlock, b64decode: b64decode, transformCallouts: transformCallouts,
       transformFootnotes: transformFootnotes, transformHighlights: transformHighlights,
       transformWikiLinks: transformWikiLinks, transformMermaid: transformMermaid,
-      reparerXychart: reparerXychart, imagesEmbarquees: imagesEmbarquees
+      reparerXychart: reparerXychart, imagesEmbarquees: imagesEmbarquees,
+      gestesDeCarte: gestesDeCarte
     };
   }
 

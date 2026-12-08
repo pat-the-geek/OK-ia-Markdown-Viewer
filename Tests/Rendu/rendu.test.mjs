@@ -200,6 +200,62 @@ describe('Texte', () => {
   });
 });
 
+describe('Gestes sur une carte (défilement de la page)', () => {
+  // Un faux cadre de carte : ses classes, ses écouteurs ; une fausse carte Leaflet : son glisser.
+  function monter({ tactile, classes = [], pageClasses = [] }) {
+    const G = charger();
+    G.ctx.document = {
+      documentElement: { classList: { contains: (c) => pageClasses.includes(c) } },
+      body: { classList: { contains: (c) => pageClasses.includes(c) } },
+    };
+    if (tactile) G.ctx.ontouchstart = null;
+    const ecoute = {};
+    const el = {
+      classList: { contains: (c) => classes.includes(c) },
+      closest: () => null,
+      addEventListener: (t, f) => { ecoute[t] = f; },
+    };
+    const glisser = { actif: true, enable() { this.actif = true; }, disable() { this.actif = false; } };
+    G.gestesDeCarte(el, { dragging: glisser });
+    // Une molette : vrai si elle est arrêtée avant Leaflet (donc la page défile).
+    const molette = (ctrlKey = false) => { let arretee = false;
+      ecoute.wheel({ ctrlKey, stopPropagation: () => { arretee = true; } }); return arretee; };
+    return { el, ecoute, glisser, molette, classes };
+  }
+
+  test('au doigt, dans la page : un doigt fait défiler, la carte ne glisse pas', () => {
+    assert.equal(monter({ tactile: true }).glisser.actif, false);
+  });
+
+  test('au doigt, en plein écran : la carte glisse de nouveau', () => {
+    const c = monter({ tactile: true });
+    c.classes.push('okia-map-fullscreen');
+    c.el._okiaGestes();
+    assert.equal(c.glisser.actif, true);
+  });
+
+  test('carte seule (plein écran natif) et diaporama : tous les gestes à la carte', () => {
+    assert.equal(monter({ tactile: true, pageClasses: ['okia-carte-seule'] }).glisser.actif, true);
+    assert.equal(monter({ tactile: true, pageClasses: ['present-body'] }).glisser.actif, true);
+    assert.equal(monter({ tactile: false, pageClasses: ['okia-carte-seule'] }).molette(), false);
+  });
+
+  test('à la souris : le glisser reste, la molette fait défiler la page', () => {
+    const c = monter({ tactile: false });
+    assert.equal(c.glisser.actif, true);
+    assert.equal(c.molette(), true);
+    assert.equal(c.molette(true), false);      // pincement au trackpad : zoom de la carte
+  });
+
+  test('un clic rend la molette à la carte, jusqu\'à ce que le pointeur sorte', () => {
+    const c = monter({ tactile: false });
+    c.ecoute.mousedown();
+    assert.equal(c.molette(), false);
+    c.ecoute.mouseleave();
+    assert.equal(c.molette(), true);
+  });
+});
+
 describe('Langues de l\'app', () => {
   test('codes de langue : variantes régionales, chinois traditionnel exclu', () => {
     assert.equal(R.codeLangue('de-CH'), 'de');

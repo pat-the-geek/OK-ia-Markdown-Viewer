@@ -174,6 +174,16 @@ qu'écrit le bouton Carte de l'éditeur et que donne `docs/PROMPT-CARTE.md` — 
 nombres) est maintenant écarté ; vérifié au simulateur (bulle « Lausanne »). Contre-épreuve : sans la
 correction, trois tests échouent.
 
+**Une carte au milieu du texte ne capte plus le défilement** (Patrick, 8/12/2026 : « lorsqu'on arrive
+sur une carte, le geste pour continuer à faire défiler fait un zoom dans la carte au lieu de
+continuer à descendre »). `gestesDeCarte` (render.js) : au doigt, un doigt fait défiler la page, deux
+doigts pincent et déplacent la carte ; à la molette ou au trackpad, la page défile, et un clic sur
+la carte lui rend la molette jusqu'à ce que le pointeur en sorte (le glisser à la souris reste à la
+carte). En plein écran, dans la carte seule (plein écran natif, carte des entités) et au diaporama,
+la carte garde tous ses gestes. Vérifié au simulateur (Duo ouvert) : un glisser parti de la carte
+fait défiler la page, le pincement zoome. 5 tests de plus (36). **À vérifier sur le Mac** : la
+molette et le trackpad (l'app de développement Mac n'est pas lancée).
+
 **Un Mac client ne sert pas de coffre aux assistants** (Patrick, 8/12/2026 : un MacBook client d'un
 iMac peut-il ouvrir son serveur MCP et laisser une IA lire le coffre « via la machine relai » ?).
 Non : en mode client, le Mac ne lit pas son disque, mais son serveur MCP lisait `VaultStore` et le

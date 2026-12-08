@@ -36,5 +36,6 @@ export function charger(langue = 'fr') {
   for (const f of ['vendor/marked.min.js', 'vendor/katex.min.js', 'render.js']) {
     vm.runInContext(fs.readFileSync(path.join(WEB, f), 'utf8'), ctx, { filename: f });
   }
-  return { ...ctx.OKIA._tests, marked: ctx.marked, langue: ctx.OKIA.langue() };
+  // `ctx` : le contexte global, pour poser un document ou un écran tactile le temps d'un test.
+  return { ...ctx.OKIA._tests, marked: ctx.marked, langue: ctx.OKIA.langue(), ctx };
 }
