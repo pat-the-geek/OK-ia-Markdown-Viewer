@@ -13,6 +13,12 @@ pourrait être partagé avec un grand nombre de personnes ».
 d'utilisateurs le justifie. D'ici là, le partage de machine de Tailscale (ci-dessous) suffit, sans
 rien construire côté réseau.
 
+**Pourquoi répliquer** (Patrick, 8/12/2026 : « un système mesh avec coffre répliqué, cela évite la
+surcharge sur les machines ») : avec un seul Mac fournisseur, chaque client l'interroge (toutes les
+trente secondes, app active) et y télécharge les documents ; la charge du Mac croît avec le nombre
+de personnes, et tout s'arrête quand il dort. Répliqué, chaque poste lit sa copie, et un nouveau
+document se propage de proche en proche : chaque poste ne sert que quelques voisins.
+
 **Aujourd'hui (1.7)** : un Mac fournisseur sert ses appareils clients par Tailscale ; un client ne
 sert personne (son serveur MCP ne démarre pas en mode client, TACHES-1.7.md). Un assistant se
 branche directement sur le Mac fournisseur.
