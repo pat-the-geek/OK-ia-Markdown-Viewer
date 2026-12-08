@@ -1,0 +1,219 @@
+// 1.7 — Le rendu des documents (render.js), du texte au HTML, sans navigateur.
+// Lancé par scripts/tests.sh (node --test). Ce qui se passe une fois le HTML dans la page
+// (entités surlignées, cartes dessinées, diagrammes Mermaid) n'est pas couvert ici.
+import { test, describe } from 'node:test';
+import assert from 'node:assert/strict';
+import { charger } from './charger.mjs';
+
+const R = charger('fr');
+const html = (md, fichier = 'document.md') => R.htmlDuDocument(md, fichier).html;
+const titre = (md, fichier = 'document.md') => R.htmlDuDocument(md, fichier).header.title;
+const md = (texte) => R.marked.parse(texte, { breaks: true, gfm: true });
+// Les objets nés dans le contexte de render.js n'ont pas les prototypes de Node : comparés en données.
+const brut = (x) => JSON.parse(JSON.stringify(x));
+
+describe('En-tête et titre', () => {
+  test('le titre du front matter, sinon le premier # , sinon le nom du fichier', () => {
+    assert.equal(titre('---\ntitle: "Rapport"\n---\n# Autre'), 'Rapport');
+    assert.equal(titre('# Premier titre\n\ntexte'), 'Premier titre');
+    assert.equal(titre('texte seul', 'mon_rapport-2026.md'), 'mon rapport 2026');
+    assert.equal(titre('texte seul', ''), 'Document');
+  });
+
+  test('« Sans titre » dans l\'en-tête cède au vrai titre du texte (15 langues, numéroté)', () => {
+    for (const defaut of ['Sans titre', 'Sans titre 3', 'Untitled', 'untitled 2', 'Ohne Titel', 'Sin título',
+                          'Senza titolo', 'Sem título', 'Naamloos', 'Без названия', 'Без назви', 'Adsız',
+                          'Không tên', 'शीर्षकहीन', '名称未設定', '未命名', '제목 없음']) {
+      assert.equal(titre(`---\ntitle: ${defaut}\n---\n# Le vrai titre`), 'Le vrai titre', defaut);
+    }
+  });
+
+  test('un vrai titre qui ressemble à « Sans titre » reste', () => {
+    assert.equal(R.titreParDefaut('Sans titre de gloire'), false);
+    assert.equal(titre('---\ntitle: Sans titre\n---\n# Sans titre 2'), 'Sans titre');
+  });
+
+  test('date, source, auteur, lien vers l\'article', () => {
+    const h = html('---\ndate: 2026-12-08\nsource: Le Temps\nauteur: A. B.\nurl: https://ok-ia.ch\n---\ntexte');
+    assert.match(h, /<span class="meta-date">8 décembre 2026<\/span>/);
+    assert.match(h, /<span class="meta-source">Le Temps<\/span>/);
+    assert.match(h, /<span class="meta-author">A\. B\.<\/span>/);
+    assert.match(h, /<a href="https:\/\/ok-ia\.ch" target="_blank" rel="noopener">Lire l'article ↗<\/a>/);
+    assert.match(html('---\ndate: 08.12.2026\n---\nx'), /8 décembre 2026/);   // la forme suisse
+  });
+
+  test('le titre est échappé', () => {
+    assert.match(html('# <script>x</script>'), /<h1 class="okia-title">&lt;script&gt;x&lt;\/script&gt;<\/h1>/);
+  });
+
+  test('front matter : guillemets retirés, BOM accepté, absent = texte intact', () => {
+    assert.deepEqual(brut(R.parseFrontmatter('\uFEFF---\ntitle: \'A\'\nlang: de\n---\ncorps')),
+                     { meta: { title: 'A', lang: 'de' }, body: 'corps' });
+    assert.deepEqual(brut(R.parseFrontmatter('# Pas d\'en-tête')), { meta: {}, body: '# Pas d\'en-tête' });
+  });
+});
+
+describe('Cartes (format Obsidian Leaflet)', () => {
+  test('le type du marqueur n\'est pas son nom (bouton Carte de l\'éditeur, prompt carte pour Siri)', () => {
+    assert.deepEqual(brut(R.parseMarkerLine('default, 46.8065, 7.1620, Fribourg')),
+                     { lat: 46.8065, lng: 7.162, label: 'Fribourg', link: null });
+    assert.deepEqual(brut(R.parseMarkerLine('default, -33.8688, 151.2093, Sydney')),
+                     { lat: -33.8688, lng: 151.2093, label: 'Sydney', link: null });
+  });
+
+  test('un lien [[…]] donne le nom et la cible (Carte des lieux de l\'app)', () => {
+    assert.deepEqual(brut(R.parseMarkerLine('default,46.8,7.15,[[Fribourg]]')),
+                     { lat: 46.8, lng: 7.15, label: 'Fribourg', link: 'Fribourg' });
+    assert.deepEqual(brut(R.parseMarkerLine('default, 46.8, 7.15, [[Fribourg|Fribourg FR]]')),
+                     { lat: 46.8, lng: 7.15, label: 'Fribourg FR', link: 'Fribourg' });
+  });
+
+  test('sans type, et un nom qui contient une virgule', () => {
+    assert.deepEqual(brut(R.parseMarkerLine('46.2, 6.14, Genève, Suisse')),
+                     { lat: 46.2, lng: 6.14, label: 'Genève, Suisse', link: null });
+    assert.equal(R.parseMarkerLine('default, abc'), null);
+  });
+
+  test('le bloc entier : centre, zoom, hauteur, marqueurs', () => {
+    const cfg = R.parseLeafletBlock('id: carte\nlat: 46.8\nlong: 7.15\ndefaultZoom: 8\nheight: 300\n' +
+                                    'marker: default, 46.2044, 6.1432, Genève\nmarker: default, 46.8, 7.15, [[Fribourg]]');
+    assert.equal(cfg.lat, 46.8);
+    assert.equal(cfg.lng, 7.15);
+    assert.equal(cfg.zoom, 8);
+    assert.equal(cfg.height, '300px');
+    assert.deepEqual(brut(cfg.markers.map((m) => m.label)), ['Genève', 'Fribourg']);
+  });
+
+  test('dans le document : un emplacement de carte qui porte sa configuration', () => {
+    const h = html('```leaflet\nid: c\nlat: 46.8\nlong: 7.15\nmarker: default, 46.8, 7.15, Fribourg\n```');
+    const b64 = h.match(/<div class="okia-map" data-okia-map="([^"]+)"><\/div>/);
+    assert.ok(b64, h);
+    assert.equal(JSON.parse(R.b64decode(b64[1])).markers[0].label, 'Fribourg');
+  });
+});
+
+describe('Diagrammes', () => {
+  test('un bloc mermaid devient <pre class="mermaid">, échappé', () => {
+    assert.match(html('```mermaid\ngraph TD\n  A-->B\n```'), /<pre class="mermaid">graph TD\n {2}A--&gt;B<\/pre>/);
+  });
+
+  test('xychart : les étiquettes de l\'axe x sans guillemets en reçoivent', () => {
+    assert.equal(R.reparerXychart('xychart-beta\n  x-axis [29/10, 30/10, "févr, mars"]\n  bar [1,2,3]'),
+                 'xychart-beta\n  x-axis ["29/10", "30/10", "févr, mars"]\n  bar [1,2,3]');
+  });
+
+  test('les autres diagrammes ne sont pas touchés', () => {
+    const src = 'graph TD\n  x-axis [a, b]';
+    assert.equal(R.reparerXychart(src), src);
+  });
+});
+
+describe('Encadrés, surlignage, liens', () => {
+  test('encadré Obsidian : couleur, icône, titre, contenu en Markdown', () => {
+    const h = R.transformCallouts('> [!warning] Attention\n> Texte **gras**\nSuite');
+    assert.match(h, /<div class="callout callout-warning" style="--callout-color:#e8971e">/);
+    assert.match(h, /<span class="callout-icon">⚠️<\/span>Attention<\/div>/);
+    assert.match(h, /<strong>gras<\/strong>/);
+    assert.match(h, /\nSuite$/);
+  });
+
+  test('encadré sans titre : le type sert de titre ; type inconnu : couleur d\'OK-ia', () => {
+    assert.match(R.transformCallouts('> [!tip]\n> x'), /💡<\/span>Tip<\/div>/);
+    assert.match(R.transformCallouts('> [!truc] T\n> x'), /--callout-color:#E8972E.*📌/);
+  });
+
+  test('==surligné==, jamais dans le code, ni une ligne de =', () => {
+    assert.equal(R.transformHighlights('a ==b== c\n`==d==`\n====='), 'a <mark>b</mark> c\n`==d==`\n=====');
+    assert.equal(R.transformHighlights('```\n==x==\n```'), '```\n==x==\n```');
+  });
+
+  test('[[liens wiki]] et alias, échappés', () => {
+    assert.equal(R.transformWikiLinks('[[Genève]] et [[Fribourg|la ville]]'),
+                 '<span class="wiki-link" data-wiki="Genève">Genève</span> et ' +
+                 '<span class="wiki-link" data-wiki="Fribourg">la ville</span>');
+    assert.match(R.transformWikiLinks('[[a<b]]'), /data-wiki="a&lt;b">a&lt;b</);
+  });
+});
+
+describe('Notes de bas de page (rapports de fornews)', () => {
+  const texte = 'Phrase.[^1] Autre.[^a] Encore.[^1]\n\n[^1]: [Source](https://a.ch) · Média\n[^a]: Deux';
+
+  test('les appels deviennent des exposants numérotés, deux appels = deux retours', () => {
+    const h = R.transformFootnotes(texte, null);
+    assert.match(h, /<sup class="fn-ref"><a href="#fn-1" id="fnref-1-1" data-fn="1">1<\/a><\/sup>/);
+    assert.match(h, /id="fnref-a-1" data-fn="a">2<\/a>/);
+    assert.match(h, /href="#fnref-1-2" class="fn-back"/);
+    assert.match(h, /<span class="fn-texte"><a href="https:\/\/a\.ch">Source<\/a> · Média<\/span>/);
+  });
+
+  test('le titre de la section suit la langue du document', () => {
+    assert.match(R.transformFootnotes(texte, null), /<h2>Notes<\/h2>/);
+    assert.match(R.transformFootnotes(texte, 'de'), /<h2>Anmerkungen<\/h2>/);
+    assert.match(html('---\nlang: de-CH\n---\n' + texte), /<h2>Anmerkungen<\/h2>/);
+  });
+
+  test('deux appels collés : le second marqué pour la virgule', () => {
+    assert.match(R.transformFootnotes('x[^1][^2]\n\n[^1]: a\n[^2]: b', null), /<sup class="fn-ref fn-suite">/);
+  });
+
+  test('sans définition, rien ne change', () => {
+    assert.equal(R.transformFootnotes('x[^1]', null), 'x[^1]');
+  });
+});
+
+describe('Formules (KaTeX)', () => {
+  test('$…$ et $$…$$ deviennent du MathML, la source gardée', () => {
+    const h = md('Aire $\\frac{a}{b}$ et $$E=mc^2$$');
+    assert.match(h, /<span class="okia-math" data-tex="\\frac\{a\}\{b\}"><span class="katex"><math/);
+    assert.match(h, /data-tex="E=mc\^2"/);
+  });
+
+  test('un prix n\'est pas une formule', () => {
+    assert.doesNotMatch(md('Le café coûte 5 $ et le thé 10 $.'), /okia-math/);
+    assert.doesNotMatch(md('Entre $5 et $10.'), /okia-math/);
+  });
+
+  test('une formule fausse reste lisible, signalée', () => {
+    assert.match(md('$\\frac{a$ x'), /<span class="okia-math okia-math-erreur" data-tex="\\frac\{a"[^>]*>\$\\frac\{a\$<\/span>/);
+  });
+});
+
+describe('Texte', () => {
+  test('gras collé au chinois (réponses d\'Apple Intelligence)', () => {
+    assert.match(md('增长**+2%**增长'), /增长<strong>\+2%<\/strong>增长/);
+  });
+
+  test('tableaux, images paresseuses', () => {
+    const h = html('| a | b |\n|---|---|\n| 1 | 2 |\n\n![photo](x.jpg)');
+    assert.match(h, /<table>[\s\S]*<td>1<\/td>[\s\S]*<\/table>/);
+    assert.match(h, /<img loading="lazy" decoding="async" src="x\.jpg" alt="photo">/);
+  });
+
+  test('images embarquées des imports (Word, PDF) : posées après le rendu', () => {
+    assert.match(html('![fig][img1]\n\n[img1]: data:image/png;base64,AAAA'),
+                 /<img loading="lazy" decoding="async" src="data:image\/png;base64,AAAA" alt="fig">/);
+  });
+
+  test('la section Entités donne la légende', () => {
+    assert.match(html('# R\n\nGenève.\n\n## Entités\n\n### Lieux\n- Genève\n'),
+                 /<div class="ner-legend"><span class="ner-chip"[^>]*><span class="ner-dot"><\/span>Lieux<\/span><\/div>/);
+  });
+});
+
+describe('Langues de l\'app', () => {
+  test('codes de langue : variantes régionales, chinois traditionnel exclu', () => {
+    assert.equal(R.codeLangue('de-CH'), 'de');
+    assert.equal(R.codeLangue('fr_CH'), 'fr');
+    assert.equal(R.codeLangue('pt-PT'), 'pt-BR');
+    assert.equal(R.codeLangue('zh-CN'), 'zh-Hans');
+    assert.equal(R.codeLangue('zh-TW'), null);
+    assert.equal(R.codeLangue('xx'), null);
+  });
+
+  test('en anglais, le lien de l\'article et la date', () => {
+    const E = charger('en');
+    const h = E.htmlDuDocument('---\ndate: 2026-12-08\nurl: https://a.ch\n---\nx', 'x.md').html;
+    assert.match(h, /Read the article ↗/);
+    assert.match(h, /8 December 2026/);   // l'anglais britannique de l'app
+  });
+});

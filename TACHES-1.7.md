@@ -159,7 +159,20 @@ Tab / Maj-Tab, renumérotation, boutons puce / numéro / case, adresse collée s
 reconnaissance des lignes — environ 70 cas, notation « | » pour le curseur. `scripts/tests.sh`
 (≈ 9 s) ; `deploy-testflight.sh` les lance avant d'archiver et s'arrête s'ils échouent. Contre-
 épreuve faite : un cas faussé exprès est bien signalé. Suite possible : le nom par défaut et
-l'en-tête (`EditionDocument`), le rendu de `render.js`, quelques parcours XCUITest.
+l'en-tête (`EditionDocument`), quelques parcours XCUITest.
+
+**Tests automatiques du rendu** (Patrick, 8/12/2026 : « Oui le rendu ») : `Tests/Rendu/`, Node
+(`node:test` + `node:vm`, sans rien télécharger) charge `render.js` avec marked et KaTeX dans un faux
+DOM. `render.js` sépare désormais `htmlDuDocument` (texte → HTML) de `renderDocument` (pose dans la
+page) et expose ses fonctions sous `OKIA._tests` quand `OKIA_TESTS` est posé (jamais dans l'app).
+31 cas : en-tête et titre, front matter, cartes Leaflet, Mermaid et xychart, encadrés, surlignage,
+liens wiki, notes de bas de page, formules, CJK, tableaux, images, légende des entités, langues de
+l'app. `scripts/tests.sh` les lance après ceux de l'éditeur (≈ 3 s en tout), donc avant chaque
+archive. **Défaut trouvé et corrigé** : `marker: default, 46.8065, 7.1620, Fribourg` — la forme
+qu'écrit le bouton Carte de l'éditeur et que donne `docs/PROMPT-CARTE.md` — affichait la bulle
+« default, , , Fribourg ». Le type de marqueur Obsidian (premier champ sans chiffre, suivi de deux
+nombres) est maintenant écarté ; vérifié au simulateur (bulle « Lausanne »). Contre-épreuve : sans la
+correction, trois tests échouent.
 
 **Un Mac client ne sert pas de coffre aux assistants** (Patrick, 8/12/2026 : un MacBook client d'un
 iMac peut-il ouvrir son serveur MCP et laisser une IA lire le coffre « via la machine relai » ?).

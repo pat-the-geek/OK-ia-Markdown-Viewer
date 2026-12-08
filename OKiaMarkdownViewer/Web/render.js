@@ -328,6 +328,15 @@
 
   // Pull the two coordinates + an optional [[link]] / free-text label out of a marker line.
   function parseMarkerLine(value) {
+    // Le format d'Obsidian : « type, lat, long, lien ou nom » (marker: default, 46.8, 7.15, Fribourg).
+    // Le type n'est pas l'étiquette : sans ce retrait, le point s'appelait « default, , , Fribourg »
+    // (1.7, trouvé par les tests du rendu le 8/12/2026 ; le bouton Carte de l'éditeur et le prompt
+    // carte pour Siri écrivent cette forme).
+    var champs = value.split(',');
+    if (champs.length >= 3 && !/\d/.test(champs[0]) && /^\s*-?\d+(?:\.\d+)?\s*$/.test(champs[1]) &&
+        /^\s*-?\d+(?:\.\d+)?\s*$/.test(champs[2])) {
+      value = champs.slice(1).join(',');
+    }
     var link = null;
     var wl = value.match(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/);
     if (wl) { link = { target: wl[1].trim(), label: (wl[2] || wl[1]).trim() }; }
@@ -1761,29 +1770,37 @@
     };
   }
 
+  // Le texte du document en HTML, avant tout DOM : l'en-tête, la légende des entités et le corps.
+  // À part pour les tests (1.7, scripts/tests.sh), qui le lisent sans navigateur.
+  function htmlDuDocument(md, filename) {
+    var fm = parseFrontmatter(md);
+    var meta = fm.meta;
+    var images = imagesEmbarquees(fm.body);
+    var body = images.texte;
+
+    var header = buildHeader(meta, body, filename);
+    var ner = extractEntities(body);
+    var legend = buildLegend(ner.subtypes, teintesPresentes(body));
+
+    // 2 → 2b → 3c → 3d → 3 → 4 (string transforms before parse)
+    body = transformMermaid(body);
+    body = transformLeaflet(body);
+    body = transformFootnotes(body, langueDuDocument(body, meta)); // 3c, avant les callouts
+    body = transformHighlights(body);                           // 3d
+
+    body = transformCallouts(body);                             // 3
+    body = transformWikiLinks(body);                            // 4
+
+    var html = images.poser(withLazyImages(marked.parse(body, { breaks: true, gfm: true })));
+    return { header: header, ner: ner, html: header.headerHtml + legend + html };
+  }
+
   function renderDocument(md, filename) {
     var container = document.getElementById('content');
     try {
-      var fm = parseFrontmatter(md);
-      var meta = fm.meta;
-      var images = imagesEmbarquees(fm.body);
-      var body = images.texte;
-
-      var header = buildHeader(meta, body, filename);
-      var ner = extractEntities(body);
-      var legend = buildLegend(ner.subtypes, teintesPresentes(body));
-
-      // 2 → 2b → 3c → 3d → 3 → 4 (string transforms before parse)
-      body = transformMermaid(body);
-      body = transformLeaflet(body);
-      body = transformFootnotes(body, langueDuDocument(body, meta)); // 3c, avant les callouts
-      body = transformHighlights(body);                           // 3d
-
-      body = transformCallouts(body);                             // 3
-      body = transformWikiLinks(body);                            // 4
-
-      var html = images.poser(withLazyImages(marked.parse(body, { breaks: true, gfm: true })));
-      container.innerHTML = header.headerHtml + legend + html;
+      var doc = htmlDuDocument(md, filename);
+      var header = doc.header, ner = doc.ner;
+      container.innerHTML = doc.html;
 
       dedupeTitle(container, header.title);                       // remove duplicate H1
       highlightEntities(container, ner.entities, ner.subtypes);   // 6 (DOM-safe)
@@ -4129,6 +4146,19 @@
       restoreExtras: trRestaurerExtras
     }
   };
+  // 1.7 — Les tests du rendu (Tests/Rendu, Node) : les transformations du texte, sans navigateur.
+  // `OKIA_TESTS` n'est posé que par les tests ; l'app ne le voit jamais.
+  if (window.OKIA_TESTS) {
+    window.OKIA._tests = {
+      htmlDuDocument: htmlDuDocument, parseFrontmatter: parseFrontmatter, buildHeader: buildHeader,
+      titreParDefaut: titreParDefaut, codeLangue: codeLangue, parseMarkerLine: parseMarkerLine,
+      parseLeafletBlock: parseLeafletBlock, b64decode: b64decode, transformCallouts: transformCallouts,
+      transformFootnotes: transformFootnotes, transformHighlights: transformHighlights,
+      transformWikiLinks: transformWikiLinks, transformMermaid: transformMermaid,
+      reparerXychart: reparerXychart, imagesEmbarquees: imagesEmbarquees
+    };
+  }
+
   // Un toucher sur la page elle-même — pas sur un lien, une image, une carte, un diagramme,
   // une note ou un tableau : l'app s'en sert pour montrer ou effacer sa barre en mode livre.
   document.addEventListener('click', function (e) {
