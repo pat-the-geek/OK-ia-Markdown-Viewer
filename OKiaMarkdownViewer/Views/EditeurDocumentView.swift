@@ -517,6 +517,12 @@ struct EditeurDocumentView: View {
         ToolbarItem(placement: .confirmationAction) {
             Button(tr("Terminé")) { terminer() }
                 .keyboardShortcut(.escape, modifiers: [])
+                // ⌘S : « Enregistrer maintenant » est rangé dans le sous-menu Document.
+                .background {
+                    Button { Task { await session.enregistrer() } } label: { EmptyView() }
+                        .keyboardShortcut("s", modifiers: .command)
+                        .opacity(0).accessibilityHidden(true)
+                }
         }
         // Au centre, le sélecteur tomberait sur la charnière verticale du Duo : il passe à gauche.
         if pliHorizontal == false {
@@ -537,38 +543,26 @@ struct EditeurDocumentView: View {
                 .accessibilityLabel(tr("Annuler"))
             Button { texte.vue?.undoManager?.redo() } label: { Image(systemName: "arrow.uturn.forward") }
                 .accessibilityLabel(tr("Rétablir"))
+            // Quatre sous-menus : à plat, la quinzaine d'entrées ne tenait pas au-dessus du clavier
+            // du Duo plié (Patrick, 8/12/2026 : « Le menu est tronqué »). Insérer d'abord.
             Menu {
-                Button { proprietes = true } label: { Label(tr("Propriétés…"), systemImage: "list.bullet.rectangle") }
-                Button { Task { await session.enregistrer() } } label: {
-                    Label(tr("Enregistrer maintenant"), systemImage: "square.and.arrow.down")
-                }
-                .keyboardShortcut("s", modifiers: .command)
-                Button { historique = true } label: {
-                    Label(tr("Historique des versions…"), systemImage: "clock.arrow.circlepath")
-                }
-                Button { annulerDepuisOuverture = true } label: {
-                    Label(tr("Annuler les modifications depuis l’ouverture…"), systemImage: "arrow.uturn.backward.circle")
-                }
-                .disabled(!session.modifieDepuisOuverture)
-                // 1.7 : les modèles (TACHES-1.7.md point 2) — ce document devient un modèle du coffre.
-                if VaultStore.partage.folderName != nil && ModeCoffre.courant != .client {
-                    Button { Task { await enregistrerCommeModele() } } label: {
-                        Label(tr("Enregistrer comme modèle"), systemImage: "doc.badge.gearshape")
+                // Des libellés d'une ligne : le sous-menu tient au-dessus du clavier du Duo plié.
+                Menu {
+                    Button { texte.inserer(.diagramme) } label: {
+                        Label(tr("Diagramme Mermaid"), systemImage: "flowchart")
                     }
-                }
-                Divider()
-                Button { texte.inserer(.diagramme) } label: {
-                    Label(tr("Insérer un diagramme Mermaid"), systemImage: "flowchart")
-                }
-                // Sur une liste de villes sélectionnée, leur carte ; sans sélection, une carte exemple.
-                Button { Task { await carteDesLieux() } } label: {
-                    Label(tr("Insérer une carte"), systemImage: "map")
-                }
-                // 1.7 (Patrick, 8/12/2026) : les entités du document, au format que md Viewer relit.
-                Button {
-                    Task { if await AchatAnalytic.partage.accesSur() { listeEntites = true } else { optionRequise = true } }
+                    // Sur une liste de villes sélectionnée, leur carte ; sans sélection, une carte exemple.
+                    Button { Task { await carteDesLieux() } } label: {
+                        Label(tr("Carte"), systemImage: "map")
+                    }
+                    // 1.7 (Patrick, 8/12/2026) : les entités du document, au format que md Viewer relit.
+                    Button {
+                        Task { if await AchatAnalytic.partage.accesSur() { listeEntites = true } else { optionRequise = true } }
+                    } label: {
+                        Label(tr("Liste des entités"), systemImage: "person.text.rectangle")
+                    }
                 } label: {
-                    Label(tr("Insérer la liste des entités…"), systemImage: "person.text.rectangle")
+                    Label(tr("Insérer"), systemImage: "plus.rectangle.on.rectangle")
                 }
                 if InsertionIA.disponible {
                     Menu {
@@ -579,36 +573,60 @@ struct EditeurDocumentView: View {
                         Label(tr("Retoucher la sélection"), systemImage: "wand.and.stars")
                     }
                 }
-                Divider()
-                Picker(selection: $themeEditeur) {
-                    ForEach(ThemeEditeur.allCases) { Text($0.nom).tag($0.rawValue) }
-                } label: {
-                    Label(tr("Thème du texte"), systemImage: "paintpalette")
-                }
-                .pickerStyle(.menu)
-                Picker(selection: $apparence) {
-                    ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
-                } label: {
-                    Label(tr("Jour ou nuit du texte"), systemImage: "moon")
-                }
-                .pickerStyle(.menu)
-                // Le thème de lecture de l'app : le changer ici le change aussi dans le lecteur.
-                Picker(selection: $readerTheme) {
-                    ForEach(ReaderTheme.allCases) { Text($0.nom).tag($0.rawValue) }
-                } label: {
-                    Label(tr("Thème de l’aperçu"), systemImage: "eye")
-                }
-                .pickerStyle(.menu)
-                Picker(selection: $apparenceApercu) {
-                    ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
-                } label: {
-                    Label(tr("Jour ou nuit de l’aperçu"), systemImage: "moon")
-                }
-                .pickerStyle(.menu)
-                if miniMac {
-                    Toggle(isOn: $sonClavier) {
-                        Label(tr("Son du clavier"), systemImage: "speaker.wave.2")
+                Menu {
+                    Button { proprietes = true } label: { Label(tr("Propriétés…"), systemImage: "list.bullet.rectangle") }
+                    Button { Task { await session.enregistrer() } } label: {
+                        Label(tr("Enregistrer maintenant"), systemImage: "square.and.arrow.down")
                     }
+                    Button { historique = true } label: {
+                        Label(tr("Historique des versions…"), systemImage: "clock.arrow.circlepath")
+                    }
+                    Button { annulerDepuisOuverture = true } label: {
+                        Label(tr("Annuler les modifications depuis l’ouverture…"), systemImage: "arrow.uturn.backward.circle")
+                    }
+                    .disabled(!session.modifieDepuisOuverture)
+                    // 1.7 : les modèles (TACHES-1.7.md point 2) — ce document devient un modèle du coffre.
+                    if VaultStore.partage.folderName != nil && ModeCoffre.courant != .client {
+                        Button { Task { await enregistrerCommeModele() } } label: {
+                            Label(tr("Enregistrer comme modèle"), systemImage: "doc.badge.gearshape")
+                        }
+                    }
+                } label: {
+                    Label(tr("Document"), systemImage: "doc.text")
+                }
+                Menu {
+                    Picker(selection: $themeEditeur) {
+                        ForEach(ThemeEditeur.allCases) { Text($0.nom).tag($0.rawValue) }
+                    } label: {
+                        Label(tr("Thème du texte"), systemImage: "paintpalette")
+                    }
+                    .pickerStyle(.menu)
+                    Picker(selection: $apparence) {
+                        ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
+                    } label: {
+                        Label(tr("Jour ou nuit du texte"), systemImage: "moon")
+                    }
+                    .pickerStyle(.menu)
+                    // Le thème de lecture de l'app : le changer ici le change aussi dans le lecteur.
+                    Picker(selection: $readerTheme) {
+                        ForEach(ReaderTheme.allCases) { Text($0.nom).tag($0.rawValue) }
+                    } label: {
+                        Label(tr("Thème de l’aperçu"), systemImage: "eye")
+                    }
+                    .pickerStyle(.menu)
+                    Picker(selection: $apparenceApercu) {
+                        ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
+                    } label: {
+                        Label(tr("Jour ou nuit de l’aperçu"), systemImage: "moon")
+                    }
+                    .pickerStyle(.menu)
+                    if miniMac {
+                        Toggle(isOn: $sonClavier) {
+                            Label(tr("Son du clavier"), systemImage: "speaker.wave.2")
+                        }
+                    }
+                } label: {
+                    Label(tr("Affichage"), systemImage: "textformat.size")
                 }
             } label: {
                 Image(systemName: "ellipsis")
@@ -685,8 +703,21 @@ struct EditeurDocumentView: View {
                     Image(systemName: "photo").frame(width: 36, height: 32)
                 }
                 .accessibilityLabel(tr("Image"))
+                // La carte et le diagramme aussi dans la barre : au-dessus du clavier, le menu « … »
+                // du Duo plié n'a pas la place (Patrick, 8/12/2026 : « Le menu est tronqué »).
+                // Sur une liste de villes sélectionnée, leur carte ; sans sélection, une carte exemple.
+                Button { Task { await carteDesLieux() } } label: {
+                    Image(systemName: "map").frame(width: 36, height: 32)
+                }
+                .accessibilityLabel(tr("Insérer une carte"))
+                .help(tr("Insérer une carte"))
                 bouton(.tableau, "tablecells", tr("Tableau"))
                 bouton(.blocCode, "curlybraces", tr("Bloc de code"))
+                Button { texte.inserer(.diagramme) } label: {
+                    Image(systemName: "flowchart").frame(width: 36, height: 32)
+                }
+                .accessibilityLabel(tr("Insérer un diagramme Mermaid"))
+                .help(tr("Insérer un diagramme Mermaid"))
                 bouton(.separateur, "minus", tr("Séparateur"))
                 Divider().frame(height: 22)
                 Button { ecrireIAVoix = false; ecrireIA = true } label: {

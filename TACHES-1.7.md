@@ -358,6 +358,19 @@ modèles et la comparaison.
   Vérifié au simulateur Duo : Genève, Lausanne, Berne placées, « Atlantisxyzq » signalée, carte
   rendue dans l'aperçu ; Mac compilé, pas essayé. À savoir : sur l'iPhone, « Carte des lieux »
   est au bout du menu de la sélection (flèche ›, puis faire défiler), après Partager.
+- **Le menu « … » de l'éditeur tronqué au-dessus du clavier** (Patrick, 8/12/2026, capture du
+  Duo plié : « Comment insérer une carte », puis « Le menu est tronqué ») — à plat, la quinzaine
+  d'entrées ne tenait pas entre le bouton « … » de la barre latérale et le clavier. Fait :
+  - le menu n'a plus que quatre sous-menus : **Insérer** (Diagramme Mermaid, Carte, Liste des
+    entités), **Retoucher la sélection**, **Document** (Propriétés, Enregistrer maintenant,
+    Historique des versions, Annuler depuis l'ouverture, Enregistrer comme modèle), **Affichage**
+    (thèmes et jour ou nuit du texte et de l'aperçu, son du clavier) ; ⌘S marche toujours ;
+  - **Carte** et **Diagramme Mermaid** sont aussi des boutons de la barre de mise en forme
+    au-dessus du clavier (elle défile : la carte après l'image, le diagramme après le bloc de
+    code), le chemin le plus court sur le Duo plié.
+  Essayé au simulateur Duo plié, clavier ouvert : les quatre entrées tiennent, le sous-menu
+  Insérer montre Diagramme et Carte (la liste des entités en faisant défiler), le bouton Carte de
+  la barre insère la carte. Mac compilé.
 - **Historique des versions et retour à l'ouverture** (Patrick, 8/12/2026 : « un historique des
   modifications du fichier en édition et pouvoir revenir en arrière ou annuler les modifications
   depuis la dernière ouverture ») — fait, dans le menu « … » de l'éditeur :
