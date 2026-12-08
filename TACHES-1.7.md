@@ -174,6 +174,11 @@ qu'écrit le bouton Carte de l'éditeur et que donne `docs/PROMPT-CARTE.md` — 
 nombres) est maintenant écarté ; vérifié au simulateur (bulle « Lausanne »). Contre-épreuve : sans la
 correction, trois tests échouent.
 
+**Laptop Mode** (Patrick, 8/12/2026 : « On appelle le mode mini Mac laptop mode », d'après Claude
+Duet, qui nomme ainsi l'iPhone Duo à demi plié, charnière horizontale, posé comme un portable) : le
+mot remplace « mini Mac » dans le code (`laptopMode`, EditeurDocumentView) et dans ce plan. Aucun
+texte de l'app ne nommait la posture. Le slogan « it's also a mini mac » (store/slogan-1.7) reste.
+
 **Une carte au milieu du texte ne capte plus le défilement** (Patrick, 8/12/2026 : « lorsqu'on arrive
 sur une carte, le geste pour continuer à faire défiler fait un zoom dans la carte au lieu de
 continuer à descendre »). `gestesDeCarte` (render.js) : au doigt, un doigt fait défiler la page, deux
@@ -350,7 +355,7 @@ voir TACHES-1.8.md.
   maintenant la charnière comme le lecteur (`reservedRegions(.division)`) : **charnière verticale**,
   le code à gauche et l'aperçu à droite, chacun s'arrêtant au bord du pli, la barre de format sous
   le code seulement, et le sélecteur texte / côte à côte / aperçu passé à gauche de la barre du haut
-  (centré, il tombait sur la charnière) ; **charnière horizontale, le Duo en mini Mac** (Patrick,
+  (centré, il tombait sur la charnière) ; **charnière horizontale, le Duo en Laptop Mode** (Patrick,
   8/12/2026 : « il faut le clavier en bas et le code en haut avec option de visualiser le mode
   document ») : le code en haut avec la barre de format juste au-dessus du pli, le clavier sur la
   moitié du bas, où l'aperçu attend quand le clavier est fermé (le clavier ne pousse plus rien vers
@@ -359,27 +364,27 @@ voir TACHES-1.8.md.
   jour au-dessus. Sans charnière (iPhone, iPad, Mac), rien ne change.
   Essayé : Duo simulateur ouvert à plat, puis à demi ouvert et tourné (clavier à l'écran en bas,
   code puis document en haut, frappe reprise dans le document). Reste : le vrai Duo, où le
-  simulateur ne montre pas la marge d'environ 82 points que le système met autour du pli en mini Mac.
+  simulateur ne montre pas la marge d'environ 82 points que le système met autour du pli en Laptop Mode.
   **Le son du clavier, en option** (Patrick, 8/12/2026 : « Avec une option on peut activer le son
   du clavier », puis « option 2 car nous devons tenir compte du multilingue ») : le clavier reste
-  celui du système (toutes ses langues, sa correction, sa dictée) ; en mini Mac, « Son du clavier »
+  celui du système (toutes ses langues, sa correction, sa dictée) ; en Laptop Mode, « Son du clavier »
   dans le menu « … » de l'éditeur fait cliquer chaque frappe avec les sons du système (lettre,
   effacement, espace et retour), muets quand l'appareil est en silencieux. Essayé au simulateur :
   la coche se met et se garde ; le son ne s'y entend pas. Reste : l'oreille, sur le vrai Duo.
   **La barre de format sous le clavier : pas faisable avec le clavier du système** (Patrick,
   8/12/2026 : « Pourrait-on mettre la barre d'outils en bas du clavier ? », puis « Colle au
-  clavier »). Essayé au simulateur, rien de gardé : en mini Mac, le système donne toute la moitié
+  clavier »). Essayé au simulateur, rien de gardé : en Laptop Mode, le système donne toute la moitié
   du bas aux touches ; un accessoire du clavier (`inputAccessoryView`) se pose au-dessus du pli, à
   412 points, là même où la barre est déjà ; les boutons de la rangée des suggestions
   (`inputAssistantItem`) n'y paraissent pas, le clavier du Duo étant celui de l'iPhone. Seul un
   clavier dessiné par l'app le permettrait, et il perdrait les langues, la correction et la dictée.
-  **Le lecteur en mini Mac, sur toute la largeur** (Patrick, build 258 sur le vrai Duo : « le mode
+  **Le lecteur en Laptop Mode, sur toute la largeur** (Patrick, build 258 sur le vrai Duo : « le mode
   visualisation est étrange », le texte tassé dans une colonne à gauche, la droite vide) : la partie
   du haut ne touche pas la pliure et n'en recevait aucune région ; le lecteur la croyait verticale
   et coupait la page en deux, texte à 239 points. La pliure se lit maintenant aussi sur tout
   l'écran (à défaut, la forme de la fenêtre : plus haute que large, pliure en travers), et la
   largeur du texte se remesure une demi-seconde après un changement de pliure. Essayé au
-  simulateur : ouvert en mini Mac, page du haut et page du bas sur 669 points ; livre tenu
+  simulateur : ouvert en Laptop Mode, page du haut et page du bas sur 669 points ; livre tenu
   ouvert puis tourné, et retour. Reste : le vrai Duo.
 - **La carte d'un document modifié se met à jour** (Patrick, 8/12/2026, capture du Duo : la carte
   restait « Sans titre », vide, après l'écriture ; « La vignette du document modifié doit être mise

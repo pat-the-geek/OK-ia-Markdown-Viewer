@@ -32,9 +32,9 @@ struct EditeurDocumentView: View {
     @State private var regionPli: CGRect?
     @State private var fenetre: CGSize = .zero
     @State private var origine: CGPoint = .zero
-    /// Duo en mini Mac : le document en haut à la place du code, qu'on écrit sans le voir.
+    /// Duo en Laptop Mode : le document en haut à la place du code, qu'on écrit sans le voir.
     @AppStorage("okia.editeur.documentEnHaut") private var documentEnHaut = false
-    /// Duo en mini Mac : un clic à chaque frappe, au choix (Patrick, 8/12/2026). Le clavier reste
+    /// Duo en Laptop Mode : un clic à chaque frappe, au choix (Patrick, 8/12/2026). Le clavier reste
     /// celui du système, pour toutes ses langues, sa correction et sa dictée.
     @AppStorage("okia.editeur.sonClavier") private var sonClavier = false
     // Les images (Patrick, 8/12/2026) : un lien (web ou fichier) ou intégrée dans le .md.
@@ -123,7 +123,8 @@ struct EditeurDocumentView: View {
     /// l'aperçu à droite ; horizontale : l'aperçu en haut, le texte en bas. La pliure est au milieu
     /// physique de l'écran ; le système n'en donne sûrement que l'épaisseur (voir le livre du
     /// lecteur). Ailleurs, les deux moitiés comme avant.
-    /// Charnière horizontale, le Duo en « mini Mac » (Patrick, 8/12/2026 : « il faut le clavier en
+    /// Charnière horizontale, le Duo en Laptop Mode (le nom que lui donne Anthropic pour Claude
+    /// Duet ; « mini Mac » jusqu'au 8/12/2026) (Patrick, 8/12/2026 : « il faut le clavier en
     /// bas et le code en haut avec option de visualiser le mode document ») : le code en haut, le
     /// clavier sur la moitié du bas, où l'aperçu attend quand le clavier est fermé ; ou, au choix,
     /// le document en haut et le code dessous.
@@ -138,8 +139,8 @@ struct EditeurDocumentView: View {
         var barreDansLApercu = false
     }
 
-    /// Le Duo en mini Mac : la charnière est horizontale, le clavier prend la moitié du bas.
-    private var miniMac: Bool { coteACote && pliHorizontal == true }
+    /// Le Duo en Laptop Mode : la charnière est horizontale, le clavier prend la moitié du bas.
+    private var laptopMode: Bool { coteACote && pliHorizontal == true }
 
     private var pliHorizontal: Bool? {
         guard let r = regionPli, r.width > 0 || r.height > 0, fenetre != .zero else { return nil }
@@ -220,8 +221,8 @@ struct EditeurDocumentView: View {
                         .compactMap { ($0 as? UIWindowScene)?.keyWindow?.bounds.size }.first ?? .zero
                 }
             }
-            // Mini Mac : le clavier se pose sur la moitié du bas sans rien pousser vers le haut.
-            .ignoresSafeArea(.keyboard, edges: miniMac ? .bottom : [])
+            // Laptop Mode : le clavier se pose sur la moitié du bas sans rien pousser vers le haut.
+            .ignoresSafeArea(.keyboard, edges: laptopMode ? .bottom : [])
             .navigationTitle(session.nom)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { barre }
@@ -286,7 +287,7 @@ struct EditeurDocumentView: View {
             }
         }
         .onChange(of: coteACote) { _, c in texte.apercuVisible = c || affichage == .apercu }
-        .onChange(of: miniMac && sonClavier, initial: true) { _, oui in texte.sonDeFrappe = oui }
+        .onChange(of: laptopMode && sonClavier, initial: true) { _, oui in texte.sonDeFrappe = oui }
         // L'iPhone passe d'une vue à l'autre : celle qui arrive se place où l'on était dans l'autre.
         .onChange(of: mode) { _, m in
             if assezLarge { UserDefaults.standard.set(m.rawValue, forKey: Mode.cle) }
@@ -533,7 +534,7 @@ struct EditeurDocumentView: View {
             ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
         }
         ToolbarItemGroup(placement: .primaryAction) {
-            if miniMac {
+            if laptopMode {
                 Button { documentEnHaut.toggle() } label: {
                     Image(systemName: documentEnHaut ? "chevron.left.forwardslash.chevron.right" : "doc.richtext")
                 }
@@ -620,7 +621,7 @@ struct EditeurDocumentView: View {
                         Label(tr("Jour ou nuit de l’aperçu"), systemImage: "moon")
                     }
                     .pickerStyle(.menu)
-                    if miniMac {
+                    if laptopMode {
                         Toggle(isOn: $sonClavier) {
                             Label(tr("Son du clavier"), systemImage: "speaker.wave.2")
                         }
@@ -1642,7 +1643,7 @@ final class ControleurTexte: ObservableObject {
     var surRetoucher: ((Retouche) -> Void)?
     /// « Carte des lieux » choisi dans le menu contextuel d'une sélection.
     var surCarte: (() -> Void)?
-    /// Le son de frappe, en mini Mac quand l'option est choisie.
+    /// Le son de frappe, en Laptop Mode quand l'option est choisie.
     var sonDeFrappe = false
 
     /// Le clic d'une frappe, celui du clavier du système : effacer et espace ont le leur. Les sons
