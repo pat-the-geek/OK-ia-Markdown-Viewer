@@ -1,6 +1,7 @@
 import AppIntents
 import SwiftUI
 import UIKit
+import AudioToolbox
 import PhotosUI
 import UniformTypeIdentifiers
 
@@ -33,6 +34,9 @@ struct EditeurDocumentView: View {
     @State private var origine: CGPoint = .zero
     /// Duo en mini Mac : le document en haut à la place du code, qu'on écrit sans le voir.
     @AppStorage("okia.editeur.documentEnHaut") private var documentEnHaut = false
+    /// Duo en mini Mac : un clic à chaque frappe, au choix (Patrick, 8/12/2026). Le clavier reste
+    /// celui du système, pour toutes ses langues, sa correction et sa dictée.
+    @AppStorage("okia.editeur.sonClavier") private var sonClavier = false
     // Les images (Patrick, 8/12/2026) : un lien (web ou fichier) ou intégrée dans le .md.
     @State private var choixPhotos = false
     @State private var photo: PhotosPickerItem?
@@ -262,6 +266,7 @@ struct EditeurDocumentView: View {
             }
         }
         .onChange(of: coteACote) { _, c in texte.apercuVisible = c || affichage == .apercu }
+        .onChange(of: miniMac && sonClavier, initial: true) { _, oui in texte.sonDeFrappe = oui }
         // L'iPhone passe d'une vue à l'autre : celle qui arrive se place où l'on était dans l'autre.
         .onChange(of: mode) { _, m in
             if assezLarge { UserDefaults.standard.set(m.rawValue, forKey: Mode.cle) }
@@ -502,6 +507,11 @@ struct EditeurDocumentView: View {
                     Label(tr("Jour ou nuit"), systemImage: "moon")
                 }
                 .pickerStyle(.menu)
+                if miniMac {
+                    Toggle(isOn: $sonClavier) {
+                        Label(tr("Son du clavier"), systemImage: "speaker.wave.2")
+                    }
+                }
             } label: {
                 Image(systemName: "ellipsis")
             }
@@ -1464,6 +1474,16 @@ final class ControleurTexte: ObservableObject {
     var surDecrireImage: (() -> Void)?
     /// Une retouche choisie dans le menu contextuel du texte.
     var surRetoucher: ((Retouche) -> Void)?
+    /// Le son de frappe, en mini Mac quand l'option est choisie.
+    var sonDeFrappe = false
+
+    /// Le clic d'une frappe, celui du clavier du système : effacer et espace ont le leur. Les sons
+    /// du système se taisent quand l'appareil est en silencieux.
+    func cliquer(_ texte: String) {
+        guard sonDeFrappe else { return }
+        let son: SystemSoundID = texte.isEmpty ? 1155 : (texte == " " || texte == "\n") ? 1156 : 1104
+        AudioServicesPlaySystemSound(son)
+    }
     private(set) var titreCourant: String?
 
     enum Format: Equatable {
@@ -1952,6 +1972,7 @@ struct EditeurTexte: UIViewRepresentable {
 
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
             touche = NSRange(location: range.location, length: (text as NSString).length)
+            parent.controleur.cliquer(text)
             return true
         }
 

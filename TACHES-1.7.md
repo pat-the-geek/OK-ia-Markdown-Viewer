@@ -261,6 +261,12 @@ modèles et la comparaison.
   Essayé : Duo simulateur ouvert à plat, puis à demi ouvert et tourné (clavier à l'écran en bas,
   code puis document en haut, frappe reprise dans le document). Reste : le vrai Duo, où le
   simulateur ne montre pas la marge d'environ 82 points que le système met autour du pli en mini Mac.
+  **Le son du clavier, en option** (Patrick, 8/12/2026 : « Avec une option on peut activer le son
+  du clavier », puis « option 2 car nous devons tenir compte du multilingue ») : le clavier reste
+  celui du système (toutes ses langues, sa correction, sa dictée) ; en mini Mac, « Son du clavier »
+  dans le menu « … » de l'éditeur fait cliquer chaque frappe avec les sons du système (lettre,
+  effacement, espace et retour), muets quand l'appareil est en silencieux. Essayé au simulateur :
+  la coche se met et se garde ; le son ne s'y entend pas. Reste : l'oreille, sur le vrai Duo.
 - **Historique des versions et retour à l'ouverture** (Patrick, 8/12/2026 : « un historique des
   modifications du fichier en édition et pouvoir revenir en arrière ou annuler les modifications
   depuis la dernière ouverture ») — fait, dans le menu « … » de l'éditeur :
