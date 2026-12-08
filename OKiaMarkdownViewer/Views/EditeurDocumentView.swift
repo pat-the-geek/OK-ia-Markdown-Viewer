@@ -1903,6 +1903,14 @@ struct EditeurTexte: UIViewRepresentable {
         tv.pasteConfiguration = accepte
         tv.pasteDelegate = context.coordinator
         tv.textDropDelegate = context.coordinator
+        tv.surMajTab = { [weak tv, weak coordinateur = context.coordinator] in
+            if let tv { coordinateur?.reculerNiveau(tv) }
+        }
+        tv.surRemplacement = { [weak tv, weak coordinateur = context.coordinator] r, t in
+            guard let tv else { return }
+            let nouveau = (tv.text as NSString).replacingCharacters(in: r, with: t)
+            coordinateur?.appliquer(tv, ListesMarkdown.Edition(texte: nouveau, curseur: r.location + (t as NSString).length))
+        }
         tv.surCollerImage = { [weak controleur = controleur] p in
             ImageRecue.charger(p) { img in MainActor.assumeIsolated { controleur?.surImageRecue?(img) } }
         }
@@ -1975,66 +1983,47 @@ struct EditeurTexte: UIViewRepresentable {
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
             touche = NSRange(location: range.location, length: (text as NSString).length)
             parent.controleur.cliquer(text)
-            if text == "\n", range.length == 0, textView.markedTextRange == nil,
-               continuerListe(textView, a: range.location) {
-                return false
+            // Les listes et les citations, comme dans les éditeurs Markdown de référence
+            // (ListesMarkdown) : Retour reprend la marque, Effacer juste après la retire, Tab change
+            // le niveau.
+            guard textView.markedTextRange == nil, textView.selectedRange.length == 0 else { return true }
+            let ed: ListesMarkdown.Edition?
+            switch text {
+            case "\n" where range.length == 0:
+                ed = ListesMarkdown.retour(textView.text, a: range.location)
+            case "" where range.length == 1 && NSMaxRange(range) == textView.selectedRange.location:
+                ed = ListesMarkdown.effacer(textView.text, a: NSMaxRange(range))
+            case "\t" where range.length == 0:
+                ed = ListesMarkdown.niveau(textView.text, a: range.location, sens: 1)
+            default:
+                ed = nil
             }
-            return true
+            guard let ed else { return true }
+            appliquer(textView, ed)
+            return false
         }
 
-        /// Retour dans une liste, une liste de tâches, une liste numérotée ou une citation : la ligne
-        /// suivante reprend la marque. Retour sur un élément vide : la marque s'en va, le groupe finit.
-        private func continuerListe(_ tv: UITextView, a position: Int) -> Bool {
-            let ns = tv.text as NSString
-            guard position <= ns.length else { return false }
-            let ligne = ns.lineRange(for: NSRange(location: position, length: 0))
-            let debut = ligne.location
-            guard position > debut else { return false }
-            let avant = ns.substring(with: NSRange(location: debut, length: position - debut))
-            // Dans un bloc de code, Retour reste Retour.
-            let precedent = ns.substring(to: debut)
-            var dansCode = false
-            precedent.enumerateLines { l, _ in
-                if l.trimmingCharacters(in: .whitespaces).hasPrefix("```") { dansCode.toggle() }
-            }
-            if dansCode { return false }
-            let motif = #"^(\s*)(- \[[ xX]\] |\* \[[ xX]\] |[-*+] |(\d+)([.)]) |> )"#
-            guard let re = try? NSRegularExpression(pattern: motif),
-                  let m = re.firstMatch(in: avant, range: NSRange(location: 0, length: (avant as NSString).length))
-            else { return false }
-            let a = avant as NSString
-            let retrait = a.substring(with: m.range(at: 1))
-            let marque = a.substring(with: m.range(at: 2))
-            let reste = a.substring(from: m.range.length)
-            // La suite de la ligne, après le curseur, compte aussi pour dire si l'élément est vide.
-            let finLigne = NSMaxRange(ligne) - (ns.substring(with: ligne).hasSuffix("\n") ? 1 : 0)
-            let apres = ns.substring(with: NSRange(location: position, length: max(0, finLigne - position)))
-            if reste.trimmingCharacters(in: .whitespaces).isEmpty && apres.trimmingCharacters(in: .whitespaces).isEmpty {
-                // Élément vide : on retire la marque et on passe à la ligne. La ligne vide qui reste
-                // ferme le groupe en Markdown : sans elle, le texte suivant serait rattaché au
-                // dernier élément.
-                remplacer(tv, NSRange(location: debut, length: position - debut), par: "\n", curseur: debut + 1)
-                return true
-            }
-            var suivante = marque
-            if m.range(at: 3).location != NSNotFound, let n = Int(a.substring(with: m.range(at: 3))) {
-                suivante = "\(n + 1)" + a.substring(with: m.range(at: 4)) + " "
-            } else if marque.contains("[") {
-                suivante = String(marque.prefix(1)) + " [ ] "
-            }
-            let insere = "\n" + retrait + suivante
-            remplacer(tv, NSRange(location: position, length: 0), par: insere,
-                      curseur: position + (insere as NSString).length)
-            return true
+        /// Maj-Tab, depuis la vue de texte.
+        func reculerNiveau(_ tv: UITextView) {
+            guard tv.markedTextRange == nil, tv.selectedRange.length == 0,
+                  let ed = ListesMarkdown.niveau(tv.text, a: tv.selectedRange.location, sens: -1) else { return }
+            appliquer(tv, ed)
         }
 
-        private func remplacer(_ tv: UITextView, _ range: NSRange, par texte: String, curseur: Int) {
-            guard let d = tv.position(from: tv.beginningOfDocument, offset: range.location),
-                  let f = tv.position(from: d, offset: range.length),
+        /// Ne remplace que la partie qui change : un seul geste à annuler.
+        func appliquer(_ tv: UITextView, _ ed: ListesMarkdown.Edition) {
+            let ancien = Array((tv.text ?? "").utf16), nouveau = Array(ed.texte.utf16)
+            var debut = 0
+            while debut < ancien.count, debut < nouveau.count, ancien[debut] == nouveau[debut] { debut += 1 }
+            var fa = ancien.count, fn = nouveau.count
+            while fa > debut, fn > debut, ancien[fa - 1] == nouveau[fn - 1] { fa -= 1; fn -= 1 }
+            let insere = (ed.texte as NSString).substring(with: NSRange(location: debut, length: fn - debut))
+            guard let d = tv.position(from: tv.beginningOfDocument, offset: debut),
+                  let f = tv.position(from: d, offset: fa - debut),
                   let plage = tv.textRange(from: d, to: f) else { return }
-            touche = NSRange(location: range.location, length: (texte as NSString).length)
-            tv.replace(plage, withText: texte)
-            tv.selectedRange = NSRange(location: curseur, length: 0)
+            touche = NSRange(location: debut, length: fn - debut)
+            tv.replace(plage, withText: insere)
+            tv.selectedRange = NSRange(location: min(ed.curseur, (tv.text as NSString).length), length: 0)
             apresChangement(tv)
         }
 
@@ -2166,7 +2155,27 @@ final class VueTexteMarkdown: UITextView {
         return super.canPerformAction(action, withSender: sender)
     }
 
+    /// Maj-Tab sur un clavier physique : l'élément de liste remonte d'un niveau.
+    var surMajTab: (() -> Void)?
+    /// Un remplacement fait par la vue elle-même (une adresse collée sur une sélection).
+    var surRemplacement: ((NSRange, String) -> Void)?
+
+    override var keyCommands: [UIKeyCommand]? {
+        let majTab = UIKeyCommand(input: "\t", modifierFlags: .shift, action: #selector(reculerNiveau))
+        majTab.wantsPriorityOverSystemBehavior = true
+        return (super.keyCommands ?? []) + [majTab]
+    }
+
+    @objc private func reculerNiveau() { surMajTab?() }
+
     override func paste(_ sender: Any?) {
+        // Une adresse collée sur une sélection devient un lien, comme dans les commentaires de GitHub.
+        let r = selectedRange
+        if r.length > 0, UIPasteboard.general.hasStrings, let c = UIPasteboard.general.string,
+           let lien = ListesMarkdown.lienColle(selection: (text as NSString).substring(with: r), colle: c) {
+            surRemplacement?(r, lien)
+            return
+        }
         if imageSeule, let p = UIPasteboard.general.itemProviders.first(where: {
             $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
         }) {

@@ -299,6 +299,27 @@ modèles et la comparaison.
   citation ne faisaient rien (la ligne vide passait pour « déjà en liste ») ; ils posent la marque.
   Essayé au simulateur : tâches « Lait », puis Retour, Retour, « fin » ; liste numérotée 1., 2.,
   puis Retour sur l'élément vide, le texte suivant sort de la liste. Reste : le vrai Duo.
+- **La frappe Markdown des éditeurs de référence** (Patrick, 8/12/2026 : « Pour le fonctionnement
+  classique du markdown peux tu t'inspirer d'éditeur sur GitHub ? ») — repris du module Markdown
+  de CodeMirror (`insertNewlineContinueMarkup`, `deleteMarkupBackward`) et du collage des
+  commentaires de GitHub (`github/paste-markdown`), dans `ListesMarkdown` :
+  - Retour sur un élément vide **imbriqué** remonte d'un niveau, avec la marque du parent, au lieu
+    de fermer toute la liste ; au premier niveau, il ferme le groupe comme avant ;
+  - les listes numérotées **se renumérotent** à chaque élément ajouté, retiré ou déplacé (une suite
+    part du numéro de son premier élément) ; une ligne sans marque ne coupe pas la liste
+    (continuation du Markdown) ;
+  - **Effacer juste après la marque** la retire d'un coup, case comprise (« - [ ] » ne demande plus
+    six effacements). CodeMirror la remplace d'abord par des blancs ; ici elle part tout de suite,
+    plus simple au doigt ;
+  - **Tab et Maj-Tab** (clavier physique, Mac) font descendre ou remonter l'élément d'un niveau,
+    au retrait du contenu de l'élément au-dessus ; un numéro qui change de niveau repart de 1 ;
+  - une **adresse collée sur une sélection** devient un lien `[sélection](adresse)` ;
+  - chaque geste s'annule en une fois (seule la partie qui change est remplacée).
+  Vérifié : 24 cas d'essai de la logique seule (scratchpad), et au simulateur : Retour au milieu
+  de 1. 2. 3. (renumérotés 3., 4.), Effacer après « 2. » (renumérotés), Annuler en un geste,
+  adresse collée sur « trois ». Pas essayé : Tab et Maj-Tab (pas de clavier physique au
+  simulateur Duo), à voir sur le Mac. Pas repris de GitHub : le tableau d'un tableur collé en
+  tableau Markdown, possible plus tard.
 - **Historique des versions et retour à l'ouverture** (Patrick, 8/12/2026 : « un historique des
   modifications du fichier en édition et pouvoir revenir en arrière ou annuler les modifications
   depuis la dernière ouverture ») — fait, dans le menu « … » de l'éditeur :
