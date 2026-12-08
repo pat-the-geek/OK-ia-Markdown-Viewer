@@ -24,6 +24,23 @@ personne, et le document arrive chez tous ceux qui partagent ce coffre, analysé
 Le serveur MCP reste en lecture seule : l'assistant écrit le fichier dans le dossier lui-même
 (Claude Code, Codex le font déjà), c'est la propagation qui le partage.
 
+**Une première étape sans rien construire côté réseau : le partage de machine de Tailscale**
+(Patrick, 8/12/2026 : « Oui, ajoute-le »). Tailscale partage une machine avec une personne d'un
+autre compte : invitation par e-mail ou lien, la machine apparaît dans son Tailscale à elle, seule
+(pas le reste du réseau). Une machine partagée ne fait que répondre, elle n'ouvre pas de connexion
+— c'est le sens de md Viewer, où le client appelle le Mac fournisseur. Donc, en partageant l'iMac :
+le MacBook ou l'iPhone d'une autre personne se relie comme client, et son assistant se branche
+directement sur l'iMac ; chacun garde son jeton d'appareil, que l'iMac peut retirer.
+Limites (documentation Tailscale) : les règles d'accès des deux comptes doivent l'admettre ; le nom
+complet (`imac.xxx.ts.net`) est nécessaire d'un compte à l'autre ; pas de Taildrop ; pas de machine
+étiquetée (tag) ; le partage déclaratif entre réseaux (alpha) va jusqu'à trois autres réseaux.
+**À vérifier, rien n'est essayé** : l'adresse que porte le lien de « Relier un appareil » (`h=`)
+doit être joignable depuis l'autre compte (adresse 100.x ou nom complet ?) ; le filtre
+`AdressesTailscale.admise` accepte les plages Tailscale (100.64.0.0/10, IPv6 Tailscale) — un
+appareil d'un autre compte devrait y entrer, à confirmer sur un vrai partage.
+Sources : tailscale.com/docs/features/sharing, …/reference/inviting-vs-sharing,
+…/features/declarative-node-sharing.
+
 **À trancher** :
 
 - **Qui écrit ?** Une seule source (le Mac d'origine reçoit les écritures et les annotations, les
