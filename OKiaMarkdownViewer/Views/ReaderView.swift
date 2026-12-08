@@ -1670,6 +1670,8 @@ struct ReaderView: View {
         #else
         Menu {
             Button(action: onOpen) { Label(tr("Ouvrir un fichier"), systemImage: "folder") }
+            // 1.7 : créer un document sans repasser par l'accueil (Patrick, 8/12/2026).
+            ElementsNouveauDocument(store: store)
             Button { ImportEnCours.demander(pour: store) } label: {
                 Label(tr("Importer un document…"), systemImage: "square.and.arrow.down.on.square")
             }
@@ -1758,6 +1760,7 @@ struct ReaderView: View {
             Divider()
             Menu { elementsPartage } label: { Label(tr("Partager"), systemImage: "square.and.arrow.up") }
             Button(action: onOpen) { Label(tr("Ouvrir un fichier"), systemImage: "folder") }
+            ElementsNouveauDocument(store: store)
             Button { ImportEnCours.demander(pour: store) } label: {
                 Label(tr("Importer un document…"), systemImage: "square.and.arrow.down.on.square")
             }

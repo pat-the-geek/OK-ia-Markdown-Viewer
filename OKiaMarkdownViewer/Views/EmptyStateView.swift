@@ -302,22 +302,7 @@ struct EmptyStateView: View {
             Menu {
                 // 1.7 : écrire un document, rangé dans le coffre au mois en cours, ou ailleurs : un
                 // dossier choisi dans Fichiers (Patrick, 8/12/2026).
-                if vault.folderName != nil && ModeCoffre.courant != .client {
-                    Menu {
-                        Button { store.nouveauDocument() } label: {
-                            Label(tr("Dans le coffre"), systemImage: "archivebox")
-                        }
-                        Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
-                            Label(tr("Ailleurs (Fichiers)…"), systemImage: "folder")
-                        }
-                    } label: {
-                        Label(tr("Nouveau document"), systemImage: "square.and.pencil")
-                    }
-                } else if ModeCoffre.courant != .client {
-                    Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
-                        Label(tr("Nouveau document…"), systemImage: "square.and.pencil")
-                    }
-                }
+                ElementsNouveauDocument(store: store)
                 Button(action: onOpen) { Label(tr("Ouvrir un fichier"), systemImage: "folder") }
                 if aDesFichiers {
                     Button { NotificationCenter.default.post(name: .okiaFichiersCoffre, object: store) } label: {
@@ -346,6 +331,7 @@ struct EmptyStateView: View {
     /// 1.7 : « Nouveau document » en vue dans la barre (Patrick, 9/12/2026 : « Je ne vois pas
     /// comment créer un nouveau fichier ») — il n'était que dans le menu du bouton dossier, qui
     /// s'ouvre par un appui long (le toucher ouvre un fichier). Le menu s'ouvre au toucher.
+    /// Un « + » (Patrick, 8/12/2026, Duo replié) : le ✎ se confondait avec le surligneur, juste au-dessus.
     @ViewBuilder private var boutonNouveau: some View {
         if ModeCoffre.courant != .client {
             if vault.folderName != nil {
@@ -357,13 +343,13 @@ struct EmptyStateView: View {
                         Label(tr("Ailleurs (Fichiers)…"), systemImage: "folder")
                     }
                 } label: {
-                    Image(systemName: "square.and.pencil")
+                    Image(systemName: "plus")
                 }
                 .teinteBarre()
                 .accessibilityLabel(tr("Nouveau document"))
             } else {
                 Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
-                    Image(systemName: "square.and.pencil")
+                    Image(systemName: "plus")
                 }
                 .teinteBarre()
                 .accessibilityLabel(tr("Nouveau document…"))
@@ -719,6 +705,34 @@ private struct BandeauAnalyseAssistant: View {
             .padding(.horizontal, 16)
             .padding(.vertical, 10)
             .background(.bar)
+        }
+    }
+}
+
+/// 1.7 : « Nouveau document », le même menu partout — l'accueil, et le lecteur (Patrick, 8/12/2026,
+/// sur le Duo replié : « Je ne vois pas comment créer un nouveau fichier »). Dans le coffre (au mois
+/// en cours) ou ailleurs, un dossier choisi dans Fichiers ; sans coffre, droit à Fichiers. Rien sur
+/// un appareil relié au coffre du Mac (client) : il n'a pas de disque.
+struct ElementsNouveauDocument: View {
+    @ObservedObject var store: DocumentStore
+    var body: some View {
+        if ModeCoffre.courant != .client {
+            if store.vault.folderName != nil {
+                Menu {
+                    Button { store.nouveauDocument() } label: {
+                        Label(tr("Dans le coffre"), systemImage: "archivebox")
+                    }
+                    Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
+                        Label(tr("Ailleurs (Fichiers)…"), systemImage: "folder")
+                    }
+                } label: {
+                    Label(tr("Nouveau document"), systemImage: "plus")
+                }
+            } else {
+                Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
+                    Label(tr("Nouveau document…"), systemImage: "plus")
+                }
+            }
         }
     }
 }

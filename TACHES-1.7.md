@@ -226,7 +226,7 @@ modèles et la comparaison.
   un partage, un fournisseur) ; sans coffre, « Nouveau document… » va droit à Fichiers. Le fichier
   est rendu par son signet résolu, pour que l'éditeur puisse l'écrire ensuite. **Un bouton ✎ « Nouveau
   document » en vue dans la barre de l'accueil** (Patrick, 9/12/2026, build 254 : « Je ne vois pas
-  comment créer un nouveau fichier ») : le menu du dossier ne s'ouvre que par un appui long. Essayé au simulateur
+  comment créer un nouveau fichier ») : le menu du dossier ne s'ouvre que par un appui long. **Un « + » plutôt que ✎** (Patrick, 8/12/2026, Duo replié : le ✎ se confondait avec le surligneur juste au-dessus), et « Nouveau document » aussi dans le lecteur (menu « Ouvrir un fichier », et « … » sur iPhone) : on crée sans repasser par l'accueil. Essayé au simulateur Duo replié : accueil et lecteur ouvrent l'éditeur. Essayé au simulateur
   iPad : créé dans « Sur mon iPad », ouvert dans l'éditeur, la frappe enregistrée. Reste : le Mac.
 - **Private Cloud Compute en option** (Patrick, 8/12/2026 : « Ajoute l'option pcc ») — écrit,
   **éteint** :
