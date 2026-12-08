@@ -267,6 +267,14 @@ modèles et la comparaison.
   dans le menu « … » de l'éditeur fait cliquer chaque frappe avec les sons du système (lettre,
   effacement, espace et retour), muets quand l'appareil est en silencieux. Essayé au simulateur :
   la coche se met et se garde ; le son ne s'y entend pas. Reste : l'oreille, sur le vrai Duo.
+  **Le lecteur en mini Mac, sur toute la largeur** (Patrick, build 258 sur le vrai Duo : « le mode
+  visualisation est étrange », le texte tassé dans une colonne à gauche, la droite vide) : la partie
+  du haut ne touche pas la pliure et n'en recevait aucune région ; le lecteur la croyait verticale
+  et coupait la page en deux, texte à 239 points. La pliure se lit maintenant aussi sur tout
+  l'écran (à défaut, la forme de la fenêtre : plus haute que large, pliure en travers), et la
+  largeur du texte se remesure une demi-seconde après un changement de pliure. Essayé au
+  simulateur : ouvert en mini Mac, page du haut et page du bas sur 669 points ; livre tenu
+  ouvert puis tourné, et retour. Reste : le vrai Duo.
 - **Historique des versions et retour à l'ouverture** (Patrick, 8/12/2026 : « un historique des
   modifications du fichier en édition et pouvoir revenir en arrière ou annuler les modifications
   depuis la dernière ouverture ») — fait, dans le menu « … » de l'éditeur :

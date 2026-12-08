@@ -65,6 +65,14 @@ struct ReaderView: View {
     @State private var charnierePartielle = false
     /// La pliure du Duo dans le repère du lecteur (région de division du système), s'il y en a une.
     @State private var regionPli: CGRect?
+    /// La même, lue sur tout l'écran : en « mini-ordinateur », la partie du haut ne touche pas la
+    /// pliure et n'en reçoit aucune région (1.7, Patrick : le texte tassé dans une colonne à gauche).
+    @State private var regionPliEcran: CGRect?
+    private var pliConnu: CGRect? {
+        if let r = regionPli, r.width > 0 || r.height > 0 { return r }
+        if let r = regionPliEcran, r.width > 0 || r.height > 0 { return r }
+        return nil
+    }
     /// Le livre dans l'écran : son bord gauche et la largeur de l'écran, en points globaux.
     @State private var origineLivre: CGFloat = 0
     @State private var largeurEcranLivre: CGFloat = 0
@@ -76,14 +84,16 @@ struct ReaderView: View {
     /// Duo mi-replié tourné, en « mini-ordinateur » : la pliure est horizontale (plus large que
     /// haute) — une page en haut, une page en bas (Patrick).
     private var livreVertical: Bool {
-        guard let r = regionPli else { return false }
-        return r.width > r.height
+        if let r = pliConnu { return r.width > r.height }
+        // Aucune région lue : la forme de la fenêtre. Le Duo tourné en « mini-ordinateur » est plus
+        // haut que large, sa pliure en travers ; tenu en livre, il est plus large que haut.
+        return appareilPliable && hauteurFenetre > largeurFenetre
     }
 
     /// Hauteur de la page du haut, quand la pliure est horizontale : elle s'arrête au début de la
     /// pliure, centrée sur le milieu de la fenêtre comme la pliure verticale.
     private var hauteurPageHaute: CGFloat {
-        let pli = (regionPli?.height ?? 0) > 0 ? regionPli!.height : 40
+        let pli = (pliConnu?.height ?? 0) > 0 && livreVertical ? pliConnu!.height : 40
         let ecran = hauteurFenetre > 0 ? hauteurFenetre : tailleEcran.height
         return max(0, ecran / 2 - pli / 2 - origineLivreY)
     }
@@ -214,7 +224,16 @@ struct ReaderView: View {
                     hauteurFenetre = fenetre.height
                 }
                 // La pliure qui passe de verticale à horizontale (l'appareil tourné) : le livre se refait.
-                .onChange(of: livreVertical) { _, _ in if modeLivre { demarrerLivre() } }
+                .onChange(of: livreVertical) { _, _ in
+                    poserCoinLibre()
+                    guard modeLivre else { return }
+                    demarrerLivre()
+                    // La page vient de changer de forme : mesurée tout de suite, la largeur du texte
+                    // restait celle de l'ancienne page de gauche.
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
+                        if modeLivre { poserCoinLibre(); demarrerLivre() }
+                    }
+                }
                 .background {
                     GeometryReader { p in
                         Color.clear
@@ -243,6 +262,10 @@ struct ReaderView: View {
             // La taille de tout l'écran, mesurée hors des parties : mesurer le lecteur ferait
             // osciller la décision — deux parties le réduisent de moitié, il ne serait plus large.
             .onGeometryChange(for: CGSize.self) { $0.size } action: { tailleEcran = $0 }
+            .onGeometryChange(for: CGRect?.self) { proxy in
+                let regions = proxy.reservedRegions(kind: .division, options: .includeInactive)
+                return (regions.first(where: \.isActive) ?? regions.first)?.frame
+            } action: { regionPliEcran = $0 }
         } else {
             coteACote
         }
