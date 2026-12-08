@@ -1220,6 +1220,15 @@ struct MdViewerShortcuts: AppShortcutsProvider {
                               "Send the document to an assistant with \(.applicationName)"],
                     shortTitle: "Envoyer à un assistant",
                     systemImageName: "paperplane")
+        // 1.7 : insérer au curseur de l'éditeur. ⚠️ La dixième, le maximum d'une app.
+        AppShortcut(intent: InsererDansDocumentIntent(),
+                    phrases: ["Insère dans \(.applicationName)",
+                              "Ajoute dans \(.applicationName)",
+                              "Écris dans \(.applicationName)",
+                              "Insert into \(.applicationName)",
+                              "Write in \(.applicationName)"],
+                    shortTitle: "Insérer",
+                    systemImageName: "text.badge.plus")
         AppShortcut(intent: ExporterPDFAnnoteIntent(),
                     phrases: ["Exporte en PDF avec \(.applicationName)",
                               "Export to PDF with \(.applicationName)"],

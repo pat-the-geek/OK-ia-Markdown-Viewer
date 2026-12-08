@@ -35,6 +35,10 @@ struct EditeurDocumentView: View {
     @State private var erreurImage: String?
     /// L'image dont on demande le contenu et un libellé (« Décrire l'image… »).
     @State private var aDecrire: ControleurTexte.ImageDuTexte?
+    /// « Écrire avec Apple Intelligence » : un texte, un tableau ou un diagramme rédigé sur demande.
+    @State private var ecrireIA = false
+    /// Le Markdown rédigé, inséré à la fermeture de la feuille.
+    @State private var aInserer: String?
     /// Les différences entre ma version et l'autre, pendant un conflit.
     @State private var comparaison: ComparaisonConflit?
     @Environment(\.scenePhase) private var scenePhase
@@ -105,6 +109,12 @@ struct EditeurDocumentView: View {
             }
             texte.surImageRecue = { img in recevoir(img) }
             texte.surDecrireImage = { decrireImage() }
+            // Siri insère dans l'éditeur ouvert (`InsererDansDocumentIntent`).
+            EditeurActif.controleur = texte
+            EditeurActif.nom = session.nom
+        }
+        .onDisappear {
+            if EditeurActif.controleur === texte { EditeurActif.controleur = nil; EditeurActif.nom = "" }
         }
         .onChange(of: readerTheme) { _, v in web.setTheme(v) }
         .onChange(of: imageChoisie?.id) { _, id in
@@ -188,6 +198,15 @@ struct EditeurDocumentView: View {
         }
         .sheet(isPresented: $proprietes) {
             ProprietesView(entete: $session.entete)
+        }
+        // Inséré une fois la feuille fermée : tant que son champ a le clavier, ses tirets
+        // « intelligents » s'appliquent au texte inséré (« | --- | » devenait « | — | »).
+        .sheet(isPresented: $ecrireIA, onDismiss: {
+            if let md = aInserer { aInserer = nil; texte.insererMarkdown(md) }
+        }) {
+            EcrireIAView(contexte: { (session.nom) + "\n\n" + texte.passageDuCurseur() }) { md in
+                aInserer = md
+            }
         }
         .sheet(item: $aDecrire) { img in
             DescriptionImageView(image: img, charger: { await octets(img.adresse) }) { libelle, description in
@@ -355,6 +374,11 @@ struct EditeurDocumentView: View {
                 bouton(.tableau, "tablecells", tr("Tableau"))
                 bouton(.blocCode, "curlybraces", tr("Bloc de code"))
                 bouton(.separateur, "minus", tr("Séparateur"))
+                Divider().frame(height: 22)
+                Button { ecrireIA = true } label: {
+                    Image(systemName: "apple.intelligence").frame(width: 36, height: 32)
+                }
+                .accessibilityLabel(tr("Écrire avec Apple Intelligence…"))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
@@ -564,6 +588,83 @@ private struct AdresseImageView: View {
             }
         }
         .presentationDetents([.medium, .large])
+    }
+}
+
+// MARK: - Écrire avec Apple Intelligence
+
+/// Une demande en mots (« la bio de Napoléon », « un tableau de 3 lignes et 4 colonnes », « un
+/// diagramme qui représente un magic quadrant ») ; le passage rédigé s'insère au curseur.
+private struct EcrireIAView: View {
+    let contexte: () -> String
+    var inserer: (String) -> Void
+    @Environment(\.dismiss) private var fermer
+    @State private var demande = ""
+    @State private var enCours = false
+    @State private var erreur: String?
+    @FocusState private var focus: Bool
+
+    private var exemples: [String] {
+        [tr("La biographie de Napoléon en quelques paragraphes"),
+         tr("Un tableau de 3 lignes et 4 colonnes"),
+         tr("Un diagramme Mermaid qui représente un magic quadrant"),
+         tr("Un diagramme de flux de la commande à la livraison")]
+    }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    TextField(tr("Que faut-il insérer ?"), text: $demande, axis: .vertical)
+                        .lineLimit(2...6)
+                        .focused($focus)
+                        .disabled(enCours)
+                } footer: {
+                    Text(tr("Un texte, un tableau, un diagramme (flux, quadrants, chronologie) : rédigé par Apple Intelligence sur l’appareil, puis inséré au curseur. Relisez-le : le modèle peut se tromper sur les faits."))
+                }
+                if InsertionIA.disponible {
+                    Section(tr("Exemples")) {
+                        ForEach(exemples, id: \.self) { e in
+                            Button(e) { demande = e }.disabled(enCours)
+                        }
+                    }
+                } else {
+                    Section { Text(InsertionIA.Erreur.indisponible.localizedDescription).foregroundStyle(.secondary) }
+                }
+                if let erreur {
+                    Section { Text(erreur).foregroundStyle(.red) }
+                }
+            }
+            .navigationTitle(tr("Écrire avec Apple Intelligence"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { fermer() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    if enCours {
+                        ProgressView()
+                    } else {
+                        Button(tr("Insérer")) { Task { await rediger() } }
+                            .disabled(demande.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || !InsertionIA.disponible)
+                    }
+                }
+            }
+            .onAppear { focus = true }
+        }
+        .presentationDetents([.medium, .large])
+        .interactiveDismissDisabled(enCours)
+    }
+
+    private func rediger() async {
+        enCours = true
+        erreur = nil
+        do {
+            let r = try await InsertionIA.generer(demande, contexte: contexte())
+            inserer(r.markdown)
+            fermer()
+        } catch {
+            erreur = error.localizedDescription
+        }
+        enCours = false
     }
 }
 
@@ -853,6 +954,35 @@ final class ControleurTexte: ObservableObject {
         case .carte:
             insererBloc(tv, "```leaflet\nid: carte\nlat: 46.8065\nlong: 7.1620\ndefaultZoom: 13\nmarker: default, 46.8065, 7.1620, Fribourg\n```")
         }
+    }
+
+    /// Un passage Markdown (rédigé sur demande) sur ses propres lignes, au curseur.
+    func insererMarkdown(_ md: String) {
+        guard let tv = vue else { return }
+        let t = md.trimmingCharacters(in: .newlines)
+        guard !t.isEmpty else { return }
+        // Le texte inséré passe par la saisie de qui a le clavier : l'éditeur, sans tirets ni
+        // guillemets « intelligents » (Siri, ou un champ resté actif, les appliqueraient).
+        if !tv.isFirstResponder { tv.becomeFirstResponder() }
+        insererBloc(tv, t)
+    }
+
+    /// La section du curseur (de son titre au suivant), au plus `max` caractères autour du curseur.
+    func passageDuCurseur(max: Int = 1500) -> String {
+        guard let tv = vue else { return "" }
+        let ns = tv.text as NSString
+        let curseur = min(tv.selectedRange.location, ns.length)
+        var debut = 0, fin = ns.length
+        ns.enumerateSubstrings(in: NSRange(location: 0, length: ns.length), options: .byLines) { ligne, r, _, stop in
+            guard let ligne, ligne.range(of: #"^#{1,6}\s"#, options: .regularExpression) != nil else { return }
+            if r.location <= curseur { debut = r.location } else { fin = r.location; stop.pointee = true }
+        }
+        var r = NSRange(location: debut, length: fin - debut)
+        if r.length > max {
+            let d = Swift.max(debut, Swift.min(curseur - max / 2, fin - max))
+            r = NSRange(location: d, length: max)
+        }
+        return ns.substring(with: r).replacingOccurrences(of: #"⟦image \d+⟧"#, with: "", options: .regularExpression)
     }
 
     /// `![légende](adresse)` sur sa propre ligne.

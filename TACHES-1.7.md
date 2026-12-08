@@ -157,6 +157,20 @@ modèles et la comparaison.
     - Apple Intelligence sans la vue : rédigé d'après Vision seulement, sans rien ajouter ;
     - sans Apple Intelligence : les objets et le texte reconnus, tels quels ;
     - dans la langue des réponses d'Apple Intelligence (`LangueIA`), la mention si elle diffère ;
+  - **« Écrire avec Apple Intelligence »** (bouton ✦ de la barre de l'éditeur, `InsertionIA.swift`)
+    et **par Siri** : « Insère dans md Viewer » → « Que faut-il insérer ? » → la demande
+    (`InsererDansDocumentIntent`, `ActionInsertion.swift`, 10ᵉ raccourci de l'app, le maximum).
+    Inséré au curseur du document ouvert dans l'éditeur ; sans éditeur ouvert, Siri le dit.
+    Le modèle comprend la demande et remplit une structure, **le code écrit le Markdown** :
+    - tableau : toujours les dimensions demandées (« 3 lignes et 4 colonnes »), rempli seulement si
+      la demande donne un sujet ;
+    - quadrants (magic quadrant) → Mermaid `quadrantChart`, flux → `flowchart`, chronologie →
+      `timeline` : la syntaxe Mermaid n'est jamais tapée par le modèle, le diagramme se rend toujours ;
+      un point n'est placé que si la demande le nomme (sinon « Élément 1… 4 » à renommer) ;
+    - texte (une biographie, un paragraphe) : rédigé librement, « Relisez-le : le modèle peut se
+      tromper sur les faits » dans la feuille et dans la réponse de Siri ;
+    - la langue de la demande est nommée au modèle (sinon les étiquettes courtes restaient en
+      anglais) ;
   - **thèmes** dans le menu « … » de l'éditeur (`ThemesEditeur.swift`) : « Thème du texte »
     (Document, Texte coloré, Code, Solarized, clair et sombre, gardé dans `okia.themeEditeur`) et
     « Thème de l'aperçu », qui est le thème de lecture de l'app (le changer change aussi le lecteur) ;
@@ -164,6 +178,9 @@ modèles et la comparaison.
 - **Corrigé en chemin :** une image `data:` de 2 millions de caractères n'était pas repliée (la regex
   ICU rend 0 résultat sans erreur sur une si longue chaîne) : l'éditeur montrait 2 Mo de texte brut
   et s'ouvrait en 10 s. Le repli parcourt maintenant le texte à la main.
+  Le Markdown rédigé était inséré pendant que le champ de la feuille avait encore le clavier : ses
+  tirets « intelligents » changeaient `| --- |` en `| — |` et le tableau ne se rendait plus. Il est
+  inséré à la fermeture de la feuille, l'éditeur au clavier.
 - **Essais passés au simulateur** (iPhone 18 Pro Max, Duo plié et déplié) : en-tête YAML et image
   `data:` intacts après enregistrement ; surlignage gardé sous la nouvelle clé, dans l'app et dans
   le bloc du fichier ; conflit détecté après une modification extérieure, « Garder les deux » crée
@@ -175,10 +192,14 @@ modèles et la comparaison.
   aperçu passé en Éditorial ; sur iPad, image glissée de l'aperçu vers le texte, liée au point de
   dépôt ; « Décrire l'image » au simulateur iPad (iOS 27.2) : la photo de fleurs → « fleurs
   colorées » et une description juste, faite par le modèle qui voit ; l'image intégrée par
-  référence (un dégradé) → « fond d'écran arc-en-ciel ».
+  référence (un dégradé) → « fond d'écran arc-en-ciel » ; « Écrire avec Apple Intelligence » au
+  simulateur iPad : tableau 3 × 4 juste, magic quadrant rendu dans l'aperçu (axes en français),
+  biographie de Napoléon en trois parties (« famille modeste en France » : approximatif, d'où
+  l'avertissement).
 - **Reste à faire :** glisser-déposer depuis une autre app (Photos, Safari, Fichiers, le Finder) :
   le simulateur iPad est en apps plein écran, on n'a pas pu poser deux apps côte à côte ;
-  « Décrire l'image » sur un appareil sans la vue (iOS 26) et sans Apple Intelligence, et sur Mac ; « Intégrer » une
+  « Décrire l'image » sur un appareil sans la vue (iOS 26) et sans Apple Intelligence, et sur Mac ;
+  l'insertion **par Siri** sur un vrai appareil (le simulateur ne l'essaie pas), et sur Mac ; « Intégrer » une
   adresse web et « Fichiers… » ; regarder Texte coloré et Solarized de près ; essais sur iPad
   (clavier matériel) et sur Mac ; l'aperçu met quelques secondes à rendre un document de 2 Mo ;
   une image web cassée laisse son bouton d'agrandissement flotter dans l'aperçu.
