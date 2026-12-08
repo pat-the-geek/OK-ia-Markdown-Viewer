@@ -65,13 +65,16 @@ enum ThemeEditeur: String, CaseIterable, Identifiable {
 }
 
 /// Le jour ou la nuit de l'éditeur (Patrick, 9/12/2026 : « Pour l'éditeur on doit pouvoir choisir
-/// le mode nuit »). Le texte et l'aperçu ensemble : chaque thème a déjà ses couleurs sombres, et
-/// l'aperçu suit `prefers-color-scheme`. Seul l'éditeur change, pas le reste de l'app.
+/// le mode nuit »). Chaque thème a déjà ses couleurs sombres, et l'aperçu suit `prefers-color-scheme`.
+/// Seul l'éditeur change, pas le reste de l'app. Depuis la 1.7, le texte et l'aperçu ont chacun le
+/// leur (Patrick, 8/12/2026 : « On doit pouvoir choisir le mode jour / nuit indépendamment pour
+/// chaque partie : éditeur / document ») ; l'aperçu part du réglage d'avant, commun aux deux.
 enum ApparenceEditeur: String, CaseIterable, Identifiable {
     case appareil, jour, nuit
 
     var id: String { rawValue }
     static let cle = "okia.apparenceEditeur"
+    static let cleApercu = "okia.apparenceApercu"
 
     var nom: String {
         switch self {

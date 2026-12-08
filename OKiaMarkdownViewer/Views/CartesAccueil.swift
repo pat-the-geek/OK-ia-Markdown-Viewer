@@ -47,6 +47,18 @@ struct ApercuDocument {
     /// Sa clé d'avant la 1.5, quand le document a des commentaires (`IdentiteDocument.cleAncienne`) :
     /// ses annotations y restent tant qu'il n'a pas été rouvert.
     var cleAncienne: String?
+
+    /// L'extrait tel que la carte le montre : le Markdown en ligne rendu (gras, italique, code,
+    /// barré). Un extrait d'avant la 1.7, d'un seul tenant, montre au moins ses cases dessinées.
+    static func texteExtrait(_ e: String) -> AttributedString {
+        var t = e
+        if !t.contains("\n") {
+            t = t.replacingOccurrences(of: "[ ] ", with: "☐ ").replacingOccurrences(of: "[x] ", with: "☑ ")
+                .replacingOccurrences(of: "[X] ", with: "☑ ")
+        }
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return (try? AttributedString(markdown: t, options: options)) ?? AttributedString(t)
+    }
 }
 
 extension Notification.Name {
@@ -219,6 +231,8 @@ final class ApercusDocuments {
             let modif = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?
                 .timeIntervalSince1970
             guard modif.map({ abs($0 - g.modif) < 1 }) ?? true else { return nil }
+            // Un extrait d'une autre forme (avant la 1.7) : le document est relu.
+            guard g.forme == formeExtrait || modif == nil else { return nil }
         }
         let image = g.image.flatMap { UIImage(data: $0) }.map(prete)
         if image != nil, let c = g.cadre { Cadrage.poser(c, cle: url.path) }
@@ -257,7 +271,7 @@ final class ApercusDocuments {
             modif: modif, titre: a.titre, extrait: a.extrait, origine: a.origine?.rawValue,
             cle: IdentiteDocument.cle(fichier: url, octets: donnees),
             cleAncienne: IdentiteDocument.cleAncienne(fichier: url, octets: donnees),
-            image: image, cadre: cadre))
+            image: image, cadre: cadre, forme: formeExtrait))
         let chemin = url.path
         await MainActor.run { ApercusDocuments.partage.oublier(chemin: chemin) }
     }
@@ -272,6 +286,8 @@ final class ApercusDocuments {
         var regle: Int?
         /// La date de modification du document lu (secondes depuis 1970).
         var modif: Double?
+        /// La forme de l'extrait (`formeExtrait`) ; absente avant la 1.7.
+        var forme: Int?
         /// Vrai depuis que les images SVG font une vignette (1.6). Une fiche sans image et sans
         /// cette marque est relue une fois : son document a peut-être une couverture SVG.
         var svg: Bool?
@@ -329,7 +345,8 @@ final class ApercusDocuments {
         let fiche = dossierCache?.appendingPathComponent(empreinte + ".json")
         let vignette = dossierCache?.appendingPathComponent(empreinte + ".jpg")
         if let fiche, let d = try? Data(contentsOf: fiche), var f = try? JSONDecoder().decode(Fiche.self, from: d),
-           modif == nil || f.modif == modif, f.image || f.svg == true || modif == nil {
+           modif == nil || f.modif == modif, f.image || f.svg == true || modif == nil,
+           f.forme == Self.formeExtrait || modif == nil {
             marquerVue(fiche)
             let image = f.image ? vignette.flatMap { UIImage(contentsOfFile: $0.path) }.map(prete) : nil
             if f.cle == nil || f.regle != 2, let donnees = try? Data(contentsOf: url) {
@@ -356,7 +373,7 @@ final class ApercusDocuments {
             if let vignette, let jpeg = image.jpegData(compressionQuality: 0.78) { try? jpeg.write(to: vignette) }
         }
         if let fiche, let d = try? JSONEncoder().encode(Fiche(titre: a.titre, extrait: a.extrait, origine: a.origine, image: a.image != nil, cle: a.cleAnnotations,
-                                                                 cleAncienne: a.cleAncienne, regle: 2, modif: modif, svg: true)) {
+                                                                 cleAncienne: a.cleAncienne, regle: 2, modif: modif, forme: Self.formeExtrait, svg: true)) {
             try? d.write(to: fiche)
         }
         return a
@@ -379,23 +396,58 @@ final class ApercusDocuments {
         // Les balises HTML d'abord, même sur plusieurs lignes (les en-têtes des revues de presse).
         let debut = String(corps.prefix(8000)).replacingOccurrences(of: #"<[^>]*>"#, with: "\n", options: .regularExpression)
         var titre = entete["titre"] ?? entete["title"] ?? ""
+        // 1.7 : l'extrait suit le document rendu, pas son code (Patrick, 8/12/2026 : « La vignette
+        // doit être calculée sur le document pas sur le code markdown ») — une ligne par paragraphe
+        // ou élément, les puces, les cases et les numéros dessinés, le gras et l'italique gardés en
+        // Markdown en ligne (`texteExtrait` les rend).
         var lignes: [String] = []
+        var total = 0
         var dansBloc = false
+        // Les numéros du rendu : une liste numérotée compte à partir de son premier numéro, quels
+        // que soient les suivants (« 1. 1. 1. » s'affiche 1, 2, 3). Un numéro par niveau.
+        var suivant: [Int: Int] = [:]
+        var apresVide = false
         for brute in debut.components(separatedBy: "\n") {
             let l = brute.trimmingCharacters(in: .whitespaces)
             if l.hasPrefix("```") || l.hasPrefix("~~~") { dansBloc.toggle(); continue }
-            if dansBloc || l.isEmpty || l.hasPrefix("|") || l.hasPrefix("[") { continue }
+            if l.isEmpty { apresVide = true; continue }
+            defer { apresVide = false }
+            if dansBloc || l.hasPrefix("|") { continue }
+            // Une définition de lien, un trait de séparation ou le soulignement d'un titre.
+            if l.range(of: #"^\[[^\]]*\]:|^[-*_=]{3,}$"#, options: .regularExpression) != nil { continue }
             if l.hasPrefix("#") {
-                if titre.isEmpty { titre = l.drop(while: { $0 == "#" || $0 == " " }).description }
-                continue
+                suivant = [:]
+                let t = l.drop(while: { $0 == "#" || $0 == " " }).description
+                if titre.isEmpty { titre = t; continue }
+                if let p = propreEnLigne(t), !p.isEmpty { lignes.append("**" + p + "**"); total += p.count }
+            } else {
+                let niveau = min(3, (brute.prefix { $0 == " " || $0 == "\t" }.reduce(0) { $0 + ($1 == "\t" ? 4 : 1) }) / 2)
+                let retrait = String(repeating: "  ", count: niveau)
+                var marque = "", reste = l
+                // Un paragraphe sans retrait après une ligne vide termine les listes.
+                if apresVide, niveau == 0, l.range(of: #"^([-*+]|\d{1,9}[.)])( |$)"#, options: .regularExpression) == nil {
+                    suivant = [:]
+                }
+                if let m = l.range(of: #"^[-*+] \[[ xX]\] "#, options: .regularExpression) {
+                    marque = l[m].contains(" ] ") ? "☐ " : "☑ "
+                    reste = String(l[m.upperBound...])
+                } else if let m = l.range(of: #"^[-*+] "#, options: .regularExpression) {
+                    marque = "• "; reste = String(l[m.upperBound...])
+                    suivant[niveau] = nil
+                } else if let m = l.range(of: #"^\d{1,9}[.)]( |$)"#, options: .regularExpression) {
+                    let ecrit = Int(l[m].prefix { $0.isNumber }) ?? 1
+                    let numero = suivant[niveau] ?? ecrit
+                    suivant[niveau] = numero + 1
+                    suivant = suivant.filter { $0.key <= niveau }
+                    marque = "\(numero). "; reste = String(l[m.upperBound...])
+                } else if let m = l.range(of: #"^(> ?)+"#, options: .regularExpression) {
+                    marque = "│ "; reste = String(l[m.upperBound...])
+                }
+                guard let p = propreEnLigne(reste), p.count >= (marque.isEmpty ? 3 : 1) else { continue }
+                lignes.append(retrait + marque + p)
+                total += p.count + marque.count
             }
-            let propre = l.replacingOccurrences(of: #"!\[[^\]]*\](\([^)]*\)|\[[^\]]*\])"#, with: "", options: .regularExpression)
-                .replacingOccurrences(of: #"\[([^\]]+)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
-                .replacingOccurrences(of: #"[*_`>]+|^[-•]\s+"#, with: "", options: .regularExpression)
-                .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
-                .trimmingCharacters(in: .whitespaces)
-            if propre.count >= 3 { lignes.append(propre) }
-            if lignes.joined(separator: " ").count > 280 { break }
+            if total > 280 { break }
         }
         let source = (entete["source"] ?? "").lowercased()
         let origine: ApercuDocument.Origine? =
@@ -405,9 +457,27 @@ final class ApercusDocuments {
             : entete["url"] != nil ? .web
             : nom.hasSuffix(" — " + tr("analyse")) || nom.hasSuffix(" — analyse") ? .analyse
             : nil
-        return ApercuDocument(image: nil, titre: titre.isEmpty ? nom : titre,
-                              extrait: String(lignes.joined(separator: " ").prefix(280)), origine: origine)
+        var extrait = lignes.joined(separator: "\n")
+        if extrait.count > 400 { extrait = String(extrait.prefix(400)) }
+        return ApercuDocument(image: nil, titre: titre.isEmpty ? nom : titre, extrait: extrait, origine: origine)
     }
+
+    /// Le texte d'une ligne, sans les images ni les adresses des liens ; gras, italique, code et
+    /// barré restent en Markdown en ligne. Nil : rien à montrer.
+    nonisolated private static func propreEnLigne(_ l: String) -> String? {
+        let p = l.replacingOccurrences(of: #"!\[[^\]]*\](\([^)]*\)|\[[^\]]*\])"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"\[\[[^\]|]+\|([^\]]+)\]\]"#, with: "$1", options: .regularExpression)
+            .replacingOccurrences(of: #"\[\[([^\]]+)\]\]"#, with: "$1", options: .regularExpression)
+            .replacingOccurrences(of: #"\[([^\]]+)\](\([^)]*\)|\[[^\]]*\])"#, with: "$1", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+        return p.isEmpty ? nil : p
+    }
+
+    /// La forme de l'extrait : 2 depuis la 1.7 (une ligne par élément, marques dessinées), 3 avec les
+    /// numéros du rendu. Un aperçu
+    /// gardé d'une autre forme est refait.
+    nonisolated static let formeExtrait = 3
 
     /// La première image du document : une balise HTML, une image Markdown en ligne ou par référence.
     nonisolated private static func premiereImage(_ texte: String, dossier: URL) -> String? {
@@ -723,7 +793,7 @@ struct CarteDocument<Menu: View>: View {
                         .foregroundStyle(.primary)
                         .lineLimit(3)
                     if let e = apercu?.extrait, !e.isEmpty {
-                        Text(e)
+                        Text(ApercuDocument.texteExtrait(e))
                             .font(.system(size: 10.5))
                             .foregroundStyle(.secondary)
                             .lineLimit(6)

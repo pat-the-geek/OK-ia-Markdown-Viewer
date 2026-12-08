@@ -108,7 +108,7 @@ final class BaseCoffre: @unchecked Sendable {
             CREATE TABLE IF NOT EXISTS apercus(
                 id TEXT PRIMARY KEY, chemin TEXT NOT NULL, modif REAL NOT NULL,
                 titre TEXT NOT NULL, extrait TEXT NOT NULL, origine TEXT,
-                cle TEXT, cle_ancienne TEXT, image BLOB, cadre_x REAL, cadre_y REAL);
+                cle TEXT, cle_ancienne TEXT, image BLOB, cadre_x REAL, cadre_y REAL, forme INTEGER);
             CREATE INDEX IF NOT EXISTS apercus_chemin ON apercus(chemin);
             CREATE TABLE IF NOT EXISTS frise(id TEXT PRIMARY KEY, modifie REAL NOT NULL, donnees BLOB NOT NULL);
             CREATE TABLE IF NOT EXISTS liens(id TEXT PRIMARY KEY, modifie REAL NOT NULL, cibles TEXT NOT NULL);
@@ -120,12 +120,25 @@ final class BaseCoffre: @unchecked Sendable {
             db = nil
             return false
         }
+        // 1.7 : la forme de l'extrait d'un aperçu. Une base d'avant la reçoit vide : ses aperçus
+        // sont refaits peu à peu (`sansApercu`), sans toucher au reste.
+        if !colonne("forme", dans: "apercus") { executer("ALTER TABLE apercus ADD COLUMN forme INTEGER") }
         return true
     }
 
     @discardableResult
     private func executer(_ sql: String) -> Bool {
         sqlite3_exec(db, sql, nil, nil, nil) == SQLITE_OK
+    }
+
+    private func colonne(_ nom: String, dans table: String) -> Bool {
+        var st: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "PRAGMA table_info(\(table))", -1, &st, nil) == SQLITE_OK else { return false }
+        defer { sqlite3_finalize(st) }
+        while sqlite3_step(st) == SQLITE_ROW {
+            if let c = sqlite3_column_text(st, 1), String(cString: c) == nom { return true }
+        }
+        return false
     }
 
     private func versionLue() -> Int {
@@ -459,6 +472,8 @@ final class BaseCoffre: @unchecked Sendable {
         let image: Data?
         /// Le point fort de la vignette (`Cadrage`), de 0 à 1.
         var cadre: CGPoint?
+        /// La forme de l'extrait (`ApercusDocuments.formeExtrait`) ; nil avant la 1.7.
+        var forme: Int? = nil
     }
 
     /// L'aperçu gardé pour ce fichier (son chemin), quelle que soit sa date.
@@ -471,7 +486,7 @@ final class BaseCoffre: @unchecked Sendable {
         verrou.lock(); defer { verrou.unlock() }
         guard db != nil else { return nil }
         var st: OpaquePointer?
-        let sql = "SELECT modif, titre, extrait, origine, cle, cle_ancienne, image, cadre_x, cadre_y FROM apercus WHERE \(colonne) = ? LIMIT 1"
+        let sql = "SELECT modif, titre, extrait, origine, cle, cle_ancienne, image, cadre_x, cadre_y, forme FROM apercus WHERE \(colonne) = ? LIMIT 1"
         guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { return nil }
         defer { sqlite3_finalize(st) }
         sqlite3_bind_text(st, 1, valeur, -1, Self.transitoire)
@@ -482,7 +497,8 @@ final class BaseCoffre: @unchecked Sendable {
         let cadre = sqlite3_column_type(st, 7) == SQLITE_NULL ? nil
             : CGPoint(x: sqlite3_column_double(st, 7), y: sqlite3_column_double(st, 8))
         return Apercu(modif: sqlite3_column_double(st, 0), titre: texte(1) ?? "", extrait: texte(2) ?? "",
-                      origine: texte(3), cle: texte(4), cleAncienne: texte(5), image: image, cadre: cadre)
+                      origine: texte(3), cle: texte(4), cleAncienne: texte(5), image: image, cadre: cadre,
+                      forme: sqlite3_column_type(st, 9) == SQLITE_NULL ? nil : Int(sqlite3_column_int(st, 9)))
     }
 
     func enregistrerApercu(id: String, chemin: String, _ a: Apercu) {
@@ -490,8 +506,8 @@ final class BaseCoffre: @unchecked Sendable {
         guard db != nil else { return }
         var st: OpaquePointer?
         let sql = """
-            INSERT OR REPLACE INTO apercus(id, chemin, modif, titre, extrait, origine, cle, cle_ancienne, image, cadre_x, cadre_y)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            INSERT OR REPLACE INTO apercus(id, chemin, modif, titre, extrait, origine, cle, cle_ancienne, image, cadre_x, cadre_y, forme)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
             """
         guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { return }
         defer { sqlite3_finalize(st) }
@@ -515,6 +531,7 @@ final class BaseCoffre: @unchecked Sendable {
             sqlite3_bind_null(st, 10)
             sqlite3_bind_null(st, 11)
         }
+        if let f = a.forme { sqlite3_bind_int(st, 12, Int32(f)) } else { sqlite3_bind_null(st, 12) }
         if sqlite3_step(st) != SQLITE_DONE { signaler() }
     }
 
@@ -527,7 +544,7 @@ final class BaseCoffre: @unchecked Sendable {
         var st: OpaquePointer?
         // `documents.modifie` compte depuis 2001, `apercus.modif` depuis 1970.
         let sql = """
-            SELECT d.id, a.id IS NULL OR abs(a.modif - (d.modifie + 978307200)) >= 1, a.chemin
+            SELECT d.id, a.id IS NULL OR a.forme IS NULL OR abs(a.modif - (d.modifie + 978307200)) >= 1, a.chemin
             FROM documents d LEFT JOIN apercus a ON a.id = d.id
             """
         guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { return [] }

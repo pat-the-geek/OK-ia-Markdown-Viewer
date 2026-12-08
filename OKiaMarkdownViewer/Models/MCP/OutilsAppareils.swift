@@ -262,6 +262,7 @@ enum OutilsAppareils {
                 if let v = a.cle { o["key"] = v }
                 if let v = a.cleAncienne { o["old_key"] = v }
                 if let c = a.cadre { o["focus"] = [Double(c.x), Double(c.y)] }
+                if let f = a.forme { o["form"] = f }
                 if let i = a.image { o["image"] = i.base64EncodedString() }
                 return o
             }

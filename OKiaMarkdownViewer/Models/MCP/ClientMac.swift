@@ -399,7 +399,10 @@ final class ClientMac: ObservableObject {
                         extrait: a["excerpt"] as? String ?? "", origine: a["origin"] as? String,
                         cle: a["key"] as? String, cleAncienne: a["old_key"] as? String,
                         image: (a["image"] as? String).flatMap { Data(base64Encoded: $0) },
-                        cadre: focus.flatMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil }))
+                        cadre: focus.flatMap { $0.count == 2 ? CGPoint(x: $0[0], y: $0[1]) : nil },
+                        // Un Mac d'avant la 1.7 n'envoie pas la forme : son extrait est gardé (1),
+                        // sans le redemander à chaque synchronisation.
+                        forme: a["form"] as? Int ?? 1))
                 }
             }.value
         }

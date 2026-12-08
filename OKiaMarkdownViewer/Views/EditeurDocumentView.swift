@@ -71,6 +71,9 @@ struct EditeurDocumentView: View {
     @AppStorage("okia.fontScale") private var fontScale: Double = 1.0
     @AppStorage(ThemeEditeur.cle) private var themeEditeur = ThemeEditeur.document.rawValue
     @AppStorage(ApparenceEditeur.cle) private var apparence = ApparenceEditeur.appareil.rawValue
+    /// Le jour ou la nuit de l'aperçu, à part de celui du texte ; il part du réglage commun d'avant.
+    @AppStorage(ApparenceEditeur.cleApercu) private var apparenceApercu =
+        UserDefaults.standard.string(forKey: ApparenceEditeur.cle) ?? ApparenceEditeur.appareil.rawValue
 
     private var theme: ThemeEditeur { ThemeEditeur(rawValue: themeEditeur) ?? .document }
 
@@ -178,6 +181,7 @@ struct EditeurDocumentView: View {
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             if d.barreDansLeTexte { barreFormat }
                         }
+                        .modifier(JourOuNuit(schema: schemaTexte))
                         .frame(width: d.texte.width, height: d.texte.height)
                         .offset(x: d.texte.minX, y: d.texte.minY)
                         .opacity(coteACote || affichage == .texte ? 1 : 0)
@@ -186,6 +190,7 @@ struct EditeurDocumentView: View {
                         .safeAreaInset(edge: .bottom, spacing: 0) {
                             if d.barreDansLApercu { barreFormat }
                         }
+                        .modifier(JourOuNuit(schema: schemaApercu))
                         .frame(width: d.apercu.width, height: d.apercu.height)
                         .offset(x: d.apercu.minX, y: d.apercu.minY)
                         .opacity(coteACote || affichage == .apercu ? 1 : 0)
@@ -196,6 +201,11 @@ struct EditeurDocumentView: View {
                         .allowsHitTesting(false)
                 }
                 .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+                // Entre les deux parties (la charnière du Duo) : leur jour ou nuit s'ils sont d'accord.
+                .background {
+                    Color(uiColor: .systemBackground).ignoresSafeArea()
+                        .modifier(JourOuNuit(schema: schemaTexte == schemaApercu ? schemaTexte : nil))
+                }
                 .onAppear { largeur = g.size.width }
                 .onChange(of: g.size.width) { _, l in largeur = l }
                 .modifier(LecturePliure(region: $regionPli))
@@ -210,12 +220,16 @@ struct EditeurDocumentView: View {
             .navigationTitle(session.nom)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { barre }
+            // La barre du haut prend le jour ou la nuit de la partie qu'elle couvre : le texte, à
+            // gauche ou seul ; l'aperçu quand il est seul. Rien n'est imposé au reste de l'app.
+            .toolbarColorScheme(coteACote || affichage == .texte ? schemaTexte : schemaApercu, for: .navigationBar)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 // Sur le Duo, la barre est dans la partie du haut ou de gauche, jamais sur la charnière.
-                if (coteACote || affichage == .texte) && !(coteACote && pliHorizontal != nil) { barreFormat }
+                if (coteACote || affichage == .texte) && !(coteACote && pliHorizontal != nil) {
+                    barreFormat.modifier(JourOuNuit(schema: schemaTexte))
+                }
             }
         }
-        .preferredColorScheme(ApparenceEditeur(rawValue: apparence)?.schema)
         .onAppear {
             web.setTheme(readerTheme)
             web.setFontScale(fontScale)
@@ -253,7 +267,7 @@ struct EditeurDocumentView: View {
         // Jour ou nuit : la page change de fond d'elle-même, mais une carte choisit son fond (clair ou
         // sombre) au rendu — un nouveau rendu le reprend, à la même place. Les diagrammes, eux,
         // restent sur leur cadre clair, comme dans le lecteur.
-        .onChange(of: apparence) { _, _ in
+        .onChange(of: apparenceApercu) { _, _ in
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
                 session.rafraichirApercu()
                 web.teindreFond()
@@ -385,6 +399,9 @@ struct EditeurDocumentView: View {
 
     // MARK: Les deux parties
 
+    private var schemaTexte: ColorScheme? { ApparenceEditeur(rawValue: apparence)?.schema }
+    private var schemaApercu: ColorScheme? { ApparenceEditeur(rawValue: apparenceApercu)?.schema }
+
     private var editeur: some View {
         EditeurTexte(session: session, controleur: texte, theme: theme)
             .background(Color(uiColor: theme.palette.fond))
@@ -494,6 +511,12 @@ struct EditeurDocumentView: View {
                     Label(tr("Thème du texte"), systemImage: "paintpalette")
                 }
                 .pickerStyle(.menu)
+                Picker(selection: $apparence) {
+                    ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
+                } label: {
+                    Label(tr("Jour ou nuit du texte"), systemImage: "moon")
+                }
+                .pickerStyle(.menu)
                 // Le thème de lecture de l'app : le changer ici le change aussi dans le lecteur.
                 Picker(selection: $readerTheme) {
                     ForEach(ReaderTheme.allCases) { Text($0.nom).tag($0.rawValue) }
@@ -501,10 +524,10 @@ struct EditeurDocumentView: View {
                     Label(tr("Thème de l’aperçu"), systemImage: "eye")
                 }
                 .pickerStyle(.menu)
-                Picker(selection: $apparence) {
+                Picker(selection: $apparenceApercu) {
                     ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
                 } label: {
-                    Label(tr("Jour ou nuit"), systemImage: "moon")
+                    Label(tr("Jour ou nuit de l’aperçu"), systemImage: "moon")
                 }
                 .pickerStyle(.menu)
                 if miniMac {
@@ -2398,5 +2421,16 @@ private struct LecturePliure: ViewModifier {
         #else
         content
         #endif
+    }
+}
+
+/// Le jour ou la nuit d'une partie de l'éditeur. Toujours le même modificateur (sans `if`) : passer
+/// de « Comme l'appareil » à « Nuit » ne doit pas recréer le texte ni la page (curseur, position).
+private struct JourOuNuit: ViewModifier {
+    let schema: ColorScheme?
+    @Environment(\.colorScheme) private var autour
+
+    func body(content: Content) -> some View {
+        content.environment(\.colorScheme, schema ?? autour)
     }
 }

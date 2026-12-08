@@ -320,6 +320,24 @@ modèles et la comparaison.
   adresse collée sur « trois ». Pas essayé : Tab et Maj-Tab (pas de clavier physique au
   simulateur Duo), à voir sur le Mac. Pas repris de GitHub : le tableau d'un tableur collé en
   tableau Markdown, possible plus tard.
+- **La carte montre le document, pas son code** (Patrick, 8/12/2026 : « La vignette doit être
+  calculée sur le document pas sur le code markdown ») — l'extrait d'une carte de l'accueil
+  montrait « Pain [ ] Lait [ ] » : il suit maintenant le rendu, une ligne par paragraphe ou
+  élément ; puces •, cases ☐ ☑, citations │, retraits des sous-listes ; titres en gras, gras et
+  italique gardés ; liens, images et adresses retirés. Les numéros sont **ceux du rendu**
+  (« 1. 1. 1. » s'affiche 1, 2, 3 ; une liste part de son premier numéro). Les aperçus déjà
+  rangés (cache, base du coffre, Mac relié) portent une forme : une ancienne forme est refaite
+  une fois. Vérifié au simulateur (carte « Sans titre 3 ») et par un essai de la logique seule
+  (numéros imbriqués, liste reprise après un paragraphe).
+- **Jour ou nuit, pour le texte et pour l'aperçu séparément** (Patrick, 8/12/2026 : « On doit
+  pouvoir choisir le mode jour / nuit indépendamment pour chaque partie : éditeur / document ») —
+  deux réglages dans le menu « … » : « Jour ou nuit du texte » et « Jour ou nuit de l'aperçu »
+  (Comme l'appareil, Jour, Nuit). L'aperçu part du réglage commun d'avant. La barre de format
+  et le clavier suivent le texte ; la barre du haut suit la partie qu'elle couvre (le texte, ou
+  l'aperçu quand il est seul) ; la charnière du Duo prend leur couleur quand les deux sont
+  d'accord. Rien n'est imposé au reste de l'app. Vérifié au simulateur Duo : texte nuit +
+  aperçu jour, puis aperçu passé en nuit en direct, réglages retenus à la réouverture ; Mac
+  compilé, pas essayé.
 - **Historique des versions et retour à l'ouverture** (Patrick, 8/12/2026 : « un historique des
   modifications du fichier en édition et pouvoir revenir en arrière ou annuler les modifications
   depuis la dernière ouverture ») — fait, dans le menu « … » de l'éditeur :
