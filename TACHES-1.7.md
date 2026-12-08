@@ -289,6 +289,16 @@ modèles et la comparaison.
   sur un appareil relié, sous l'identifiant du document du Mac ; la carte se redessine. Essayé au
   simulateur : « Bon » écrit dans un document, la carte le montre au retour à l'accueil. Reste :
   le vrai Duo relié au Mac.
+- **La liste continue au retour, un élément vide la termine** (Patrick, 8/12/2026 : « Lorsque on
+  choisi un style comme list ou check-list tout ce qui suit doit rester dans ce style jusqu'au
+  prochain return vide qui termine le groupe ») : Retour dans une liste à puces, une liste de
+  tâches, une liste numérotée ou une citation reprend la marque à la ligne suivante, au même
+  retrait (une tâche repart décochée, un numéro prend le suivant). Retour sur un élément vide
+  retire la marque et laisse une ligne vide, qui ferme le groupe en Markdown. Dans un bloc de
+  code, Retour reste Retour. En passant : sur une ligne vide, les boutons liste, tâche, numéro et
+  citation ne faisaient rien (la ligne vide passait pour « déjà en liste ») ; ils posent la marque.
+  Essayé au simulateur : tâches « Lait », puis Retour, Retour, « fin » ; liste numérotée 1., 2.,
+  puis Retour sur l'élément vide, le texte suivant sort de la liste. Reste : le vrai Duo.
 - **Historique des versions et retour à l'ouverture** (Patrick, 8/12/2026 : « un historique des
   modifications du fichier en édition et pouvoir revenir en arrière ou annuler les modifications
   depuis la dernière ouverture ») — fait, dans le menu « … » de l'éditeur :
