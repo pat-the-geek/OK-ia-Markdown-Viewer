@@ -148,7 +148,8 @@ liens `mdviewer://relier`, mais « Relier un appareil » ne montrait que le code
 « Copier le lien » (presse-papiers partagé, effacé après dix minutes : le lien porte le jeton) et
 « Partager » (AirDrop…), avec une note en 15 langues. Essayé au simulateur : le lien copié a bien
 la forme `mdviewer://relier?h…&p…&j…&n…&m…`, la feuille de partage s'ouvre. Pas essayé : un vrai
-MacBook relié par ce lien.
+MacBook relié par ce lien. **Validé par Patrick le 8/12/2026 (build 262)** : quatre machines reliées
+à l'iMac, le lien envoyé par AirDrop — « ça marche du tonnerre ».
 
 **Un Mac client ne sert pas de coffre aux assistants** (Patrick, 8/12/2026 : un MacBook client d'un
 iMac peut-il ouvrir son serveur MCP et laisser une IA lire le coffre « via la machine relai » ?).
