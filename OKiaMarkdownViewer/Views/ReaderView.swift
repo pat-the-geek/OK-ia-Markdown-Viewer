@@ -408,7 +408,10 @@ struct ReaderView: View {
         .fullScreenCover(item: $edition) { d in
             EditeurDocumentView(document: d) { fini in
                 edition = nil
-                if fini.text != document.text { store.document = fini }
+                // Renommé d'après son titre (1.7) : le lecteur suit le nouveau fichier.
+                if let avant = document.sourceURL, let apres = fini.sourceURL, avant != apres {
+                    store.remplacerRenomme(par: fini, ancienne: avant)
+                } else if fini.text != document.text { store.document = fini }
             }
         }
         // Le diaporama a pu annoter le document : le lecteur relit ses annotations au retour.

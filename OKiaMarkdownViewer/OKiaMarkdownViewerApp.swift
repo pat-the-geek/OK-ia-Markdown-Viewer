@@ -79,6 +79,21 @@ final class DocumentStore: ObservableObject {
         ficheARouvrir = p.entite
     }
 
+    /// 1.7 : le document qu'on lit a été renommé d'après son titre (`EditionDocument.renommerSelonTitre`).
+    /// Ce n'est pas un autre document : rien n'entre dans l'historique, et les pas qui menaient à
+    /// l'ancien nom mènent au nouveau.
+    func remplacerRenomme(par fini: MarkdownDocument, ancienne: URL) {
+        let ancien = ancienne.cheminSansDisque
+        precedents = precedents.map { p in
+            guard let u = p.document.sourceURL, u.cheminSansDisque == ancien, let v = fini.sourceURL else { return p }
+            return Precedent(document: MarkdownDocument(filename: v.lastPathComponent, text: p.document.text,
+                                                       sourceURL: v, integrees: p.document.integrees),
+                             entite: p.entite)
+        }
+        enRetour = true
+        document = fini
+    }
+
     private func noterChangement(de ancien: MarkdownDocument?) {
         let entite = depuisEntite
         defer { enRetour = false; depuisEntite = nil }

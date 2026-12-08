@@ -83,6 +83,115 @@ enum EditionDocument {
         return try ecrireNouveau(AnnotationsIntegrees.sans(texte), dans: dossier, base: nom)
     }
 
+    /// 1.7 : un « Sans titre » prend le nom de son titre (Patrick, 8/12/2026, capture du vrai Duo :
+    /// la carte disait « It’s a mini mac », le nom dessous « Sans titre » — « Attention il y a un
+    /// titre »). À la fermeture de l'éditeur, un fichier qui porte encore le nom donné par « Nouveau
+    /// document » (« Sans titre », « Sans titre 2 », ou « Untitled ») est renommé d'après son en-tête
+    /// `titre`, sinon son premier titre `#`. Un nom choisi par l'utilisateur n'est jamais touché ; un
+    /// fichier du même nom n'est pas écrasé (« titre 2.md »). L'historique des versions suit le
+    /// fichier. Rend la nouvelle adresse, ou nil si rien n'a changé.
+    nonisolated static func renommerSelonTitre(_ u: URL, texte: String, defaut: String) -> URL? {
+        let base = u.deletingPathExtension().lastPathComponent
+        guard estNomParDefaut(base, defaut: defaut) else { return nil }
+        var f = CoffreExplique.Fiche(chemin: "", titre: "", date: nil, source: nil, etiquettes: [], modifie: 0)
+        CoffreExplique.lireEntete(texte, dans: &f)
+        var titre = nomDeFichier(f.titre)
+        // L'en-tête dit encore « Sans titre » : le premier titre `#` du texte.
+        if titre.isEmpty || estNomParDefaut(titre, defaut: defaut) { titre = nomDeFichier(premierTitre(texte) ?? "") }
+        guard !titre.isEmpty, !estNomParDefaut(titre, defaut: defaut) else { return nil }
+
+        let racine = RangementDocuments.racineCoffre()
+        let coffre = racine.flatMap { r in
+            u.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
+        }
+        defer { coffre?.stopAccessingSecurityScopedResource() }
+        let propre = u.startAccessingSecurityScopedResource()
+        defer { if propre { u.stopAccessingSecurityScopedResource() } }
+
+        let dossier = u.deletingLastPathComponent()
+        let ext = u.pathExtension.isEmpty ? "md" : u.pathExtension
+        var cible = dossier.appendingPathComponent(titre + "." + ext, isDirectory: false)
+        var n = 2
+        while FileManager.default.fileExists(atPath: cible.path) {
+            cible = dossier.appendingPathComponent("\(titre) \(n).\(ext)", isDirectory: false); n += 1
+        }
+        var erreurCoordination: NSError?
+        var deplace = false
+        let coordination = NSFileCoordinator()
+        coordination.coordinate(writingItemAt: u, options: .forMoving, writingItemAt: cible, options: .forReplacing,
+                                error: &erreurCoordination) { a, b in
+            do {
+                try FileManager.default.moveItem(at: a, to: b)
+                coordination.item(at: a, didMoveTo: b)
+                deplace = true
+            } catch {}
+        }
+        guard deplace, erreurCoordination == nil else { return nil }
+        // L'historique des versions est rangé sous l'empreinte du chemin : il suit le fichier.
+        let ancien = HistoriqueEdition.dossier(u), nouveau = HistoriqueEdition.dossier(cible)
+        if FileManager.default.fileExists(atPath: ancien.path), !FileManager.default.fileExists(atPath: nouveau.path) {
+            try? FileManager.default.moveItem(at: ancien, to: nouveau)
+        }
+        return cible
+    }
+
+    /// Le premier titre `#` d'un texte, hors de l'en-tête YAML et des blocs de code.
+    nonisolated static func premierTitre(_ texte: String) -> String? {
+        var lignes = texte.components(separatedBy: "\n")[...]
+        if lignes.first?.trimmingCharacters(in: .whitespaces) == "---",
+           let fin = lignes.dropFirst().firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == "---" }) {
+            lignes = lignes[(fin + 1)...]
+        }
+        var dansCode = false
+        for l in lignes {
+            let t = l.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("```") || t.hasPrefix("~~~") { dansCode.toggle(); continue }
+            if !dansCode, t.hasPrefix("# ") {
+                let titre = t.dropFirst(2).trimmingCharacters(in: .whitespaces)
+                if !titre.isEmpty { return titre }
+            }
+        }
+        return nil
+    }
+
+    /// 1.7 : l'en-tête d'un nouveau document dit `titre: Sans titre` ; si le texte a reçu un autre
+    /// premier titre `#`, l'en-tête le prend (la carte de l'accueil et le nom du fichier suivent).
+    /// Nil si rien ne change : pas de champ titre, un titre déjà choisi, ou pas d'autre titre `#`.
+    nonisolated static func enteteAvecTitre(_ entete: String, corps: String, defaut: String) -> String? {
+        var lignes = entete.components(separatedBy: "\n")
+        guard let k = lignes.firstIndex(where: { $0.hasPrefix("titre:") || $0.hasPrefix("title:") }) else { return nil }
+        let cle = String(lignes[k].prefix(while: { $0 != ":" }))
+        let valeur = lignes[k].dropFirst(cle.count + 1).trimmingCharacters(in: .whitespaces)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "\"'"))
+        guard estNomParDefaut(valeur, defaut: defaut),
+              let titre = premierTitre(corps), !estNomParDefaut(titre, defaut: defaut) else { return nil }
+        // Entre guillemets s'il le faut pour le YAML (« : », « # », guillemet au début…).
+        let aCiter = titre.contains(": ") || titre.contains(" #") || titre.first.map { "\"'[{&*!|>%@`-?".contains($0) } == true
+        lignes[k] = cle + ": " + (aCiter ? "\"" + titre.replacingOccurrences(of: "\"", with: "\\\"") + "\"" : titre)
+        return lignes.joined(separator: "\n")
+    }
+
+    /// « Sans titre », « Sans titre 2 »… dans la langue de l'app, en français ou en anglais.
+    nonisolated static func estNomParDefaut(_ base: String, defaut: String) -> Bool {
+        var b = base.trimmingCharacters(in: .whitespaces)
+        if let espace = b.lastIndex(of: " "), Int(b[b.index(after: espace)...]) != nil {
+            b = String(b[..<espace])
+        }
+        return [defaut, "Sans titre", "Untitled"].contains { b.compare($0, options: [.caseInsensitive]) == .orderedSame }
+    }
+
+    /// Un titre devenu nom de fichier : sans « / », « : » ni caractère de contrôle, sans point au
+    /// début (un fichier caché), 80 caractères au plus.
+    nonisolated static func nomDeFichier(_ titre: String) -> String {
+        var t = titre.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: " -")
+            .replacingOccurrences(of: "\\", with: "-")
+        t = String(t.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) })
+        t = t.trimmingCharacters(in: .whitespacesAndNewlines)
+        while t.hasPrefix(".") { t.removeFirst() }
+        if t.count > 80 { t = String(t.prefix(80)).trimmingCharacters(in: .whitespaces) }
+        return t
+    }
+
     /// « Modifier une copie » : un document qu'on ne peut pas écrire (un exemple, une pièce jointe,
     /// un document converti, la copie d'un document du Mac relié) recopié dans le coffre, au mois en
     /// cours, sous son nom en `.md`.

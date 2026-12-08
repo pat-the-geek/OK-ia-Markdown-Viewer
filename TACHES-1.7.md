@@ -930,6 +930,22 @@ dans un dossier « Modèles » du coffre. Rangé dans le coffre au mois en cours
   (sept diapositives et leurs notes), « Enregistrer comme modèle » puis le modèle dans la liste.
   Mac compilé, pas essayé. Pas essayés : « Ailleurs (Fichiers) › » avec un modèle, l'appareil
   relié, une autre langue que le français à l'écran.
+- **Fait — le fichier prend le nom du titre** (Patrick, 8/12/2026, capture du Duo : une carte
+  « It's a mini mac » nommée « Sans titre » dessous, « Attention il y a un titre ») :
+  - à « Terminé », un document encore nommé par défaut (« Sans titre », « Sans titre 3 »,
+    « Untitled »… dans la langue de l'app) est renommé d'après son titre : le `titre`/`title` de
+    l'en-tête, sinon le premier `# ` du texte. Un nom déjà choisi n'est jamais touché ;
+  - si l'en-tête dit encore « Sans titre » et que le texte a un `# Titre`, l'en-tête le prend
+    aussi (la fiche et la carte de l'accueil le montrent) ;
+  - nom de fichier propre (`/` et `:` remplacés, 80 caractères au plus), « Titre 2.md » si le nom
+    est pris ; déplacé avec `NSFileCoordinator` (iCloud suit), l'historique des versions suit le
+    fichier, les récents de l'accueil aussi ; le lecteur ne propose pas de « retour » vers l'ancien
+    nom. Pas pour un document du Mac relié (le Mac garde ses noms).
+  Essayé au simulateur Duo replié : « Sans titre 8 » (en-tête « It's a mini mac ») devenu
+  « It's a mini mac.md », « Sans titre 9 » (en-tête « Sans titre », `# Ma liste de courses`)
+  devenu « Ma liste de courses.md » avec l'en-tête corrigé ; l'accueil montre les deux noms.
+  Mac compilé. ⚠️ Un document déjà enregistré avant ce build garde son nom tant qu'on ne le rouvre
+  pas dans l'éditeur (il suffit de « Modifier » puis « Terminé »).
 
 ### 2 bis. Widgets et contrôle — reporté de la 1.6 (6/12/2026)
 

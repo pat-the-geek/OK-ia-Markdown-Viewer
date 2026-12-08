@@ -885,9 +885,29 @@ struct EditeurDocumentView: View {
 
     private func terminer() {
         Task {
+            // 1.7 : l'en-tête resté « Sans titre » prend le premier titre `#` du texte.
+            if let e = session.entete,
+               let nouvel = EditionDocument.enteteAvecTitre(e, corps: session.corps, defaut: tr("Sans titre")) {
+                session.entete = nouvel
+            }
             await session.enregistrer()
             guard session.etat != .conflit else { alerteConflit = true; return }
-            var d = MarkdownDocument(filename: session.nom, text: session.complet, sourceURL: session.url)
+            // 1.7 : un « Sans titre » prend le nom de son titre (`EditionDocument.renommerSelonTitre`).
+            // Pas la copie d'un document du Mac relié : son nom est celui du Mac.
+            var url = session.url
+            if ClientMac.idDuCache(url) == nil, session.etat == .aJour {
+                let texteComplet = session.complet, avant = url, defaut = tr("Sans titre")
+                if let nouvelle = await Task.detached(priority: .userInitiated, operation: {
+                    EditionDocument.renommerSelonTitre(avant, texte: texteComplet, defaut: defaut)
+                }).value {
+                    url = nouvelle
+                    // Les récents de l'accueil gardent le nom et l'adresse : le nouveau remplace l'ancien.
+                    RecentFilesStore.partage.retirer(url: avant)
+                    RecentFilesStore.partage.add(url: nouvelle)
+                    VaultStore.partage.refresh()
+                }
+            }
+            var d = MarkdownDocument(filename: url.lastPathComponent, text: session.complet, sourceURL: url)
             d.integrees = document.integrees
             onFin(d)
         }
