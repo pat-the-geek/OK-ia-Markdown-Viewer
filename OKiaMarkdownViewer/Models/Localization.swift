@@ -263,13 +263,16 @@ struct SettingsView: View {
                     Section {
                         NavigationLink { ServeurMCPView() } label: {
                             LabeledContent {
-                                Text(UserDefaults.standard.bool(forKey: ServeurMCPCoffre.cleReglage) ? tr("Ouvert") : tr("Fermé"))
+                                Text(ModeCoffre.courant == .client ? tr("Sur le Mac fournisseur")
+                                     : UserDefaults.standard.bool(forKey: ServeurMCPCoffre.cleReglage) ? tr("Ouvert") : tr("Fermé"))
                             } label: {
                                 Label(tr("Assistants (MCP)"), systemImage: "point.3.connected.trianglepath.dotted")
                             }
                         }
                     } footer: {
-                        Text(tr("Claude, Codex ou Copilot lisent votre coffre, en lecture seule, sur ce Mac."))
+                        Text(ModeCoffre.courant == .client
+                             ? tr("Claude, Codex ou Copilot lisent le coffre sur le Mac fournisseur, par Tailscale.")
+                             : tr("Claude, Codex ou Copilot lisent votre coffre, en lecture seule, sur ce Mac."))
                     }
                 } else {
                     // 1.6 : sans serveur MCP, « Envoyer à un assistant » suit les mêmes règles.

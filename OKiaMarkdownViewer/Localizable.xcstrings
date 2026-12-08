@@ -80728,6 +80728,476 @@
         }
       }
     },
+    "Mac fournisseur": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac fournisseur"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Provider Mac"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Anbieter-Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac proveedor"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac fornitore"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提供元の Mac"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제공자 Mac"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提供方 Mac"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac provedor"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aanbieder-Mac"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac-поставщик"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac-постачальник"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcı Mac"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac nhà cung cấp"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्रदाता Mac"
+          }
+        }
+      }
+    },
+    "Sur le Mac fournisseur": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sur le Mac fournisseur"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "On the provider Mac"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Anbieter-Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En el Mac proveedor"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sul Mac fornitore"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "提供元の Mac で"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "제공자 Mac에서"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在提供方 Mac 上"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No Mac provedor"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Op de aanbieder-Mac"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На Mac-поставщике"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На Mac-постачальнику"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sağlayıcı Mac’te"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trên Mac nhà cung cấp"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "प्रदाता Mac पर"
+          }
+        }
+      }
+    },
+    "Claude, Codex ou Copilot lisent le coffre sur le Mac fournisseur, par Tailscale.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex ou Copilot lisent le coffre sur le Mac fournisseur, par Tailscale."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex or Copilot read the vault on the provider Mac, over Tailscale."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex oder Copilot lesen die Ablage auf dem Anbieter-Mac, über Tailscale."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex o Copilot leen el archivo en el Mac proveedor, por Tailscale."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex o Copilot leggono l’archivio sul Mac fornitore, tramite Tailscale."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude、Codex、Copilot は提供元の Mac 上の保管庫を Tailscale 経由で読みます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex 또는 Copilot은 Tailscale을 통해 제공자 Mac의 보관함을 읽습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude、Codex 或 Copilot 通过 Tailscale 读取提供方 Mac 上的资料库。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex ou Copilot leem o cofre no Mac provedor, pelo Tailscale."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex of Copilot lezen de kluis op de aanbieder-Mac, via Tailscale."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex или Copilot читают хранилище на Mac-поставщике через Tailscale."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex або Copilot читають сховище на Mac-постачальнику через Tailscale."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex veya Copilot kasayı sağlayıcı Mac’te, Tailscale üzerinden okur."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex hoặc Copilot đọc kho trên Mac nhà cung cấp, qua Tailscale."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex या Copilot प्रदाता Mac पर वॉल्ट को Tailscale से पढ़ते हैं।"
+          }
+        }
+      }
+    },
+    "Ce Mac lit le coffre d’un autre Mac": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce Mac lit le coffre d’un autre Mac"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac reads another Mac’s vault"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieser Mac liest die Ablage eines anderen Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac lee el archivo de otro Mac"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo Mac legge l’archivio di un altro Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac は別の Mac の保管庫を読んでいます"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac은 다른 Mac의 보관함을 읽습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Mac 读取另一台 Mac 的资料库"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este Mac lê o cofre de outro Mac"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deze Mac leest de kluis van een andere Mac"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот Mac читает хранилище другого Mac"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цей Mac читає сховище іншого Mac"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Mac başka bir Mac’in kasasını okuyor"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac này đọc kho của một Mac khác"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह Mac किसी दूसरे Mac का वॉल्ट पढ़ता है"
+          }
+        }
+      }
+    },
+    "Pour qu’un assistant de ce Mac lise le coffre, branchez-le directement sur le Mac fournisseur : ouvrez-y le coffre aux assistants, avec « Aussi par Tailscale », et copiez-y la ligne de votre assistant, choix « Autre machine ». Elle porte l’adresse et le jeton du Mac fournisseur.": {
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour qu’un assistant de ce Mac lise le coffre, branchez-le directement sur le Mac fournisseur : ouvrez-y le coffre aux assistants, avec « Aussi par Tailscale », et copiez-y la ligne de votre assistant, choix « Autre machine ». Elle porte l’adresse et le jeton du Mac fournisseur."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For an assistant on this Mac to read the vault, connect it directly to the provider Mac: there, open the vault to assistants with “Also over Tailscale”, and copy your assistant’s line with “Another computer” selected. It carries the provider Mac’s address and token."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Damit ein Assistent auf diesem Mac die Ablage liest, verbinden Sie ihn direkt mit dem Anbieter-Mac: Öffnen Sie dort die Ablage für Assistenten mit „Auch über Tailscale“ und kopieren Sie die Zeile Ihres Assistenten mit der Auswahl „Anderer Computer“. Sie enthält Adresse und Token des Anbieter-Mac."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para que un asistente de este Mac lea el archivo, conéctelo directamente al Mac proveedor: allí, abra el archivo a los asistentes con «También por Tailscale» y copie la línea de su asistente con «Otro ordenador» seleccionado. Lleva la dirección y el token del Mac proveedor."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Perché un assistente di questo Mac legga l’archivio, collegalo direttamente al Mac fornitore: lì apri l’archivio agli assistenti con «Anche tramite Tailscale» e copia la riga del tuo assistente scegliendo «Altro computer». Contiene l’indirizzo e il token del Mac fornitore."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この Mac のアシスタントに保管庫を読ませるには、提供元の Mac に直接接続します。提供元の Mac で「Tailscale 経由でも」を有効にして保管庫をアシスタントに公開し、「別のコンピュータ」を選んでアシスタント用の行をコピーしてください。提供元の Mac のアドレスとトークンが含まれます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac의 어시스턴트가 보관함을 읽게 하려면 제공자 Mac에 직접 연결하세요. 제공자 Mac에서 ‘Tailscale로도’를 켜고 보관함을 어시스턴트에게 연 다음, ‘다른 컴퓨터’를 선택해 어시스턴트용 줄을 복사하세요. 제공자 Mac의 주소와 토큰이 들어 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "要让此 Mac 上的助手读取资料库，请将它直接连接到提供方 Mac：在那里开启“也可通过 Tailscale”并向助手开放资料库，然后选择“其他电脑”复制你的助手对应的那一行。其中包含提供方 Mac 的地址和令牌。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Para que um assistente deste Mac leia o cofre, conecte-o diretamente ao Mac provedor: nele, abra o cofre aos assistentes com “Também pelo Tailscale” e copie a linha do seu assistente com “Outro computador” selecionado. Ela traz o endereço e o token do Mac provedor."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wilt u dat een assistent op deze Mac de kluis leest, verbind hem dan rechtstreeks met de aanbieder-Mac: open daar de kluis voor assistenten met ‘Ook via Tailscale’ en kopieer de regel van uw assistent met ‘Andere computer’ gekozen. Die bevat het adres en het token van de aanbieder-Mac."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чтобы ассистент на этом Mac читал хранилище, подключите его напрямую к Mac-поставщику: откройте там хранилище ассистентам с «Также через Tailscale» и скопируйте строку вашего ассистента, выбрав «Другой компьютер». В ней адрес и токен Mac-поставщика."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Щоб асистент на цьому Mac читав сховище, підключіть його напряму до Mac-постачальника: відкрийте там сховище асистентам із «Також через Tailscale» і скопіюйте рядок вашого асистента, вибравши «Інший комп’ютер». У ньому адреса й токен Mac-постачальника."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Mac’teki bir asistanın kasayı okuması için onu doğrudan sağlayıcı Mac’e bağlayın: orada kasayı “Tailscale üzerinden de” ile asistanlara açın ve “Başka bilgisayar” seçiliyken asistanınızın satırını kopyalayın. Satır, sağlayıcı Mac’in adresini ve jetonunu içerir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Để trợ lý trên Mac này đọc kho, hãy kết nối nó trực tiếp với Mac nhà cung cấp: trên máy đó, mở kho cho trợ lý với “Cả qua Tailscale”, rồi chọn “Máy khác” và sao chép dòng của trợ lý. Dòng này chứa địa chỉ và mã của Mac nhà cung cấp."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस Mac के किसी सहायक से वॉल्ट पढ़वाने के लिए उसे सीधे प्रदाता Mac से जोड़ें: वहाँ “Tailscale से भी” के साथ वॉल्ट सहायकों के लिए खोलें, और “अन्य कंप्यूटर” चुनकर अपने सहायक की पंक्ति कॉपी करें। उसमें प्रदाता Mac का पता और टोकन होता है।"
+          }
+        }
+      }
+    },
     "Brancher depuis": {
       "extractionState": "manual",
       "localizations": {

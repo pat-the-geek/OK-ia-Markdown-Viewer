@@ -21,7 +21,38 @@ struct ServeurMCPView: View {
     @State private var copie: String?
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
+    @ObservedObject private var client = ClientMac.partage
+
     var body: some View {
+        if ModeCoffre.courant == .client {
+            formClient
+        } else {
+            formServeur
+        }
+    }
+
+    /// 1.7 — Ce Mac est client d'un Mac fournisseur : il ne lit pas son disque, son serveur n'aurait
+    /// rien à montrer. L'assistant se branche directement sur le Mac fournisseur, par Tailscale
+    /// (Patrick, 8/12/2026 : « Renvoyer vers l'iMac »).
+    private var formClient: some View {
+        Form {
+            Section {
+                if let lien = client.lien {
+                    LabeledContent(tr("Mac fournisseur"), value: lien.nomMac)
+                    ligneCopiable(tr("Adresse Tailscale"), "http://\(lien.hote.contains(":") ? "[" + lien.hote + "]" : lien.hote):\(ServeurMCPCoffre.port)/mcp")
+                }
+            } header: {
+                Text(tr("Ce Mac lit le coffre d’un autre Mac"))
+            } footer: {
+                Text(tr("Pour qu’un assistant de ce Mac lise le coffre, branchez-le directement sur le Mac fournisseur : ouvrez-y le coffre aux assistants, avec « Aussi par Tailscale », et copiez-y la ligne de votre assistant, choix « Autre machine ». Elle porte l’adresse et le jeton du Mac fournisseur."))
+            }
+        }
+        .navigationTitle(tr("Assistants (MCP)"))
+        .navigationBarTitleDisplayMode(.inline)
+        .tint(orange)
+    }
+
+    private var formServeur: some View {
         Form {
             Section {
                 Toggle(tr("Ouvrir le coffre aux assistants"), isOn: $ouvert)

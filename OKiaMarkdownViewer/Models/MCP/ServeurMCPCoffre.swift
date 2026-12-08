@@ -143,7 +143,11 @@ final class ServeurMCPCoffre: ObservableObject {
     /// Au lancement, et quand le réglage ou l'achat changent.
     func appliquerReglage() {
         let assistants = UserDefaults.standard.bool(forKey: Self.cleReglage)
-        let voulu = Self.possible && AchatAnalytic.partage.acces && (assistants || fournisseur)
+        // 1.7 — En mode client, ce Mac ne lit pas son disque : son serveur n'aurait qu'un coffre vide
+        // (ou un ancien coffre local) à montrer. L'assistant se branche sur le Mac fournisseur
+        // (Patrick, 8/12/2026 : « Renvoyer vers l'iMac »).
+        let client = ModeCoffre.courant == .client
+        let voulu = Self.possible && AchatAnalytic.partage.acces && !client && (assistants || fournisseur)
         if voulu { demarrer() } else { arreter() }
         // Le coffre relu de lui-même tant que le serveur tourne : les appareils et les assistants
         // trouvent les nouveaux documents prêts (Patrick, 30/11/2026).

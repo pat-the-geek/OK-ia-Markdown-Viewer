@@ -150,6 +150,17 @@ liens `mdviewer://relier`, mais « Relier un appareil » ne montrait que le code
 la forme `mdviewer://relier?h…&p…&j…&n…&m…`, la feuille de partage s'ouvre. Pas essayé : un vrai
 MacBook relié par ce lien.
 
+**Un Mac client ne sert pas de coffre aux assistants** (Patrick, 8/12/2026 : un MacBook client d'un
+iMac peut-il ouvrir son serveur MCP et laisser une IA lire le coffre « via la machine relai » ?).
+Non : en mode client, le Mac ne lit pas son disque, mais son serveur MCP lisait `VaultStore` et le
+disque — l'assistant aurait trouvé un coffre vide (ou un ancien coffre local), sans erreur. Retouche
+(« Renvoyer vers l'iMac ») : en mode client, le serveur ne démarre plus (`appliquerReglage`) ;
+« Assistants (MCP) » montre « Sur le Mac fournisseur » et, à la place des réglages, le nom et
+l'adresse Tailscale du Mac fournisseur, avec la marche à suivre (y ouvrir le coffre aux assistants
+« Aussi par Tailscale », copier la ligne « Autre machine »). Textes en 15 langues. Essayé au
+simulateur en mode client (sans Mac relié : la marche à suivre seule). Le relais lui-même : 1.8,
+voir TACHES-1.8.md.
+
 **Les essais :**
 
 - un document du coffre annoté : retouches avant, dans et après un passage surligné ; les
