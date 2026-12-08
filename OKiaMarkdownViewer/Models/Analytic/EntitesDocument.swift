@@ -92,6 +92,68 @@ extension EntiteDocument {
     }
 }
 
+/// 1.7 — La liste des entités que l'éditeur insère (« Insérer la liste des entités… ») : la section
+/// d'un rapport fornews, que `LecteurRapportFornews` relit et que render.js met en forme — un titre
+/// « Entités », un sous-titre par genre, un `- [[Nom]]` par entité. Titres et genres dans la langue
+/// de l'app, parmi ceux que le lecteur reconnaît.
+enum SectionEntites {
+    /// Le titre de la section, tel que `estTitreEntites` et render.js le reconnaissent. Pas `tr` :
+    /// la traduction hindi de l'interface (« एंटिटी ») n'est pas celle des rapports (« इकाइयाँ »).
+    static let titres: [String: String] = [
+        "fr": "Entités", "en": "Entities", "de": "Entitäten", "es": "Entidades", "it": "Entità",
+        "pt-BR": "Entidades", "nl": "Entiteiten", "ja": "エンティティ", "ko": "개체", "zh-Hans": "实体",
+        "ru": "Сущности", "uk": "Сутності", "tr": "Varlıklar", "vi": "Thực thể", "hi": "इकाइयाँ"]
+
+    static func genre(_ t: TypeEntite) -> String {
+        switch t {
+        case .person: tr("Personnalités")
+        case .org: tr("Organisations")
+        case .gpe, .loc: tr("Lieux")
+        case .product: tr("Produits")
+        case .event: tr("Événements")
+        case .work: tr("Œuvres")
+        case .maladie: tr("Santé")
+        default: tr("Autres")
+        }
+    }
+
+    private static let ordre: [TypeEntite] = [.person, .org, .gpe, .product, .event, .work, .maladie, .autre]
+
+    /// Les entités par genre, dans l'ordre de la liste ; les lieux (`gpe`, `loc`) ensemble.
+    static func groupes(_ entites: [EntiteDocument]) -> [(titre: String, entites: [EntiteDocument])] {
+        ordre.compactMap { t in
+            let l = entites.filter { ($0.type == .loc ? .gpe : $0.type) == t }
+            return l.isEmpty ? nil : (genre(t), l)
+        }
+    }
+
+    static func markdown(_ entites: [EntiteDocument]) -> String {
+        let titre = titres[Localization.shared.code] ?? titres["en"]!
+        var lignes = ["## \(titre)"]
+        for g in groupes(entites) {
+            lignes += ["", "### \(g.titre)", ""]
+            for e in g.entites {
+                let nom = e.nom.replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
+                    .replacingOccurrences(of: "|", with: "/")
+                lignes.append("- [[\(nom)]]")
+            }
+        }
+        return lignes.joined(separator: "\n") + "\n"
+    }
+
+    /// Les entités du texte, sur l'appareil, comme l'analyse du lecteur : la section « Entités »
+    /// déjà là, puis la détection ; ni dates, ni montants, ni sources citées ; les plus citées
+    /// d'abord.
+    static func detecter(_ texte: String) async -> [EntiteDocument] {
+        let langue = TexteAnalysable.langue(texte) ?? Localization.shared.code
+        let declarees = LecteurRapportFornews.lire(texte)
+        let (trouvees, _) = await DetecteurEntites.detecter(texte, langue: langue, replis: declarees.isEmpty)
+        var vues = Set<String>()
+        return (declarees + trouvees.sorted { $0.mentions > $1.mentions })
+            .filter { !$0.source && AnalyseEntites.typesMontres.contains($0.type) && vues.insert($0.id).inserted }
+    }
+}
+
 enum LecteurRapportFornews {
 
     /// Les entités que le document déclare, avec les coordonnées de ses cartes. Un document qui n'est
@@ -198,7 +260,11 @@ enum LecteurRapportFornews {
         if commence(["organi", "組織", "组织", "机构", "조직", "организ", "організ", "kuruluş", "tổ chức", "संगठन"]) { return .org }
         if commence(["lieu", "place", "orte", "ort ", "lugar", "luogh", "luogo", "pays", "countr", "ville", "cit",
                      "plaats", "local", "場所", "地名", "地点", "장소", "мест", "місц", "yer", "địa điểm", "स्थान"]) { return .gpe }
-        if commence(["produ", "oeuvre", "work", "modele", "model", "modell", "modelo", "modello", "製品", "产品", "제품", "продукт", "ürün", "sản phẩm", "उत्पाद"]) { return .product }
+        // 1.7 : « Œuvres » et « Prodotti » de la liste insérée par l'éditeur (`SectionEntites`),
+        // dans les quinze langues de l'app.
+        if commence(["produ", "prodott", "oeuvre", "work", "werk", "obra", "opere", "modele", "model", "modell", "modelo",
+                     "modello", "製品", "产品", "제품", "作品", "작품", "продукт", "произвед", "твор", "ürün", "eser",
+                     "sản phẩm", "tác phẩm", "उत्पाद", "कृति"]) { return .product }
         if commence(["evenement", "event", "ereignis", "acontecimiento", "evento", "gebeurtenis", "出来事", "イベント",
                      "事件", "사건", "이벤트", "событи", "поді", "olay", "sự kiện", "घटना"]) { return .event }
         if commence(["sante", "health", "gesundheit", "salud", "salute", "maladie", "disease", "gezondheid", "saúde",

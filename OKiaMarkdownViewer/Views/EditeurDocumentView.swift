@@ -42,6 +42,9 @@ struct EditeurDocumentView: View {
     @State private var ecrireIAVoix = false
     /// Le Markdown rédigé, inséré à la fermeture de la feuille.
     @State private var aInserer: String?
+    /// La liste des entités du document à insérer (option Analytic), et l'option qui manque.
+    @State private var listeEntites = false
+    @State private var optionRequise = false
     /// Les différences entre ma version et l'autre, pendant un conflit.
     @State private var comparaison: ComparaisonConflit?
     @Environment(\.scenePhase) private var scenePhase
@@ -219,6 +222,8 @@ struct EditeurDocumentView: View {
                 if let description { texte.ajouterDescription(img, description) }
             }
         }
+        .modifier(FeuilleEntites(ouverte: $listeEntites, optionRequise: $optionRequise,
+                                 texte: { session.complet }) { md in texte.insererMarkdown(md) })
         .interactiveDismissDisabled()
     }
 
@@ -286,6 +291,12 @@ struct EditeurDocumentView: View {
                 }
                 Button { texte.inserer(.carte) } label: {
                     Label(tr("Insérer une carte"), systemImage: "map")
+                }
+                // 1.7 (Patrick, 8/12/2026) : les entités du document, au format que md Viewer relit.
+                Button {
+                    Task { if await AchatAnalytic.partage.accesSur() { listeEntites = true } else { optionRequise = true } }
+                } label: {
+                    Label(tr("Insérer la liste des entités…"), systemImage: "person.text.rectangle")
                 }
                 Divider()
                 Picker(selection: $themeEditeur) {
@@ -744,6 +755,89 @@ private struct EcrireIAView: View {
             erreur = error.localizedDescription
         }
         enCours = false
+    }
+}
+
+// MARK: - La liste des entités
+
+/// La feuille de la liste des entités et l'alerte de l'option, à part : la chaîne du corps de
+/// l'éditeur est déjà longue pour le compilateur.
+private struct FeuilleEntites: ViewModifier {
+    @Binding var ouverte: Bool
+    @Binding var optionRequise: Bool
+    let texte: () -> String
+    var inserer: (String) -> Void
+    @State private var aInserer: String?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $ouverte, onDismiss: {
+                if let md = aInserer { aInserer = nil; inserer(md) }
+            }) {
+                ListeEntitesView(texte: texte()) { aInserer = $0 }
+            }
+            .alert(tr("Cette action fait partie de l’option Analytic de md Viewer."), isPresented: $optionRequise) {
+                Button("OK", role: .cancel) {}
+            }
+    }
+}
+
+/// Les entités du document (personnes, organisations, lieux…), trouvées sur l'appareil comme dans
+/// l'analyse du lecteur ; celles qu'on garde s'insèrent en section « Entités » au format de md
+/// Viewer (`SectionEntites`), que le lecteur relit ensuite comme les entités du document.
+private struct ListeEntitesView: View {
+    let texte: String
+    var inserer: (String) -> Void
+    @Environment(\.dismiss) private var fermer
+    @State private var entites: [EntiteDocument] = []
+    @State private var ecartees: Set<String> = []
+    @State private var enCours = true
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if enCours {
+                    Section {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text(tr("Recherche des entités…")).foregroundStyle(.secondary)
+                        }
+                    }
+                } else if entites.isEmpty {
+                    Section { Text(tr("Aucune entité trouvée dans ce document.")).foregroundStyle(.secondary) }
+                }
+                ForEach(SectionEntites.groupes(entites), id: \.titre) { g in
+                    Section(g.titre) {
+                        ForEach(g.entites) { e in
+                            Toggle(e.nom, isOn: Binding(
+                                get: { !ecartees.contains(e.id) },
+                                set: { garder in if garder { ecartees.remove(e.id) } else { ecartees.insert(e.id) } }))
+                        }
+                    }
+                }
+                Section {
+                } footer: {
+                    Text(tr("Une section « Entités » au format de md Viewer : un titre par genre, puis un lien [[Nom]] par entité, insérée au curseur. Le lecteur la relit comme les entités du document."))
+                }
+            }
+            .navigationTitle(tr("Liste des entités"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { fermer() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(tr("Insérer")) {
+                        inserer(SectionEntites.markdown(entites.filter { !ecartees.contains($0.id) }))
+                        fermer()
+                    }
+                    .disabled(enCours || entites.allSatisfy { ecartees.contains($0.id) })
+                }
+            }
+            .task {
+                entites = await SectionEntites.detecter(texte)
+                enCours = false
+            }
+        }
+        .presentationDetents([.medium, .large])
     }
 }
 

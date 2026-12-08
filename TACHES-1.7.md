@@ -244,6 +244,18 @@ modèles et la comparaison.
     `macOS.entitlements` (et au profil), poser `PCC_AUTORISE` dans `project.yml`, xcodegen,
     essayer, puis réécrire le site (« pas même Private Cloud Compute ») et la politique de
     confidentialité **avant** la sortie.
+- **« Insérer la liste des entités… »** (Patrick, 8/12/2026 : « une option pour insérer une liste
+  d'entités au format md Viewer dans le code markdown ») — fait, dans le menu « … » de l'éditeur,
+  réservé à l'option Analytic (sinon l'alerte habituelle). Les entités du texte en cours
+  (`DetecteurEntites`, sur l'appareil, plus celles qu'une section déjà présente déclare) sont
+  proposées par genre, une case par entité ; « Insérer » pose au curseur `## Entités`, un
+  `### <genre>` par groupe (Personnalités, Organisations, Lieux, Produits, Événements, Œuvres,
+  Santé, Autres) et une ligne `- [[Nom]]` par entité — la forme que `LecteurRapportFornews` et
+  render.js relisent. Le titre de section suit la langue de l'app, pris dans la liste close que
+  le lecteur reconnaît (`SectionEntites.titres`, pas `tr` : le hindi de l'interface n'y est pas).
+  Essayé au simulateur iPad : Fribourg sous « Lieux », pastille d'entité dans l'aperçu ; Bulle,
+  seulement dans un tableau, n'a pas été trouvé (repli de NLTagger au simulateur, à revoir sur
+  l'appareil). Reste : le Mac.
 
 ### 1 bis. L'éditeur de présentations
 
