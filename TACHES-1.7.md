@@ -8,6 +8,9 @@ versions est une proposition, à valider.
 
 Contraintes publiques, à tenir pour chacune : pas de compte, pas de serveur, pas d'IA distante (pas
 même Private Cloud Compute), pas de pistage. La lecture reste gratuite.
+**Exception décidée par Patrick le 8/12/2026** (« Ajoute l'option pcc ») : Private Cloud Compute
+**en option** pour l'insertion seulement, désactivé par défaut, par document. Le site et la
+politique de confidentialité sont à réécrire avant de la livrer.
 
 ## Répartition proposée
 
@@ -213,10 +216,28 @@ modèles et la comparaison.
   l'insertion **par Siri** sur un vrai appareil (le simulateur ne l'essaie pas), et sur Mac ;
   la **dictée** sur un vrai appareil : le simulateur n'a pas la reconnaissance vocale locale
   (`localspeechrecognition` invalidé, aucun format audio) ; le téléchargement du modèle de langue ;
-  **PCC en option** : en attente de la décision de Patrick (contredit les engagements publiés) ; « Intégrer » une
+  **PCC en option** (voir ci-dessous) ; « Intégrer » une
   adresse web et « Fichiers… » ; regarder Texte coloré et Solarized de près ; essais sur iPad
   (clavier matériel) et sur Mac ; l'aperçu met quelques secondes à rendre un document de 2 Mo ;
   une image web cassée laisse son bouton d'agrandissement flotter dans l'aperçu.
+- **Private Cloud Compute en option** (Patrick, 8/12/2026 : « Ajoute l'option pcc ») — écrit,
+  **éteint** :
+  - un interrupteur « Private Cloud Compute » dans la fenêtre d'insertion, **désactivé par défaut
+    et réglé document par document** (`OptionPCC`, sur cet appareil) ; le texte dit ce qui part :
+    la demande et le passage autour du curseur ; Siri suit le réglage du document ouvert ;
+  - sans réseau, quota atteint, service indisponible ou plus de 90 s : la rédaction se refait sur
+    l'appareil (Siri le dit) ; quota proche : un avertissement ;
+  - l'analyse, les entités et « Décrire l'image » restent sur l'appareil ;
+  - ⛔ **il faut l'entitlement géré `com.apple.developer.private-cloud-compute`**, accordé par
+    Apple sur demande (conditions publiées : programme Small Business, moins de 2 millions de
+    premiers téléchargements ; formulaire sur developer.apple.com/private-cloud-compute). Sans
+    lui, `isAvailable` répond vrai mais la première requête **fait planter l'app** (« Fatal error:
+    Missing entitlement », vu au simulateur le 8/12/2026). Le code est donc derrière la condition
+    `PCC_AUTORISE`, absente : l'interrupteur ne s'affiche pas ;
+  - pour l'allumer, une fois l'entitlement accordé : l'ajouter à `iOS.entitlements` et
+    `macOS.entitlements` (et au profil), poser `PCC_AUTORISE` dans `project.yml`, xcodegen,
+    essayer, puis réécrire le site (« pas même Private Cloud Compute ») et la politique de
+    confidentialité **avant** la sortie.
 
 ### 1 bis. L'éditeur de présentations
 

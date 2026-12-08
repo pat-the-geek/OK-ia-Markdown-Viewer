@@ -13,13 +13,21 @@ import FoundationModels
 // Un tableau a donc toujours les dimensions demandées et un diagramme Mermaid se rend toujours : le
 // modèle ne tape ni barres verticales ni syntaxe Mermaid.
 //
-// ⛔ Uniquement `SystemLanguageModel.default`, jamais Private Cloud Compute (décision du 25/10/2026).
+// Private Cloud Compute en option (Patrick, 8/12/2026 : « Ajoute l'option pcc ») : il revient sur
+// la décision du 25/10/2026 (« uniquement le modèle de l'appareil ») pour l'insertion seulement.
+// Désactivé par défaut, activé document par document (`OptionPCC`), pour le bouton comme pour Siri.
+// Sans réseau, au-delà du quota ou trop lent : la rédaction se refait sur l'appareil.
+// Les autres fonctions (analyse, entités, « Décrire l'image ») restent sur l'appareil.
 
 enum InsertionIA {
     /// Ce qui a été inséré, pour la réponse de Siri.
     struct Resultat: Sendable {
         var markdown: String
         var resume: String
+        /// Rédigé par Private Cloud Compute (faux s'il a fallu se replier sur l'appareil).
+        var parPCC = false
+        /// L'option était active, mais la rédaction s'est faite sur l'appareil.
+        var replie = false
     }
 
     enum Erreur: LocalizedError {
@@ -42,11 +50,32 @@ enum InsertionIA {
 
     /// Le Markdown à insérer pour `demande`. `contexte` : le titre du document et le passage du
     /// curseur, pour qu'un « tableau des villes » prenne celles du document.
-    static func generer(_ demande: String, contexte: String) async throws -> Resultat {
+    /// `pcc` : l'option Private Cloud Compute du document (`OptionPCC`).
+    static func generer(_ demande: String, contexte: String, pcc: Bool = false) async throws -> Resultat {
         let d = demande.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !d.isEmpty else { throw Erreur.vide }
         #if canImport(FoundationModels) && !os(tvOS)
-        guard disponible else { throw Erreur.indisponible }
+        let nuageVoulu = pcc && OptionPCC.disponible
+        guard disponible || nuageVoulu else { throw Erreur.indisponible }
+        let trace = Suivi()
+        // Quota déjà atteint : directement sur l'appareil.
+        let enNuage = nuageVoulu && !OptionPCC.quotaAtteint
+        if nuageVoulu && !enNuage { trace.replier() }
+        var r = try await $nuage.withValue(enNuage) {
+            try await $suivi.withValue(trace) { try await rediger(d, contexte) }
+        }
+        r.replie = trace.replie
+        r.parPCC = enNuage && !trace.replie
+        Logger(subsystem: "ch.ok-ia.markdownviewer", category: "insertion").info(
+            "OKIA_INSERTION pcc=\(pcc) parPCC=\(r.parPCC) replie=\(r.replie)")
+        return r
+        #else
+        throw Erreur.indisponible
+        #endif
+    }
+
+    #if canImport(FoundationModels) && !os(tvOS)
+    private static func rediger(_ d: String, _ contexte: String) async throws -> Resultat {
         let c = String(contexte.prefix(1500))
         let genre = await comprendre(d)
         Logger(subsystem: "ch.ok-ia.markdownviewer", category: "insertion").info(
@@ -61,10 +90,8 @@ enum InsertionIA {
         }
         guard let r, !r.markdown.isEmpty else { throw Erreur.echec }
         return r
-        #else
-        throw Erreur.indisponible
-        #endif
     }
+    #endif
 
     // MARK: Le Markdown, écrit par le code
 
@@ -184,12 +211,45 @@ enum InsertionIA {
     you are not sure of; prefer fewer, well-known facts.
     """
 
+    /// Vrai pendant une rédaction par Private Cloud Compute (hérité par les tâches de `appel`).
+    @TaskLocal private static var nuage = false
+    @TaskLocal private static var suivi: Suivi?
+
+    /// Ce que la rédaction a dû faire : se replier sur l'appareil.
+    private final class Suivi: @unchecked Sendable {
+        private let verrou = NSLock()
+        private var _replie = false
+        var replie: Bool { verrou.withLock { _replie } }
+        func replier() { verrou.withLock { _replie = true } }
+    }
+
     private static func session(_ consigne: String) -> LanguageModelSession {
-        LanguageModelSession(model: SystemLanguageModel.default, instructions: consigne + "\n" + regles)
+        let i = consigne + "\n" + regles
+        if #available(iOS 27.0, *), nuage {
+            return LanguageModelSession(model: PrivateCloudComputeLanguageModel(), instructions: i)
+        }
+        return LanguageModelSession(model: SystemLanguageModel.default, instructions: i)
     }
 
     private static func appel<T: Sendable>(_ secondes: Double = 90, _ f: @escaping @Sendable () async throws -> T) async -> T? {
-        try? await avecDelaiMaxFond(secondes, f)
+        guard nuage else { return try? await avecDelaiMaxFond(secondes, f) }
+        do {
+            return try await avecDelaiMaxFond(secondes, f)
+        } catch {
+            // Réseau, quota, service, ou trop lent : on refait sur l'appareil (et la suite aussi).
+            guard !Task.isCancelled, horsDAtteinte(error) else { return nil }
+            Logger(subsystem: "ch.ok-ia.markdownviewer", category: "insertion").error(
+                "OKIA_INSERTION repli sur l'appareil : \(String(describing: error), privacy: .public)")
+            suivi?.replier()
+            return try? await $nuage.withValue(false) { try await avecDelaiMaxFond(secondes, f) }
+        }
+    }
+
+    /// Une erreur de Private Cloud Compute lui-même, pas de la demande.
+    private static func horsDAtteinte(_ e: Error) -> Bool {
+        if e is DelaiDepasseErreur { return true }
+        if #available(iOS 27.0, *), e is PrivateCloudComputeLanguageModel.Error { return true }
+        return false
     }
 
     private static func comprendre(_ d: String) async -> GenreInsertion? {
@@ -449,3 +509,56 @@ struct ChronologieGeneree {
     var periodes: [PeriodeGeneree]
 }
 #endif
+
+// MARK: - Private Cloud Compute en option
+
+/// L'option Private Cloud Compute de l'insertion, par document et sur cet appareil : désactivée par
+/// défaut. Activée, la demande et le passage du curseur partent sur les serveurs Private Cloud
+/// Compute d'Apple pour la rédaction.
+enum OptionPCC {
+    private static let cle = "insertionPCC.documents"
+
+    private static func id(_ url: URL) -> String { url.standardizedFileURL.path }
+
+    static func active(pour url: URL?) -> Bool {
+        guard let url else { return false }
+        return (UserDefaults.standard.stringArray(forKey: cle) ?? []).contains(id(url))
+    }
+
+    static func regler(_ actif: Bool, pour url: URL) {
+        var l = Set(UserDefaults.standard.stringArray(forKey: cle) ?? [])
+        if actif { l.insert(id(url)) } else { l.remove(id(url)) }
+        UserDefaults.standard.set(l.sorted(), forKey: cle)
+    }
+
+    /// Private Cloud Compute est proposé à cet appareil (iOS 27, Apple Intelligence activé).
+    ///
+    /// ⛔ Il faut l'entitlement géré `com.apple.developer.private-cloud-compute`, accordé par Apple
+    /// sur demande (programme Small Business, moins de 2 millions de premiers téléchargements).
+    /// Sans lui, `isAvailable` répond quand même vrai, mais la première requête fait planter l'app
+    /// (« Fatal error: Missing entitlement », vu au simulateur le 8/12/2026). L'option reste donc
+    /// éteinte tant que la condition `PCC_AUTORISE` n'est pas posée dans project.yml, en même temps
+    /// que l'entitlement dans iOS.entitlements et macOS.entitlements.
+    static var disponible: Bool {
+        #if PCC_AUTORISE && canImport(FoundationModels) && !os(tvOS)
+        if #available(iOS 27.0, *) { return PrivateCloudComputeLanguageModel().isAvailable }
+        #endif
+        return false
+    }
+
+    static var quotaAtteint: Bool {
+        #if PCC_AUTORISE && canImport(FoundationModels) && !os(tvOS)
+        if #available(iOS 27.0, *) { return PrivateCloudComputeLanguageModel().quotaUsage.isLimitReached }
+        #endif
+        return false
+    }
+
+    static var quotaProche: Bool {
+        #if PCC_AUTORISE && canImport(FoundationModels) && !os(tvOS)
+        if #available(iOS 27.0, *), case .belowLimit(let b) = PrivateCloudComputeLanguageModel().quotaUsage.status {
+            return b.isApproachingLimit
+        }
+        #endif
+        return false
+    }
+}

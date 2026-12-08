@@ -115,9 +115,10 @@ struct EditeurDocumentView: View {
             // Siri insère dans l'éditeur ouvert (`InsererDansDocumentIntent`).
             EditeurActif.controleur = texte
             EditeurActif.nom = session.nom
+            EditeurActif.url = session.url
         }
         .onDisappear {
-            if EditeurActif.controleur === texte { EditeurActif.controleur = nil; EditeurActif.nom = "" }
+            if EditeurActif.controleur === texte { EditeurActif.controleur = nil; EditeurActif.nom = ""; EditeurActif.url = nil }
         }
         .onChange(of: readerTheme) { _, v in web.setTheme(v) }
         .onChange(of: imageChoisie?.id) { _, id in
@@ -208,7 +209,7 @@ struct EditeurDocumentView: View {
             if let md = aInserer { aInserer = nil; texte.insererMarkdown(md) }
         }) {
             EcrireIAView(contexte: { (session.nom) + "\n\n" + texte.passageDuCurseur() },
-                         aLaVoix: ecrireIAVoix) { md in
+                         document: session.url, aLaVoix: ecrireIAVoix) { md in
                 aInserer = md
             }
         }
@@ -607,6 +608,8 @@ private struct AdresseImageView: View {
 /// diagramme qui représente un magic quadrant ») ; le passage rédigé s'insère au curseur.
 private struct EcrireIAView: View {
     let contexte: () -> String
+    /// Le document, pour son option Private Cloud Compute (`OptionPCC`).
+    let document: URL
     /// Ouverte par le micro : écoute dès l'ouverture, puis rédige et insère sans autre geste.
     var aLaVoix = false
     var inserer: (String) -> Void
@@ -616,6 +619,8 @@ private struct EcrireIAView: View {
     @State private var erreur: String?
     @FocusState private var focus: Bool
     @StateObject private var dictee = DicteeAppareil()
+    @State private var pcc = false
+    private let pccDisponible = OptionPCC.disponible
 
     private var exemples: [String] {
         [tr("La biographie de Napoléon en quelques paragraphes"),
@@ -655,7 +660,25 @@ private struct EcrireIAView: View {
                         Text(e).font(.footnote).foregroundStyle(.red)
                     }
                 } footer: {
-                    Text(tr("Un texte, un tableau, un diagramme (flux, quadrants, chronologie) : rédigé par Apple Intelligence sur l’appareil, puis inséré au curseur. Relisez-le : le modèle peut se tromper sur les faits."))
+                    Text(pcc
+                         ? tr("Un texte, un tableau, un diagramme (flux, quadrants, chronologie) : rédigé par Apple Intelligence avec Private Cloud Compute, puis inséré au curseur. Relisez-le : le modèle peut se tromper sur les faits.")
+                         : tr("Un texte, un tableau, un diagramme (flux, quadrants, chronologie) : rédigé par Apple Intelligence sur l’appareil, puis inséré au curseur. Relisez-le : le modèle peut se tromper sur les faits."))
+                }
+                // Private Cloud Compute (Patrick, 8/12/2026) : désactivé par défaut, par document.
+                if pccDisponible {
+                    Section {
+                        Toggle(isOn: $pcc) {
+                            Label(tr("Private Cloud Compute"), systemImage: "cloud")
+                        }
+                        .disabled(enCours)
+                        .onChange(of: pcc) { _, v in OptionPCC.regler(v, pour: document) }
+                        if pcc && OptionPCC.quotaProche {
+                            Text(tr("Le quota de Private Cloud Compute est presque atteint : au-delà, la rédaction se fera sur l’appareil."))
+                                .font(.footnote).foregroundStyle(.orange)
+                        }
+                    } footer: {
+                        Text(tr("Pour ce document seulement. La demande et le passage autour du curseur sont envoyés aux serveurs Private Cloud Compute d’Apple, qui ne les conservent pas. Plus juste sur les faits et la structure ; il faut le réseau. Sans réseau ou au-delà du quota, la rédaction se fait sur l’appareil."))
+                    }
                 }
                 #if !targetEnvironment(macCatalyst)
                 if aLaVoix {
@@ -693,6 +716,7 @@ private struct EcrireIAView: View {
                 }
             }
             .onAppear {
+                pcc = pccDisponible && OptionPCC.active(pour: document)
                 dictee.surFin = { demande = dictee.texte; Task { await rediger() } }
                 if aLaVoix && InsertionIA.disponible { ecouter() } else { focus = true }
             }
@@ -713,7 +737,7 @@ private struct EcrireIAView: View {
         enCours = true
         erreur = nil
         do {
-            let r = try await InsertionIA.generer(demande, contexte: contexte())
+            let r = try await InsertionIA.generer(demande, contexte: contexte(), pcc: pcc)
             inserer(r.markdown)
             fermer()
         } catch {

@@ -96403,101 +96403,6 @@
         }
       }
     },
-    "Rédige sur cet appareil ce que vous demandez — un texte, un tableau, un diagramme — et l’insère au curseur du document ouvert dans l’éditeur.": {
-      "extractionState": "manual",
-      "localizations": {
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Rédige sur cet appareil ce que vous demandez — un texte, un tableau, un diagramme — et l’insère au curseur du document ouvert dans l’éditeur."
-          }
-        },
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Writes what you ask for on this device — a text, a table, a diagram — and inserts it at the cursor of the document open in the editor."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Verfasst auf diesem Gerät, was du verlangst – einen Text, eine Tabelle, ein Diagramm – und fügt es an der Cursorposition des im Editor geöffneten Dokuments ein."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Redacta en este dispositivo lo que pides —un texto, una tabla, un diagrama— y lo inserta en el cursor del documento abierto en el editor."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Scrive su questo dispositivo ciò che chiedi — un testo, una tabella, un diagramma — e lo inserisce al cursore del documento aperto nell’editor."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "依頼された内容（テキスト、表、図）をこのデバイス上で作成し、エディタで開いている書類のカーソル位置に挿入します。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "요청한 내용(텍스트, 표, 다이어그램)을 이 기기에서 작성해 편집기에 열린 문서의 커서 위치에 삽입합니다."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "在此设备上撰写你要求的内容（文本、表格、图表），并插入到编辑器中打开的文档的光标处。"
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Redige neste dispositivo o que você pede — um texto, uma tabela, um diagrama — e insere no cursor do documento aberto no editor."
-          }
-        },
-        "nl": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Schrijft op dit apparaat wat je vraagt – een tekst, een tabel, een diagram – en voegt het in bij de cursor van het document dat in de editor open is."
-          }
-        },
-        "ru": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Составляет на этом устройстве то, что вы просите, — текст, таблицу, диаграмму — и вставляет в позицию курсора документа, открытого в редакторе."
-          }
-        },
-        "uk": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Складає на цьому пристрої те, що ви просите, — текст, таблицю, діаграму — і вставляє в позицію курсора документа, відкритого в редакторі."
-          }
-        },
-        "tr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "İstediğinizi — bir metin, bir tablo, bir diyagram — bu cihazda yazar ve düzenleyicide açık belgenin imleç konumuna ekler."
-          }
-        },
-        "vi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Viết trên thiết bị này những gì bạn yêu cầu — văn bản, bảng, sơ đồ — rồi chèn tại con trỏ của tài liệu đang mở trong trình soạn thảo."
-          }
-        },
-        "hi": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "आप जो माँगते हैं — पाठ, तालिका, आरेख — उसे इस डिवाइस पर लिखता है और संपादक में खुले दस्तावेज़ में कर्सर पर डालता है।"
-          }
-        }
-      }
-    },
     "Demande": {
       "extractionState": "manual",
       "localizations": {
@@ -97349,6 +97254,671 @@
           "stringUnit": {
             "state": "translated",
             "value": "वाक् पहचान डाउनलोड हो रही है…"
+          }
+        }
+      }
+    },
+    "Rédige ce que vous demandez — un texte, un tableau, un diagramme — et l’insère au curseur du document ouvert dans l’éditeur. Sur cet appareil, ou par Private Cloud Compute si l’option est activée pour ce document.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rédige ce que vous demandez — un texte, un tableau, un diagramme — et l’insère au curseur du document ouvert dans l’éditeur. Sur cet appareil, ou par Private Cloud Compute si l’option est activée pour ce document."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Writes what you ask for — a text, a table, a diagram — and inserts it at the cursor of the document open in the editor. On this device, or with Private Cloud Compute if the option is on for this document."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verfasst, was du verlangst – einen Text, eine Tabelle, ein Diagramm – und fügt es an der Cursorposition des im Editor geöffneten Dokuments ein. Auf diesem Gerät oder mit Private Cloud Compute, wenn die Option für dieses Dokument aktiviert ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redacta lo que pides —un texto, una tabla, un diagrama— y lo inserta en el cursor del documento abierto en el editor. En este dispositivo, o con Private Cloud Compute si la opción está activada para este documento."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrive ciò che chiedi — un testo, una tabella, un diagramma — e lo inserisce al cursore del documento aperto nell’editor. Su questo dispositivo, oppure con Private Cloud Compute se l’opzione è attiva per questo documento."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依頼された内容（テキスト、表、図）を作成し、エディタで開いている書類のカーソル位置に挿入します。このデバイス上で、またはこの書類でオプションがオンなら Private Cloud Compute で作成します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "요청한 내용(텍스트, 표, 다이어그램)을 작성해 편집기에 열린 문서의 커서 위치에 삽입합니다. 이 기기에서, 또는 이 문서에 옵션이 켜져 있으면 Private Cloud Compute로 작성합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撰写你要求的内容（文本、表格、图表），并插入到编辑器中打开的文档的光标处。在此设备上撰写；若此文档开启了该选项，则通过 Private Cloud Compute 撰写。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redige o que você pede — um texto, uma tabela, um diagrama — e insere no cursor do documento aberto no editor. Neste dispositivo, ou com o Private Cloud Compute se a opção estiver ativada para este documento."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrijft wat je vraagt – een tekst, een tabel, een diagram – en voegt het in bij de cursor van het document dat in de editor open is. Op dit apparaat, of met Private Cloud Compute als de optie voor dit document aan staat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Составляет то, что вы просите, — текст, таблицу, диаграмму — и вставляет в позицию курсора документа, открытого в редакторе. На этом устройстве или через Private Cloud Compute, если параметр включён для этого документа."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Складає те, що ви просите, — текст, таблицю, діаграму — і вставляє в позицію курсора документа, відкритого в редакторі. На цьому пристрої або через Private Cloud Compute, якщо параметр увімкнено для цього документа."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İstediğinizi — bir metin, bir tablo, bir diyagram — yazar ve düzenleyicide açık belgenin imleç konumuna ekler. Bu cihazda ya da bu belge için seçenek açıksa Private Cloud Compute ile."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viết những gì bạn yêu cầu — văn bản, bảng, sơ đồ — rồi chèn tại con trỏ của tài liệu đang mở trong trình soạn thảo. Trên thiết bị này, hoặc bằng Private Cloud Compute nếu tùy chọn được bật cho tài liệu này."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आप जो माँगते हैं — पाठ, तालिका, आरेख — उसे लिखता है और संपादक में खुले दस्तावेज़ में कर्सर पर डालता है। इस डिवाइस पर, या इस दस्तावेज़ के लिए विकल्प चालू हो तो Private Cloud Compute से।"
+          }
+        }
+      }
+    },
+    "Relisez-le : le modèle peut se tromper sur les faits.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Relisez-le : le modèle peut se tromper sur les faits."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read it over: the model can get facts wrong."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lies es durch: Das Modell kann sich bei Fakten irren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revísalo: el modelo puede equivocarse en los hechos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rileggilo: il modello può sbagliare sui fatti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み返してください。モデルは事実を誤ることがあります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 읽어 보세요. 모델은 사실을 틀릴 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请复核：模型可能弄错事实。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revise: o modelo pode errar nos fatos."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lees het na: het model kan zich in feiten vergissen."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перечитайте: модель может ошибаться в фактах."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перечитайте: модель може помилятися у фактах."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gözden geçirin: model olgularda yanılabilir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy đọc lại: mô hình có thể sai về sự kiện."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इसे दोबारा पढ़ें: मॉडल तथ्यों में गलती कर सकता है।"
+          }
+        }
+      }
+    },
+    "Private Cloud Compute n’a pas répondu : rédigé sur l’appareil. Relisez-le.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute n’a pas répondu : rédigé sur l’appareil. Relisez-le."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute did not respond: written on this device. Read it over."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute hat nicht geantwortet: auf dem Gerät verfasst. Lies es durch."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute no respondió: redactado en el dispositivo. Revísalo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute non ha risposto: scritto sul dispositivo. Rileggilo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute が応答しなかったため、デバイス上で作成しました。読み返してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute가 응답하지 않아 기기에서 작성했습니다. 다시 읽어 보세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute 未响应：已在设备上撰写。请复核。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Private Cloud Compute não respondeu: redigido no dispositivo. Revise."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute reageerde niet: op het apparaat geschreven. Lees het na."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute не ответил: составлено на устройстве. Перечитайте."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute не відповів: складено на пристрої. Перечитайте."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute yanıt vermedi: cihazda yazıldı. Gözden geçirin."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute không phản hồi: đã viết trên thiết bị. Hãy đọc lại."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute ने जवाब नहीं दिया: डिवाइस पर लिखा गया। इसे दोबारा पढ़ें।"
+          }
+        }
+      }
+    },
+    "Un texte, un tableau, un diagramme (flux, quadrants, chronologie) : rédigé par Apple Intelligence avec Private Cloud Compute, puis inséré au curseur. Relisez-le : le modèle peut se tromper sur les faits.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un texte, un tableau, un diagramme (flux, quadrants, chronologie) : rédigé par Apple Intelligence avec Private Cloud Compute, puis inséré au curseur. Relisez-le : le modèle peut se tromper sur les faits."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A text, a table, a diagram (flowchart, quadrants, timeline): written by Apple Intelligence with Private Cloud Compute, then inserted at the cursor. Read it over: the model can get facts wrong."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Text, eine Tabelle, ein Diagramm (Fluss, Quadranten, Zeitleiste): von Apple Intelligence mit Private Cloud Compute verfasst und an der Cursorposition eingefügt. Lies es durch: Das Modell kann sich bei Fakten irren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un texto, una tabla, un diagrama (flujo, cuadrantes, cronología): redactado por Apple Intelligence con Private Cloud Compute e insertado en el cursor. Revísalo: el modelo puede equivocarse en los hechos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un testo, una tabella, un diagramma (flusso, quadranti, cronologia): scritto da Apple Intelligence con Private Cloud Compute e inserito al cursore. Rileggilo: il modello può sbagliare sui fatti."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テキスト、表、図（フロー、四象限、年表）：Private Cloud Compute を使って Apple Intelligence が作成し、カーソル位置に挿入します。読み返してください。モデルは事実を誤ることがあります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "텍스트, 표, 다이어그램(순서도, 사분면, 타임라인): Apple Intelligence가 Private Cloud Compute로 작성해 커서 위치에 삽입합니다. 다시 읽어 보세요. 모델은 사실을 틀릴 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文本、表格、图表（流程图、象限图、时间线）：由 Apple Intelligence 通过 Private Cloud Compute 撰写，并插入到光标处。请复核：模型可能弄错事实。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um texto, uma tabela, um diagrama (fluxo, quadrantes, linha do tempo): redigido pelo Apple Intelligence com o Private Cloud Compute e inserido no cursor. Revise: o modelo pode errar nos fatos."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een tekst, een tabel, een diagram (stroom, kwadranten, tijdlijn): geschreven door Apple Intelligence met Private Cloud Compute en ingevoegd bij de cursor. Lees het na: het model kan zich in feiten vergissen."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текст, таблица, диаграмма (блок-схема, квадранты, хронология): составлено Apple Intelligence через Private Cloud Compute и вставлено в позицию курсора. Перечитайте: модель может ошибаться в фактах."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Текст, таблиця, діаграма (блок-схема, квадранти, хронологія): складено Apple Intelligence через Private Cloud Compute та вставлено в позицію курсора. Перечитайте: модель може помилятися у фактах."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir metin, bir tablo, bir diyagram (akış, çeyrekler, zaman çizelgesi): Apple Intelligence tarafından Private Cloud Compute ile yazılır ve imlecin olduğu yere eklenir. Gözden geçirin: model olgularda yanılabilir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Văn bản, bảng, sơ đồ (lưu đồ, góc phần tư, dòng thời gian): do Apple Intelligence viết bằng Private Cloud Compute rồi chèn tại con trỏ. Hãy đọc lại: mô hình có thể sai về sự kiện."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पाठ, तालिका, आरेख (प्रवाह, चतुर्थांश, समयरेखा): Apple Intelligence द्वारा Private Cloud Compute से लिखा जाता है और कर्सर पर डाला जाता है। इसे दोबारा पढ़ें: मॉडल तथ्यों में गलती कर सकता है।"
+          }
+        }
+      }
+    },
+    "Private Cloud Compute": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute"
+          }
+        }
+      }
+    },
+    "Le quota de Private Cloud Compute est presque atteint : au-delà, la rédaction se fera sur l’appareil.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le quota de Private Cloud Compute est presque atteint : au-delà, la rédaction se fera sur l’appareil."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Private Cloud Compute quota is almost reached: beyond it, writing will happen on this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Kontingent von Private Cloud Compute ist fast erreicht: Danach wird auf dem Gerät verfasst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La cuota de Private Cloud Compute está casi agotada: después, se redactará en el dispositivo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La quota di Private Cloud Compute è quasi raggiunta: oltre, la scrittura avverrà sul dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute の利用上限に近づいています。上限を超えるとデバイス上で作成します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute 할당량이 거의 찼습니다. 초과하면 기기에서 작성합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute 配额即将用尽：超出后将在设备上撰写。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A cota do Private Cloud Compute está quase no limite: depois disso, a redação será feita no dispositivo."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het quotum van Private Cloud Compute is bijna bereikt: daarna wordt op het apparaat geschreven."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Квота Private Cloud Compute почти исчерпана: дальше текст будет составляться на устройстве."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Квоту Private Cloud Compute майже вичерпано: далі текст складатиметься на пристрої."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute kotası dolmak üzere: sonrasında yazım cihazda yapılacak."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hạn mức Private Cloud Compute sắp hết: vượt quá thì sẽ viết trên thiết bị."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute का कोटा लगभग पूरा हो गया है: उसके बाद लेखन डिवाइस पर होगा।"
+          }
+        }
+      }
+    },
+    "Pour ce document seulement. La demande et le passage autour du curseur sont envoyés aux serveurs Private Cloud Compute d’Apple, qui ne les conservent pas. Plus juste sur les faits et la structure ; il faut le réseau. Sans réseau ou au-delà du quota, la rédaction se fait sur l’appareil.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pour ce document seulement. La demande et le passage autour du curseur sont envoyés aux serveurs Private Cloud Compute d’Apple, qui ne les conservent pas. Plus juste sur les faits et la structure ; il faut le réseau. Sans réseau ou au-delà du quota, la rédaction se fait sur l’appareil."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "For this document only. The request and the passage around the cursor are sent to Apple’s Private Cloud Compute servers, which do not keep them. More accurate on facts and structure; needs a network. Without a network or beyond the quota, writing happens on this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nur für dieses Dokument. Die Anfrage und der Abschnitt um den Cursor werden an die Private-Cloud-Compute-Server von Apple gesendet, die sie nicht speichern. Genauer bei Fakten und Struktur; braucht ein Netzwerk. Ohne Netzwerk oder über dem Kontingent wird auf dem Gerät verfasst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo para este documento. La petición y el pasaje alrededor del cursor se envían a los servidores Private Cloud Compute de Apple, que no los conservan. Más preciso en hechos y estructura; necesita red. Sin red o por encima de la cuota, se redacta en el dispositivo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Solo per questo documento. La richiesta e il passaggio intorno al cursore vengono inviati ai server Private Cloud Compute di Apple, che non li conservano. Più preciso su fatti e struttura; serve la rete. Senza rete o oltre la quota, la scrittura avviene sul dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この書類のみ。依頼内容とカーソル周辺の文章が Apple の Private Cloud Compute サーバに送信されます（保存はされません）。事実と構成がより正確になります。ネットワークが必要です。ネットワークがない場合や上限を超えた場合はデバイス上で作成します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 문서에만 적용됩니다. 요청과 커서 주변 구절이 Apple의 Private Cloud Compute 서버로 전송되며, 서버는 이를 보관하지 않습니다. 사실과 구조가 더 정확해집니다. 네트워크가 필요합니다. 네트워크가 없거나 할당량을 넘으면 기기에서 작성합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "仅限此文档。请求和光标附近的段落会发送到 Apple 的 Private Cloud Compute 服务器，服务器不会保留它们。事实和结构更准确；需要网络。无网络或超出配额时，在设备上撰写。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Só para este documento. O pedido e o trecho em torno do cursor são enviados aos servidores Private Cloud Compute da Apple, que não os guardam. Mais preciso em fatos e estrutura; precisa de rede. Sem rede ou além da cota, a redação é feita no dispositivo."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen voor dit document. Het verzoek en de passage rond de cursor worden naar de Private Cloud Compute-servers van Apple gestuurd, die ze niet bewaren. Nauwkeuriger in feiten en structuur; vereist een netwerk. Zonder netwerk of boven het quotum wordt op het apparaat geschreven."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Только для этого документа. Запрос и фрагмент вокруг курсора отправляются на серверы Private Cloud Compute компании Apple, которые их не хранят. Точнее в фактах и структуре; нужна сеть. Без сети или сверх квоты текст составляется на устройстве."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лише для цього документа. Запит і фрагмент навколо курсора надсилаються на сервери Private Cloud Compute компанії Apple, які їх не зберігають. Точніше у фактах і структурі; потрібна мережа. Без мережі або понад квоту текст складається на пристрої."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yalnızca bu belge için. İstek ve imlecin çevresindeki bölüm, Apple’ın onları saklamayan Private Cloud Compute sunucularına gönderilir. Olgularda ve yapıda daha doğru; ağ gerekir. Ağ yoksa ya da kota aşılırsa yazım cihazda yapılır."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chỉ cho tài liệu này. Yêu cầu và đoạn văn quanh con trỏ được gửi đến máy chủ Private Cloud Compute của Apple, nơi không lưu giữ chúng. Chính xác hơn về sự kiện và cấu trúc; cần có mạng. Không có mạng hoặc vượt hạn mức thì viết trên thiết bị."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "केवल इस दस्तावेज़ के लिए। अनुरोध और कर्सर के आसपास का अंश Apple के Private Cloud Compute सर्वरों पर भेजा जाता है, जो उन्हें नहीं रखते। तथ्यों और संरचना में अधिक सटीक; नेटवर्क चाहिए। नेटवर्क न हो या कोटा पार हो जाए तो लेखन डिवाइस पर होता है।"
           }
         }
       }
