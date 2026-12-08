@@ -267,6 +267,13 @@ modèles et la comparaison.
   dans le menu « … » de l'éditeur fait cliquer chaque frappe avec les sons du système (lettre,
   effacement, espace et retour), muets quand l'appareil est en silencieux. Essayé au simulateur :
   la coche se met et se garde ; le son ne s'y entend pas. Reste : l'oreille, sur le vrai Duo.
+  **La barre de format sous le clavier : pas faisable avec le clavier du système** (Patrick,
+  8/12/2026 : « Pourrait-on mettre la barre d'outils en bas du clavier ? », puis « Colle au
+  clavier »). Essayé au simulateur, rien de gardé : en mini Mac, le système donne toute la moitié
+  du bas aux touches ; un accessoire du clavier (`inputAccessoryView`) se pose au-dessus du pli, à
+  412 points, là même où la barre est déjà ; les boutons de la rangée des suggestions
+  (`inputAssistantItem`) n'y paraissent pas, le clavier du Duo étant celui de l'iPhone. Seul un
+  clavier dessiné par l'app le permettrait, et il perdrait les langues, la correction et la dictée.
   **Le lecteur en mini Mac, sur toute la largeur** (Patrick, build 258 sur le vrai Duo : « le mode
   visualisation est étrange », le texte tassé dans une colonne à gauche, la droite vide) : la partie
   du haut ne touche pas la pliure et n'en recevait aucune région ; le lecteur la croyait verticale
