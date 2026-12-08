@@ -31,6 +31,8 @@ struct EditeurDocumentView: View {
     @State private var regionPli: CGRect?
     @State private var fenetre: CGSize = .zero
     @State private var origine: CGPoint = .zero
+    /// Duo en mini Mac : le document en haut à la place du code, qu'on écrit sans le voir.
+    @AppStorage("okia.editeur.documentEnHaut") private var documentEnHaut = false
     // Les images (Patrick, 8/12/2026) : un lien (web ou fichier) ou intégrée dans le .md.
     @State private var choixPhotos = false
     @State private var photo: PhotosPickerItem?
@@ -109,6 +111,10 @@ struct EditeurDocumentView: View {
     /// l'aperçu à droite ; horizontale : l'aperçu en haut, le texte en bas. La pliure est au milieu
     /// physique de l'écran ; le système n'en donne sûrement que l'épaisseur (voir le livre du
     /// lecteur). Ailleurs, les deux moitiés comme avant.
+    /// Charnière horizontale, le Duo en « mini Mac » (Patrick, 8/12/2026 : « il faut le clavier en
+    /// bas et le code en haut avec option de visualiser le mode document ») : le code en haut, le
+    /// clavier sur la moitié du bas, où l'aperçu attend quand le clavier est fermé ; ou, au choix,
+    /// le document en haut et le code dessous.
     private struct Disposition {
         var texte: CGRect
         var apercu: CGRect
@@ -116,7 +122,12 @@ struct EditeurDocumentView: View {
         var trait: Bool
         /// Charnière verticale : la barre de mise en forme reste du côté du texte.
         var barreDansLeTexte: Bool
+        /// Charnière horizontale, le document en haut : la barre reste au-dessus du pli.
+        var barreDansLApercu = false
     }
+
+    /// Le Duo en mini Mac : la charnière est horizontale, le clavier prend la moitié du bas.
+    private var miniMac: Bool { coteACote && pliHorizontal == true }
 
     private var pliHorizontal: Bool? {
         guard let r = regionPli, r.width > 0 || r.height > 0, fenetre != .zero else { return nil }
@@ -130,9 +141,12 @@ struct EditeurDocumentView: View {
             if horizontal {
                 let haut = max(0, min(taille.height, fenetre.height / 2 - pli.height / 2 - origine.y))
                 let bas = max(haut, min(taille.height, fenetre.height / 2 + pli.height / 2 - origine.y))
-                return Disposition(texte: CGRect(x: 0, y: bas, width: taille.width, height: taille.height - bas),
-                                   apercu: CGRect(x: 0, y: 0, width: taille.width, height: haut),
-                                   trait: false, barreDansLeTexte: false)
+                let dessus = CGRect(x: 0, y: 0, width: taille.width, height: haut)
+                let dessous = CGRect(x: 0, y: bas, width: taille.width, height: taille.height - bas)
+                return Disposition(texte: documentEnHaut ? dessous : dessus,
+                                   apercu: documentEnHaut ? dessus : dessous,
+                                   trait: false, barreDansLeTexte: !documentEnHaut,
+                                   barreDansLApercu: documentEnHaut)
             }
             let gauche = max(0, min(taille.width, fenetre.width / 2 - pli.width / 2 - origine.x))
             let droite = max(gauche, min(taille.width, fenetre.width / 2 + pli.width / 2 - origine.x))
@@ -165,6 +179,9 @@ struct EditeurDocumentView: View {
                         .opacity(coteACote || affichage == .texte ? 1 : 0)
                         .allowsHitTesting(coteACote || affichage == .texte)
                     apercu
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
+                            if d.barreDansLApercu { barreFormat }
+                        }
                         .frame(width: d.apercu.width, height: d.apercu.height)
                         .offset(x: d.apercu.minX, y: d.apercu.minY)
                         .opacity(coteACote || affichage == .apercu ? 1 : 0)
@@ -184,11 +201,14 @@ struct EditeurDocumentView: View {
                         .compactMap { ($0 as? UIWindowScene)?.keyWindow?.bounds.size }.first ?? .zero
                 }
             }
+            // Mini Mac : le clavier se pose sur la moitié du bas sans rien pousser vers le haut.
+            .ignoresSafeArea(.keyboard, edges: miniMac ? .bottom : [])
             .navigationTitle(session.nom)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { barre }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if (coteACote || affichage == .texte) && !(coteACote && pliHorizontal == false) { barreFormat }
+                // Sur le Duo, la barre est dans la partie du haut ou de gauche, jamais sur la charnière.
+                if (coteACote || affichage == .texte) && !(coteACote && pliHorizontal != nil) { barreFormat }
             }
         }
         .preferredColorScheme(ApparenceEditeur(rawValue: apparence)?.schema)
@@ -417,6 +437,12 @@ struct EditeurDocumentView: View {
             ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
         }
         ToolbarItemGroup(placement: .primaryAction) {
+            if miniMac {
+                Button { documentEnHaut.toggle() } label: {
+                    Image(systemName: documentEnHaut ? "chevron.left.forwardslash.chevron.right" : "doc.richtext")
+                }
+                .accessibilityLabel(documentEnHaut ? tr("Le code en haut") : tr("Le document en haut"))
+            }
             Button { texte.vue?.undoManager?.undo() } label: { Image(systemName: "arrow.uturn.backward") }
                 .accessibilityLabel(tr("Annuler"))
             Button { texte.vue?.undoManager?.redo() } label: { Image(systemName: "arrow.uturn.forward") }

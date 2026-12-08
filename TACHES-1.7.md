@@ -251,10 +251,16 @@ modèles et la comparaison.
   maintenant la charnière comme le lecteur (`reservedRegions(.division)`) : **charnière verticale**,
   le code à gauche et l'aperçu à droite, chacun s'arrêtant au bord du pli, la barre de format sous
   le code seulement, et le sélecteur texte / côte à côte / aperçu passé à gauche de la barre du haut
-  (centré, il tombait sur la charnière) ; **charnière horizontale**, l'aperçu en haut et le code en
-  bas, la barre de format sous le code. Sans charnière (iPhone, iPad, Mac), rien ne change.
-  Essayé : Duo simulateur, ouvert à plat puis tourné. Reste : le vrai Duo, et le clavier en
-  charnière horizontale (il couvre la moitié basse, celle du code).
+  (centré, il tombait sur la charnière) ; **charnière horizontale, le Duo en mini Mac** (Patrick,
+  8/12/2026 : « il faut le clavier en bas et le code en haut avec option de visualiser le mode
+  document ») : le code en haut avec la barre de format juste au-dessus du pli, le clavier sur la
+  moitié du bas, où l'aperçu attend quand le clavier est fermé (le clavier ne pousse plus rien vers
+  le haut) ; un bouton de la barre (« Le document en haut » / « Le code en haut », gardé d'une
+  ouverture à l'autre) met le document rendu en haut : on écrit au clavier et le document se met à
+  jour au-dessus. Sans charnière (iPhone, iPad, Mac), rien ne change.
+  Essayé : Duo simulateur ouvert à plat, puis à demi ouvert et tourné (clavier à l'écran en bas,
+  code puis document en haut, frappe reprise dans le document). Reste : le vrai Duo, où le
+  simulateur ne montre pas la marge d'environ 82 points que le système met autour du pli en mini Mac.
 - **Historique des versions et retour à l'ouverture** (Patrick, 8/12/2026 : « un historique des
   modifications du fichier en édition et pouvoir revenir en arrière ou annuler les modifications
   depuis la dernière ouverture ») — fait, dans le menu « … » de l'éditeur :
