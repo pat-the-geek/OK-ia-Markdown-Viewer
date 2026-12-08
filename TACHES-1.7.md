@@ -220,6 +220,12 @@ modèles et la comparaison.
   adresse web et « Fichiers… » ; regarder Texte coloré et Solarized de près ; essais sur iPad
   (clavier matériel) et sur Mac ; l'aperçu met quelques secondes à rendre un document de 2 Mo ;
   une image web cassée laisse son bouton d'agrandissement flotter dans l'aperçu.
+- **« Nouveau document » : où le ranger** (Patrick, 8/12/2026 : « on doit pouvoir indiquer où on
+  le stocke ») — un sous-menu du bouton dossier : « Dans le coffre » (au mois en cours, comme
+  avant) ou « Ailleurs (Fichiers)… », un dossier choisi dans Fichiers (iCloud Drive, Sur l'iPad,
+  un partage, un fournisseur) ; sans coffre, « Nouveau document… » va droit à Fichiers. Le fichier
+  est rendu par son signet résolu, pour que l'éditeur puisse l'écrire ensuite. Essayé au simulateur
+  iPad : créé dans « Sur mon iPad », ouvert dans l'éditeur, la frappe enregistrée. Reste : le Mac.
 - **Private Cloud Compute en option** (Patrick, 8/12/2026 : « Ajoute l'option pcc ») — écrit,
   **éteint** :
   - un interrupteur « Private Cloud Compute » dans la fenêtre d'insertion, **désactivé par défaut

@@ -27,6 +27,8 @@ struct RootView: View {
     /// Le dossier d'import surveillé (option Analytic, Mac) : son réglage, puis le choix du dossier.
     @State private var reglageSurveille = false
     @State private var choisirSurveille = false
+    /// 1.7 : le même sélecteur de dossier, pour y créer un document (« Nouveau document » ailleurs).
+    @State private var nouveauIci = false
     @ObservedObject private var surveille = DossierSurveille.partage
     @ObservedObject private var achat = AchatAnalytic.partage
 
@@ -52,10 +54,17 @@ struct RootView: View {
                 onOpen: { importFolder = false; importOffice = false; showImporter = true },
                 onSample: { store.openSample() },
                 onRecent: { store.openRecent($0) },
-                onPickVault: { importFolder = true; importOffice = false; showImporter = true },
+                onPickVault: { importFolder = true; importOffice = false; nouveauIci = false; showImporter = true },
                 onOpenVault: { store.ouvrirRapportHorsFil($0) },
                 onOpenAnalyse: { store.ouvrirHorsFil(url: $0) }
             )
+            // 1.7 : « Nouveau document » ailleurs — le dossier où le créer. Ici, et pas avec les
+            // autres : la chaîne du corps dépasse ce que le compilateur vérifie à temps.
+            .onReceive(NotificationCenter.default.publisher(for: .okiaNouveauAilleurs)) { n in
+                guard n.estPour(store) else { return }
+                importFolder = true; importOffice = false; choisirSurveille = false; nouveauIci = true
+                showImporter = true
+            }
             .opacity(lecture ? 0 : 1)
             .allowsHitTesting(!lecture)
             .disabled(lecture)
@@ -100,6 +109,7 @@ struct RootView: View {
             case .success(let urls):
                 guard let url = urls.first else { return }
                 if choisirSurveille { choisirSurveille = false; surveille.choisir(url) }
+                else if nouveauIci { nouveauIci = false; store.nouveauDocument(dans: url) }
                 else if importFolder {
                     // ⚠️ Le coffre choisi s'arrête ici. La condition `importFolder, !setFolder(url)`
                     // laissait un choix RÉUSSI glisser jusqu'à `store.open(url:)`, qui lisait le
@@ -149,7 +159,7 @@ struct RootView: View {
         .confirmationDialog(surveille.nom.map { tr("Dossier surveillé : « %@ »", $0) } ?? tr("Aucun dossier surveillé"),
                             isPresented: $reglageSurveille, titleVisibility: .visible) {
             Button(surveille.nom == nil ? tr("Choisir un dossier…") : tr("Choisir un autre dossier…")) {
-                importFolder = true; importOffice = false; choisirSurveille = true; showImporter = true
+                importFolder = true; importOffice = false; nouveauIci = false; choisirSurveille = true; showImporter = true
             }
             if surveille.nom != nil {
                 Button(tr("Arrêter la surveillance"), role: .destructive) { surveille.arreter() }

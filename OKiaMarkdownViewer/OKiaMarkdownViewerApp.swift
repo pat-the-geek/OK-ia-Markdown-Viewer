@@ -28,6 +28,8 @@ extension Notification.Name {
     /// Tous les fichiers du coffre, par dossier (1.6) : Fichier ▸ Fichiers du coffre… sur Mac, la
     /// barre de l'accueil ailleurs.
     static let okiaFichiersCoffre = Notification.Name("okia.fichiersCoffre")
+    /// 1.7 : « Nouveau document » ailleurs que dans le coffre — choisir le dossier dans Fichiers.
+    static let okiaNouveauAilleurs = Notification.Name("okia.nouveauAilleurs")
 }
 
 /// Holds the currently displayed document and any load error.
@@ -751,6 +753,28 @@ final class DocumentStore: ObservableObject {
     private func finOuverture() {
         jetonOuverture = UUID()
         withAnimation(.easeOut(duration: 0.2)) { ouverture = nil }
+    }
+
+    /// 1.7 : « Nouveau document » — dans le coffre au mois en cours (`dossier` nil), ou dans un
+    /// dossier choisi dans Fichiers ; puis ouvert dans l'éditeur.
+    func nouveauDocument(dans dossier: URL? = nil) {
+        let titre = tr("Sans titre")
+        Task {
+            let resultat = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
+                Result {
+                    if let dossier { try EditionDocument.creerDans(dossier: dossier, titre: titre) }
+                    else { try EditionDocument.creerDansCoffre(titre: titre) }
+                }
+            }.value
+            switch resultat {
+            case .success(let u):
+                editionDemandee = u
+                ouvrirHorsFil(url: u)
+                vault.refresh()
+            case .failure(let e):
+                errorMessage = e.localizedDescription
+            }
+        }
     }
 
     /// Un fichier choisi dans une liste (les documents analysés), lu hors du fil principal.

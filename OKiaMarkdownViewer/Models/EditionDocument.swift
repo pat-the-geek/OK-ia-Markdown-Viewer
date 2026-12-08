@@ -39,9 +39,28 @@ enum EditionDocument {
         else { throw RangementDocuments.ErreurCoffre.injoignable }
         let dossier = RangementDocuments.dossierDansCoffre(racine)
         try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+        return try ecrireNouveau(contenuNeuf(titre), dans: dossier, base: titre)
+    }
+
+    /// « Nouveau document » ailleurs (Patrick, 8/12/2026 : « on doit pouvoir indiquer où on le
+    /// stocke ») : dans un dossier choisi dans Fichiers — iCloud Drive, Sur l'iPad, un partage, un
+    /// fournisseur. Rend le fichier par son signet résolu : l'accès du dossier s'arrête ici, et
+    /// l'éditeur doit pouvoir écrire le fichier ensuite.
+    nonisolated static func creerDans(dossier: URL, titre: String) throws -> URL {
+        let ouvert = dossier.startAccessingSecurityScopedResource()
+        defer { if ouvert { dossier.stopAccessingSecurityScopedResource() } }
+        let u = try ecrireNouveau(contenuNeuf(titre), dans: dossier, base: titre)
+        var perime = false
+        guard let signet = try? u.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil),
+              let resolu = try? URL(resolvingBookmarkData: signet, options: [], relativeTo: nil, bookmarkDataIsStale: &perime)
+        else { return u }
+        return resolu
+    }
+
+    /// L'en-tête que décrit `AGENTS.md` (`titre`, `date`), puis le titre.
+    nonisolated private static func contenuNeuf(_ titre: String) -> String {
         let jour = ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: [.withFullDate])
-        let texte = "---\ntitre: \(titre)\ndate: \(jour)\n---\n\n# \(titre)\n\n"
-        return try ecrireNouveau(texte, dans: dossier, base: titre)
+        return "---\ntitre: \(titre)\ndate: \(jour)\n---\n\n# \(titre)\n\n"
     }
 
     /// « Modifier une copie » : un document qu'on ne peut pas écrire (un exemple, une pièce jointe,

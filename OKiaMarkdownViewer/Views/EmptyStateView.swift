@@ -299,10 +299,22 @@ struct EmptyStateView: View {
                 .accessibilityLabel(tr("Fichiers du coffre"))
             }
             Menu {
-                // 1.7 : écrire un document, rangé dans le coffre au mois en cours.
+                // 1.7 : écrire un document, rangé dans le coffre au mois en cours, ou ailleurs : un
+                // dossier choisi dans Fichiers (Patrick, 8/12/2026).
                 if vault.folderName != nil && ModeCoffre.courant != .client {
-                    Button { nouveauDocument() } label: {
+                    Menu {
+                        Button { store.nouveauDocument() } label: {
+                            Label(tr("Dans le coffre"), systemImage: "archivebox")
+                        }
+                        Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
+                            Label(tr("Ailleurs (Fichiers)…"), systemImage: "folder")
+                        }
+                    } label: {
                         Label(tr("Nouveau document"), systemImage: "square.and.pencil")
+                    }
+                } else if ModeCoffre.courant != .client {
+                    Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
+                        Label(tr("Nouveau document…"), systemImage: "square.and.pencil")
                     }
                 }
                 Button(action: onOpen) { Label(tr("Ouvrir un fichier"), systemImage: "folder") }
@@ -343,24 +355,6 @@ struct EmptyStateView: View {
             case .success(let copie):
                 store.editionDemandee = copie
                 store.ouvrirHorsFil(url: copie)
-                vault.refresh()
-            case .failure(let e):
-                store.errorMessage = e.localizedDescription
-            }
-        }
-    }
-
-    /// 1.7 : un document neuf dans `coffre md viewer/AAAA/MM/`, ouvert dans l'éditeur.
-    private func nouveauDocument() {
-        let titre = tr("Sans titre")
-        Task {
-            let resultat = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
-                Result { try EditionDocument.creerDansCoffre(titre: titre) }
-            }.value
-            switch resultat {
-            case .success(let u):
-                store.editionDemandee = u
-                store.ouvrirHorsFil(url: u)
                 vault.refresh()
             case .failure(let e):
                 store.errorMessage = e.localizedDescription
