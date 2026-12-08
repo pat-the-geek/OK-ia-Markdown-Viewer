@@ -1314,13 +1314,29 @@
     return paletteDiagrammes;
   }
 
+  /* Les dessins se suivent : un redessin (la traduction, son retour) attend la fin du dessin en
+     cours, au lieu de reprendre un bloc à moitié fait. */
+  var mermaidEnCours = Promise.resolve();
   function renderMermaid(container, title) {
-    var blocks = Array.prototype.slice.call(container.querySelectorAll('pre.mermaid'));
+    var suite = mermaidEnCours.then(function () { return dessinerMermaid(container, title); });
+    mermaidEnCours = suite.catch(function () {});
+    return suite;
+  }
+
+  function dessinerMermaid(container, title) {
+    // Seuls les blocs encore à dessiner : un diagramme déjà dessiné (Mermaid l'a marqué
+    // `data-processed`) reste tel quel. Le reprendre faisait de son SVG la source — le texte
+    // de son style, « #mermaid-…{font-family… », s'affichait à la place du diagramme dès que la
+    // traduction redessinait un autre diagramme de la page (Patrick, 8/12/2026).
+    var blocks = Array.prototype.slice.call(container.querySelectorAll('pre.mermaid'))
+      .filter(function (pre) { return !pre.hasAttribute('data-processed'); });
     if (!blocks.length) return Promise.resolve();
 
     // Keep original source for recoloring; normalize palette before run.
     blocks.forEach(function (pre) {
-      var src = pre.textContent;
+      // Un bloc qui porte déjà un dessin (rendu interrompu) se redessine depuis sa source.
+      var src = pre.querySelector('svg') && pre.hasAttribute('data-okia-src')
+        ? pre.getAttribute('data-okia-src') : pre.textContent;
       pre.setAttribute('data-okia-src', src);
       var repare = reparerXychart(src);
       var sankey = reparerSankey(repare);
