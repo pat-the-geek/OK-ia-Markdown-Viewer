@@ -18,6 +18,14 @@ enum HistoriqueEdition {
         case auto
         /// Juste avant un retour à une autre version : le retour s'annule par là.
         case avantRetour = "retour"
+        /// Sur le Mac : le texte du fichier, juste avant qu'un appareil relié écrive le sien par-dessus
+        /// alors qu'il avait changé depuis (`OutilsAppareils`, 1.7).
+        case remplacee
+    }
+
+    /// L'empreinte d'un texte : ce qu'un appareil relié connaît de la version du Mac.
+    nonisolated static func empreinte(_ texte: String) -> String {
+        SHA256.hash(data: Data(texte.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
     struct Version: Identifiable, Sendable, Hashable {

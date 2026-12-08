@@ -44,6 +44,17 @@ enum OutilsAppareils {
                                "key": .texte("La clé du document annoté (IdentiteDocument)."),
                                "block": .texte("Le bloc d'annotations (commentaire md-viewer-annotations).")],
                   requis: ["id", "key", "block"], ecrit: true),
+        // 1.7 (Patrick, 8/12/2026 : « On doit pouvoir créer un fichier dans le coffre ») : un
+        // appareil relié crée un document dans le coffre du Mac et l'écrit dans son éditeur.
+        MCP.Outil("mdviewer_app_new_document", "Nouveau document",
+                  "Pour les appareils reliés : un nouveau document dans le coffre du Mac, au mois en cours, avec l'en-tête titre et date (1.7) ; rend son identifiant, son texte et sa date. Jamais pour un assistant.",
+                  proprietes: ["title": .texte("Le titre.")], requis: ["title"], ecrit: true),
+        MCP.Outil("mdviewer_app_write_document", "Écrire un document",
+                  "Pour les appareils reliés : le texte de l'éditeur de l'appareil, à la place de celui d'un document du coffre du Mac, son bloc d'annotations gardé (1.7). Si le fichier a changé depuis la version que l'appareil connaissait (`base`), le texte qu'il remplace est d'abord gardé dans l'historique des versions du Mac. Jamais pour un assistant.",
+                  proprietes: ["id": .texte("L'identifiant du document (« coffre:… »)."),
+                               "base": .texte("L'empreinte SHA-256 du texte, sans annotations, de la version du Mac que l'appareil connaissait."),
+                               "text": .texte("Le texte, sans le bloc d'annotations.")],
+                  requis: ["id", "text"], ecrit: true),
         MCP.Outil("mdviewer_app_set_entities_tag", "Garder le diagramme des entités",
                   "Pour les appareils reliés : la balise du diagramme des entités (`<!-- okia:entites -->`, 1.6), écrite sous le titre des entités du fichier du Mac. Jamais pour un assistant.",
                   proprietes: ["id": .texte("L'identifiant du document."),
@@ -79,6 +90,13 @@ enum OutilsAppareils {
                 return (MCP.erreurOutil("Paramètres « id », « key » et « block » requis."), nil)
             }
             return (await ecrireAnnotations(id, cle: cle, bloc: bloc), id)
+        case "mdviewer_app_new_document":
+            return (await nouveauDocument(a["title"]?.texteOuNil ?? tr("Sans titre")), nil)
+        case "mdviewer_app_write_document":
+            guard let id = a["id"]?.texteOuNil, let texte = a["text"]?.texteOuNil else {
+                return (MCP.erreurOutil("Paramètres « id » et « text » requis."), nil)
+            }
+            return (await ecrireDocument(id, base: a["base"]?.texteOuNil, texte: texte), id)
         case "mdviewer_app_set_entities_tag":
             guard let id = a["id"]?.texteOuNil, let json = a["json"]?.texteOuNil else {
                 return (MCP.erreurOutil("Paramètres « id » et « json » requis."), nil)
@@ -296,6 +314,71 @@ enum OutilsAppareils {
             }
             // La date lue sur le disque : `resourceValues` rendait celle d'avant l'écriture (mise en
             // cache par l'URL), et l'appareil retéléchargeait le document pour rien.
+            if resultat["written"] as? Bool == true,
+               let m = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date {
+                resultat["modified"] = m.timeIntervalSince1970
+            }
+            return resultat
+        }.value
+        return MCP.contenuAppareil(r)
+    }
+
+    /// 1.7 : un nouveau document dans le coffre, pour un appareil relié — comme « Nouveau document »
+    /// sur le Mac (`EditionDocument.creerDansCoffre`). Son identifiant est celui que la liste lui
+    /// donnera (« coffre:<dossier>/<nom> ») : la liste est relue tout de suite.
+    private static func nouveauDocument(_ titre: String) async -> Data {
+        let r = await Task.detached(priority: .userInitiated) { () -> Result<[String: Any], Error> in
+            Result {
+                let u = try EditionDocument.creerDansCoffre(titre: titre)
+                guard let racine = RangementDocuments.racineCoffre() else { throw RangementDocuments.ErreurCoffre.aucun }
+                let acces = racine.startAccessingSecurityScopedResource()
+                defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+                let base = racine.standardizedFileURL.resolvingSymlinksInPath().path
+                let chemin = u.standardizedFileURL.resolvingSymlinksInPath().path
+                guard chemin.hasPrefix(base + "/") else { throw RangementDocuments.ErreurCoffre.injoignable }
+                let relatif = String(chemin.dropFirst(base.count + 1))
+                let dossier = (relatif as NSString).deletingLastPathComponent
+                var reponse: [String: Any] = ["id": "coffre:" + dossier + "/" + u.lastPathComponent,
+                                              "markdown": try String(contentsOf: u, encoding: .utf8)]
+                if let m = (try? FileManager.default.attributesOfItem(atPath: u.path))?[.modificationDate] as? Date {
+                    reponse["modified"] = m.timeIntervalSince1970
+                }
+                return reponse
+            }
+        }.value
+        switch r {
+        case .failure(let e): return MCP.erreurOutil(e.localizedDescription)
+        case .success(let reponse):
+            await listeAJour(force: true)
+            return MCP.contenuAppareil(reponse)
+        }
+    }
+
+    /// 1.7 : le texte écrit dans l'éditeur d'un appareil relié, à la place de celui du fichier — son
+    /// bloc d'annotations gardé, comme l'éditeur du Mac (`SessionEdition`). Le dernier qui écrit
+    /// l'emporte ; si le fichier avait changé depuis la version que l'appareil connaissait (`base`),
+    /// le texte remplacé est gardé dans l'historique des versions du Mac : rien ne se perd.
+    private static func ecrireDocument(_ id: String, base: String?, texte: String) async -> Data {
+        guard id.hasPrefix("coffre:") else { return MCP.erreurOutil("Seul un document du coffre s'écrit.") }
+        guard let (url, racine) = await emplacement(id) else { return MCP.erreurOutil("Document inconnu.") }
+        let r = await Task.detached(priority: .userInitiated) { () -> [String: Any] in
+            let acces = racine.startAccessingSecurityScopedResource()
+            defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+            var resultat: [String: Any] = ["written": false]
+            var erreur: NSError?
+            NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &erreur) { cible in
+                if let octets = try? Data(contentsOf: cible) {
+                    let actuel = AnnotationsIntegrees.sans(MarkdownLoader.decode(octets))
+                    if actuel == texte { resultat["written"] = true; return }
+                    if let base, HistoriqueEdition.empreinte(actuel) != base {
+                        HistoriqueEdition.garder(actuel, pour: url, sorte: .remplacee)
+                        resultat["replaced"] = true
+                    }
+                }
+                let avecBloc = AnnotationsIntegrees.reporter(texte, depuis: cible)
+                do { try avecBloc.write(to: cible, atomically: true, encoding: .utf8) } catch { resultat["reason"] = "write"; return }
+                resultat["written"] = true
+            }
             if resultat["written"] as? Bool == true,
                let m = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date {
                 resultat["modified"] = m.timeIntervalSince1970

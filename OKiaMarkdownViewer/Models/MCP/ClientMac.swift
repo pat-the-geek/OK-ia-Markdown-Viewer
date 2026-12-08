@@ -474,6 +474,11 @@ final class ClientMac: ObservableObject {
                             chercher: chercher) { [weak self] in
             guard let self else { return nil }
             let copie = await Task.detached { Self.dateDuCache(local) }.value
+            // 1.7 : écrite ici dans l'éditeur et pas encore reçue par le Mac — elle est la plus récente.
+            if copie != nil, Self.texteEnAttente(id) {
+                Task.detached { Self.noterOuverture(id) }
+                return (local, nil)
+            }
             if let modifie, let m = copie, abs(m.timeIntervalSince(modifie)) < 1 {
                 Task.detached { Self.noterOuverture(id) }
                 return (local, nil)
@@ -588,7 +593,7 @@ final class ClientMac: ObservableObject {
             // Ceux qui manquent ici, ou d'une autre version : comptés d'abord, pour la progression.
             let aTelecharger = await Task.detached(priority: .utility) { () -> [RechercheCoffre.Fiche] in
                 fiches.filter { f in
-                    guard let local = Self.cheminCache(f.id) else { return false }
+                    guard let local = Self.cheminCache(f.id), !Self.texteEnAttente(f.id) else { return false }
                     return Self.dateDuCache(local).map { abs($0.timeIntervalSince(f.modifie)) >= 1 } ?? true
                 }
             }.value
@@ -659,6 +664,8 @@ final class ClientMac: ObservableObject {
     /// file ; ce qui n'a pas pu partir (Mac injoignable) y reste.
     func envoyerAnnotationsEnAttente() async {
         guard actif else { return }
+        // Les textes d'abord : les annotations d'un document réécrit portent la clé du nouveau texte.
+        await envoyerTextesEnAttente()
         await envoyerBalisesEnAttente()
         for (id, a) in Self.annotationsEnAttente() {
             guard let r = try? await appeler("mdviewer_app_set_annotations", ["id": id, "key": a.cle, "block": a.bloc]) else { return }
@@ -673,6 +680,92 @@ final class ClientMac: ObservableObject {
             print("[client] annotations de", id, ":", r)
             #endif
         }
+    }
+
+    // MARK: - Les documents créés et écrits ici (1.7)
+
+    /// « Nouveau document » dans le coffre, depuis un appareil relié (Patrick, 8/12/2026 : « On doit
+    /// pouvoir créer un fichier dans le coffre ») : le Mac le crée dans son coffre, au mois en cours ;
+    /// sa copie arrive ici et s'ouvre dans l'éditeur. Le Mac injoignable : rien n'est créé.
+    func creerDocument(titre: String, store: DocumentStore) {
+        Task {
+            do {
+                let r = try await appeler("mdviewer_app_new_document", ["title": titre])
+                guard let id = r["id"] as? String, let local = Self.cheminCache(id) else {
+                    throw Erreur.reponse("Réponse illisible du Mac.")
+                }
+                try await Task.detached(priority: .userInitiated) { try Self.ranger(r, dans: local) }.value
+                store.editionDemandee = local
+                store.ouvrirHorsFil(url: local)
+                await synchroniser()
+            } catch {
+                store.errorMessage = tr("Le Mac n’a pas pu créer le document : %@", error.localizedDescription)
+            }
+        }
+    }
+
+    nonisolated private static let cleTextes = "okia.client.textesEnAttente"
+    /// `base` : l'empreinte du texte de la dernière version que le Mac a reçue de cet appareil (ou
+    /// qu'il lui a donnée).
+    private struct TexteAEnvoyer: Codable { var base: String; var texte: String }
+    private var envoiTextes = false
+    private var envoiTextesARefaire = false
+
+    /// Un document du Mac écrit dans l'éditeur de cet appareil (sa copie en cache) : le texte part au
+    /// Mac, qui l'écrit dans son fichier. Le Mac injoignable, il attend la synchronisation suivante ;
+    /// le dernier texte d'un document l'emporte. `avant` : le texte que l'éditeur croyait sur le disque.
+    func envoyerTexte(fichier: URL, avant: String, texte: String) {
+        guard let id = Self.idDuCache(fichier), id.hasPrefix("coffre:") else { return }
+        var attente = Self.textesEnAttente()
+        attente[id] = TexteAEnvoyer(base: attente[id]?.base ?? HistoriqueEdition.empreinte(avant), texte: texte)
+        Self.garderTextes(attente)
+        Task { await envoyerTextesEnAttente() }
+    }
+
+    /// Un texte écrit ici attend-il de partir au Mac ? Sa copie en cache est alors la plus récente.
+    nonisolated static func texteEnAttente(_ id: String) -> Bool { textesEnAttente()[id] != nil }
+
+    nonisolated private static func textesEnAttente() -> [String: TexteAEnvoyer] {
+        (UserDefaults.standard.data(forKey: cleTextes)).flatMap { try? JSONDecoder().decode([String: TexteAEnvoyer].self, from: $0) } ?? [:]
+    }
+
+    nonisolated private static func garderTextes(_ t: [String: TexteAEnvoyer]) {
+        if t.isEmpty { UserDefaults.standard.removeObject(forKey: cleTextes) }
+        else if let d = try? JSONEncoder().encode(t) { UserDefaults.standard.set(d, forKey: cleTextes) }
+    }
+
+    /// Envoie ce qui attend, un envoi à la fois. Écrit là-bas : le texte quitte la file (un texte
+    /// plus récent y reste, avec la nouvelle base), et la copie d'ici prend la date du Mac. Refusé
+    /// (document inconnu du Mac) : il quitte aussi la file. Le Mac injoignable : tout reste.
+    func envoyerTextesEnAttente() async {
+        guard actif else { return }
+        if envoiTextes { envoiTextesARefaire = true; return }
+        envoiTextes = true
+        defer { envoiTextes = false }
+        repeat {
+            envoiTextesARefaire = false
+            for (id, t) in Self.textesEnAttente() {
+                let r: [String: Any]
+                do {
+                    r = try await appeler("mdviewer_app_write_document", ["id": id, "base": t.base, "text": t.texte], delai: 60)
+                } catch Erreur.reponse(let m) where m.contains("inconnu") {
+                    var attente = Self.textesEnAttente(); attente[id] = nil; Self.garderTextes(attente)
+                    continue
+                } catch { return }
+                var attente = Self.textesEnAttente()
+                if r["written"] as? Bool == true {
+                    if attente[id]?.texte == t.texte { attente[id] = nil }
+                    else { attente[id]?.base = HistoriqueEdition.empreinte(t.texte) }
+                    if let m = r["modified"] as? Double, attente[id] == nil, let local = Self.cheminCache(id) {
+                        try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: m)], ofItemAtPath: local.path)
+                    }
+                }
+                Self.garderTextes(attente)
+                #if DEBUG
+                print("[client] texte de", id, ":", r)
+                #endif
+            }
+        } while envoiTextesARefaire
     }
 
     // MARK: - Le diagramme des entités, gardé dans le fichier du Mac (1.6)

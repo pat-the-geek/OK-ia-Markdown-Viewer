@@ -71,6 +71,7 @@ struct HistoriqueVersionsView: View {
         case .ouverture: tr("À l’ouverture du document")
         case .auto: tr("Pendant l’écriture")
         case .avantRetour: tr("Avant un retour en arrière")
+        case .remplacee: tr("Avant une écriture depuis un appareil relié")
         }
     }
 }

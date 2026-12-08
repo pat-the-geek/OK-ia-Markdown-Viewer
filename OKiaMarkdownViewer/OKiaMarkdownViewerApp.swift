@@ -759,6 +759,11 @@ final class DocumentStore: ObservableObject {
     /// dossier choisi dans Fichiers ; puis ouvert dans l'éditeur.
     func nouveauDocument(dans dossier: URL? = nil) {
         let titre = tr("Sans titre")
+        // Relié au coffre du Mac (1.7) : le Mac le crée dans son coffre.
+        if dossier == nil, ModeCoffre.courant == .client {
+            ClientMac.partage.creerDocument(titre: titre, store: self)
+            return
+        }
         Task {
             let resultat = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
                 Result {

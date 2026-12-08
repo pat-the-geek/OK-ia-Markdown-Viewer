@@ -24,7 +24,10 @@ enum EditionDocument {
     @MainActor
     static func modifiable(_ d: MarkdownDocument) -> Bool {
         guard NotesOrateur.modifiable(d), let u = d.sourceURL else { return false }
-        return ClientMac.idDuCache(u) == nil
+        // Un document du coffre du Mac, sur un appareil relié : sa copie s'écrit ici et part au Mac
+        // (1.7). Pas un document analysé : il n'est pas dans le coffre.
+        guard let id = ClientMac.idDuCache(u) else { return true }
+        return id.hasPrefix("coffre:") && ModeCoffre.courant == .client
     }
 
     /// « Nouveau document » : un fichier dans `coffre md viewer/AAAA/MM/` du coffre, avec l'en-tête
@@ -397,6 +400,10 @@ final class SessionEdition: ObservableObject {
             autre = autreVersion
             etat = .conflit
         case .success(nil):
+            // 1.7 : la copie d'un document du Mac, sur un appareil relié — le texte part au Mac.
+            if let attendu, ClientMac.idDuCache(u) != nil {
+                ClientMac.partage.envoyerTexte(fichier: u, avant: attendu, texte: texte)
+            }
             dernierConnu = texte
             // L'historique : une version toutes les quelques minutes d'écriture.
             if Date().timeIntervalSince(derniereVersion) > HistoriqueEdition.intervalle {

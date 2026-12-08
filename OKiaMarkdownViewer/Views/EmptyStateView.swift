@@ -343,10 +343,10 @@ struct EmptyStateView: View {
     /// comment créer un nouveau fichier ») — il n'était que dans le menu du bouton dossier, qui
     /// s'ouvre par un appui long (le toucher ouvre un fichier). Le menu s'ouvre au toucher.
     /// Un « + » (Patrick, 8/12/2026, Duo replié) : le ✎ se confondait avec le surligneur, juste au-dessus.
-    /// Relié au Mac (client) : le coffre du Mac ne s'écrit pas d'ici, le « + » crée dans Fichiers
-    /// (Patrick, 8/12/2026, build 256 : pas de « + » sur son Duo relié).
+    /// Relié au Mac (client) : « Dans le coffre » le fait créer par le Mac, dans son coffre (Patrick,
+    /// 8/12/2026 : « On doit pouvoir créer un fichier dans le coffre »).
     @ViewBuilder private var boutonNouveau: some View {
-        if vault.folderName != nil && ModeCoffre.courant != .client {
+        if vault.folderName != nil || ModeCoffre.courant == .client {
             Menu {
                 Button { store.nouveauDocument() } label: {
                     Label(tr("Dans le coffre"), systemImage: "archivebox")
@@ -723,11 +723,11 @@ private struct BandeauAnalyseAssistant: View {
 /// 1.7 : « Nouveau document », le même menu partout — l'accueil, et le lecteur (Patrick, 8/12/2026,
 /// sur le Duo replié : « Je ne vois pas comment créer un nouveau fichier »). Dans le coffre (au mois
 /// en cours) ou ailleurs, un dossier choisi dans Fichiers ; sans coffre, droit à Fichiers. Relié au
-/// coffre du Mac (client), droit à Fichiers aussi : le coffre du Mac ne s'écrit pas d'ici.
+/// coffre du Mac (client), « Dans le coffre » le fait créer par le Mac.
 struct ElementsNouveauDocument: View {
     @ObservedObject var store: DocumentStore
     var body: some View {
-        if store.vault.folderName != nil && ModeCoffre.courant != .client {
+        if store.vault.folderName != nil || ModeCoffre.courant == .client {
             Menu {
                 Button { store.nouveauDocument() } label: {
                     Label(tr("Dans le coffre"), systemImage: "archivebox")
