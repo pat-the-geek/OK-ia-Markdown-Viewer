@@ -109,4 +109,64 @@ enum CarteDesLieux {
         l.append("```")
         return l.joined(separator: "\n")
     }
+
+    // MARK: Une carte collée sans son bloc
+
+    /// Les clés d'un bloc `leaflet` (celles que `render.js` lit, et `id`).
+    nonisolated private static let clesLeaflet: Set<String> = ["id", "lat", "long", "defaultzoom", "zoom", "minzoom",
+                                                    "maxzoom", "height", "tileserver", "tiles", "marker", "markers"]
+
+    /// Un texte où des lignes `id:` / `marker:` sont arrivées sans leurs accents graves, entourées
+    /// d'un bloc ` ```leaflet ` ; `nil` s'il n'y en a pas. Patrick, 8/12/2026 : Siri rend bien le
+    /// fichier du prompt carte, mais chaque bloc de code a son bouton Copier, qui ne copie que
+    /// l'intérieur — les lignes collées dans md Viewer restaient du texte. Une suite de lignes
+    /// n'est prise que si chacune est une clé du bloc et qu'au moins une est un `marker:` à deux
+    /// nombres ; rien n'est touché dans un bloc de code ni dans l'en-tête.
+    nonisolated static func entourerCartesNues(_ texte: String) -> String? {
+        let lignes = texte.components(separatedBy: "\n")
+        func cle(_ l: String) -> String? {
+            let t = l.trimmingCharacters(in: .whitespaces)
+            guard let deux = t.firstIndex(of: ":") else { return nil }
+            let k = t[..<deux].lowercased()
+            return clesLeaflet.contains(k) && !t[t.index(after: deux)...].trimmingCharacters(in: .whitespaces).isEmpty ? k : nil
+        }
+        func repere(_ l: String) -> Bool {
+            guard let k = cle(l), k == "marker" || k == "markers" else { return false }
+            let n = l.range(of: #"-?\d+(\.\d+)?\s*,\s*-?\d+(\.\d+)?"#, options: .regularExpression)
+            return n != nil
+        }
+        var sortie: [String] = []
+        var change = false
+        var i = 0
+        var dansCode = false
+        // L'en-tête YAML, s'il ouvre le texte, est recopié tel quel.
+        if lignes.first?.trimmingCharacters(in: .whitespaces) == "---",
+           let fin = lignes.dropFirst().firstIndex(where: { $0.trimmingCharacters(in: .whitespaces) == "---" }) {
+            sortie.append(contentsOf: lignes[0...fin]); i = fin + 1
+        }
+        while i < lignes.count {
+            let l = lignes[i]
+            let t = l.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("```") || t.hasPrefix("~~~") { dansCode.toggle(); sortie.append(l); i += 1; continue }
+            if !dansCode, cle(l) != nil {
+                var j = i
+                while j < lignes.count, cle(lignes[j]) != nil { j += 1 }
+                let suite = Array(lignes[i..<j])
+                if suite.contains(where: repere) {
+                    if let der = sortie.last, !der.trimmingCharacters(in: .whitespaces).isEmpty { sortie.append("") }
+                    sortie.append("```leaflet")
+                    sortie.append(contentsOf: suite.map { $0.trimmingCharacters(in: .whitespaces) })
+                    sortie.append("```")
+                    if j < lignes.count, !lignes[j].trimmingCharacters(in: .whitespaces).isEmpty { sortie.append("") }
+                    change = true
+                } else {
+                    sortie.append(contentsOf: suite)
+                }
+                i = j
+                continue
+            }
+            sortie.append(l); i += 1
+        }
+        return change ? sortie.joined(separator: "\n") : nil
+    }
 }

@@ -10,6 +10,10 @@ Viewer editor, select it and tap **Map** (Maps looks them up).
 
 The prompt asks for no center and no zoom: without them, md Viewer fits the map to all the places.
 
+Siri's **Copy** button copies only the inside of a code block, without its ` ``` ` lines. No
+matter: pasted into the md Viewer editor, bare `id:` and `marker:` lines are put back into a
+` ```leaflet ` block (since 1.7).
+
 ---
 
 `````text

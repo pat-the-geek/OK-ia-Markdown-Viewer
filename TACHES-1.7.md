@@ -371,6 +371,17 @@ modèles et la comparaison.
   Essayé au simulateur Duo plié, clavier ouvert : les quatre entrées tiennent, le sous-menu
   Insérer montre Diagramme et Carte (la liste des entités en faisant défiler), le bouton Carte de
   la barre insère la carte. Mac compilé.
+- **Une carte de Siri collée sans son bloc** (Patrick, 8/12/2026, après le prompt carte : il a
+  collé d'abord `id: carte` et trois lignes `marker:`, puis le titre et la phrase, chacun à part)
+  — Siri affiche bien tout le fichier, mais son bouton Copier ne copie que l'intérieur de chaque
+  bloc de code : les lignes ` ```leaflet ` et ` ``` ` se perdent et le lecteur montre du texte.
+  Fait : au collage dans l'éditeur, une suite de lignes de clés Leaflet (`id`, `lat`, `long`,
+  `zoom`, `marker`…) qui contient au moins un repère à deux nombres est entourée de
+  ` ```leaflet ` … ` ``` `, avec une ligne vide autour ; le front matter et les blocs déjà
+  fermés ne sont pas touchés (`CarteDesLieux.entourerCartesNues`). Le lecteur, lui, reste au
+  format d'Obsidian : un bloc nu dans un fichier n'est pas réparé. La note est aussi dans
+  docs/PROMPT-CARTE(.en).md. Essayé au simulateur Duo plié : les trois lignes de Patrick collées
+  sous sa phrase donnent la carte de Fribourg, du Cervin et de Genève. Mac compilé.
 - **Historique des versions et retour à l'ouverture** (Patrick, 8/12/2026 : « un historique des
   modifications du fichier en édition et pouvoir revenir en arrière ou annuler les modifications
   depuis la dernière ouverture ») — fait, dans le menu « … » de l'éditeur :

@@ -10,6 +10,10 @@ dans l'éditeur de md Viewer, la sélectionner et toucher **Carte** (Plans les c
 
 Le prompt ne demande ni centre ni zoom : sans eux, md Viewer cadre la carte sur tous les lieux.
 
+Le bouton **Copier** de Siri ne copie que l'intérieur d'un bloc de code, sans ses lignes ` ``` `.
+Pas grave : collées dans l'éditeur de md Viewer, des lignes `id:` et `marker:` seules sont
+remises dans un bloc ` ```leaflet ` (depuis la 1.7).
+
 ---
 
 `````text

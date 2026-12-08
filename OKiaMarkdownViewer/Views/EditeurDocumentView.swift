@@ -2355,6 +2355,18 @@ final class VueTexteMarkdown: UITextView {
             surRemplacement?(r, lien)
             return
         }
+        // 1.7 : des lignes `id:` / `marker:` copiées sans leurs accents graves (le bouton Copier
+        // d'un bloc de code chez Siri) se collent en carte (`CarteDesLieux.entourerCartesNues`).
+        if UIPasteboard.general.hasStrings, let c = UIPasteboard.general.string,
+           let carte = CarteDesLieux.entourerCartesNues(c) {
+            let ns = text as NSString
+            var t = carte
+            if r.location > 0, ns.character(at: r.location - 1) != 10 { t = "\n" + t }
+            let apres = NSMaxRange(r)
+            if apres < ns.length, ns.character(at: apres) != 10 { t += "\n" }
+            surRemplacement?(r, t)
+            return
+        }
         if imageSeule, let p = UIPasteboard.general.itemProviders.first(where: {
             $0.hasItemConformingToTypeIdentifier(UTType.image.identifier)
         }) {
