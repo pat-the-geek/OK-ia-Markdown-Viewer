@@ -275,6 +275,13 @@ modèles et la comparaison.
   largeur du texte se remesure une demi-seconde après un changement de pliure. Essayé au
   simulateur : ouvert en mini Mac, page du haut et page du bas sur 669 points ; livre tenu
   ouvert puis tourné, et retour. Reste : le vrai Duo.
+- **La carte d'un document modifié se met à jour** (Patrick, 8/12/2026, capture du Duo : la carte
+  restait « Sans titre », vide, après l'écriture ; « La vignette du document modifié doit être mise
+  à jour ») : l'accueil gardait l'aperçu en mémoire tant que l'app tournait. Chaque enregistrement
+  de l'éditeur refait l'aperçu (titre, premières lignes, vignette), sous le chemin du fichier et,
+  sur un appareil relié, sous l'identifiant du document du Mac ; la carte se redessine. Essayé au
+  simulateur : « Bon » écrit dans un document, la carte le montre au retour à l'accueil. Reste :
+  le vrai Duo relié au Mac.
 - **Historique des versions et retour à l'ouverture** (Patrick, 8/12/2026 : « un historique des
   modifications du fichier en édition et pouvoir revenir en arrière ou annuler les modifications
   depuis la dernière ouverture ») — fait, dans le menu « … » de l'éditeur :

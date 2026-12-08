@@ -49,6 +49,12 @@ struct ApercuDocument {
     var cleAncienne: String?
 }
 
+extension Notification.Name {
+    /// 1.7 : l'aperçu d'un document a été refait (`ApercusDocuments.renouveler`) ; `cles` dans
+    /// `userInfo`.
+    static let okiaApercuRenouvele = Notification.Name("okiaApercuRenouvele")
+}
+
 /// Les aperçus, calculés hors du fil principal et gardés : en mémoire, et sur le disque (le dossier
 /// des caches, une fiche et une vignette par chemin). La fiche garde la date de modification du
 /// document : un document qui change est relu, et sa vignette remplace l'ancienne. Un document
@@ -62,6 +68,49 @@ final class ApercusDocuments {
     /// sortent de l'écran et reviennent, et chacune repartait vide le temps d'un aller-retour
     /// (Patrick, 13/11/2026 : « ça colle un peu dans la navigation dans la liste des fichiers »).
     private var parCarte: [String: String] = [:]
+
+    /// 1.7 : un document que l'éditeur vient d'enregistrer. Son aperçu se refait tout de suite, et sa
+    /// carte se redessine : la mémoire gardait l'ancien tant que l'app tournait (Patrick, 8/12/2026 :
+    /// « La vignette du document modifié doit être mise à jour »).
+    func renouveler(_ url: URL, racine: URL?) {
+        var cles = [url.path]
+        if let id = ClientMac.idDuCache(url) { cles.append("id:" + id) }
+        let toutes = cles
+        Task {
+            let a = await Task.detached(priority: .utility) { () -> ApercuDocument? in
+                guard let a = Self.relire(url, racine: racine) else { return nil }
+                if let i = a.image { for cle in toutes { await Cadrage.calculer(i, cle: cle) } }
+                return a
+            }.value
+            guard let a else { return }
+            for cle in toutes { memoire[cle] = a }
+            NotificationCenter.default.post(name: .okiaApercuRenouvele, object: nil, userInfo: ["cles": toutes])
+        }
+    }
+
+    /// L'aperçu gardé en mémoire sous cette clé (un chemin, ou « id: » et l'identifiant du Mac).
+    func enMemoire(_ cle: String) -> ApercuDocument? { memoire[cle] }
+
+    /// L'aperçu d'un document tel qu'il est sur le disque, sans passer par les caches.
+    nonisolated private static func relire(_ url: URL, racine: URL?) -> ApercuDocument? {
+        let fichier = url.startAccessingSecurityScopedResource()
+        let coffre = racine.flatMap { r in
+            url.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
+        }
+        defer {
+            if fichier { url.stopAccessingSecurityScopedResource() }
+            coffre?.stopAccessingSecurityScopedResource()
+        }
+        guard let donnees = try? Data(contentsOf: url), let texte = String(data: donnees, encoding: .utf8) else { return nil }
+        var a = lire(texte, nom: url.deletingPathExtension().lastPathComponent)
+        a.cleAnnotations = IdentiteDocument.cle(fichier: url, octets: donnees)
+        a.cleAncienne = IdentiteDocument.cleAncienne(fichier: url, octets: donnees)
+        if let source = premiereImage(texte, dossier: url.deletingLastPathComponent()),
+           let image = charger(source).flatMap({ reduire($0) }) {
+            a.image = prete(image)
+        }
+        return a
+    }
 
     /// L'aperçu déjà calculé pour cette carte, sans attendre.
     func connu(carte: String) -> (apercu: ApercuDocument, chemin: String)? {
@@ -641,6 +690,12 @@ struct CarteDocument<Menu: View>: View {
         }
         .buttonStyle(.plain)
         .contextMenu(menuItems: menu)
+        // 1.7 : le document vient d'être enregistré dans l'éditeur — son nouvel aperçu.
+        .onReceive(NotificationCenter.default.publisher(for: .okiaApercuRenouvele)) { n in
+            guard let cles = n.userInfo?["cles"] as? [String], !cleCadrage.isEmpty, cles.contains(cleCadrage),
+                  let a = ApercusDocuments.partage.enMemoire(cleCadrage) else { return }
+            apercu = a
+        }
         .task {
             if let apercuID {
                 guard apercu == nil else { return }

@@ -411,6 +411,8 @@ final class SessionEdition: ObservableObject {
                 Task.detached(priority: .utility) { HistoriqueEdition.garder(texte, pour: u, sorte: .auto) }
             }
             NotesOrateur.retenir(texte, pour: u)
+            // La carte du document, à l'accueil : son titre, ses premières lignes, sa vignette.
+            ApercusDocuments.partage.renouveler(u, racine: racine)
             // Les annotations suivent la nouvelle version : leur clé est l'empreinte du texte.
             let document = MarkdownDocument(filename: nom, text: texte, sourceURL: u)
             let nouvelle = IdentiteDocument(document).cle
