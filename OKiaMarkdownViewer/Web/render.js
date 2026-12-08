@@ -1267,6 +1267,43 @@
     });
   }
 
+  /* Le Sankey de Mermaid n'accepte que l'ASCII dans ses noms, même entre guillemets : « Énergie »,
+     « Жильё » ou « 住居 » donnent « Parse error » (vu le 08/12/2026 avec la galerie des diagrammes
+     traduite). Les noms non ASCII sont donc remplacés par des jetons le temps du rendu, puis remis
+     dans le dessin par remettreNomsSankey. Rend null quand il n'y a rien à faire. */
+  function reparerSankey(src) {
+    if (!/^\s*(?:%%[^\n]*\n\s*)*sankey/i.test(src) || /^[\x00-\x7F]*$/.test(src)) return null;
+    var noms = {}, jetons = {}, n = 0, entete = false;
+    var lignes = src.split('\n').map(function (ligne) {
+      if (!entete) { if (/^\s*sankey/i.test(ligne)) entete = true; return ligne; }
+      if (/^\s*(%%|$)/.test(ligne)) return ligne;
+      // Découpe CSV : une virgule entre guillemets reste dans le nom.
+      var champs = [], cur = '', q = false;
+      for (var k = 0; k < ligne.length; k++) {
+        var ch = ligne[k];
+        if (ch === '"') q = !q;
+        if (ch === ',' && !q) { champs.push(cur); cur = ''; } else cur += ch;
+      }
+      champs.push(cur);
+      return champs.map(function (c, i) {
+        if (i === champs.length - 1 || /^[\x00-\x7F]*$/.test(c)) return c;
+        var nom = c.trim().replace(/^"([\s\S]*)"$/, '$1').replace(/""/g, '"');
+        if (!jetons[nom]) { jetons[nom] = 'okiaSk' + (n++) + 'z'; noms[jetons[nom]] = nom; }
+        return jetons[nom];
+      }).join(',');
+    });
+    return { src: lignes.join('\n'), noms: noms };
+  }
+
+  function remettreNomsSankey(svg, noms) {
+    if (!svg || !noms) return;
+    var marcheur = document.createTreeWalker(svg, NodeFilter.SHOW_TEXT, null), t;
+    while ((t = marcheur.nextNode())) {
+      if (t.nodeValue.indexOf('okiaSk') < 0) continue;
+      t.nodeValue = t.nodeValue.replace(/okiaSk\d+z/g, function (j) { return noms[j] || j; });
+    }
+  }
+
   function renderMermaid(container, title) {
     var blocks = Array.prototype.slice.call(container.querySelectorAll('pre.mermaid'));
     if (!blocks.length) return Promise.resolve();
@@ -1276,6 +1313,9 @@
       var src = pre.textContent;
       pre.setAttribute('data-okia-src', src);
       var repare = reparerXychart(src);
+      var sankey = reparerSankey(repare);
+      pre._okiaNomsSankey = sankey ? sankey.noms : null;
+      if (sankey) repare = sankey.src;
       var normalized = window.normalizeMermaidPalette ? window.normalizeMermaidPalette(repare) : repare;
       pre.textContent = normalized;
     });
@@ -1291,6 +1331,7 @@
         pre.classList.toggle('mermaid-keeplight', mermaidKeepsLight(src));
         try { enforceMermaidContrast(pre); } catch (e) {}
         var svgEl = pre.querySelector('svg');
+        if (svgEl && pre._okiaNomsSankey) remettreNomsSankey(svgEl, pre._okiaNomsSankey);
         if (svgEl) { recolorXychart(svgEl); ganttSansAujourdhuiLointain(svgEl); unclipMermaidSvg(svgEl); attachZoom(pre, title); }
       });
     }).catch(function (err) {
@@ -4190,7 +4231,7 @@
       parseLeafletBlock: parseLeafletBlock, b64decode: b64decode, transformCallouts: transformCallouts,
       transformFootnotes: transformFootnotes, transformHighlights: transformHighlights,
       transformWikiLinks: transformWikiLinks, transformMermaid: transformMermaid,
-      reparerXychart: reparerXychart, imagesEmbarquees: imagesEmbarquees,
+      reparerXychart: reparerXychart, reparerSankey: reparerSankey, imagesEmbarquees: imagesEmbarquees,
       gestesDeCarte: gestesDeCarte
     };
   }

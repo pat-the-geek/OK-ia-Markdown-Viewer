@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover" />
+  <!-- 1.7 — La galerie des diagrammes Mermaid de l'éditeur (GalerieMermaidView). Chaque exemple
+       est dessiné par le moteur du lecteur (render.js, son thème Mermaid) : ce qu'on choisit
+       ici est ce que le document montrera. -->
+  <link rel="stylesheet" href="style.css" />
+  <script src="vendor/marked.min.js"></script>
+  <script src="vendor/mermaid.min.js"></script>
+  <script src="mermaid-okia-theme.js"></script>
+  <style>
+    html, body { background: var(--bg); margin: 0; }
+    body { padding: 14px 16px 28px; -webkit-user-select: none; user-select: none; }
+    .galerie {
+      display: grid; gap: 14px;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+    }
+    .modele {
+      display: flex; flex-direction: column; border-radius: 16px; overflow: hidden;
+      background: var(--card-bg, #fff); border: 1px solid var(--rule);
+      cursor: pointer; -webkit-tap-highlight-color: transparent;
+      transition: transform .12s ease, box-shadow .12s ease;
+    }
+    .modele:active { transform: scale(.97); }
+    @media (hover: hover) {
+      .modele:hover { box-shadow: 0 4px 18px rgba(0,0,0,.12); border-color: var(--orange, #E8972E); }
+    }
+    /* L'aperçu : le diagramme réduit dans un cadre clair, comme le lecteur le pose (thème sombre compris). */
+    .apercu {
+      height: 150px; display: flex; align-items: center; justify-content: center;
+      background: var(--diagram-frame, #FAFAF8); padding: 10px; box-sizing: border-box;
+      pointer-events: none; overflow: hidden;
+    }
+    .apercu .markdown-body, .apercu > div { width: 100%; height: 100%; }
+    .apercu pre.mermaid {
+      margin: 0 !important; padding: 0 !important; border: 0 !important; background: transparent !important;
+      box-shadow: none !important; width: 100%; height: 100%;
+      display: flex; align-items: center; justify-content: center;
+    }
+    /* Une taille fixe : sous WebKit, un SVG en largeur et hauteur « auto » dans une boîte flex se
+       réduisait à rien (aperçus vides dans l'app, pleins dans Chrome). Le viewBox le centre et le
+       met à l'échelle dans le cadre. */
+    .apercu pre.mermaid svg {
+      display: block; width: 100% !important; height: 130px !important;
+      max-width: none !important; max-height: none !important;
+    }
+    .apercu .okia-agrandir { display: none !important; }
+    .apercu .attente { color: var(--muted); font: 13px -apple-system, sans-serif; }
+    .texte { padding: 10px 13px 12px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    .nom { font-size: 15.5px; font-weight: 600; color: var(--fg); }
+    .resume { margin-top: 3px; font-size: 13px; line-height: 1.35; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <article id="content" class="markdown-body" hidden></article>
+  <div class="galerie" id="galerie"></div>
+  <script src="render.js"></script>
+  <script>
+    (function () {
+      function envoyer(id) {
+        try { window.webkit.messageHandlers.galerieMermaid.postMessage(id); } catch (e) {}
+      }
+      // Appelé par l'app : la liste des modèles (id, nom, résumé, code), dans la langue de l'app.
+      // Les aperçus se dessinent l'un après l'autre : Mermaid n'aime pas les rendus simultanés.
+      window.OKIA_GALERIE = function (modeles) {
+        var galerie = document.getElementById('galerie');
+        galerie.innerHTML = '';
+        var suite = Promise.resolve();
+        modeles.forEach(function (m) {
+          var carte = document.createElement('div');
+          carte.className = 'modele';
+          carte.setAttribute('role', 'button');
+          carte.setAttribute('aria-label', m.nom + '. ' + m.resume);
+          var apercu = document.createElement('div');
+          apercu.className = 'apercu';
+          apercu.innerHTML = '<span class="attente">…</span>';
+          var texte = document.createElement('div');
+          texte.className = 'texte';
+          var nom = document.createElement('div'); nom.className = 'nom'; nom.textContent = m.nom;
+          var resume = document.createElement('div'); resume.className = 'resume'; resume.textContent = m.resume;
+          texte.appendChild(nom); texte.appendChild(resume);
+          carte.appendChild(apercu); carte.appendChild(texte);
+          // En capture : ni le zoom du diagramme ni rien d'autre ne passe avant le choix.
+          carte.addEventListener('click', function (e) { e.stopPropagation(); e.preventDefault(); envoyer(m.id); }, true);
+          galerie.appendChild(carte);
+          suite = suite.then(function () {
+            var hote = document.createElement('div');
+            apercu.innerHTML = '';
+            apercu.appendChild(hote);
+            return window.OKIA.renderFragment(hote, '```mermaid\n' + m.code + '\n```')
+              .catch(function () {})
+              .then(function () { carte.setAttribute('data-rendu', hote.querySelector('svg') ? '1' : '0'); });
+          });
+        });
+        return suite.then(function () {
+          var rates = Array.prototype.slice.call(document.querySelectorAll('.modele[data-rendu="0"]'));
+          try { window.webkit.messageHandlers.galerieMermaidRendue.postMessage(rates.length); } catch (e) {}
+        });
+      };
+      try { window.webkit.messageHandlers.galerieMermaidPrete.postMessage(1); } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

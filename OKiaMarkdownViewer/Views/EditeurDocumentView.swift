@@ -62,6 +62,9 @@ struct EditeurDocumentView: View {
     @State private var aInserer: String?
     /// La liste des entités du document à insérer (option Analytic), et l'option qui manque.
     @State private var listeEntites = false
+    /// 1.7 : la galerie des diagrammes Mermaid, et celui choisi, inséré une fois la feuille fermée.
+    @State private var galerieMermaid = false
+    @State private var diagrammeChoisi: ModeleMermaid?
     @State private var optionRequise = false
     /// « Retoucher la sélection » (option Analytic) : la proposition, avant / après.
     @State private var retouche: DemandeRetouche?
@@ -398,6 +401,12 @@ struct EditeurDocumentView: View {
         } message: {
             Text(tr("Les modifications faites depuis l’ouverture de l’éditeur sont retirées. Le texte actuel reste dans l’historique des versions, et « Annuler » le rétablit."))
         }
+        // Inséré une fois la feuille fermée, comme l'écriture par l'IA : le texte reprend la main.
+        .sheet(isPresented: $galerieMermaid, onDismiss: {
+            if let m = diagrammeChoisi { diagrammeChoisi = nil; texte.insererMarkdown(m.bloc) }
+        }) {
+            GalerieMermaidView { diagrammeChoisi = $0 }
+        }
         .sheet(isPresented: $proprietes) {
             ProprietesView(entete: $session.entete)
         }
@@ -549,7 +558,7 @@ struct EditeurDocumentView: View {
             Menu {
                 // Des libellés d'une ligne : le sous-menu tient au-dessus du clavier du Duo plié.
                 Menu {
-                    Button { texte.inserer(.diagramme) } label: {
+                    Button { galerieMermaid = true } label: {
                         Label(tr("Diagramme Mermaid"), systemImage: "flowchart")
                     }
                     // Sur une liste de villes sélectionnée, leur carte ; sans sélection, une carte exemple.
@@ -714,7 +723,7 @@ struct EditeurDocumentView: View {
                 .help(tr("Insérer une carte"))
                 bouton(.tableau, "tablecells", tr("Tableau"))
                 bouton(.blocCode, "curlybraces", tr("Bloc de code"))
-                Button { texte.inserer(.diagramme) } label: {
+                Button { galerieMermaid = true } label: {
                     Image(systemName: "flowchart").frame(width: 36, height: 32)
                 }
                 .accessibilityLabel(tr("Insérer un diagramme Mermaid"))
@@ -1661,7 +1670,8 @@ final class ControleurTexte: ObservableObject {
         case lien, tableau, blocCode, separateur
     }
 
-    enum Bloc { case diagramme, carte }
+    /// Le diagramme Mermaid passe par la galerie (`GalerieMermaidView`, 1.7).
+    enum Bloc { case carte }
 
     // MARK: Les gestes
 
@@ -1688,8 +1698,6 @@ final class ControleurTexte: ObservableObject {
     func inserer(_ b: Bloc) {
         guard let tv = vue else { return }
         switch b {
-        case .diagramme:
-            insererBloc(tv, "```mermaid\nflowchart LR\n  A[\(tr("Début"))] --> B[\(tr("Fin"))]\n```")
         case .carte:
             insererBloc(tv, "```leaflet\nid: carte\nlat: 46.8065\nlong: 7.1620\ndefaultZoom: 13\nmarker: default, 46.8065, 7.1620, Fribourg\n```")
         }

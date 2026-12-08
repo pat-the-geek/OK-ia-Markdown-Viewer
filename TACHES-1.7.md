@@ -174,6 +174,21 @@ qu'écrit le bouton Carte de l'éditeur et que donne `docs/PROMPT-CARTE.md` — 
 nombres) est maintenant écarté ; vérifié au simulateur (bulle « Lausanne »). Contre-épreuve : sans la
 correction, trois tests échouent.
 
+**Une galerie pour choisir son diagramme** (Patrick, 8/12/2026 : « Lorsqu'on choisit Mermaid on doit
+proposer une liste des diagrammes possibles mais sous forme visuelle agréable à lire »). Insérer →
+Diagramme Mermaid, et le bouton de la barre au-dessus du clavier, ouvrent une feuille « Choisir un
+diagramme » : 16 cartes (processus, séquence, carte mentale, chronologie, Gantt, camembert, barres et
+courbe, matrice à quatre cases, kanban, parcours, états, classes, entités-relations, Sankey, radar,
+branches Git), chacune avec son aperçu dessiné par le moteur de l'app (`galerie-mermaid.html`,
+`OKIA.renderFragment`), son nom et une phrase. Un toucher insère l'exemple au curseur, dans la langue
+de l'app (`ModelesMermaid.swift`, 89 textes en 15 langues). Vérifié : les 16 aperçus dans les
+15 langues (navigateur), la galerie et l'insertion au simulateur. **Défaut de Mermaid trouvé et
+contourné** : son Sankey refuse tout nom non ASCII, même entre guillemets (« Énergie », « Жильё »,
+« 住居 » → « Parse error »). `reparerSankey` (render.js) remplace ces noms par des jetons le temps du
+rendu et les remet dans le dessin ; vaut aussi pour les Sankey des documents. Deux tests de plus
+(38). L'entités-relations s'écrit avec les noms entre guillemets : les alias `C["Client"]` en ligne
+ne passent pas.
+
 **Laptop Mode** (Patrick, 8/12/2026 : « On appelle le mode mini Mac laptop mode », d'après Claude
 Duet, qui nomme ainsi l'iPhone Duo à demi plié, charnière horizontale, posé comme un portable) : le
 mot remplace « mini Mac » dans le code (`laptopMode`, EditeurDocumentView) et dans ce plan. Aucun

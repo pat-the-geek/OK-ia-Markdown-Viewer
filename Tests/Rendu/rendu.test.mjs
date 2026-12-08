@@ -106,6 +106,17 @@ describe('Diagrammes', () => {
     const src = 'graph TD\n  x-axis [a, b]';
     assert.equal(R.reparerXychart(src), src);
   });
+
+  test('sankey : les noms non ASCII deviennent des jetons, la valeur et l\'ASCII restent', () => {
+    const r = brut(R.reparerSankey('sankey-beta\n%% budget\n予算,住居,40\n予算,"食費, 外食",30\nBudget,Loisirs,30'));
+    assert.equal(r.src, 'sankey-beta\n%% budget\nokiaSk0z,okiaSk1z,40\nokiaSk0z,okiaSk2z,30\nBudget,Loisirs,30');
+    assert.deepEqual(r.noms, { okiaSk0z: '予算', okiaSk1z: '住居', okiaSk2z: '食費, 外食' });
+  });
+
+  test('sankey tout ASCII, ou autre diagramme : rien à faire', () => {
+    assert.equal(R.reparerSankey('sankey-beta\nA,B,10'), null);
+    assert.equal(R.reparerSankey('graph TD\n  É --> F'), null);
+  });
 });
 
 describe('Encadrés, surlignage, liens', () => {
