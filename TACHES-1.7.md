@@ -177,7 +177,8 @@ correction, trois tests échouent.
 **Laptop Mode** (Patrick, 8/12/2026 : « On appelle le mode mini Mac laptop mode », d'après Claude
 Duet, qui nomme ainsi l'iPhone Duo à demi plié, charnière horizontale, posé comme un portable) : le
 mot remplace « mini Mac » dans le code (`laptopMode`, EditeurDocumentView) et dans ce plan. Aucun
-texte de l'app ne nommait la posture. Le slogan « it's also a mini mac » (store/slogan-1.7) reste.
+texte de l'app ne nommait la posture. L'illustration du slogan (« It was a book. Now it also has
+a keyboard. », store/slogan-1.7) dit en pied « en Laptop Mode » / « in Laptop Mode », images refaites.
 
 **Une carte au milieu du texte ne capte plus le défilement** (Patrick, 8/12/2026 : « lorsqu'on arrive
 sur une carte, le geste pour continuer à faire défiler fait un zoom dans la carte au lieu de
