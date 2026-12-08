@@ -1474,6 +1474,10 @@
     } catch (e) {}
     var demandee = transitionDuDocument(md || '');
     if (demandee) transition = demandee;
+    // Les couleurs des diagrammes que le document demande (1.7, « diagram-colors: ocean »).
+    var palette = (md || '').match(/^\uFEFF?---\r?\n([\s\S]*?)\r?\n---/);
+    palette = palette && palette[1].match(/^diagram-colors:[ \t]*["']?([A-Za-z]+)["']?[ \t]*$/m);
+    if (window.OKIA.paletteDiagrammes) window.OKIA.paletteDiagrammes(palette ? palette[1] : null);
     buildMenu();
     setTheme(theme);   // apply the theme class to <body>
     // Les longs tableaux sur plusieurs pages, mesurés avec le thème choisi.

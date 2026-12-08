@@ -213,18 +213,18 @@ enum InsertionIA {
     """
 
     /// Vrai pendant une rédaction par Private Cloud Compute (hérité par les tâches de `appel`).
-    @TaskLocal private static var nuage = false
-    @TaskLocal private static var suivi: Suivi?
+    @TaskLocal static var nuage = false
+    @TaskLocal static var suivi: Suivi?
 
     /// Ce que la rédaction a dû faire : se replier sur l'appareil.
-    private final class Suivi: @unchecked Sendable {
+    final class Suivi: @unchecked Sendable {
         private let verrou = NSLock()
         private var _replie = false
         var replie: Bool { verrou.withLock { _replie } }
         func replier() { verrou.withLock { _replie = true } }
     }
 
-    private static func session(_ consigne: String) -> LanguageModelSession {
+    static func session(_ consigne: String) -> LanguageModelSession {
         let i = consigne + "\n" + regles
         if #available(iOS 27.0, *), nuage {
             return LanguageModelSession(model: PrivateCloudComputeLanguageModel(), instructions: i)
@@ -232,7 +232,7 @@ enum InsertionIA {
         return LanguageModelSession(model: SystemLanguageModel.default, instructions: i)
     }
 
-    private static func appel<T: Sendable>(_ secondes: Double = 90, _ f: @escaping @Sendable () async throws -> T) async -> T? {
+    static func appel<T: Sendable>(_ secondes: Double = 90, _ f: @escaping @Sendable () async throws -> T) async -> T? {
         guard nuage else { return try? await avecDelaiMaxFond(secondes, f) }
         do {
             return try await avecDelaiMaxFond(secondes, f)
@@ -266,7 +266,7 @@ enum InsertionIA {
         }
     }
 
-    private static func invite(_ d: String, _ c: String) -> String {
+    static func invite(_ d: String, _ c: String) -> String {
         let r = c.isEmpty ? "Request: \(d)" : "Request: \(d)\n\nThe document, for context (use it only if the request refers to it):\n\(c)"
         // Le modèle laissait en anglais les étiquettes courtes (« low --> high ») d'une demande en
         // français : la langue est nommée.
@@ -324,7 +324,7 @@ enum InsertionIA {
         return Resultat(markdown: md, resume: tr("Un tableau de %lld lignes et %lld colonnes est inséré.", nbL, nbC))
     }
 
-    private static func quadrant(_ d: String, _ c: String) async -> Resultat? {
+    static func quadrant(_ d: String, _ c: String) async -> Resultat? {
         // Sans le document : le modèle y prenait les lignes d'une liste (« premier point ») pour des
         // éléments à placer. Sans éléments dans la demande, des repères « Élément N » à renommer.
         let i = invite(d, "")
@@ -370,7 +370,7 @@ enum InsertionIA {
         return Resultat(markdown: md, resume: tr("Un diagramme en quadrants est inséré."))
     }
 
-    private static func flux(_ d: String, _ c: String) async -> Resultat? {
+    static func flux(_ d: String, _ c: String) async -> Resultat? {
         let i = invite(d, c)
         guard let f = await appel(90, {
             let s = session("""
@@ -393,7 +393,7 @@ enum InsertionIA {
         return Resultat(markdown: s + "```", resume: tr("Un diagramme de flux est inséré."))
     }
 
-    private static func chronologie(_ d: String, _ c: String) async -> Resultat? {
+    static func chronologie(_ d: String, _ c: String) async -> Resultat? {
         let i = invite(d, c)
         guard let t = await appel(90, {
             let s = session("""

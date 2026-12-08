@@ -189,6 +189,30 @@ rendu et les remet dans le dessin ; vaut aussi pour les Sankey des documents. De
 (38). L'entités-relations s'écrit avec les noms entre guillemets : les alias `C["Client"]` en ligne
 ne passent pas.
 
+**Vos données, en une phrase, et les couleurs du document** (Patrick, 8/12/2026 : « selon l'option
+on insère un modèle facile à changer », des thèmes de couleur pour les diagrammes, « demander des
+données à utiliser pour dessiner le diagramme », « facile et instinctif » ; ses choix : une phrase
+avec Apple Intelligence, selon la sorte choisie, couleurs par document gardées dans le fichier).
+Un toucher sur une carte ouvre la sorte en grand avec son exemple ; un champ « Vos données, en une
+phrase » (l'exemple de la sorte en indication, « Mon budget : loyer 1200… ») et la baguette font
+redessiner le diagramme par le modèle de l'appareil (`InsertionIA.diagramme`, Private Cloud Compute
+si le document l'a permis) ; « Insérer » pose ce qu'on voit. Le modèle remplit une structure, le
+code écrit le Mermaid (`InsertionIADiagrammes.swift`), comme pour l'insertion IA. Sans Apple
+Intelligence, et pour les branches Git, une note dit d'insérer l'exemple et de changer ses libellés.
+Les exemples et tout ce qui est dessiné sont sans accents ni signes (règle du 8/12 : lisibles dans
+GitHub et Obsidian). **Couleurs** : en haut de la galerie et dans le menu Affichage de l'éditeur
+(« Couleurs des diagrammes ») — OK-ia, Océan, Forêt, Pastel, Noir et blanc ; le choix s'écrit dans
+l'en-tête du document (`diagram-colors: ocean`, `EnteteYAML`), le lecteur, l'aperçu et les
+présentations le suivent (`okiaMermaidConfig`, mermaid-okia-theme.js). Vérifié : les 16 sortes
+générées par le vrai modèle sur ce Mac (1 à 4 s chacune ; le simulateur ne fait pas tourner le
+modèle), toutes dessinées dans les 5 couleurs ; les 16 exemples sans accents dans les 15 langues ;
+au simulateur la galerie, le choix Océan gardé dans le fichier après relance, l'insertion et
+l'aperçu. Corrigé en route : le modèle reliait les flux Sankey en chaîne (une phrase « Total :
+part, part » se lit maintenant sans lui), datait un Gantt en 2023 (année du jour si la phrase n'en
+cite pas) et inventait des sous-branches de carte mentale. 24 tests Swift (en-tête), 41 du rendu
+(palettes). Limites vues : le sens d'une flèche (séquence, classes) est parfois inversé ; la
+matrice et le processus gardent les générateurs de l'insertion IA, plus faibles.
+
 **Laptop Mode** (Patrick, 8/12/2026 : « On appelle le mode mini Mac laptop mode », d'après Claude
 Duet, qui nomme ainsi l'iPhone Duo à demi plié, charnière horizontale, posé comme un portable) : le
 mot remplace « mini Mac » dans le code (`laptopMode`, EditeurDocumentView) et dans ce plan. Aucun

@@ -3,6 +3,8 @@
 // (entités surlignées, cartes dessinées, diagrammes Mermaid) n'est pas couvert ici.
 import { test, describe } from 'node:test';
 import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
 import { charger } from './charger.mjs';
 
 const R = charger('fr');
@@ -282,5 +284,35 @@ describe('Langues de l\'app', () => {
     const h = E.htmlDuDocument('---\ndate: 2026-12-08\nurl: https://a.ch\n---\nx', 'x.md').html;
     assert.match(h, /Read the article ↗/);
     assert.match(h, /8 December 2026/);   // l'anglais britannique de l'app
+  });
+});
+
+describe('Couleurs des diagrammes (en-tête « diagram-colors »)', () => {
+  // Le thème Mermaid de l'app, chargé seul : une erreur de syntaxe y laissait tous les
+  // diagrammes aux couleurs par défaut de Mermaid (vu le 8/12/2026 pendant le travail).
+  const theme = () => {
+    const ctx = { window: {} };
+    vm.runInNewContext(fs.readFileSync(new URL('../../OKiaMarkdownViewer/Web/mermaid-okia-theme.js', import.meta.url), 'utf8'), ctx);
+    return ctx.window;
+  };
+
+  test('chaque palette change les couleurs, OK-ia reste la configuration d\'origine', () => {
+    const w = theme();
+    assert.equal(w.okiaMermaidConfig('ocean').themeVariables.pie1, '#2B6CB0');
+    assert.equal(w.okiaMermaidConfig('forest').themeVariables.lineColor, '#3A7D44');
+    assert.deepEqual(brut(w.okiaMermaidConfig('okia')), brut(w.OKIA_MERMAID_CONFIG));
+    for (const p of ['okia', 'ocean', 'forest', 'pastel', 'mono']) assert.equal(w.okiaPaletteDiagrammes(p), p);
+  });
+
+  test('un nom inconnu ou absent donne OK-ia, la casse ne compte pas', () => {
+    const w = theme();
+    assert.equal(w.okiaPaletteDiagrammes('violet'), 'okia');
+    assert.equal(w.okiaPaletteDiagrammes(undefined), 'okia');
+    assert.equal(w.okiaPaletteDiagrammes(' Ocean '), 'ocean');
+  });
+
+  test('l\'en-tête du document porte la palette', () => {
+    const doc = R.htmlDuDocument('---\ntitle: x\ndiagram-colors: forest\n---\n# x', 'x.md');
+    assert.equal(doc.meta['diagram-colors'], 'forest');
   });
 });

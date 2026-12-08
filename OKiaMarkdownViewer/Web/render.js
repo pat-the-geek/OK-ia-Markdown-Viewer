@@ -1217,7 +1217,8 @@
      plotColorPalette. Recolor each plot series to a saturated OK-ia colour by its
      plot index (bars + line markers). No-op on non-xychart diagrams. */
   function recolorXychart(svg) {
-    var PALETTE = ['#E8972E', '#1A3A5C', '#2D5A1B', '#8B0000', '#9A9A90', '#F0A840'];
+    var p = window.OKIA_PALETTES_DIAGRAMMES && paletteDiagrammes !== 'okia' && window.OKIA_PALETTES_DIAGRAMMES[paletteDiagrammes];
+    var PALETTE = p ? p.series : ['#E8972E', '#1A3A5C', '#2D5A1B', '#8B0000', '#9A9A90', '#F0A840'];
     function idx(g) {
       var m = (g.getAttribute('class') || '').match(/(?:bar|line)-plot-(\d+)/);
       return m ? parseInt(m[1], 10) : 0;
@@ -1304,6 +1305,15 @@
     }
   }
 
+  /* 1.7 — Les couleurs des diagrammes de la page : celles de l'en-tête du document
+     (`diagram-colors: ocean`), posées par renderDocument, ou par le diaporama et la galerie de
+     l'éditeur (OKIA.paletteDiagrammes). Sans en-tête : OK-ia. */
+  var paletteDiagrammes = 'okia';
+  function choisirPaletteDiagrammes(nom) {
+    paletteDiagrammes = window.okiaPaletteDiagrammes ? window.okiaPaletteDiagrammes(nom) : 'okia';
+    return paletteDiagrammes;
+  }
+
   function renderMermaid(container, title) {
     var blocks = Array.prototype.slice.call(container.querySelectorAll('pre.mermaid'));
     if (!blocks.length) return Promise.resolve();
@@ -1320,7 +1330,9 @@
       pre.textContent = normalized;
     });
 
-    try { mermaid.initialize(window.OKIA_MERMAID_CONFIG); } catch (e) {}
+    try {
+      mermaid.initialize(window.okiaMermaidConfig ? window.okiaMermaidConfig(paletteDiagrammes) : window.OKIA_MERMAID_CONFIG);
+    } catch (e) {}
 
     return mermaid.run({ nodes: blocks }).then(function () {
       blocks.forEach(function (pre) {
@@ -1868,7 +1880,7 @@
     body = transformWikiLinks(body);                            // 4
 
     var html = images.poser(withLazyImages(marked.parse(body, { breaks: true, gfm: true })));
-    return { header: header, ner: ner, html: header.headerHtml + legend + html };
+    return { header: header, ner: ner, meta: meta, html: header.headerHtml + legend + html };
   }
 
   function renderDocument(md, filename) {
@@ -1876,6 +1888,7 @@
     try {
       var doc = htmlDuDocument(md, filename);
       var header = doc.header, ner = doc.ner;
+      choisirPaletteDiagrammes(doc.meta['diagram-colors']);
       container.innerHTML = doc.html;
 
       dedupeTitle(container, header.title);                       // remove duplicate H1
@@ -4183,6 +4196,7 @@
     markBreakBefore: markBreakBefore,
     headings: headings,
     renderFragment: renderFragment,
+    paletteDiagrammes: choisirPaletteDiagrammes,
     exportModel: exportModel,
     setFontScale: setFontScale,
     setTheme: setTheme,

@@ -47,6 +47,11 @@
       max-width: none !important; max-height: none !important;
     }
     .apercu .okia-agrandir { display: none !important; }
+    /* Un seul diagramme, en grand : la page « Vos données » de l'éditeur. */
+    body.seul { padding: 10px 12px; }
+    body.seul .galerie { display: block; }
+    body.seul .apercu { height: calc(100vh - 20px); border-radius: 14px; border: 1px solid var(--rule); }
+    body.seul .apercu pre.mermaid svg { height: calc(100vh - 44px) !important; }
     .apercu .attente { color: var(--muted); font: 13px -apple-system, sans-serif; }
     .texte { padding: 10px 13px 12px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
     .nom { font-size: 15.5px; font-weight: 600; color: var(--fg); }
@@ -64,7 +69,8 @@
       }
       // Appelé par l'app : la liste des modèles (id, nom, résumé, code), dans la langue de l'app.
       // Les aperçus se dessinent l'un après l'autre : Mermaid n'aime pas les rendus simultanés.
-      window.OKIA_GALERIE = function (modeles) {
+      window.OKIA_GALERIE = function (modeles, palette) {
+        if (window.OKIA.paletteDiagrammes) window.OKIA.paletteDiagrammes(palette);
         var galerie = document.getElementById('galerie');
         galerie.innerHTML = '';
         var suite = Promise.resolve();
@@ -97,6 +103,29 @@
         return suite.then(function () {
           var rates = Array.prototype.slice.call(document.querySelectorAll('.modele[data-rendu="0"]'));
           try { window.webkit.messageHandlers.galerieMermaidRendue.postMessage(rates.length); } catch (e) {}
+        });
+      };
+      // Un seul diagramme en grand, redessiné à chaque changement (les données, les couleurs).
+      // Un code que Mermaid refuse laisse le dessin précédent et le signale à l'app.
+      var dernier = null;
+      window.OKIA_APERCU = function (code, palette) {
+        document.body.classList.add('seul');
+        if (window.OKIA.paletteDiagrammes) window.OKIA.paletteDiagrammes(palette);
+        var galerie = document.getElementById('galerie');
+        var hote = document.createElement('div');
+        hote.className = 'apercu';
+        hote.style.position = 'absolute'; hote.style.visibility = 'hidden'; hote.style.width = galerie.clientWidth + 'px';
+        document.body.appendChild(hote);
+        return window.OKIA.renderFragment(hote, '```mermaid\n' + code + '\n```').catch(function () {}).then(function () {
+          var ok = !!hote.querySelector('svg') && !hote.querySelector('.mermaid-error') &&
+                   hote.querySelector('svg').getAttribute('aria-roledescription') !== 'error';
+          if (ok || !dernier) {
+            hote.style.position = ''; hote.style.visibility = ''; hote.style.width = '';
+            galerie.innerHTML = ''; galerie.appendChild(hote); dernier = hote;
+          } else {
+            hote.remove();
+          }
+          try { window.webkit.messageHandlers.galerieMermaidRendue.postMessage(ok ? 0 : 1); } catch (e) {}
         });
       };
       try { window.webkit.messageHandlers.galerieMermaidPrete.postMessage(1); } catch (e) {}

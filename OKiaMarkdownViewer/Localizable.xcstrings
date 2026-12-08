@@ -120052,6 +120052,2191 @@
           }
         }
       }
+    },
+    "Couleurs des diagrammes": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couleurs des diagrammes"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagram colours"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagrammfarben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colores de los diagramas"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Colori dei diagrammi"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diagramkleuren"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cores dos diagramas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цвета диаграмм"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кольори діаграм"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diyagram renkleri"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Màu sơ đồ"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आरेखों के रंग"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "図の色"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다이어그램 색상"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图表颜色"
+          }
+        }
+      }
+    },
+    "Dessiner avec mes données": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dessiner avec mes données"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Draw with my data"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit meinen Daten zeichnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dibujar con mis datos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Disegna con i miei dati"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tekenen met mijn gegevens"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desenhar com meus dados"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нарисовать по моим данным"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Намалювати за моїми даними"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilerimle çiz"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vẽ bằng dữ liệu của tôi"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरे डेटा से बनाएँ"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "自分のデータで描く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 데이터로 그리기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用我的数据绘制"
+          }
+        }
+      }
+    },
+    "Dites vos données en une phrase : Apple Intelligence redessine le diagramme. Relisez-le, le modèle peut se tromper.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dites vos données en une phrase : Apple Intelligence redessine le diagramme. Relisez-le, le modèle peut se tromper."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Give your data in one sentence: Apple Intelligence redraws the diagram. Check it, the model can make mistakes."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nennen Sie Ihre Daten in einem Satz: Apple Intelligence zeichnet das Diagramm neu. Prüfen Sie es, das Modell kann sich irren."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diga sus datos en una frase: Apple Intelligence vuelve a dibujar el diagrama. Revíselo, el modelo puede equivocarse."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indicate i vostri dati in una frase: Apple Intelligence ridisegna il diagramma. Ricontrollatelo, il modello può sbagliare."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geef uw gegevens in één zin: Apple Intelligence tekent het diagram opnieuw. Controleer het, het model kan zich vergissen."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diga seus dados em uma frase: o Apple Intelligence redesenha o diagrama. Revise-o, o modelo pode errar."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опишите данные одной фразой: Apple Intelligence перерисует диаграмму. Проверьте её, модель может ошибаться."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опишіть дані одним реченням: Apple Intelligence перемалює діаграму. Перевірте її, модель може помилятися."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verilerinizi tek cümleyle söyleyin: Apple Intelligence diyagramı yeniden çizer. Kontrol edin, model yanılabilir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nói dữ liệu của bạn trong một câu: Apple Intelligence vẽ lại sơ đồ. Hãy kiểm tra lại, mô hình có thể sai."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपना डेटा एक वाक्य में बताएँ: Apple Intelligence आरेख फिर से बनाता है। इसे जाँच लें, मॉडल गलती कर सकता है।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "データを一文で伝えてください。Apple Intelligence が図を描き直します。モデルは間違えることがあるので確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "데이터를 한 문장으로 말하세요. Apple Intelligence가 다이어그램을 다시 그립니다. 모델이 틀릴 수 있으니 확인하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用一句话说出您的数据：Apple Intelligence 会重新绘制图表。请核对，模型可能出错。"
+          }
+        }
+      }
+    },
+    "Insérez l’exemple, puis remplacez ses libellés et ses valeurs dans le texte : l’aperçu suit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insérez l’exemple, puis remplacez ses libellés et ses valeurs dans le texte : l’aperçu suit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insert the example, then replace its labels and values in the text: the preview follows."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fügen Sie das Beispiel ein und ersetzen Sie dann Beschriftungen und Werte im Text: Die Vorschau folgt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inserte el ejemplo y luego cambie sus etiquetas y valores en el texto: la vista previa se actualiza."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Inserite l’esempio, poi sostituite etichette e valori nel testo: l’anteprima segue."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voeg het voorbeeld in en vervang daarna de labels en waarden in de tekst: de voorvertoning volgt."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Insira o exemplo e depois troque seus rótulos e valores no texto: a pré-visualização acompanha."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставьте пример, затем замените подписи и значения в тексте: предпросмотр обновится."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вставте приклад, потім замініть підписи та значення в тексті: попередній перегляд оновиться."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Örneği ekleyin, sonra metindeki etiketleri ve değerleri değiştirin: önizleme güncellenir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chèn ví dụ, rồi thay nhãn và giá trị trong văn bản: bản xem trước sẽ cập nhật."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "उदाहरण डालें, फिर पाठ में उसके लेबल और मान बदलें: पूर्वावलोकन साथ बदलता है।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "例を挿入し、本文でラベルと値を書き換えてください。プレビューも変わります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "예시를 넣은 뒤 본문에서 이름과 값을 바꾸세요. 미리보기가 따라 바뀝니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "插入示例，然后在正文中替换标签和数值：预览会随之更新。"
+          }
+        }
+      }
+    },
+    "Forêt": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forêt"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Forest"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wald"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bosque"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Foresta"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bos"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Floresta"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Лес"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ліс"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Orman"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rừng"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वन"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "森"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "숲"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "森林"
+          }
+        }
+      }
+    },
+    "Océan": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Océan"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ocean"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ozean"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Océano"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oceano"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oceaan"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Oceano"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Океан"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Океан"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Okyanus"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đại dương"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सागर"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "海"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "바다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "海洋"
+          }
+        }
+      }
+    },
+    "Pastel": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pastel"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pastel"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pastell"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pastel"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pastello"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pastel"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pastel"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пастель"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пастель"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pastel"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pastel"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पेस्टल"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "パステル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파스텔"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "柔和"
+          }
+        }
+      }
+    },
+    "Noir et blanc": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noir et blanc"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Black and white"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schwarz-Weiß"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blanco y negro"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bianco e nero"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwart-wit"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preto e branco"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чёрно-белый"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Чорно-білий"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siyah beyaz"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đen trắng"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "श्वेत-श्याम"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "モノクロ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "흑백"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "黑白"
+          }
+        }
+      }
+    },
+    "De la commande à la livraison : commande, paiement, préparation, envoi": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De la commande à la livraison : commande, paiement, préparation, envoi"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "From order to delivery: order, payment, packing, shipping"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von der Bestellung bis zur Lieferung: Bestellung, Zahlung, Vorbereitung, Versand"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Del pedido a la entrega: pedido, pago, preparación, envío"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dall’ordine alla consegna: ordine, pagamento, preparazione, spedizione"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Van bestelling tot levering: bestelling, betaling, voorbereiding, verzending"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do pedido à entrega: pedido, pagamento, preparação, envio"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "От заказа до доставки: заказ, оплата, сборка, отправка"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Від замовлення до доставки: замовлення, оплата, збирання, відправлення"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siparişten teslimata: sipariş, ödeme, hazırlık, gönderim"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Từ đặt hàng đến giao hàng: đặt hàng, thanh toán, đóng gói, gửi đi"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ऑर्डर से डिलीवरी तक: ऑर्डर, भुगतान, तैयारी, भेजना"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注文から配達まで：注文、支払い、梱包、発送"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주문부터 배송까지: 주문, 결제, 포장, 발송"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从下单到送达：下单、付款、备货、发货"
+          }
+        }
+      }
+    },
+    "Le client demande un devis au vendeur, qui le lui envoie ; le client accepte": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le client demande un devis au vendeur, qui le lui envoie ; le client accepte"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The customer asks the seller for a quote, the seller sends it; the customer accepts"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Kunde bittet den Verkäufer um ein Angebot, der es ihm schickt; der Kunde nimmt an"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El cliente pide un presupuesto al vendedor, que se lo envía; el cliente acepta"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il cliente chiede un preventivo al venditore, che glielo invia; il cliente accetta"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De klant vraagt de verkoper een offerte, die hem die stuurt; de klant gaat akkoord"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O cliente pede um orçamento ao vendedor, que o envia; o cliente aceita"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клиент просит у продавца смету, тот её присылает; клиент соглашается"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клієнт просить у продавця кошторис, той його надсилає; клієнт погоджується"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müşteri satıcıdan teklif ister, satıcı gönderir; müşteri kabul eder"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khách hàng xin báo giá từ người bán, người bán gửi; khách hàng đồng ý"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ग्राहक विक्रेता से कोटेशन माँगता है, विक्रेता भेजता है; ग्राहक स्वीकार करता है"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顧客が販売者に見積もりを頼み、販売者が送り、顧客が承諾する"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고객이 판매자에게 견적을 요청하고, 판매자가 보내면 고객이 수락한다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "客户向卖家索取报价，卖家发送报价，客户接受"
+          }
+        }
+      }
+    },
+    "Mes vacances : transport, logement, activités, budget": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mes vacances : transport, logement, activités, budget"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My holiday: travel, accommodation, activities, budget"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Urlaub: Anreise, Unterkunft, Aktivitäten, Budget"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mis vacaciones: transporte, alojamiento, actividades, presupuesto"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le mie vacanze: viaggio, alloggio, attività, budget"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mijn vakantie: vervoer, verblijf, activiteiten, budget"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minhas férias: transporte, hospedagem, atividades, orçamento"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мой отпуск: дорога, жильё, занятия, бюджет"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Моя відпустка: дорога, житло, заняття, бюджет"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tatilim: ulaşım, konaklama, etkinlikler, bütçe"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kỳ nghỉ của tôi: đi lại, chỗ ở, hoạt động, ngân sách"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरी छुट्टियाँ: यात्रा, ठहरना, गतिविधियाँ, बजट"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私の休暇：交通、宿泊、アクティビティ、予算"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나의 휴가: 교통, 숙소, 활동, 예산"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的假期：交通、住宿、活动、预算"
+          }
+        }
+      }
+    },
+    "Ma carrière : 2015 diplôme, 2018 premier emploi, 2023 ma société": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ma carrière : 2015 diplôme, 2018 premier emploi, 2023 ma société"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My career: 2015 degree, 2018 first job, 2023 my own company"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Werdegang: 2015 Abschluss, 2018 erste Stelle, 2023 eigene Firma"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi carrera: 2015 título, 2018 primer empleo, 2023 mi empresa"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La mia carriera: 2015 laurea, 2018 primo lavoro, 2023 la mia società"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mijn loopbaan: 2015 diploma, 2018 eerste baan, 2023 mijn bedrijf"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Minha carreira: 2015 diploma, 2018 primeiro emprego, 2023 minha empresa"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Моя карьера: 2015 диплом, 2018 первая работа, 2023 своя компания"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Моя кар’єра: 2015 диплом, 2018 перша робота, 2023 власна компанія"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kariyerim: 2015 diploma, 2018 ilk iş, 2023 kendi şirketim"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sự nghiệp của tôi: 2015 tốt nghiệp, 2018 việc đầu tiên, 2023 công ty riêng"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरा करियर: 2015 डिग्री, 2018 पहली नौकरी, 2023 अपनी कंपनी"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私の経歴：2015年 卒業、2018年 初就職、2023年 起業"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나의 경력: 2015 졸업, 2018 첫 직장, 2023 내 회사"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的职业：2015 毕业，2018 第一份工作，2023 自己的公司"
+          }
+        }
+      }
+    },
+    "Déménagement dès le 5 janvier : cartons 5 jours, transport 1 jour, installation 3 jours": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Déménagement dès le 5 janvier : cartons 5 jours, transport 1 jour, installation 3 jours"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Moving house from 5 January: boxes 5 days, transport 1 day, settling in 3 days"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umzug ab 5. Januar: Kartons 5 Tage, Transport 1 Tag, Einrichten 3 Tage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mudanza desde el 5 de enero: cajas 5 días, transporte 1 día, instalación 3 días"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trasloco dal 5 gennaio: scatoloni 5 giorni, trasporto 1 giorno, sistemazione 3 giorni"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verhuizing vanaf 5 januari: dozen 5 dagen, vervoer 1 dag, inrichten 3 dagen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mudança a partir de 5 de janeiro: caixas 5 dias, transporte 1 dia, instalação 3 dias"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переезд с 5 января: коробки 5 дней, перевозка 1 день, обустройство 3 дня"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Переїзд з 5 січня: коробки 5 днів, перевезення 1 день, облаштування 3 дні"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 Ocak'tan itibaren taşınma: koliler 5 gün, nakliye 1 gün, yerleşme 3 gün"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuyển nhà từ 5 tháng 1: đóng thùng 5 ngày, vận chuyển 1 ngày, sắp xếp 3 ngày"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "5 जनवरी से घर बदलना: डिब्बे 5 दिन, ढुलाई 1 दिन, जमाना 3 दिन"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1月5日から引っ越し：荷造り5日、運搬1日、片付け3日"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1월 5일부터 이사: 짐 싸기 5일, 운반 1일, 정리 3일"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1月5日起搬家：打包5天，运输1天，安顿3天"
+          }
+        }
+      }
+    },
+    "Mon budget : loyer 1200, nourriture 600, loisirs 300, épargne 400": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mon budget : loyer 1200, nourriture 600, loisirs 300, épargne 400"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "My budget: rent 1200, food 600, leisure 300, savings 400"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mein Budget: Miete 1200, Essen 600, Freizeit 300, Sparen 400"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mi presupuesto: alquiler 1200, comida 600, ocio 300, ahorro 400"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il mio budget: affitto 1200, cibo 600, svago 300, risparmi 400"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mijn budget: huur 1200, eten 600, vrije tijd 300, sparen 400"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Meu orçamento: aluguel 1200, comida 600, lazer 300, poupança 400"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мой бюджет: аренда 1200, еда 600, досуг 300, сбережения 400"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Мій бюджет: оренда 1200, їжа 600, дозвілля 300, заощадження 400"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bütçem: kira 1200, yemek 600, eğlence 300, birikim 400"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ngân sách của tôi: tiền nhà 1200, ăn uống 600, giải trí 300, tiết kiệm 400"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "मेरा बजट: किराया 1200, भोजन 600, मनोरंजन 300, बचत 400"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "私の予算：家賃1200、食費600、娯楽300、貯金400"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "나의 예산: 월세 1200, 식비 600, 여가 300, 저축 400"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "我的预算：房租1200，饮食600，休闲300，储蓄400"
+          }
+        }
+      }
+    },
+    "Ventes : 2022 120, 2023 150, 2024 140, 2025 190": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventes : 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sales: 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Umsatz: 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ventas: 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vendite: 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Verkoop: 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vendas: 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продажи: 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продажі: 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Satışlar: 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Doanh số: 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बिक्री: 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "売上：2022年120、2023年150、2024年140、2025年190"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "매출: 2022 120, 2023 150, 2024 140, 2025 190"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "销售额：2022年120，2023年150，2024年140，2025年190"
+          }
+        }
+      }
+    },
+    "Classer : site web, application, salon, newsletter, selon l’effort et l’impact": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classer : site web, application, salon, newsletter, selon l’effort et l’impact"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rank website, app, trade fair and newsletter by effort and impact"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einordnen: Website, App, Messe, Newsletter, nach Aufwand und Wirkung"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clasificar: sitio web, aplicación, feria, boletín, según esfuerzo e impacto"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classificare: sito web, app, fiera, newsletter, secondo sforzo e impatto"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Indelen: website, app, beurs, nieuwsbrief, naar inspanning en impact"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Classificar: site, aplicativo, feira, newsletter, por esforço e impacto"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Распределить: сайт, приложение, выставка, рассылка — по усилиям и эффекту"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Розподілити: сайт, застосунок, виставка, розсилка — за зусиллями та ефектом"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sırala: web sitesi, uygulama, fuar, bülten; çaba ve etkiye göre"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xếp loại: trang web, ứng dụng, hội chợ, bản tin, theo công sức và tác động"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वर्गीकृत करें: वेबसाइट, ऐप, मेला, न्यूज़लेटर, प्रयास और प्रभाव के अनुसार"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "分類：ウェブサイト、アプリ、展示会、ニュースレターを労力と効果で"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "분류: 웹사이트, 앱, 박람회, 뉴스레터를 노력과 효과로"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按投入和影响归类：网站、应用、展会、简报"
+          }
+        }
+      }
+    },
+    "À faire : devis, maquette ; en cours : textes ; fait : logo": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "À faire : devis, maquette ; en cours : textes ; fait : logo"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "To do: quote, mock-up; in progress: texts; done: logo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zu erledigen: Angebot, Entwurf; in Arbeit: Texte; erledigt: Logo"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Por hacer: presupuesto, maqueta; en curso: textos; hecho: logo"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Da fare: preventivo, bozza; in corso: testi; fatto: logo"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Te doen: offerte, ontwerp; bezig: teksten; klaar: logo"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A fazer: orçamento, maquete; em andamento: textos; feito: logo"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сделать: смета, макет; в работе: тексты; готово: логотип"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зробити: кошторис, макет; у роботі: тексти; готово: логотип"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapılacak: teklif, maket; devam eden: metinler; bitti: logo"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cần làm: báo giá, bản phác; đang làm: văn bản; xong: logo"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "करना है: कोटेशन, मॉकअप; प्रगति में: पाठ; हो गया: लोगो"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "やること：見積もり、モックアップ／作業中：文章／完了：ロゴ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "할 일: 견적, 시안 / 진행 중: 글 / 완료: 로고"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "待办：报价、样稿；进行中：文案；完成：标志"
+          }
+        }
+      }
+    },
+    "Un client au restaurant : réserver 4, attendre 2, manger 5, payer 3": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un client au restaurant : réserver 4, attendre 2, manger 5, payer 3"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A guest at a restaurant: book 4, wait 2, eat 5, pay 3"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Gast im Restaurant: reservieren 4, warten 2, essen 5, bezahlen 3"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un cliente en el restaurante: reservar 4, esperar 2, comer 5, pagar 3"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un cliente al ristorante: prenotare 4, attendere 2, mangiare 5, pagare 3"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een gast in een restaurant: reserveren 4, wachten 2, eten 5, betalen 3"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um cliente no restaurante: reservar 4, esperar 2, comer 5, pagar 3"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гость в ресторане: бронь 4, ожидание 2, еда 5, оплата 3"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Гість у ресторані: бронювання 4, очікування 2, їжа 5, оплата 3"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Restoranda bir müşteri: rezervasyon 4, bekleme 2, yemek 5, ödeme 3"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một khách ở nhà hàng: đặt bàn 4, chờ 2, ăn 5, thanh toán 3"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "रेस्तराँ में एक ग्राहक: बुकिंग 4, इंतज़ार 2, खाना 5, भुगतान 3"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "レストランの客：予約4、待ち2、食事5、支払い3"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "식당 손님: 예약 4, 대기 2, 식사 5, 결제 3"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "餐厅顾客：订座4，等待2，用餐5，付款3"
+          }
+        }
+      }
+    },
+    "Une commande : reçue, payée, expédiée, livrée, ou annulée": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une commande : reçue, payée, expédiée, livrée, ou annulée"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An order: received, paid, shipped, delivered, or cancelled"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Bestellung: eingegangen, bezahlt, versandt, geliefert oder storniert"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un pedido: recibido, pagado, enviado, entregado o cancelado"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un ordine: ricevuto, pagato, spedito, consegnato o annullato"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een bestelling: ontvangen, betaald, verzonden, geleverd of geannuleerd"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um pedido: recebido, pago, enviado, entregue ou cancelado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заказ: получен, оплачен, отправлен, доставлен или отменён"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Замовлення: отримано, оплачено, відправлено, доставлено або скасовано"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir sipariş: alındı, ödendi, gönderildi, teslim edildi ya da iptal edildi"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một đơn hàng: đã nhận, đã thanh toán, đã gửi, đã giao, hoặc đã hủy"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक ऑर्डर: प्राप्त, भुगतान हुआ, भेजा गया, पहुँचा, या रद्द"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "注文：受付、支払い済み、発送済み、配達済み、またはキャンセル"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "주문: 접수, 결제, 발송, 배송 완료 또는 취소"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "订单：已接收、已付款、已发货、已送达或已取消"
+          }
+        }
+      }
+    },
+    "Une bibliothèque : livres (titre, auteur), lecteurs (nom), un lecteur emprunte des livres": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une bibliothèque : livres (titre, auteur), lecteurs (nom), un lecteur emprunte des livres"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A library: books (title, author), readers (name); a reader borrows books"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Bibliothek: Bücher (Titel, Autor), Leser (Name); ein Leser leiht Bücher aus"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una biblioteca: libros (título, autor), lectores (nombre); un lector toma prestados libros"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una biblioteca: libri (titolo, autore), lettori (nome); un lettore prende in prestito libri"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een bibliotheek: boeken (titel, auteur), lezers (naam); een lezer leent boeken"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma biblioteca: livros (título, autor), leitores (nome); um leitor empresta livros"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Библиотека: книги (название, автор), читатели (имя); читатель берёт книги"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Бібліотека: книги (назва, автор), читачі (ім’я); читач позичає книги"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir kütüphane: kitaplar (başlık, yazar), okurlar (ad); bir okur kitap ödünç alır"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một thư viện: sách (tiêu đề, tác giả), độc giả (tên); độc giả mượn sách"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक पुस्तकालय: पुस्तकें (शीर्षक, लेखक), पाठक (नाम); पाठक पुस्तकें उधार लेता है"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "図書館：本（書名、著者）、読者（名前）、読者が本を借りる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "도서관: 책(제목, 저자), 독자(이름), 독자가 책을 빌림"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "图书馆：图书（书名、作者）、读者（姓名）；读者借阅图书"
+          }
+        }
+      }
+    },
+    "Clients, commandes et produits : un client passe des commandes, une commande contient des produits": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clients, commandes et produits : un client passe des commandes, une commande contient des produits"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Customers, orders and products: a customer places orders, an order contains products"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kunden, Bestellungen und Produkte: Ein Kunde gibt Bestellungen auf, eine Bestellung enthält Produkte"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clientes, pedidos y productos: un cliente hace pedidos, un pedido contiene productos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clienti, ordini e prodotti: un cliente effettua ordini, un ordine contiene prodotti"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Klanten, bestellingen en producten: een klant plaatst bestellingen, een bestelling bevat producten"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Clientes, pedidos e produtos: um cliente faz pedidos, um pedido contém produtos"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клиенты, заказы и товары: клиент оформляет заказы, заказ содержит товары"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Клієнти, замовлення і товари: клієнт оформлює замовлення, замовлення містить товари"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Müşteriler, siparişler ve ürünler: müşteri sipariş verir, sipariş ürün içerir"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khách hàng, đơn hàng và sản phẩm: khách đặt đơn, đơn chứa sản phẩm"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ग्राहक, ऑर्डर और उत्पाद: ग्राहक ऑर्डर देता है, ऑर्डर में उत्पाद होते हैं"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "顧客、注文、商品：顧客が注文し、注文に商品が含まれる"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고객, 주문, 상품: 고객이 주문하고, 주문에 상품이 담긴다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "客户、订单和产品：客户下订单，订单包含产品"
+          }
+        }
+      }
+    },
+    "Salaire 5000 : loyer 1500, impôts 1000, courses 800, épargne 1700": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salaire 5000 : loyer 1500, impôts 1000, courses 800, épargne 1700"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salary 5000: rent 1500, taxes 1000, groceries 800, savings 1700"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gehalt 5000: Miete 1500, Steuern 1000, Einkäufe 800, Sparen 1700"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salario 5000: alquiler 1500, impuestos 1000, compras 800, ahorro 1700"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Stipendio 5000: affitto 1500, tasse 1000, spesa 800, risparmi 1700"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salaris 5000: huur 1500, belasting 1000, boodschappen 800, sparen 1700"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salário 5000: aluguel 1500, impostos 1000, mercado 800, poupança 1700"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зарплата 5000: аренда 1500, налоги 1000, продукты 800, сбережения 1700"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зарплата 5000: оренда 1500, податки 1000, продукти 800, заощадження 1700"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Maaş 5000: kira 1500, vergi 1000, market 800, birikim 1700"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lương 5000: tiền nhà 1500, thuế 1000, đi chợ 800, tiết kiệm 1700"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वेतन 5000: किराया 1500, कर 1000, राशन 800, बचत 1700"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "給料5000：家賃1500、税金1000、買い物800、貯金1700"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "월급 5000: 월세 1500, 세금 1000, 장보기 800, 저축 1700"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "工资5000：房租1500，税1000，买菜800，储蓄1700"
+          }
+        }
+      }
+    },
+    "Comparer deux voitures selon prix, confort, consommation et coffre": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparer deux voitures selon prix, confort, consommation et coffre"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compare two cars on price, comfort, fuel use and boot space"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zwei Autos nach Preis, Komfort, Verbrauch und Kofferraum vergleichen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparar dos coches según precio, comodidad, consumo y maletero"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Confrontare due auto per prezzo, comfort, consumi e bagagliaio"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Twee auto’s vergelijken op prijs, comfort, verbruik en kofferruimte"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comparar dois carros por preço, conforto, consumo e porta-malas"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сравнить две машины по цене, комфорту, расходу и багажнику"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Порівняти дві машини за ціною, комфортом, витратою та багажником"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "İki arabayı fiyat, konfor, tüketim ve bagaja göre karşılaştır"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "So sánh hai xe theo giá, tiện nghi, mức tiêu hao và cốp"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दो कारों की तुलना कीमत, आराम, ईंधन खपत और डिक्की पर"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "2台の車を価格、快適さ、燃費、荷室で比較"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "두 자동차를 가격, 편안함, 연비, 트렁크로 비교"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "按价格、舒适度、油耗和后备箱比较两辆车"
+          }
+        }
+      }
     }
   }
 }

@@ -64,7 +64,15 @@ struct EditeurDocumentView: View {
     @State private var listeEntites = false
     /// 1.7 : la galerie des diagrammes Mermaid, et celui choisi, inséré une fois la feuille fermée.
     @State private var galerieMermaid = false
-    @State private var diagrammeChoisi: ModeleMermaid?
+    /// 1.7 : les couleurs des diagrammes de ce document, dans son en-tête (`diagram-colors`).
+    private var paletteDiagrammes: Binding<PaletteDiagrammes> {
+        Binding(get: { PaletteDiagrammes.lue(session.entete) },
+                set: { p in
+                    session.entete = EnteteYAML.avec(session.entete, cle: PaletteDiagrammes.cle,
+                                                    valeur: p == .okia ? nil : p.rawValue)
+                })
+    }
+    @State private var diagrammeChoisi: String?
     @State private var optionRequise = false
     /// « Retoucher la sélection » (option Analytic) : la proposition, avant / après.
     @State private var retouche: DemandeRetouche?
@@ -403,9 +411,11 @@ struct EditeurDocumentView: View {
         }
         // Inséré une fois la feuille fermée, comme l'écriture par l'IA : le texte reprend la main.
         .sheet(isPresented: $galerieMermaid, onDismiss: {
-            if let m = diagrammeChoisi { diagrammeChoisi = nil; texte.insererMarkdown(m.bloc) }
+            if let c = diagrammeChoisi { diagrammeChoisi = nil; texte.insererMarkdown("```mermaid\n\(c)\n```") }
         }) {
-            GalerieMermaidView { diagrammeChoisi = $0 }
+            GalerieMermaidView(palette: paletteDiagrammes,
+                               contexte: (session.nom) + "\n\n" + texte.passageDuCurseur(),
+                               pcc: OptionPCC.disponible && OptionPCC.active(pour: session.url)) { diagrammeChoisi = $0 }
         }
         .sheet(isPresented: $proprietes) {
             ProprietesView(entete: $session.entete)
@@ -628,6 +638,13 @@ struct EditeurDocumentView: View {
                         ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
                     } label: {
                         Label(tr("Jour ou nuit de l’aperçu"), systemImage: "moon")
+                    }
+                    .pickerStyle(.menu)
+                    // 1.7 : les couleurs des diagrammes de ce document, gardées dans son en-tête.
+                    Picker(selection: paletteDiagrammes) {
+                        ForEach(PaletteDiagrammes.allCases) { Text($0.nom).tag($0) }
+                    } label: {
+                        Label(tr("Couleurs des diagrammes"), systemImage: "chart.pie")
                     }
                     .pickerStyle(.menu)
                     if laptopMode {

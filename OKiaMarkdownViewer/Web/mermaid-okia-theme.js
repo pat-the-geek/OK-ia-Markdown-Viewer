@@ -2,6 +2,60 @@
   var NOIR='#111111', GRIS='#9A9A90', GRIS_CLAIR='#E8E6E0', BLANC='#FFFFFF',
       BLANC_CASSE='#FAFAF8', ORANGE='#E8972E', ORANGE_CLAIR='#F0A840', ORANGE_PALE='#FBEFD9';
 
+  /* 1.7 — Les couleurs des diagrammes, par document (Patrick, 8/12/2026 : « dans les options de
+     visualisation des thèmes de couleur pour les diagrammes », gardés dans le fichier). L'en-tête
+     du document dit `diagram-colors: ocean` ; sans lui, ou avec un nom inconnu, les couleurs
+     d'OK-ia. Chaque palette : un accent (bords, flèches), un accent clair et pâle, un foncé, un
+     moyen et un clair, et six couleurs de séries (camembert, barres, chronologie, radar…). */
+  var PALETTES = {
+    okia:   { accent: ORANGE, accentClair: ORANGE_CLAIR, accentPale: ORANGE_PALE, fonce: NOIR, moyen: GRIS, clair: GRIS_CLAIR,
+              series: [ORANGE, NOIR, GRIS, ORANGE_CLAIR, GRIS_CLAIR, '#5A5A52'] },
+    ocean:  { accent: '#2B6CB0', accentClair: '#4A90C8', accentPale: '#E3EEF8', fonce: '#16324F', moyen: '#7C98B3', clair: '#D3E1EE',
+              series: ['#2B6CB0', '#16324F', '#7C98B3', '#4FB0C6', '#A9C4DE', '#0F5E6E'] },
+    forest: { accent: '#3A7D44', accentClair: '#6BAA5E', accentPale: '#E6F1E1', fonce: '#1F3D24', moyen: '#8A9A7B', clair: '#D7E5CF',
+              series: ['#3A7D44', '#1F3D24', '#A0522D', '#6BAA5E', '#C9DDB8', '#8A9A7B'] },
+    pastel: { accent: '#C9789A', accentClair: '#E8A0BF', accentPale: '#FBEAF1', fonce: '#5E5273', moyen: '#9BB8D3', clair: '#E9E4F0',
+              series: ['#F4A6B8', '#A7C7E7', '#A8D5BA', '#FFD39A', '#CDB4DB', '#B5E2E0'] },
+    mono:   { accent: '#333333', accentClair: '#666666', accentPale: '#EEEEEE', fonce: '#111111', moyen: '#888888', clair: '#DDDDDD',
+              series: ['#222222', '#777777', '#AAAAAA', '#444444', '#CCCCCC', '#999999'] }
+  };
+  window.OKIA_PALETTES_DIAGRAMMES = PALETTES;
+  window.okiaPaletteDiagrammes = function (nom) {
+    var n = String(nom || '').trim().toLowerCase();
+    return PALETTES[n] ? n : 'okia';
+  };
+
+  function texteSur(hex) {
+    var h = hex.replace('#', '');
+    var r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
+    return (0.299 * r + 0.587 * g + 0.114 * b) / 255 < 0.55 ? BLANC_CASSE : NOIR;
+  }
+
+  /* La configuration de Mermaid pour une palette : celle d'OK-ia, dont on remplace les couleurs. */
+  window.okiaMermaidConfig = function (nom) {
+    var p = PALETTES[window.okiaPaletteDiagrammes(nom)];
+    var c = JSON.parse(JSON.stringify(window.OKIA_MERMAID_CONFIG));
+    if (p === PALETTES.okia) return c;
+    var v = c.themeVariables, s = p.series;
+    v.primaryBorderColor = v.nodeBorder = v.lineColor = v.actorBorder = v.noteBorderColor = p.accent;
+    v.taskBorderColor = v.activeTaskBorderColor = v.todayLineColor = p.accent;
+    v.noteBkgColor = v.activeTaskBkgColor = p.accentPale;
+    v.secondaryColor = v.activationBkgColor = v.doneTaskBkgColor = v.gridColor = p.clair;
+    v.secondaryBorderColor = v.tertiaryBorderColor = v.clusterBorder = v.actorLineColor = p.moyen;
+    v.labelBoxBorderColor = v.activationBorderColor = v.doneTaskBorderColor = v.pieOuterStrokeColor = p.moyen;
+    for (var i = 0; i < 12; i++) {
+      var col = s[i % s.length];
+      v['cScale' + i] = col; v['cScaleLabel' + i] = texteSur(col);
+      if (i < 8) v['git' + i] = col;
+      v['pie' + (i + 1)] = col;
+      v['fillType' + (i % 8)] = col;
+    }
+    v.quadrant1Fill = p.accentPale; v.quadrant2Fill = p.clair; v.quadrant3Fill = BLANC_CASSE; v.quadrant4Fill = p.clair;
+    v.quadrantPointFill = p.accent;
+    v.xyChart = { plotColorPalette: s.join(', ') };
+    return c;
+  };
+
   window.OKIA_MERMAID_CONFIG = {
     startOnLoad: false,
     theme: 'base',
