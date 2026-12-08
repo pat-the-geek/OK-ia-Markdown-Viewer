@@ -228,6 +228,24 @@ modèles et la comparaison.
   document » en vue dans la barre de l'accueil** (Patrick, 9/12/2026, build 254 : « Je ne vois pas
   comment créer un nouveau fichier ») : le menu du dossier ne s'ouvre que par un appui long. **Un « + » plutôt que ✎** (Patrick, 8/12/2026, Duo replié : le ✎ se confondait avec le surligneur juste au-dessus), et « Nouveau document » aussi dans le lecteur (menu « Ouvrir un fichier », et « … » sur iPhone) : on crée sans repasser par l'accueil. Essayé au simulateur Duo replié : accueil et lecteur ouvrent l'éditeur. **Sur le vrai Duo replié, le « + » et le dossier n'étaient pas dans la colonne** (Patrick : « Je ne vois pas le bouton du dessous », seuls réglages, recherche et surligneur) : sur écran étroit, ils passent juste après les réglages, avant la recherche, et « Toutes les annotations » va dans le menu du dossier. Simulateur : réglages, puis + / dossier / recherche. Reste : le vrai Duo. Essayé au simulateur
   iPad : créé dans « Sur mon iPad », ouvert dans l'éditeur, la frappe enregistrée. Reste : le Mac.
+- **Historique des versions et retour à l'ouverture** (Patrick, 8/12/2026 : « un historique des
+  modifications du fichier en édition et pouvoir revenir en arrière ou annuler les modifications
+  depuis la dernière ouverture ») — fait, dans le menu « … » de l'éditeur :
+  - une version est gardée **à l'ouverture**, puis **toutes les cinq minutes d'écriture**, et
+    **avant chaque retour en arrière** (le texte qu'on quitte n'est jamais perdu) ; 60 au plus par
+    document, compressées, dans Application Support (`HistoriqueEdition`), **sur cet appareil
+    seulement** : rien dans le coffre, ni dans iCloud ;
+  - « Historique des versions… » : la liste datée ; une version montre ce qui n'est que dans elle
+    et ce qui n'est que dans le texte actuel (les paragraphes, comme « Depuis votre lecture »), puis
+    « Revenir à cette version » ;
+  - « Annuler les modifications depuis l'ouverture… », grisé tant que rien n'a changé ;
+  - un retour se défait par « Annuler » (↶) et se refait par « Rétablir » ; les images insérées
+    entre-temps restent attachées.
+  - Corrigé en essayant : remplacer le texte par la saisie (`replace(_:withText:)`) changeait toutes
+    les apostrophes droites en ’ malgré la ponctuation typographique coupée ; le texte passe
+    maintenant par son stockage, avec son propre « Annuler ».
+  - Essayé au simulateur iPad : retour à l'ouverture et à une version (fichier identique, 432
+    apostrophes droites, aucune ’), ↶ et ↷, liste et comparaison. Reste : le Mac, un vrai appareil.
 - **Private Cloud Compute en option** (Patrick, 8/12/2026 : « Ajoute l'option pcc ») — écrit,
   **éteint** :
   - un interrupteur « Private Cloud Compute » dans la fenêtre d'insertion, **désactivé par défaut

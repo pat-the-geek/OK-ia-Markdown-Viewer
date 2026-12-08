@@ -52,6 +52,9 @@ struct EditeurDocumentView: View {
     @State private var erreurRetouche: String?
     /// Les différences entre ma version et l'autre, pendant un conflit.
     @State private var comparaison: ComparaisonConflit?
+    /// 1.7 : l'historique des versions, et le retour au texte de l'ouverture.
+    @State private var historique = false
+    @State private var annulerDepuisOuverture = false
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("okia.readerTheme") private var readerTheme = ReaderTheme.okia.rawValue
     @AppStorage("okia.fontScale") private var fontScale: Double = 1.0
@@ -252,6 +255,19 @@ struct EditeurDocumentView: View {
                 }
             }
         }
+        .sheet(isPresented: $historique) {
+            HistoriqueVersionsView(url: session.url, actuel: session.complet) { texteVersion in
+                historique = false
+                revenir(a: texteVersion)
+            }
+        }
+        .confirmationDialog(tr("Revenir au texte de l’ouverture ?"), isPresented: $annulerDepuisOuverture,
+                            titleVisibility: .visible) {
+            Button(tr("Revenir au texte de l’ouverture"), role: .destructive) { revenir(a: session.texteOuverture) }
+            Button(tr("Annuler"), role: .cancel) {}
+        } message: {
+            Text(tr("Les modifications faites depuis l’ouverture de l’éditeur sont retirées. Le texte actuel reste dans l’historique des versions, et « Annuler » le rétablit."))
+        }
         .sheet(isPresented: $proprietes) {
             ProprietesView(entete: $session.entete)
         }
@@ -342,6 +358,13 @@ struct EditeurDocumentView: View {
                     Label(tr("Enregistrer maintenant"), systemImage: "square.and.arrow.down")
                 }
                 .keyboardShortcut("s", modifiers: .command)
+                Button { historique = true } label: {
+                    Label(tr("Historique des versions…"), systemImage: "clock.arrow.circlepath")
+                }
+                Button { annulerDepuisOuverture = true } label: {
+                    Label(tr("Annuler les modifications depuis l’ouverture…"), systemImage: "arrow.uturn.backward.circle")
+                }
+                .disabled(!session.modifieDepuisOuverture)
                 Divider()
                 Button { texte.inserer(.diagramme) } label: {
                     Label(tr("Insérer un diagramme Mermaid"), systemImage: "flowchart")
@@ -648,6 +671,13 @@ struct EditeurDocumentView: View {
         } catch {
             erreurImage = error.localizedDescription
         }
+    }
+
+    /// Revenir à une version : le texte actuel va dans l'historique, puis la version prend sa place.
+    private func revenir(a texteVersion: String) {
+        let corps = session.preparerRetour(texteVersion)
+        texte.toutRemplacer(par: corps)
+        Task { await session.enregistrer() }
     }
 
     private func terminer() {
@@ -1566,6 +1596,23 @@ final class ControleurTexte: ObservableObject {
     }
 
     /// Remplace `range` par `texte` comme une frappe : annulable, et la session le sait.
+    /// 1.7 : tout le texte remplacé (un retour à une version de l'historique) ; « Annuler » le défait,
+    /// « Rétablir » le refait. Par le stockage du texte, pas par `replace(_:withText:)` : celui-ci
+    /// passe par la saisie, qui changeait les apostrophes droites en ’ dans tout le document.
+    func toutRemplacer(par texte: String) {
+        guard let tv = vue else { return }
+        let ancien = tv.textStorage.string
+        guard ancien != texte else { return }
+        tv.textStorage.beginEditing()
+        tv.textStorage.replaceCharacters(in: NSRange(location: 0, length: tv.textStorage.length), with: texte)
+        tv.textStorage.endEditing()
+        tv.selectedRange = NSRange(location: 0, length: 0)
+        tv.undoManager?.registerUndo(withTarget: self) { c in c.toutRemplacer(par: ancien) }
+        tv.undoManager?.setActionName(tr("Revenir à cette version"))
+        surChangement?()
+        tv.setContentOffset(CGPoint(x: 0, y: -tv.adjustedContentInset.top), animated: false)
+    }
+
     private func remplacer(_ tv: UITextView, _ range: NSRange, par texte: String, selection: NSRange) {
         guard let debut = tv.position(from: tv.beginningOfDocument, offset: range.location),
               let fin = tv.position(from: debut, offset: range.length),

@@ -250,6 +250,11 @@ final class SessionEdition: ObservableObject {
     private var dernierConnu: String
     /// La clé des annotations de la version enregistrée.
     private var cleAnnotations: String
+    /// 1.7 : le texte du fichier à l'ouverture de l'éditeur — « Annuler les modifications depuis
+    /// l'ouverture » y revient.
+    let texteOuverture: String
+    /// Quand une version a été gardée pour la dernière fois dans l'historique (`HistoriqueEdition`).
+    private var derniereVersion = Date()
     private var minuterie: Task<Void, Never>?
     private var minuterieApercu: Task<Void, Never>?
     private var enCours: Task<Void, Never>?
@@ -265,8 +270,43 @@ final class SessionEdition: ObservableObject {
         images = t.images
         entete = t.entete
         dernierConnu = d.text
+        texteOuverture = d.text
         cleAnnotations = IdentiteDocument(d).cle
         apercu = d
+        // L'historique garde le texte tel qu'il était à l'ouverture.
+        let u = url, texte = d.text
+        Task.detached(priority: .utility) { HistoriqueEdition.garder(texte, pour: u, sorte: .ouverture) }
+    }
+
+    /// Le texte a-t-il changé depuis l'ouverture de l'éditeur ?
+    var modifieDepuisOuverture: Bool { complet != texteOuverture }
+
+    /// 1.7 : revenir à une version de l'historique (ou au texte de l'ouverture). Le texte actuel est
+    /// gardé dans l'historique d'abord ; l'en-tête et les images de la version sont repris ici, et
+    /// le corps à mettre dans la vue est rendu — la vue le pose comme une frappe, que « Annuler »
+    /// défait. Ses images reçoivent des marques neuves, pour ne pas prendre celles du texte actuel.
+    func preparerRetour(_ texte: String) -> String {
+        let actuel = complet, u = url
+        Task.detached(priority: .utility) { HistoriqueEdition.garder(actuel, pour: u, sorte: .avantRetour) }
+        let t = TexteEditable(texte)
+        var corpsVersion = t.corps
+        if !t.images.isEmpty {
+            let decalage = images.keys.compactMap { Int($0.filter(\.isNumber)) }.max() ?? 0
+            let re = try! NSRegularExpression(pattern: #"⟦image (\d+)⟧"#)
+            let ns = corpsVersion as NSString
+            var sortie = corpsVersion
+            for m in re.matches(in: corpsVersion, range: NSRange(location: 0, length: ns.length)).reversed() {
+                let ancienne = ns.substring(with: m.range)
+                guard let n = Int(ns.substring(with: m.range(at: 1))), let adresse = t.images[ancienne],
+                      let r = Range(m.range, in: sortie) else { continue }
+                let nouvelle = "⟦image \(n + decalage)⟧"
+                sortie.replaceSubrange(r, with: nouvelle)
+                images[nouvelle] = adresse
+            }
+            corpsVersion = sortie
+        }
+        if entete != t.entete { entete = t.entete }
+        return corpsVersion
     }
 
     /// Le texte tel qu'il s'écrit.
@@ -358,6 +398,11 @@ final class SessionEdition: ObservableObject {
             etat = .conflit
         case .success(nil):
             dernierConnu = texte
+            // L'historique : une version toutes les quelques minutes d'écriture.
+            if Date().timeIntervalSince(derniereVersion) > HistoriqueEdition.intervalle {
+                derniereVersion = Date()
+                Task.detached(priority: .utility) { HistoriqueEdition.garder(texte, pour: u, sorte: .auto) }
+            }
             NotesOrateur.retenir(texte, pour: u)
             // Les annotations suivent la nouvelle version : leur clé est l'empreinte du texte.
             let document = MarkdownDocument(filename: nom, text: texte, sourceURL: u)
