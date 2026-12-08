@@ -3,6 +3,26 @@
 Rien n'est décidé ni commencé : ce fichier garde les idées de Patrick pour la 1.8, avec ce qu'il
 faudra trancher.
 
+## Ce que Telescopo fait et md Viewer pas encore
+
+Patrick, 8/12/2026 (analyse de telescopo.app, le concurrent le plus proche : lecteur et éditeur
+Markdown pour Mac, iPhone et iPad, Mermaid et ZenUML, LaTeX, IA sur l'appareil, abonnement pour
+écrire) : « Ajoute-les. On fait Quick Look ».
+
+1. **L'aperçu Quick Look** dans le Finder et dans Fichiers : le document rendu, diagrammes et
+   formules compris, sans ouvrir l'app. **Fait pour la 1.7** (Patrick : « On fait Quick Look ») —
+   voir TACHES-1.7.md.
+2. **Exporter un diagramme** en SVG ou PNG.
+3. **Un export PDF réglable** : format du papier, orientation, marges, en-têtes et pieds de page,
+   sauts de page. Aujourd'hui md Viewer choisit seul A4 ou Letter selon la région.
+4. **Importer un EPUB**, et faire des graphiques d'un classeur Excel des diagrammes Mermaid (pas
+   seulement leurs tableaux).
+5. **Le diagramme ZenUML.** (Les rétroliens, md Viewer les a déjà : « Cité par », au pied du
+   document, depuis la 1.6.)
+
+À côté, pour le site : Telescopo a des pages de comparaison (contre Bear, Obsidian, iA Writer,
+Ulysses, Typora, VS Code…) et 200 modèles gratuits à télécharger, qui attirent les recherches.
+
 ## Un relais pour partager le coffre sur un réseau maillé
 
 Patrick, 8/12/2026 : « pour la 1.8, on pourra faire un relai pour partager le coffre sur un réel

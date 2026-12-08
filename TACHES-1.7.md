@@ -1430,3 +1430,17 @@ par ia ») — dans l'éditeur (1), avec l'option Analytic comme le reste de l'�
 - Annoncer ou non ces versions sur la feuille de route publique, et quand.
 - ~~Les idées reprises d'iA Presenter (1 bis) : pour tous ou dans l'option Analytic ?~~ Partagées
   (25/11/2026, voir 1 bis). Reste : les sortir avant l'éditeur, dans une 1.6.x ?
+
+## L'aperçu Quick Look
+
+Patrick, 8/12/2026, après l'analyse de Telescopo (TACHES-1.8.md) : « On fait Quick Look ». La barre
+d'espace dans le Finder, un document touché dans Fichiers, montrent le Markdown rendu par le moteur
+du lecteur — diagrammes Mermaid, formules, tableaux, cases, code — sans ouvrir l'app. Une extension
+(`ApercuQuickLook`, `QuickLook/`) qui charge la page du lecteur (`Web`, copiée dans l'extension :
+5,6 Mo) et y rend le fichier, au thème OK-ia. Vérifié au simulateur (Fichiers) ; le Finder se
+vérifie avec le build TestFlight (pas d'app Mac de développement).
+
+Limites : Quick Look ne donne que le fichier, pas son dossier — une image rangée à côté
+(`images/photo.jpg`) ne s'affiche pas ; intégrée (`data:`) ou du web, si. Pas de graphiques de
+l'option Analytic (l'extension ne voit pas l'achat). Piège : le lien à QuickLook doit être explicite
+(`OTHER_LDFLAGS`), sinon l'extension s'arrête au lancement (SIGTRAP dans `_extensionContextClass`).
