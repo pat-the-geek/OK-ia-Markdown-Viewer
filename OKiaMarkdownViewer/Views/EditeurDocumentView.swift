@@ -17,7 +17,9 @@ struct EditeurDocumentView: View {
     @StateObject private var session: SessionEdition
     @StateObject private var texte = ControleurTexte()
     @StateObject private var web = ReaderWebController()
-    @State private var mode: Mode = .texte
+    /// Le choix de l'affichage, gardé d'une ouverture à l'autre sur un écran large ; sur l'iPhone,
+    /// l'éditeur s'ouvre toujours sur le texte.
+    @State private var mode: Mode = Mode(rawValue: UserDefaults.standard.string(forKey: Mode.cle) ?? "") ?? .lesDeux
     @State private var proprietes = false
     /// Le choix du conflit, ouvert à sa détection ; « Plus tard » le referme, l'icône le rouvre.
     @State private var alerteConflit = false
@@ -54,16 +56,32 @@ struct EditeurDocumentView: View {
     @AppStorage("okia.readerTheme") private var readerTheme = ReaderTheme.okia.rawValue
     @AppStorage("okia.fontScale") private var fontScale: Double = 1.0
     @AppStorage(ThemeEditeur.cle) private var themeEditeur = ThemeEditeur.document.rawValue
+    @AppStorage(ApparenceEditeur.cle) private var apparence = ApparenceEditeur.appareil.rawValue
 
     private var theme: ThemeEditeur { ThemeEditeur(rawValue: themeEditeur) ?? .document }
 
     private let document: MarkdownDocument
 
+    /// Le texte seul, les deux côte à côte, ou l'aperçu seul (Patrick, 9/12/2026 : « comment
+    /// choisir le mode d'affichage : split, code, document ? »). Côte à côte demande un écran large.
     enum Mode: String, CaseIterable, Identifiable {
-        case texte, apercu
+        case texte, lesDeux, apercu
         var id: String { rawValue }
-        var libelle: String { self == .texte ? tr("Texte") : tr("Aperçu") }
-        var symbole: String { self == .texte ? "character.cursor.ibeam" : "eye" }
+        static let cle = "okia.editeurAffichage"
+        var libelle: String {
+            switch self {
+            case .texte:   return tr("Texte")
+            case .lesDeux: return tr("Côte à côte")
+            case .apercu:  return tr("Aperçu")
+            }
+        }
+        var symbole: String {
+            switch self {
+            case .texte:   return "character.cursor.ibeam"
+            case .lesDeux: return "rectangle.split.2x1"
+            case .apercu:  return "eye"
+            }
+        }
     }
 
     init(document: MarkdownDocument, onFin: @escaping (MarkdownDocument) -> Void) {
@@ -74,26 +92,30 @@ struct EditeurDocumentView: View {
 
     /// Assez de place pour le texte et l'aperçu côte à côte : iPad, Mac, iPhone en paysage, et le
     /// Duo déplié (669 points) — la séparation tombe au milieu, sur la charnière.
-    private var coteACote: Bool { largeur >= 600 }
+    private var assezLarge: Bool { largeur >= 600 }
+    private var coteACote: Bool { assezLarge && mode == .lesDeux }
+    /// Ce qui est à l'écran : « côte à côte » sur un écran étroit montre le texte.
+    private var affichage: Mode { mode == .lesDeux && !assezLarge ? .texte : mode }
 
     var body: some View {
         NavigationStack {
             GeometryReader { g in
-                Group {
-                    if coteACote {
-                        HStack(spacing: 0) {
-                            editeur.frame(width: g.size.width / 2)
-                            Divider()
-                            apercu
-                        }
-                    } else {
-                        ZStack {
-                            editeur.opacity(mode == .texte ? 1 : 0)
-                                .allowsHitTesting(mode == .texte)
-                            apercu.opacity(mode == .apercu ? 1 : 0)
-                                .allowsHitTesting(mode == .apercu)
-                        }
-                    }
+                // Une seule structure pour les trois affichages : seules les largeurs changent. Deux
+                // branches recréaient le texte et l'aperçu à chaque changement (curseur, annulations
+                // et position perdus).
+                let moitie = coteACote ? g.size.width / 2 : g.size.width
+                ZStack(alignment: .topLeading) {
+                    editeur.frame(width: moitie)
+                        .opacity(coteACote || affichage == .texte ? 1 : 0)
+                        .allowsHitTesting(coteACote || affichage == .texte)
+                    apercu.frame(width: moitie)
+                        .frame(maxWidth: .infinity, alignment: .trailing)
+                        .opacity(coteACote || affichage == .apercu ? 1 : 0)
+                        .allowsHitTesting(coteACote || affichage == .apercu)
+                    Rectangle().fill(Color(uiColor: .separator)).frame(width: 0.5)
+                        .frame(maxWidth: .infinity)
+                        .opacity(coteACote ? 1 : 0)
+                        .allowsHitTesting(false)
                 }
                 .onAppear { largeur = g.size.width }
                 .onChange(of: g.size.width) { _, l in largeur = l }
@@ -102,14 +124,17 @@ struct EditeurDocumentView: View {
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { barre }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if coteACote || mode == .texte { barreFormat }
+                if coteACote || affichage == .texte { barreFormat }
             }
         }
+        .preferredColorScheme(ApparenceEditeur(rawValue: apparence)?.schema)
         .onAppear {
             web.setTheme(readerTheme)
             web.setFontScale(fontScale)
             texte.apercu = web
-            texte.apercuVisible = coteACote || mode == .apercu
+            texte.apercuVisible = coteACote || affichage == .apercu
+            texte.synchro.web = web
+            texte.synchro.actif = { [weak texte] in texte?.apercuVisible ?? false }
             // Toucher l'aperçu place le curseur sur ce passage ; sur l'iPhone, on revient au texte.
             web.onBlocTouche = { [weak texte] titre, passage in
                 guard let texte else { return }
@@ -137,18 +162,29 @@ struct EditeurDocumentView: View {
             if EditeurActif.controleur === texte { EditeurActif.controleur = nil; EditeurActif.nom = ""; EditeurActif.url = nil }
         }
         .onChange(of: readerTheme) { _, v in web.setTheme(v) }
+        // Jour ou nuit : la page change de fond d'elle-même, mais une carte choisit son fond (clair ou
+        // sombre) au rendu — un nouveau rendu le reprend, à la même place. Les diagrammes, eux,
+        // restent sur leur cadre clair, comme dans le lecteur.
+        .onChange(of: apparence) { _, _ in
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) {
+                session.rafraichirApercu()
+                web.teindreFond()
+            }
+        }
         .onChange(of: imageChoisie?.id) { _, id in
             guard id == nil, !imagesEnAttente.isEmpty else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 if imageChoisie == nil, !imagesEnAttente.isEmpty { imageChoisie = imagesEnAttente.removeFirst() }
             }
         }
-        .onChange(of: coteACote) { _, c in texte.apercuVisible = c || mode == .apercu }
-        // Le sommaire de l'aperçu arrive après son rendu : le curseur posé avant y est suivi alors.
-        .onReceive(web.$toc) { _ in DispatchQueue.main.async { texte.suivre() } }
+        .onChange(of: coteACote) { _, c in texte.apercuVisible = c || affichage == .apercu }
+        // L'iPhone passe d'une vue à l'autre : celle qui arrive se place où l'on était dans l'autre.
         .onChange(of: mode) { _, m in
-            texte.apercuVisible = coteACote || m == .apercu
-            if m == .apercu { texte.vue?.resignFirstResponder(); texte.suivre() }
+            if assezLarge { UserDefaults.standard.set(m.rawValue, forKey: Mode.cle) }
+            texte.apercuVisible = coteACote || affichage == .apercu
+            if affichage == .apercu { texte.vue?.resignFirstResponder() }
+            // Les vues ont changé de largeur : le texte reprend son passage, l'aperçu le rejoint.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { texte.synchro.reprendre() }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase != .active { Task { await session.enregistrer() } }
@@ -262,12 +298,15 @@ struct EditeurDocumentView: View {
                         edition: true)
             .background(Color(uiColor: .secondarySystemBackground))
             .onReceive(session.$apercu) { _ in
-                // Le nouveau rendu repart de la même place.
+                // Le nouveau rendu repart de la même place, puis rejoint le texte : ses titres ont
+                // pu bouger avec la frappe.
                 let controleur = web
                 let position = controleur.webView?.scrollView.contentOffset
-                controleur.onRendered = { [weak controleur] in
-                    guard let position, let vue = controleur?.webView else { return }
-                    vue.scrollView.setContentOffset(position, animated: false)
+                controleur.onRendered = { [weak controleur, weak texte] in
+                    if let position, let vue = controleur?.webView {
+                        vue.scrollView.setContentOffset(position, animated: false)
+                    }
+                    texte?.synchro.apercuRendu()
                 }
             }
     }
@@ -279,17 +318,17 @@ struct EditeurDocumentView: View {
             Button(tr("Terminé")) { terminer() }
                 .keyboardShortcut(.escape, modifiers: [])
         }
-        if !coteACote {
-            ToolbarItem(placement: .principal) {
-                Picker(tr("Affichage"), selection: $mode) {
-                    // Des icônes : la barre de l'iPhone coupait les mots (« Te… », « Ap… »).
-                    ForEach(Mode.allCases) { m in
-                        Image(systemName: m.symbole).accessibilityLabel(m.libelle).tag(m)
-                    }
+        ToolbarItem(placement: .principal) {
+            // Sur un écran étroit, « côte à côte » n'est pas proposé : le texte ou l'aperçu.
+            Picker(tr("Affichage"), selection: Binding(get: { affichage },
+                                                       set: { texte.synchro.retenir(); mode = $0 })) {
+                // Des icônes : la barre de l'iPhone coupait les mots (« Te… », « Ap… »).
+                ForEach(Mode.allCases.filter { assezLarge || $0 != .lesDeux }) { m in
+                    Image(systemName: m.symbole).accessibilityLabel(m.libelle).tag(m)
                 }
-                .pickerStyle(.segmented)
-                .frame(width: 104)
             }
+            .pickerStyle(.segmented)
+            .frame(width: assezLarge ? 150 : 104)
         }
         ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
         ToolbarItemGroup(placement: .primaryAction) {
@@ -337,6 +376,12 @@ struct EditeurDocumentView: View {
                     ForEach(ReaderTheme.allCases) { Text($0.nom).tag($0.rawValue) }
                 } label: {
                     Label(tr("Thème de l’aperçu"), systemImage: "eye")
+                }
+                .pickerStyle(.menu)
+                Picker(selection: $apparence) {
+                    ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
+                } label: {
+                    Label(tr("Jour ou nuit"), systemImage: "moon")
                 }
                 .pickerStyle(.menu)
             } label: {
@@ -1286,6 +1331,8 @@ final class ControleurTexte: ObservableObject {
     /// sommaire vide.
     weak var apercu: ReaderWebController?
     var apercuVisible = false
+    /// Le texte et l'aperçu défilent ensemble.
+    let synchro = SynchroDefilement()
     /// Une image collée ou déposée dans le texte, qui attend le choix « lien ou intégrée ».
     var surImageRecue: ((ImageChoisie) -> Void)?
     /// « Décrire l'image… » choisi dans le menu contextuel du texte.
@@ -1629,13 +1676,11 @@ final class ControleurTexte: ObservableObject {
         suivre()
     }
 
-    /// L'aperçu montre la section du curseur : son titre, retrouvé dans le sommaire rendu.
+    /// L'aperçu montre le passage du texte en vue (`SynchroDefilement`) — avant, il sautait au
+    /// titre de la section du curseur, et ne suivait pas le texte qu'on faisait défiler.
     func suivre() {
-        guard apercuVisible, let titre = titreCourant, let web = apercu else { return }
-        let cherche = Self.normaliser(titre)
-        guard !cherche.isEmpty,
-              let item = web.toc.first(where: { Self.normaliser($0.text) == cherche }) else { return }
-        web.scrollToHeading(item.id)
+        guard apercuVisible else { return }
+        synchro.alignerApercuSurTexte()
     }
 
     /// Le dernier titre `#` avant `position`.
@@ -1714,6 +1759,7 @@ struct EditeurTexte: UIViewRepresentable {
         Surligneur.colorer(tv.textStorage, dans: NSRange(location: 0, length: tv.textStorage.length))
         tv.typingAttributes = Surligneur.base
         controleur.vue = tv
+        controleur.synchro.texte = tv
         controleur.surChangement = { [weak tv, weak coordinator = context.coordinator] in
             guard let tv else { return }
             coordinator?.apresChangement(tv)
@@ -1789,7 +1835,13 @@ struct EditeurTexte: UIViewRepresentable {
             tv.selectedRange = selection
             tv.typingAttributes = Surligneur.base
             parent.session.texteChange(tv.text)
+            parent.controleur.synchro.texteChange()
             textViewDidChangeSelection(tv)
+        }
+
+        /// Le texte défile : l'aperçu le suit.
+        func scrollViewDidScroll(_ scrollView: UIScrollView) {
+            parent.controleur.synchro.texteDefile()
         }
 
         func textViewDidChangeSelection(_ textView: UITextView) {

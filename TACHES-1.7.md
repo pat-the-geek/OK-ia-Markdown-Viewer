@@ -282,6 +282,26 @@ modèles et la comparaison.
   ⚠️ Le modèle de l'appareil ne tourne plus au simulateur ce jour-là (« Simulator is not
   supported », même après redémarrage) : la retouche par le vrai modèle reste à voir sur un
   appareil. Reste aussi : le Mac (compilé, pas essayé).
+- **Le texte et l'aperçu défilent ensemble** (Patrick, 9/12/2026 : « se positionner au même
+  endroit. Si on bouge un ça bouge l'autre ») — `SynchroDefilement` : les titres servent de
+  repères (le même titre en haut des deux côtés, appariés par leur texte, hors des blocs de code),
+  la position est interpolée entre eux, le début et la fin se répondent. Un diagramme plus haut que
+  son code ne décale que sa section. L'aperçu ne mène que sous le doigt (ou le trackpad) : ses
+  défilements à lui (rendu, lien) ne bougent pas le texte, et il n'y a pas d'écho. Après une
+  frappe, le nouveau rendu rejoint le texte. L'ancien suivi « au titre du curseur » est remplacé.
+- **Choisir l'affichage : Texte, Côte à côte, Aperçu** (Patrick, 9/12/2026 : « comment choisir le
+  mode d'affichage : split, code, document ? ») — avant, le côte à côte était imposé dès 600
+  points de large. Trois boutons dans la barre sur iPad, Mac et Duo déplié (deux sur l'iPhone),
+  le choix gardé d'une ouverture à l'autre sur grand écran. Une seule mise en page pour les trois :
+  changer d'affichage ne recrée plus le texte (curseur, annulations et position gardés) ; la
+  vue qui apparaît se place au passage que l'on lisait.
+- **Jour ou nuit dans l'éditeur** (Patrick, 9/12/2026 : « Pour l'éditeur on doit pouvoir choisir
+  le mode nuit ») — menu « … » › Jour ou nuit : Comme l'appareil, Jour, Nuit. Le texte (chaque
+  thème a ses couleurs sombres) et l'aperçu ensemble, l'éditeur seulement ; un nouveau rendu
+  reprend le fond des cartes. Les diagrammes restent sur leur cadre clair, comme dans le lecteur.
+  Essayé au simulateur iPad (texte → aperçu, aperçu → texte, autour d'un diagramme ; Aperçu seul
+  puis Côte à côte ; Nuit) et iPhone (Texte → Aperçu au même passage). Reste : le Mac au trackpad
+  et à la molette (compilé, pas essayé), le Duo.
 
 ### 1 bis. L'éditeur de présentations
 

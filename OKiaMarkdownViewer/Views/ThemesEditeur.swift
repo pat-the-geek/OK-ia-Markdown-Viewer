@@ -1,3 +1,4 @@
+import SwiftUI
 import UIKit
 
 // 1.7 — Les thèmes du texte de l'éditeur (Patrick, 8/12/2026) : le Markdown en couleurs, comme dans
@@ -59,6 +60,40 @@ enum ThemeEditeur: String, CaseIterable, Identifiable {
                 code: .dyn(0x2AA198, 0x2AA198), codeFond: .dyn(0xEEE8D5, 0x073642),
                 citation: .dyn(0x859900, 0x859900), commentaire: .dyn(0x93A1A1, 0x586E75),
                 mono: true, titresGrands: false)
+        }
+    }
+}
+
+/// Le jour ou la nuit de l'éditeur (Patrick, 9/12/2026 : « Pour l'éditeur on doit pouvoir choisir
+/// le mode nuit »). Le texte et l'aperçu ensemble : chaque thème a déjà ses couleurs sombres, et
+/// l'aperçu suit `prefers-color-scheme`. Seul l'éditeur change, pas le reste de l'app.
+enum ApparenceEditeur: String, CaseIterable, Identifiable {
+    case appareil, jour, nuit
+
+    var id: String { rawValue }
+    static let cle = "okia.apparenceEditeur"
+
+    var nom: String {
+        switch self {
+        case .appareil: return tr("Comme l’appareil")
+        case .jour:     return tr("Jour")
+        case .nuit:     return tr("Nuit")
+        }
+    }
+
+    var symbole: String {
+        switch self {
+        case .appareil: return "circle.lefthalf.filled"
+        case .jour:     return "sun.max"
+        case .nuit:     return "moon"
+        }
+    }
+
+    var schema: ColorScheme? {
+        switch self {
+        case .appareil: return nil
+        case .jour:     return .light
+        case .nuit:     return .dark
         }
     }
 }
