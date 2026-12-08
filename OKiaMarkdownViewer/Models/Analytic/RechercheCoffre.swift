@@ -55,6 +55,53 @@ final class RechercheCoffre: ObservableObject {
         var fiche: Fiche { Fiche(id: id, source: source, titre: titre, date: date, modifie: modifie) }
     }
 
+    // MARK: La date d'un document
+
+    /// 1.7 — La date d'un document, celle qui le range dans les listes du coffre (Patrick,
+    /// 8/12/2026 : « on doit avoir les plus récents d'abord ») : celle de son en-tête (`date:`),
+    /// sinon celle de son nom, sinon celle de sa modification. L'app réécrit un fichier pour ses
+    /// annotations ou ses entités, et sa date de modification change : un document du 22 novembre
+    /// passait en tête le 7 décembre. Le jour même, l'heure de la modification départage.
+    nonisolated static func dateDuDocument(entete: Date?, nom: String, modifie: Date) -> Date {
+        guard let jour = entete ?? dateDansLeNom(nom) else { return modifie }
+        return Calendar.current.isDate(jour, inSameDayAs: modifie) ? modifie : jour
+    }
+
+    /// La date de l'en-tête YAML (`date: 2026-11-22`), s'il y en a une.
+    nonisolated static func dateEntete(_ texte: String) -> Date? {
+        var corps = Substring(texte.hasPrefix("\u{FEFF}") ? String(texte.dropFirst()) : texte)
+        guard corps.hasPrefix("---\n") || corps.hasPrefix("---\r\n") else { return nil }
+        corps = corps.drop { $0 != "\n" }.dropFirst()
+        for ligne in corps.prefix(4000).split(whereSeparator: \.isNewline) {
+            let l = ligne.trimmingCharacters(in: .whitespaces)
+            if l == "---" || l == "..." { return nil }
+            guard l.lowercased().hasPrefix("date:") else { continue }
+            let valeur = l.dropFirst(5).trimmingCharacters(in: CharacterSet(charactersIn: " \"'\t"))
+            return AnalyseCoffre.dateDuNom(String(valeur.prefix(10)))
+        }
+        return nil
+    }
+
+    /// Une date AAAA-MM-JJ n'importe où dans le nom (« musique-hebdo-2026-11-29.md »).
+    nonisolated static func dateDansLeNom(_ nom: String) -> Date? {
+        let u = Array(nom.utf8)
+        guard u.count >= 10 else { return nil }
+        for i in 0...(u.count - 10) where u[i + 4] == UInt8(ascii: "-") && u[i + 7] == UInt8(ascii: "-") {
+            if let d = AnalyseCoffre.dateDuNom(String(decoding: u[i..<(i + 10)], as: UTF8.self)) { return d }
+        }
+        return nil
+    }
+
+    /// La date d'un rapport du coffre : celle de sa fiche (l'en-tête lu), sinon celle de son nom.
+    func dateDuRapport(_ r: VaultReport) -> Date {
+        documents["coffre:" + r.id]?.date ?? Self.dateDuDocument(entete: nil, nom: r.name, modifie: r.modified)
+    }
+
+    /// La version de cette datation : un Mac qui l'a appliquée à tout son coffre le dit aux
+    /// appareils reliés (`dates`), qui reprennent alors toutes les fiches.
+    nonisolated static let versionDates = 1
+    nonisolated static let cleDates = "okia.recherche.datesDocuments"
+
     /// Un document trouvé.
     struct Resultat: Identifiable, Sendable {
         let id: String
@@ -138,7 +185,7 @@ final class RechercheCoffre: ObservableObject {
                     Fichier(id: "coffre:" + r.id, source: .coffre,
                             url: r.url(dans: racine),
                             titre: (r.name as NSString).deletingPathExtension,
-                            date: AnalyseCoffre.dateDuNom(r.name) ?? r.modified, modifie: r.modified)
+                            date: Self.dateDuDocument(entete: nil, nom: r.name, modifie: r.modified), modifie: r.modified)
                 }
             }.value
         }
@@ -223,7 +270,9 @@ final class RechercheCoffre: ObservableObject {
                 for id in partis { self.enAttente[id] = nil }
                 Task.detached(priority: .utility) { BaseCoffre.partage.retirer(partis) }
             }
-            let aLire = tous.filter { f in self.documents[f.id].map { $0.modifie < f.modifie } ?? true }
+            // 1.7 : une fois, tout le coffre relu pour la date de l'en-tête de chaque document.
+            let relireDates = UserDefaults.standard.integer(forKey: Self.cleDates) < Self.versionDates
+            let aLire = relireDates ? tous : tous.filter { f in self.documents[f.id].map { $0.modifie < f.modifie } ?? true }
             guard !aLire.isEmpty else {
                 self.etat = .pret
                 self.rangerLesApercus(tous, racine: self.vault?.resolveFolder())
@@ -272,7 +321,9 @@ final class RechercheCoffre: ObservableObject {
                         guard let brut = Self.lire(f, racineCoffre: racine) else { return (nil, false) }
                         let texte = TexteAnalysable.depuis(brut)
                         let markdown = AnalyseCoffre.markdownAnalyse(brut)
-                        return (Document(id: f.id, source: f.source, titre: f.titre, date: f.date, modifie: f.modifie,
+                        // 1.7 : la date de l'en-tête, s'il y en a une (`dateDuDocument`).
+                        let date = Self.dateEntete(brut).map { Self.dateDuDocument(entete: $0, nom: "", modifie: f.modifie) } ?? f.date
+                        return (Document(id: f.id, source: f.source, titre: f.titre, date: date, modifie: f.modifie,
                                          texte: texte, plie: Array(RechercheSens.plier(texte).utf8),
                                          markdown: markdown, empreinte: AnalyseCoffre.empreinteDuMarkdown(markdown)), false)
                     }
@@ -289,6 +340,7 @@ final class RechercheCoffre: ObservableObject {
             }
             publier(true)
             guard !Task.isCancelled else { return }
+            if relireDates { UserDefaults.standard.set(Self.versionDates, forKey: Self.cleDates) }
             // La marque tombe avant l'annonce de la fin : la recherche se refait alors sur tout.
             if self.numeroLecture == numero { self.lectureDepuis = nil }
             self.etat = .pret

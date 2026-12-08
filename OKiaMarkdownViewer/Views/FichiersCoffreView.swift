@@ -10,6 +10,10 @@ struct FichierCoffre: Identifiable, Hashable {
     let modifie: Date
     /// Libéré dans iCloud : il se télécharge à l'ouverture.
     var libere = false
+    /// 1.7 : la date du document — son en-tête, son nom (`RechercheCoffre.dateDuDocument`) —,
+    /// qui le range dans la liste ; `modifie` reste celle du fichier (lu, non lu).
+    var date: Date? = nil
+    var quand: Date { date ?? modifie }
 
     var titre: String { (nom as NSString).deletingPathExtension }
     /// L'identifiant que prennent les vignettes (`VignetteDocumentLigne`) : celui du rapport.
@@ -83,6 +87,8 @@ struct FichiersCoffreView: View {
         .onAppear { reconstruire() }
         .onChange(of: vault.reports) { _, _ in reconstruire() }
         .onChange(of: recherche.documents.count) { _, _ in reconstruire() }
+        // 1.7 : les dates lues dans les en-têtes, à la fin d'une lecture du coffre.
+        .onChange(of: recherche.etat == .pret) { _, _ in reconstruire() }
         .onChange(of: selection) { _, oui in if !oui { coches = [] } }
         .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
         .alert(tr("Rien à envoyer"), isPresented: $rienAEnvoyer) {
@@ -248,6 +254,21 @@ struct FichiersCoffreView: View {
         let sous = filtre.isEmpty && !nonLusSeulement ? sousDossiers(de: cle) : []
         let lieu = cle == Self.recents || !filtre.isEmpty || nonLusSeulement
         return List {
+            // 1.7 : le filtre reste d'une ouverture à l'autre — il le dit, et se lève d'un toucher
+            // (Patrick, 8/12/2026 : « on ne peut plus ouvrir tous les fichiers du coffre »).
+            if nonLusSeulement && filtre.isEmpty {
+                Section {
+                    HStack(spacing: 10) {
+                        Image(systemName: "line.3.horizontal.decrease.circle.fill").foregroundStyle(orange)
+                        Text(tr("Seuls les documents non lus sont affichés."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                        Spacer(minLength: 4)
+                        Button(tr("Tout afficher")) { nonLusSeulement = false }
+                            .font(.footnote.weight(.semibold))
+                            .buttonStyle(.borderless)
+                    }
+                }
+            }
             if !sous.isEmpty {
                 Section { ForEach(sous, id: \.self) { ligneDossier($0) } }
             }
@@ -258,7 +279,7 @@ struct FichiersCoffreView: View {
                         .foregroundStyle(.secondary)
                 }
             } else if tri == .date {
-                ForEach(DecoupageParDate.grouper(docs, date: \.modifie)) { g in
+                ForEach(DecoupageParDate.grouper(docs, date: \.quand)) { g in
                     Section(g.titre) { ForEach(g.elements) { ligneDocument($0, lieu: lieu) } }
                 }
             } else {
@@ -413,7 +434,7 @@ struct FichiersCoffreView: View {
             .fixedSize()
             if peutSupprimer {
                 Button(role: .destructive) {
-                    aSupprimer = coches.compactMap { parId[$0] }.sorted { $0.modifie > $1.modifie }
+                    aSupprimer = coches.compactMap { parId[$0] }.sorted { $0.quand > $1.quand }
                 } label: {
                     Image(systemName: "trash")
                 }
@@ -447,7 +468,7 @@ struct FichiersCoffreView: View {
 
     /// Les documents choisis, du plus récent au plus ancien, tous cochés.
     private func envoyer(_ ids: [String]) {
-        let tries = ids.compactMap { parId[$0] }.sorted { $0.modifie > $1.modifie }
+        let tries = ids.compactMap { parId[$0] }.sorted { $0.quand > $1.quand }
         let sources = tries.compactMap {
             DossierAssistant.source(id: $0.id, titre: $0.titre, date: $0.modifie, vault: vault)
         }
@@ -552,25 +573,25 @@ struct FichiersCoffreView: View {
             for f in recherche.documents.values {
                 if f.id.hasPrefix("analyse:") {
                     liste.append(FichierCoffre(id: f.id, nom: (f.id as NSString).lastPathComponent,
-                                               dossier: Self.analyses, modifie: f.modifie))
+                                               dossier: Self.analyses, modifie: f.modifie, date: f.date))
                 } else {
                     let c = DossierAssistant.lieuDuMac(f.id)
                     liste.append(FichierCoffre(id: f.id, nom: (c as NSString).lastPathComponent,
-                                               dossier: (c as NSString).deletingLastPathComponent, modifie: f.modifie))
+                                               dossier: (c as NSString).deletingLastPathComponent, modifie: f.modifie, date: f.date))
                 }
             }
         } else {
             for r in vault.reports {
                 liste.append(FichierCoffre(id: "coffre:" + r.id, nom: r.name, dossier: r.subfolder,
-                                           modifie: r.modified, libere: r.libere))
+                                           modifie: r.modified, libere: r.libere, date: recherche.dateDuRapport(r)))
             }
             for f in recherche.documents.values where f.source == .analyse {
                 liste.append(FichierCoffre(id: f.id, nom: (f.id as NSString).lastPathComponent,
-                                           dossier: Self.analyses, modifie: f.modifie))
+                                           dossier: Self.analyses, modifie: f.modifie, date: f.date))
             }
         }
         liste.removeAll { supprimes.contains($0.id) }
-        liste.sort { $0.modifie > $1.modifie }
+        liste.sort { $0.quand > $1.quand }
 
         var tous = Set<String>()
         var n: [String: Int] = [:]
@@ -683,7 +704,7 @@ struct FichiersCoffreView: View {
     }
 
     private func sousTitre(_ f: FichierCoffre, lieu: Bool) -> String {
-        let date = DecoupageParDate.mention(pour: f.modifie)
+        let date = DecoupageParDate.mention(pour: f.quand)
         guard lieu else { return date }
         let d = f.dossier == Self.analyses ? tr("Documents analysés") : f.dossier
         return d.isEmpty ? date : d + " · " + date

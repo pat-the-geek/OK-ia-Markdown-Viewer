@@ -247,8 +247,15 @@ final class ClientMac: ObservableObject {
             // le serveur pour aller prendre les dernières modifications »).
             let etatConnu = UserDefaults.standard.string(forKey: Self.cleEtat) ?? ""
             let depuis = UserDefaults.standard.double(forKey: Self.cleMajLe)
-            let r = try await appeler("mdviewer_app_changes", ["state": etatConnu, "since": depuis,
+            var r = try await appeler("mdviewer_app_changes", ["state": etatConnu, "since": depuis,
                                                                "app_version": ServeurMCPCoffre.versionApp], delai: 15)
+            // 1.7 : le Mac a daté ses documents par leur en-tête — toutes les fiches, une fois.
+            let datesDuMac = r["dates"] as? Int ?? 0
+            let datesRecues = datesDuMac > UserDefaults.standard.integer(forKey: Self.cleDates)
+            if datesRecues {
+                r = try await appeler("mdviewer_app_changes", ["state": "", "since": 0,
+                                                               "app_version": ServeurMCPCoffre.versionApp], delai: 60)
+            }
             guard let nouvelEtat = r["state"] as? String else { throw Erreur.reponse("Réponse illisible du Mac.") }
             noterVersionMac(r["app_version"] as? String)
             if nouvelEtat == "unavailable" {
@@ -301,6 +308,7 @@ final class ClientMac: ObservableObject {
                 }
             }
             try await ranger(distants, partis: partis)
+            if datesRecues { UserDefaults.standard.set(datesDuMac, forKey: Self.cleDates) }
             UserDefaults.standard.set(nouvelEtat, forKey: Self.cleEtat)
             UserDefaults.standard.set(majLe, forKey: Self.cleMajLe)
             if majLe > 0 { majSurLeMac = Date(timeIntervalSince1970: majLe) }
@@ -339,6 +347,14 @@ final class ClientMac: ObservableObject {
         let parId = Dictionary(distants.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
         let locales = await Task.detached { BaseCoffre.partage.fiches() }.value
         let modifiesLocaux = Dictionary(locales.map { ($0.id, $0.modifie) }, uniquingKeysWith: { a, _ in a })
+        // 1.7 : une date changée sans que le texte change (la datation par l'en-tête, sur le Mac).
+        let datesLocales = Dictionary(locales.map { ($0.id, $0.date) }, uniquingKeysWith: { a, _ in a })
+        let redates = Dictionary(distants.compactMap { d -> (String, Date)? in
+            guard let m = modifiesLocaux[d.id], abs(m.timeIntervalSince(d.modifie)) < 1,
+                  let ancienne = datesLocales[d.id], abs(ancienne.timeIntervalSince(d.date)) >= 1 else { return nil }
+            return (d.id, d.date)
+        }, uniquingKeysWith: { a, _ in a })
+        if !redates.isEmpty { await Task.detached { BaseCoffre.partage.redater(redates) }.value }
 
         // Disparus du Mac : retirés d'ici.
         if !partis.isEmpty {
@@ -705,6 +721,8 @@ final class ClientMac: ObservableObject {
     }
 
     nonisolated private static let cleTextes = "okia.client.textesEnAttente"
+    /// La datation des documents du Mac déjà reprise (`RechercheCoffre.versionDates`).
+    nonisolated private static let cleDates = "okia.client.datesDocuments"
     /// `base` : l'empreinte du texte de la dernière version que le Mac a reçue de cet appareil (ou
     /// qu'il lui a donnée).
     private struct TexteAEnvoyer: Codable { var base: String; var texte: String }

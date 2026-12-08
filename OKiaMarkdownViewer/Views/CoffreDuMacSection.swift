@@ -71,12 +71,13 @@ struct CoffreDuMacSection: View {
     }
 
     private var groupes: [GroupeDate<RechercheCoffre.Fiche>] {
-        let fiches = recherche.documents.values.sorted { $0.modifie > $1.modifie }.prefix(plafond)
-        return DecoupageParDate.grouper(Array(fiches), date: \.modifie)
+        // 1.7 : par la date du document (son en-tête, son nom), que le Mac envoie avec la fiche.
+        let fiches = recherche.documents.values.sorted { $0.date > $1.date }.prefix(plafond)
+        return DecoupageParDate.grouper(Array(fiches), date: \.date)
     }
 
     private func carte(_ f: RechercheCoffre.Fiche) -> some View {
-        CarteDocument(nom: f.titre, mention: DecoupageParDate.mention(pour: f.modifie), apercuID: f.id,
+        CarteDocument(nom: f.titre, mention: DecoupageParDate.mention(pour: f.date), apercuID: f.id,
                       nonLu: lectures.nonLu(f.id, modifie: f.modifie),
                       action: { store.ouvrirTrouve(f.id) }) {
             EmptyView()
@@ -88,7 +89,7 @@ struct CoffreDuMacSection: View {
             Label {
                 VStack(alignment: .leading, spacing: 2) {
                     Text(f.titre).foregroundStyle(.primary).lineLimit(1)
-                    Text(DecoupageParDate.mention(pour: f.modifie)).font(.caption).foregroundStyle(.secondary)
+                    Text(DecoupageParDate.mention(pour: f.date)).font(.caption).foregroundStyle(.secondary)
                 }
             } icon: {
                 Image(systemName: "doc.text").foregroundStyle(orange)

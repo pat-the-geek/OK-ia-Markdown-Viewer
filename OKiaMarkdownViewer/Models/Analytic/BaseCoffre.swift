@@ -302,6 +302,25 @@ final class BaseCoffre: @unchecked Sendable {
         return executer("COMMIT")
     }
 
+    /// 1.7 : la date de ces documents (`RechercheCoffre.dateDuDocument`), sans toucher au reste —
+    /// le Mac les a datés par leur en-tête, leur texte n'a pas changé.
+    func redater(_ dates: [String: Date]) {
+        guard !dates.isEmpty else { return }
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return }
+        var st: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "UPDATE documents SET date = ?1 WHERE id = ?2", -1, &st, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(st) }
+        executer("BEGIN")
+        for (id, date) in dates {
+            sqlite3_bind_double(st, 1, date.timeIntervalSinceReferenceDate)
+            sqlite3_bind_text(st, 2, id, -1, Self.transitoire)
+            sqlite3_step(st)
+            sqlite3_reset(st)
+        }
+        executer("COMMIT")
+    }
+
     /// Retire les documents qui ont disparu du coffre.
     func retirer(_ ids: [String]) {
         guard !ids.isEmpty else { return }

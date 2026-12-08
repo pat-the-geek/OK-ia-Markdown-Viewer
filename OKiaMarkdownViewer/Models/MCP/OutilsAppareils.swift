@@ -212,7 +212,10 @@ enum OutilsAppareils {
                                 // 1.6 (build 238) : « 1.6 (238) », montré sur l'appareil relié.
                                 "app_version": ServeurMCPCoffre.versionApp,
                                 // 1.6 : le coffre auquel l'appareil rattache ses marques de lecture.
-                                "reading_spaces": LecturesCoffre.partage.espacesPourLesAppareils()]
+                                "reading_spaces": LecturesCoffre.partage.espacesPourLesAppareils(),
+                                // 1.7 : la datation des documents par leur en-tête, faite sur tout le
+                                // coffre — l'appareil reprend alors toutes les fiches (`dateDuDocument`).
+                                "dates": UserDefaults.standard.integer(forKey: RechercheCoffre.cleDates)]
         if a["all_ids"]?.booleenOuNil == true {
             r["ids"] = fiches.map(\.id)
         } else if let demandes = a["ids"]?.texteOuNil {

@@ -26,6 +26,9 @@ struct VaultSectionView: View {
     /// Le coffre choisi sur un autre appareil (1.5).
     @ObservedObject private var partage = CoffrePartage.partage
     @ObservedObject private var lectures = LecturesCoffre.partage
+    /// 1.7 : la date de chaque document, lue dans son en-tête (`RechercheCoffre.dateDuDocument`).
+    @ObservedObject private var recherche = RechercheCoffre.partage
+    @EnvironmentObject private var store: DocumentStore
     @State private var erreurICloud = false
     @Environment(\.accueilEnGrille) private var enGrille
     @Environment(\.scenePhase) private var phase
@@ -213,6 +216,7 @@ struct VaultSectionView: View {
             Text(tr("Vérifiez que vous êtes connecté à iCloud et qu’iCloud Drive est activé pour md Viewer."))
         }
         if vault.hasFolder {
+            let groupes = self.groupes
             ForEach(groupes) { groupe in
                 Section {
                     if enGrille {
@@ -222,6 +226,20 @@ struct VaultSectionView: View {
                     }
                 } header: {
                     Text(groupe.titre).foregroundStyle(.secondary).enTeteAccueil()
+                } footer: {
+                    // 1.7 : les autres documents, au-delà des quinze de l'accueil — « Fichiers du
+                    // coffre », comme sur un appareil relié (Patrick, 8/12/2026 : « on ne peut plus
+                    // ouvrir tous les fichiers du coffre »).
+                    if groupe.id == groupes.last?.id, vault.reports.count > plafond {
+                        Button {
+                            NotificationCenter.default.post(name: .okiaFichiersCoffre, object: store)
+                        } label: {
+                            Label(tr("Tous les fichiers du coffre (%d)", vault.reports.count),
+                                  systemImage: "list.bullet.rectangle")
+                                .font(enGrille ? .footnote : nil)
+                        }
+                        .tint(orange)
+                    }
                 }
             }
         }
@@ -258,14 +276,22 @@ struct VaultSectionView: View {
 
     /// Les rapports du coffre, découpés comme les récents. Le coffre montre les quinze
     /// derniers ; sans intitulé de date, rien ne distingue un rapport du matin d'un rapport
-    /// de mai.
+    /// de mai. 1.7 : par la date du document (son en-tête, son nom), pas celle du fichier, que
+    /// l'app change en y écrivant des annotations (Patrick, 8/12/2026 : « les plus récents
+    /// d'abord »).
     private var groupes: [GroupeDate<VaultReport>] {
-        DecoupageParDate.grouper(Array(vault.reports.prefix(15)), date: \.modified)
+        let dates = Dictionary(vault.reports.map { ($0.id, recherche.dateDuRapport($0)) }, uniquingKeysWith: { a, _ in a })
+        let tries = vault.reports.sorted { (dates[$0.id] ?? $0.modified) > (dates[$1.id] ?? $1.modified) }
+        return DecoupageParDate.grouper(Array(tries.prefix(plafond)), date: { dates[$0.id] ?? $0.modified })
     }
+
+    private let plafond = 15
+
+    private func dateDe(_ r: VaultReport) -> Date { recherche.dateDuRapport(r) }
 
     private func carte(_ report: VaultReport) -> some View {
         CarteDocument(nom: (report.name as NSString).deletingPathExtension,
-                      mention: report.mentionDossier + DecoupageParDate.mention(pour: report.modified),
+                      mention: report.mentionDossier + DecoupageParDate.mention(pour: dateDe(report)),
                       nonLu: lectures.nonLu("coffre:" + report.id, modifie: report.modified),
                       resoudre: { await resoudre(report) },
                       action: { onOpen(report) }) {
@@ -294,7 +320,7 @@ struct VaultSectionView: View {
                                 .foregroundStyle(.primary)
                                 .lineLimit(1)
                         }
-                        Text(report.mentionDossier + DecoupageParDate.mention(pour: report.modified))
+                        Text(report.mentionDossier + DecoupageParDate.mention(pour: dateDe(report)))
                             .font(.caption)
                             .foregroundStyle(.secondary)
                             .lineLimit(1)
