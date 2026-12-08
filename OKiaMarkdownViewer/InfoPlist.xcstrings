@@ -192,6 +192,102 @@
           }
         }
       }
+    },
+    "NSMicrophoneUsageDescription": {
+      "comment": "Dicter une insertion dans l’éditeur (1.7)",
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer écoute ce qu’il faut insérer dans le document, quand vous touchez le micro de l’éditeur."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer listens to what you want to insert in the document when you tap the editor’s microphone."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer hört, was in das Dokument eingefügt werden soll, wenn du das Mikrofon des Editors berührst."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer escucha lo que quieres insertar en el documento cuando tocas el micrófono del editor."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer ascolta cosa inserire nel documento quando tocchi il microfono dell’editor."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "エディタのマイクをタップすると、md Viewer は書類に挿入する内容を聞き取ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "편집기의 마이크를 탭하면 md Viewer가 문서에 삽입할 내용을 듣습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "轻点编辑器的麦克风时，md Viewer 会聆听要插入文稿的内容。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O md Viewer ouve o que inserir no documento quando você toca no microfone do editor."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer luistert naar wat er in het document moet worden ingevoegd wanneer je op de microfoon van de editor tikt."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer слушает, что вставить в документ, когда вы касаетесь микрофона редактора."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer слухає, що вставити в документ, коли ви торкаєтеся мікрофона редактора."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Düzenleyicinin mikrofonuna dokunduğunuzda md Viewer belgeye neyin ekleneceğini dinler."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer nghe nội dung cần chèn vào tài liệu khi bạn chạm vào micrô của trình soạn thảo."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जब आप एडिटर का माइक्रोफ़ोन टैप करते हैं, md Viewer सुनता है कि दस्तावेज़ में क्या जोड़ना है।"
+          }
+        }
+      }
     }
   }
 }

@@ -103,11 +103,58 @@ enum InsertionIA {
         }.joined(separator: "\n")
     }
 
-    /// Un texte sans ce qui casse une ligne de Mermaid (deux-points, crochets, guillemets).
+    /// Un libellé Mermaid sûr partout, pas seulement dans md Viewer (Patrick, 8/12/2026 : « pas
+    /// d'accents ou caractères spéciaux ») : le Mermaid 11 de l'app accepte « é », « & », « ' »,
+    /// mais le fichier est aussi lu ailleurs (GitHub, Obsidian, un Mermaid plus ancien).
+    /// Gardés : lettres et chiffres ASCII, lettres des écritures non latines (japonais, russe…,
+    /// qui n'ont pas d'équivalent ASCII), l'apostrophe, le tiret et le point. Les lettres latines
+    /// accentuées perdent leur accent (é → e, œ → oe) ; tout le reste devient une espace.
     nonisolated static func mermaidSur(_ s: String) -> String {
-        var t = s
-        for c in [":", "[", "]", "\"", "{", "}", "(", ")", ";", "#", "\n", "-->"] { t = t.replacingOccurrences(of: c, with: " ") }
-        return t.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+        var sortie = ""
+        for c in s.replacingOccurrences(of: "-->", with: " ") {
+            if c.isASCII {
+                sortie.append(c.isLetter || c.isNumber || "'-.".contains(c) ? c : " ")
+            } else if "’ʼ‘".contains(c) {
+                sortie.append("'")
+            } else if let latin = Self.latinSansAccent(c) {
+                sortie += latin
+            } else {
+                sortie.append(c.isLetter || c.isNumber ? c : " ")
+            }
+        }
+        let t = sortie.split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+        // Un libellé fait d'un tiret ou d'un point seuls ne veut rien dire.
+        return t.trimmingCharacters(in: CharacterSet(charactersIn: "'-. "))
+    }
+
+    /// « é » → « e », « œ » → « oe », « ß » → « ss » : une lettre latine accentuée en ASCII ; nil
+    /// pour une lettre d'une autre écriture (le « й » russe reste « й »).
+    nonisolated private static func latinSansAccent(_ c: Character) -> String? {
+        guard let v = c.unicodeScalars.first?.value,
+              (0x00C0...0x024F).contains(v) || (0x1E00...0x1EFF).contains(v) else { return nil }
+        let speciaux: [Character: String] = ["œ": "oe", "Œ": "Oe", "æ": "ae", "Æ": "Ae", "ß": "ss",
+                                             "ø": "o", "Ø": "O", "đ": "d", "Đ": "D", "ł": "l", "Ł": "L",
+                                             "ı": "i", "þ": "th", "ð": "d"]
+        if let r = speciaux[c] { return r }
+        let r = String(c).applyingTransform(.stripDiacritics, reverse: false) ?? ""
+        return r.allSatisfy({ $0.isASCII && $0.isLetter }) && !r.isEmpty ? r : " "
+    }
+
+    /// Les accents ôtés d'un bloc Mermaid que le modèle aurait écrit lui-même dans un texte :
+    /// seules les lettres latines accentuées changent, la syntaxe reste telle quelle.
+    nonisolated static func blocsMermaidSansAccents(_ md: String) -> String {
+        var lignes = md.components(separatedBy: "\n")
+        var dedans = false
+        for i in lignes.indices {
+            let t = lignes[i].trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("```") { dedans = !dedans && t.lowercased().hasPrefix("```mermaid"); continue }
+            guard dedans else { continue }
+            lignes[i] = String(lignes[i].map { c -> String in
+                if "’ʼ‘".contains(c) { return "'" }
+                return latinSansAccent(c) ?? String(c)
+            }.joined())
+        }
+        return lignes.joined(separator: "\n")
     }
 
     nonisolated static func quadrantMarkdown(titre: String, xBas: String, xHaut: String, yBas: String, yHaut: String,
@@ -183,7 +230,8 @@ enum InsertionIA {
             let s = session("""
             You write a passage to insert into a Markdown document, as asked. Answer with the \
             Markdown passage only: no preamble, no comment, no closing question. Keep it under 300 \
-            words unless asked otherwise. Use "##" headings only if the passage has several parts.
+            words unless asked otherwise. Use "##" headings only if the passage has several parts. \
+            No code block and no diagram.
             """)
             return try await s.respond(to: i, options: GenerationOptions(maximumResponseTokens: 900)).content
         }
@@ -192,7 +240,8 @@ enum InsertionIA {
         if t.hasPrefix("```"), t.hasSuffix("```") {
             t = t.components(separatedBy: "\n").dropFirst().dropLast().joined(separator: "\n")
         }
-        return Resultat(markdown: separateursRepares(t), resume: tr("C’est inséré dans le document."))
+        return Resultat(markdown: blocsMermaidSansAccents(separateursRepares(t)),
+                        resume: tr("C’est inséré dans le document."))
     }
 
     private static func tableau(_ d: String, _ c: String, _ g: GenreInsertion) async -> Resultat? {

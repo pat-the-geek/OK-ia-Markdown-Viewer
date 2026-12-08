@@ -171,6 +171,17 @@ modèles et la comparaison.
       tromper sur les faits » dans la feuille et dans la réponse de Siri ;
     - la langue de la demande est nommée au modèle (sinon les étiquettes courtes restaient en
       anglais) ;
+    - **Mermaid sans accents ni caractères spéciaux** (Patrick, 8/12) : chaque libellé passe par une
+      liste blanche (`mermaidSur`) — lettres et chiffres ASCII, lettres des écritures non latines,
+      `'`, `-`, `.` ; « é » → « e », « œ » → « oe ». Le Mermaid 11.15 de l'app acceptait accents,
+      `&` et `'` (essayé : quadrant, flux, chronologie), mais le fichier est aussi lu ailleurs. Un
+      bloc Mermaid écrit par le modèle dans un texte perd ses accents ;
+    - **micro dans la barre** (« Dicter une insertion… », `DicteeAppareil.swift`) : une app ne peut
+      pas ouvrir Siri ; le micro écoute la demande, s'arrête après 1,5 s de silence, puis rédige et
+      insère sans autre geste ; la phrase Siri rappelée (`SiriTipView`, pas sur Mac Catalyst).
+      `SpeechAnalyzer` + `DictationTranscriber`, sur l'appareil seulement : **pas
+      `SFSpeechRecognizer`**, dont l'alerte système dit « Les données vocales… seront envoyées à
+      Apple » (vu au simulateur). Seule la permission du micro est demandée ;
   - **thèmes** dans le menu « … » de l'éditeur (`ThemesEditeur.swift`) : « Thème du texte »
     (Document, Texte coloré, Code, Solarized, clair et sombre, gardé dans `okia.themeEditeur`) et
     « Thème de l'aperçu », qui est le thème de lecture de l'app (le changer change aussi le lecteur) ;
@@ -199,7 +210,10 @@ modèles et la comparaison.
 - **Reste à faire :** glisser-déposer depuis une autre app (Photos, Safari, Fichiers, le Finder) :
   le simulateur iPad est en apps plein écran, on n'a pas pu poser deux apps côte à côte ;
   « Décrire l'image » sur un appareil sans la vue (iOS 26) et sans Apple Intelligence, et sur Mac ;
-  l'insertion **par Siri** sur un vrai appareil (le simulateur ne l'essaie pas), et sur Mac ; « Intégrer » une
+  l'insertion **par Siri** sur un vrai appareil (le simulateur ne l'essaie pas), et sur Mac ;
+  la **dictée** sur un vrai appareil : le simulateur n'a pas la reconnaissance vocale locale
+  (`localspeechrecognition` invalidé, aucun format audio) ; le téléchargement du modèle de langue ;
+  **PCC en option** : en attente de la décision de Patrick (contredit les engagements publiés) ; « Intégrer » une
   adresse web et « Fichiers… » ; regarder Texte coloré et Solarized de près ; essais sur iPad
   (clavier matériel) et sur Mac ; l'aperçu met quelques secondes à rendre un document de 2 Mo ;
   une image web cassée laisse son bouton d'agrandissement flotter dans l'aperçu.

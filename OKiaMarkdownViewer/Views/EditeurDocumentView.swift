@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import UIKit
 import PhotosUI
@@ -37,6 +38,8 @@ struct EditeurDocumentView: View {
     @State private var aDecrire: ControleurTexte.ImageDuTexte?
     /// « Écrire avec Apple Intelligence » : un texte, un tableau ou un diagramme rédigé sur demande.
     @State private var ecrireIA = false
+    /// La feuille ouverte par le micro de la barre : elle écoute la demande dès qu'elle paraît.
+    @State private var ecrireIAVoix = false
     /// Le Markdown rédigé, inséré à la fermeture de la feuille.
     @State private var aInserer: String?
     /// Les différences entre ma version et l'autre, pendant un conflit.
@@ -204,7 +207,8 @@ struct EditeurDocumentView: View {
         .sheet(isPresented: $ecrireIA, onDismiss: {
             if let md = aInserer { aInserer = nil; texte.insererMarkdown(md) }
         }) {
-            EcrireIAView(contexte: { (session.nom) + "\n\n" + texte.passageDuCurseur() }) { md in
+            EcrireIAView(contexte: { (session.nom) + "\n\n" + texte.passageDuCurseur() },
+                         aLaVoix: ecrireIAVoix) { md in
                 aInserer = md
             }
         }
@@ -375,10 +379,16 @@ struct EditeurDocumentView: View {
                 bouton(.blocCode, "curlybraces", tr("Bloc de code"))
                 bouton(.separateur, "minus", tr("Séparateur"))
                 Divider().frame(height: 22)
-                Button { ecrireIA = true } label: {
+                Button { ecrireIAVoix = false; ecrireIA = true } label: {
                     Image(systemName: "apple.intelligence").frame(width: 36, height: 32)
                 }
                 .accessibilityLabel(tr("Écrire avec Apple Intelligence…"))
+                // Une app ne peut pas ouvrir Siri : le micro écoute la demande, sur l'appareil, puis
+                // la rédige et l'insère comme « Insère dans md Viewer ».
+                Button { ecrireIAVoix = true; ecrireIA = true } label: {
+                    Image(systemName: "mic").frame(width: 36, height: 32)
+                }
+                .accessibilityLabel(tr("Dicter une insertion…"))
             }
             .padding(.horizontal, 10)
             .padding(.vertical, 6)
@@ -597,12 +607,15 @@ private struct AdresseImageView: View {
 /// diagramme qui représente un magic quadrant ») ; le passage rédigé s'insère au curseur.
 private struct EcrireIAView: View {
     let contexte: () -> String
+    /// Ouverte par le micro : écoute dès l'ouverture, puis rédige et insère sans autre geste.
+    var aLaVoix = false
     var inserer: (String) -> Void
     @Environment(\.dismiss) private var fermer
     @State private var demande = ""
     @State private var enCours = false
     @State private var erreur: String?
     @FocusState private var focus: Bool
+    @StateObject private var dictee = DicteeAppareil()
 
     private var exemples: [String] {
         [tr("La biographie de Napoléon en quelques paragraphes"),
@@ -615,13 +628,44 @@ private struct EcrireIAView: View {
         NavigationStack {
             Form {
                 Section {
-                    TextField(tr("Que faut-il insérer ?"), text: $demande, axis: .vertical)
-                        .lineLimit(2...6)
-                        .focused($focus)
-                        .disabled(enCours)
+                    HStack(alignment: .top) {
+                        TextField(tr("Que faut-il insérer ?"), text: $demande, axis: .vertical)
+                            .lineLimit(2...6)
+                            .focused($focus)
+                            .disabled(enCours || dictee.ecoute)
+                        Button {
+                            if dictee.ecoute { Task { await dictee.finir() } } else { ecouter() }
+                        } label: {
+                            Image(systemName: dictee.ecoute ? "stop.circle.fill" : "mic")
+                                .font(.title3)
+                                .symbolEffect(.pulse, isActive: dictee.ecoute)
+                        }
+                        .buttonStyle(.borderless)
+                        .disabled(enCours || dictee.telechargement || !InsertionIA.disponible)
+                        .accessibilityLabel(dictee.ecoute ? tr("Arrêter l’écoute") : tr("Dicter la demande"))
+                    }
+                    if dictee.telechargement {
+                        Label(tr("Téléchargement de la reconnaissance vocale…"), systemImage: "arrow.down.circle")
+                            .font(.footnote).foregroundStyle(.secondary)
+                    } else if dictee.ecoute {
+                        Text(tr("Parlez : dites ce qu’il faut insérer."))
+                            .font(.footnote).foregroundStyle(.secondary)
+                    }
+                    if let e = dictee.erreur {
+                        Text(e).font(.footnote).foregroundStyle(.red)
+                    }
                 } footer: {
                     Text(tr("Un texte, un tableau, un diagramme (flux, quadrants, chronologie) : rédigé par Apple Intelligence sur l’appareil, puis inséré au curseur. Relisez-le : le modèle peut se tromper sur les faits."))
                 }
+                #if !targetEnvironment(macCatalyst)
+                if aLaVoix {
+                    // La phrase Siri, pour la prochaine fois (le texte est celui du système ; pas de
+                    // SiriTipView sur Mac Catalyst).
+                    SiriTipView(intent: InsererDansDocumentIntent())
+                        .listRowInsets(EdgeInsets())
+                        .listRowBackground(Color.clear)
+                }
+                #endif
                 if InsertionIA.disponible {
                     Section(tr("Exemples")) {
                         ForEach(exemples, id: \.self) { e in
@@ -648,13 +692,24 @@ private struct EcrireIAView: View {
                     }
                 }
             }
-            .onAppear { focus = true }
+            .onAppear {
+                dictee.surFin = { demande = dictee.texte; Task { await rediger() } }
+                if aLaVoix && InsertionIA.disponible { ecouter() } else { focus = true }
+            }
+            .onChange(of: dictee.texte) { _, t in if dictee.ecoute { demande = t } }
+            .onDisappear { dictee.arreter() }
         }
         .presentationDetents([.medium, .large])
         .interactiveDismissDisabled(enCours)
     }
 
+    private func ecouter() {
+        focus = false
+        Task { await dictee.demarrer(langue: LangueIA.code) }
+    }
+
     private func rediger() async {
+        guard !enCours, !demande.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         enCours = true
         erreur = nil
         do {
