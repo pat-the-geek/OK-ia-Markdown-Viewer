@@ -45,6 +45,9 @@ struct EditeurDocumentView: View {
     /// La liste des entités du document à insérer (option Analytic), et l'option qui manque.
     @State private var listeEntites = false
     @State private var optionRequise = false
+    /// « Retoucher la sélection » (option Analytic) : la proposition, avant / après.
+    @State private var retouche: DemandeRetouche?
+    @State private var erreurRetouche: String?
     /// Les différences entre ma version et l'autre, pendant un conflit.
     @State private var comparaison: ComparaisonConflit?
     @Environment(\.scenePhase) private var scenePhase
@@ -115,6 +118,16 @@ struct EditeurDocumentView: View {
             }
             texte.surImageRecue = { img in recevoir(img) }
             texte.surDecrireImage = { decrireImage() }
+            texte.surRetoucher = { r in retoucher(r) }
+            #if DEBUG
+            // Harnais : OKIA_RETOUCHE=<passage>|<retouche> sélectionne le passage et le retouche.
+            if let h = ProcessInfo.processInfo.environment["OKIA_RETOUCHE"]?.components(separatedBy: "|"),
+               h.count == 2, let r = Retouche(rawValue: h[1]) {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
+                    if texte.selectionner(h[0]) { retoucher(r) }
+                }
+            }
+            #endif
             // Siri insère dans l'éditeur ouvert (`InsererDansDocumentIntent`).
             EditeurActif.controleur = texte
             EditeurActif.nom = session.nom
@@ -224,6 +237,11 @@ struct EditeurDocumentView: View {
         }
         .modifier(FeuilleEntites(ouverte: $listeEntites, optionRequise: $optionRequise,
                                  texte: { session.complet }) { md in texte.insererMarkdown(md) })
+        .modifier(FeuilleRetouche(demande: $retouche, erreur: $erreurRetouche) { d, nouveau in
+            if !texte.remplacer(d.plage, attendu: d.texte, par: nouveau, bloc: d.genre.estUnBloc) {
+                erreurRetouche = tr("Le passage a changé pendant la retouche : rien n’est remplacé.")
+            }
+        })
         .interactiveDismissDisabled()
     }
 
@@ -297,6 +315,15 @@ struct EditeurDocumentView: View {
                     Task { if await AchatAnalytic.partage.accesSur() { listeEntites = true } else { optionRequise = true } }
                 } label: {
                     Label(tr("Insérer la liste des entités…"), systemImage: "person.text.rectangle")
+                }
+                if InsertionIA.disponible {
+                    Menu {
+                        ForEach(Retouche.allCases) { r in
+                            Button { retoucher(r) } label: { Label(r.libelle, systemImage: r.symbole) }
+                        }
+                    } label: {
+                        Label(tr("Retoucher la sélection"), systemImage: "wand.and.stars")
+                    }
                 }
                 Divider()
                 Picker(selection: $themeEditeur) {
@@ -495,6 +522,30 @@ struct EditeurDocumentView: View {
         let p = UIPasteboard.general.itemProviders.first { $0.hasItemConformingToTypeIdentifier(UTType.image.identifier) }
         guard let p else { erreurImage = tr("Le presse-papiers ne contient pas d’image."); return }
         ImageRecue.charger(p) { img in MainActor.assumeIsolated { recevoir(img) } }
+    }
+
+    /// La sélection, retouchée par le modèle de l'appareil ; la proposition s'affiche avant / après.
+    private func retoucher(_ r: Retouche) {
+        guard let sel = texte.selection() else {
+            erreurRetouche = tr("Sélectionnez d’abord le passage à retoucher.")
+            return
+        }
+        let (plage, passage) = sel
+        guard !passage.contains("⟦image") else {
+            erreurRetouche = tr("La sélection contient une image : sélectionnez seulement du texte.")
+            return
+        }
+        guard passage.count <= InsertionIA.longueurMaxRetouche else {
+            erreurRetouche = InsertionIA.Erreur.tropLong.errorDescription
+            return
+        }
+        Task {
+            if await AchatAnalytic.partage.accesSur() {
+                retouche = DemandeRetouche(plage: plage, texte: passage, genre: r)
+            } else {
+                optionRequise = true
+            }
+        }
     }
 
     /// L'image de la ligne du curseur : son contenu, et un libellé proposé.
@@ -779,6 +830,158 @@ private struct FeuilleEntites: ViewModifier {
             .alert(tr("Cette action fait partie de l’option Analytic de md Viewer."), isPresented: $optionRequise) {
                 Button("OK", role: .cancel) {}
             }
+    }
+}
+
+/// Une sélection à retoucher : où elle est, son texte au moment de la demande, la retouche.
+struct DemandeRetouche: Identifiable {
+    let id = UUID()
+    let plage: NSRange
+    let texte: String
+    let genre: Retouche
+}
+
+/// La feuille de la retouche ; le remplacement se fait à sa fermeture, l'éditeur au clavier (comme
+/// l'insertion : un champ de la feuille resté actif appliquerait ses tirets « intelligents »).
+private struct FeuilleRetouche: ViewModifier {
+    @Binding var demande: DemandeRetouche?
+    @Binding var erreur: String?
+    var accepter: (DemandeRetouche, String) -> Void
+    @State private var accepte: (DemandeRetouche, String)?
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(item: $demande, onDismiss: {
+                if let a = accepte { accepte = nil; accepter(a.0, a.1) }
+            }) { d in
+                RetoucheView(demande: d) { accepte = (d, $0) }
+            }
+            .alert(erreur ?? "", isPresented: Binding(get: { erreur != nil }, set: { if !$0 { erreur = nil } })) {
+                Button("OK", role: .cancel) {}
+            }
+    }
+}
+
+/// La proposition du modèle de l'appareil, en différences : ce qui part barré, ce qui arrive
+/// souligné. Rien ne change sans « Remplacer » (TACHES-1.7, point 1 ter : l'IA propose, l'auteur
+/// décide).
+private struct RetoucheView: View {
+    let demande: DemandeRetouche
+    var accepter: (String) -> Void
+    @Environment(\.dismiss) private var fermer
+    @State private var proposition: InsertionIA.Proposition?
+    @State private var erreur: String?
+    @State private var essai = 0
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                if let p = proposition {
+                    let (avant, apres) = DifferencesMots.marquer(demande.texte, p.texte)
+                    Section(tr("Proposition")) {
+                        Text(apres).textSelection(.enabled)
+                    }
+                    if !p.chiffresNouveaux.isEmpty {
+                        Section {
+                            Label(tr("Ces chiffres ne sont pas dans le passage d’origine : %@",
+                                     p.chiffresNouveaux.joined(separator: ", ")),
+                                  systemImage: "exclamationmark.triangle")
+                                .foregroundStyle(.orange)
+                        }
+                    }
+                    Section(tr("Avant")) {
+                        Text(avant)
+                    }
+                    Section {
+                        Button { proposition = nil; essai += 1 } label: {
+                            Label(tr("Une autre proposition"), systemImage: "arrow.clockwise")
+                        }
+                    } footer: {
+                        Text(tr("Rédigé par Apple Intelligence sur l’appareil. Relisez : le modèle peut se tromper."))
+                    }
+                } else if let erreur {
+                    Text(erreur).foregroundStyle(.secondary)
+                } else {
+                    HStack(spacing: 10) {
+                        ProgressView()
+                        Text(tr("Retouche en cours…")).foregroundStyle(.secondary)
+                    }
+                }
+            }
+            .navigationTitle(demande.genre.libelle)
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(tr("Annuler")) { fermer() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(tr("Remplacer")) {
+                        if let p = proposition { accepter(p.texte) }
+                        fermer()
+                    }
+                    .disabled(proposition == nil)
+                }
+            }
+            .task(id: essai) {
+                erreur = nil
+                #if DEBUG
+                // Harnais : OKIA_RETOUCHE_PROPOSITION=<texte> remplace la réponse du modèle.
+                if let f = ProcessInfo.processInfo.environment["OKIA_RETOUCHE_PROPOSITION"] {
+                    proposition = .init(texte: f, chiffresNouveaux: InsertionIA.chiffresAbsents(de: f, dans: demande.texte))
+                    return
+                }
+                #endif
+                do { proposition = try await InsertionIA.retoucher(demande.texte, demande.genre) }
+                catch { erreur = error.localizedDescription }
+            }
+        }
+        .presentationDetents([.medium, .large])
+    }
+}
+
+/// Les différences mot à mot entre deux versions d'un passage.
+enum DifferencesMots {
+    /// Les mots et les blancs, en alternance : rassemblés, ils redonnent le texte.
+    static func jetons(_ s: String) -> [String] {
+        var r: [String] = [], courant = "", blanc: Bool?
+        for c in s {
+            let b = c.isWhitespace
+            if let blanc, b != blanc { r.append(courant); courant = "" }
+            courant.append(c)
+            blanc = b
+        }
+        if !courant.isEmpty { r.append(courant) }
+        return r
+    }
+
+    /// Avant : les mots retirés, barrés en rouge. Après : les mots ajoutés, soulignés sur fond teinté.
+    static func marquer(_ avant: String, _ apres: String) -> (AttributedString, AttributedString) {
+        let a = jetons(avant), b = jetons(apres)
+        var retires = Set<Int>(), ajoutes = Set<Int>()
+        for c in b.difference(from: a) {
+            switch c {
+            case .remove(let o, _, _): retires.insert(o)
+            case .insert(let o, _, _): ajoutes.insert(o)
+            }
+        }
+        func assembler(_ js: [String], _ marques: Set<Int>, _ style: (inout AttributedString) -> Void) -> AttributedString {
+            var r = AttributedString()
+            for (i, j) in js.enumerated() {
+                var x = AttributedString(j)
+                if marques.contains(i), !j.allSatisfy(\.isWhitespace) { style(&x) }
+                r += x
+            }
+            return r
+        }
+        let av = assembler(a, retires) {
+            $0.strikethroughStyle = .single
+            $0.foregroundColor = .red
+        }
+        let ap = assembler(b, ajoutes) {
+            $0.underlineStyle = .single
+            $0.backgroundColor = Color.accentColor.opacity(0.18)
+        }
+        return (av, ap)
     }
 }
 
@@ -1087,6 +1290,8 @@ final class ControleurTexte: ObservableObject {
     var surImageRecue: ((ImageChoisie) -> Void)?
     /// « Décrire l'image… » choisi dans le menu contextuel du texte.
     var surDecrireImage: (() -> Void)?
+    /// Une retouche choisie dans le menu contextuel du texte.
+    var surRetoucher: ((Retouche) -> Void)?
     private(set) var titreCourant: String?
 
     enum Format: Equatable {
@@ -1138,6 +1343,49 @@ final class ControleurTexte: ObservableObject {
         // guillemets « intelligents » (Siri, ou un champ resté actif, les appliqueraient).
         if !tv.isFirstResponder { tv.becomeFirstResponder() }
         insererBloc(tv, t)
+    }
+
+    #if DEBUG
+    /// Harnais : sélectionne la première occurrence de `passage`.
+    func selectionner(_ passage: String) -> Bool {
+        guard let tv = vue else { return false }
+        let r = (tv.text as NSString).range(of: passage)
+        guard r.location != NSNotFound else { return false }
+        tv.becomeFirstResponder()
+        tv.selectedRange = r
+        return true
+    }
+    #endif
+
+    /// La sélection et son texte ; rien si elle est vide.
+    func selection() -> (NSRange, String)? {
+        guard let tv = vue, tv.selectedRange.length > 0 else { return nil }
+        let ns = tv.text as NSString
+        guard NSMaxRange(tv.selectedRange) <= ns.length else { return nil }
+        let t = ns.substring(with: tv.selectedRange)
+        return t.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty ? nil : (tv.selectedRange, t)
+    }
+
+    /// Remplace `plage` par `nouveau`, si elle contient toujours `attendu` (annulable). `bloc` : une
+    /// liste ou un tableau, posé sur ses propres lignes. Faux si le texte a changé entre-temps.
+    func remplacer(_ plage: NSRange, attendu: String, par nouveau: String, bloc: Bool) -> Bool {
+        guard let tv = vue else { return false }
+        let ns = tv.text as NSString
+        guard NSMaxRange(plage) <= ns.length, ns.substring(with: plage) == attendu else { return false }
+        // Les blancs autour de la sélection restent : seul le passage change.
+        let debutBlanc = attendu.prefix { $0.isWhitespace || $0.isNewline }
+        let finBlanc = String(attendu.reversed().prefix { $0.isWhitespace || $0.isNewline }.reversed())
+        var t = nouveau.trimmingCharacters(in: .whitespacesAndNewlines)
+        if bloc {
+            let avant = plage.location > 0 ? ns.substring(with: NSRange(location: plage.location - 1, length: 1)) : "\n"
+            let apres = NSMaxRange(plage) < ns.length ? ns.substring(with: NSRange(location: NSMaxRange(plage), length: 1)) : "\n"
+            if avant != "\n" && !debutBlanc.contains("\n") { t = "\n\n" + t }
+            if apres != "\n" && !finBlanc.contains("\n") { t += "\n\n" }
+        }
+        t = String(debutBlanc) + t + finBlanc
+        if !tv.isFirstResponder { tv.becomeFirstResponder() }
+        remplacer(tv, plage, par: t, selection: NSRange(location: plage.location, length: (t as NSString).length))
+        return true
     }
 
     /// La section du curseur (de son titre au suivant), au plus `max` caractères autour du curseur.
@@ -1454,6 +1702,10 @@ struct EditeurTexte: UIViewRepresentable {
         tv.smartDashesType = .no
         tv.smartQuotesType = .no
         tv.smartInsertDeleteType = .no
+        // Pas d'outils d'écriture du système (TACHES-1.7, point 1 ter) : ils peuvent passer par
+        // Private Cloud Compute ou par l'extension ChatGPT, réglée dans le système, hors de la vue de
+        // l'app. « Retoucher la sélection » les remplace, sur l'appareil.
+        tv.writingToolsBehavior = .none
         tv.autocapitalizationType = .sentences
         tv.keyboardDismissMode = .interactive
         tv.alwaysBounceVertical = true
@@ -1553,11 +1805,20 @@ struct EditeurTexte: UIViewRepresentable {
         func textView(_ textView: UITextView, editMenuForTextIn range: NSRange,
                       suggestedActions: [UIMenuElement]) -> UIMenu? {
             let controleur = parent.controleur
-            guard controleur.imageSousLeCurseur() != nil else { return nil }
-            let decrire = UIAction(title: tr("Décrire l’image…"), image: UIImage(systemName: "text.viewfinder")) { _ in
-                controleur.surDecrireImage?()
+            var ajouts: [UIMenuElement] = []
+            if controleur.imageSousLeCurseur() != nil {
+                ajouts.append(UIAction(title: tr("Décrire l’image…"), image: UIImage(systemName: "text.viewfinder")) { _ in
+                    controleur.surDecrireImage?()
+                })
             }
-            return UIMenu(children: suggestedActions + [decrire])
+            if range.length > 0, InsertionIA.disponible {
+                ajouts.append(UIMenu(title: tr("Retoucher"), image: UIImage(systemName: "wand.and.stars"),
+                                     children: Retouche.allCases.map { r in
+                    UIAction(title: r.libelle, image: UIImage(systemName: r.symbole)) { _ in controleur.surRetoucher?(r) }
+                }))
+            }
+            guard !ajouts.isEmpty else { return nil }
+            return UIMenu(children: suggestedActions + ajouts)
         }
 
         // MARK: Coller ou déposer une image

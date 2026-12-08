@@ -256,6 +256,30 @@ modèles et la comparaison.
   Essayé au simulateur iPad : Fribourg sous « Lieux », pastille d'entité dans l'aperçu ; Bulle,
   seulement dans un tableau, n'a pas été trouvé (repli de NLTagger au simulateur, à revoir sur
   l'appareil). Reste : le Mac.
+- **Les outils d'écriture du système coupés, « Retoucher la sélection » à la place** (8/12/2026,
+  point 1 ter) — les Writing Tools d'Apple étaient actifs dans l'éditeur ; ils peuvent passer par
+  Private Cloud Compute ou par l'extension ChatGPT, réglée dans le système hors de la vue de l'app.
+  Comme prévu au point 1 ter : `writingToolsBehavior = .none`, et nos commandes, **sur l'appareil
+  seulement** (même quand l'option PCC du document est active : elle ne vaut que pour l'insertion) :
+  - Plus court, Plus clair, Plus formel, Plus simple, En liste, En tableau, Corriger l'orthographe ;
+    dans le menu contextuel du texte sélectionné (« Retoucher ») et dans le menu « … » ; option
+    Analytic ; cachées sans Apple Intelligence ;
+  - la proposition s'affiche **en différences mot à mot** (ajouts soulignés, retraits barrés en
+    rouge), avec « Remplacer », « Annuler » et « Une autre proposition » ; rien ne change sans
+    geste ; le remplacement est annulable et refusé si le passage a changé entre-temps ;
+  - **les chiffres absents du passage d'origine sont signalés** (les numéros de liste exceptés) ;
+  - « En tableau » : le modèle remplit une structure, le code écrit le tableau ; une liste ou un
+    tableau prend ses propres lignes ; une sélection avec une image ou de plus de 3 000 signes est
+    refusée avec un message ;
+  - harnais Debug `OKIA_RETOUCHE=<passage>|<retouche>` et `OKIA_RETOUCHE_PROPOSITION=<texte>`,
+    ajoutés à la liste que refuse le script de livraison.
+  Essayé au simulateur iPad avec une proposition injectée : différences, chiffre « 2025 » signalé,
+  remplacement puis Annuler, liste au milieu d'un paragraphe posée sur ses lignes. Les consignes
+  essayées avec le modèle du Mac (`fm`) sur un paragraphe sur Fribourg : Plus court 84 → 61 mots,
+  Plus simple 53 mots, aucun chiffre ajouté ; « Corriger l'orthographe » a laissé « puisque on ».
+  ⚠️ Le modèle de l'appareil ne tourne plus au simulateur ce jour-là (« Simulator is not
+  supported », même après redémarrage) : la retouche par le vrai modèle reste à voir sur un
+  appareil. Reste aussi : le Mac (compilé, pas essayé).
 
 ### 1 bis. L'éditeur de présentations
 

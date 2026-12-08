@@ -31,12 +31,13 @@ enum InsertionIA {
     }
 
     enum Erreur: LocalizedError {
-        case indisponible, vide, echec
+        case indisponible, vide, echec, tropLong
         var errorDescription: String? {
             switch self {
             case .indisponible: tr("Apple Intelligence n’est pas disponible sur cet appareil.")
             case .vide: tr("Dites ce qu’il faut insérer.")
             case .echec: tr("Le texte n’a pas pu être rédigé. Reformulez la demande ou réessayez.")
+            case .tropLong: tr("La sélection est trop longue pour le modèle de l’appareil : retouchez-la par parties.")
             }
         }
     }
@@ -561,4 +562,141 @@ enum OptionPCC {
         #endif
         return false
     }
+}
+
+// MARK: - Retoucher une sélection (TACHES-1.7, point 1 ter)
+
+/// Les retouches d'une sélection de l'éditeur (option Analytic). Elles remplacent les outils
+/// d'écriture du système (Writing Tools), coupés dans l'éditeur : ceux-ci peuvent passer par
+/// Private Cloud Compute ou par l'extension ChatGPT, un réglage du système que l'app ne voit pas.
+/// Ici, toujours le modèle de l'appareil, même quand l'option Private Cloud Compute du document est
+/// active : elle ne vaut que pour l'insertion (décision du 8/12/2026).
+enum Retouche: String, CaseIterable, Identifiable, Sendable {
+    case plusCourt, plusClair, plusFormel, plusSimple, enListe, enTableau, orthographe
+
+    var id: String { rawValue }
+
+    var libelle: String {
+        switch self {
+        case .plusCourt: tr("Plus court")
+        case .plusClair: tr("Plus clair")
+        case .plusFormel: tr("Plus formel")
+        case .plusSimple: tr("Plus simple")
+        case .enListe: tr("En liste")
+        case .enTableau: tr("En tableau")
+        case .orthographe: tr("Corriger l’orthographe")
+        }
+    }
+
+    var symbole: String {
+        switch self {
+        case .plusCourt: "arrow.down.right.and.arrow.up.left"
+        case .plusClair: "lightbulb"
+        case .plusFormel: "briefcase"
+        case .plusSimple: "leaf"
+        case .enListe: "list.bullet"
+        case .enTableau: "tablecells"
+        case .orthographe: "textformat.abc"
+        }
+    }
+
+    /// Le résultat est un bloc (liste, tableau) : il prend ses propres lignes.
+    var estUnBloc: Bool { self == .enListe || self == .enTableau }
+}
+
+extension InsertionIA {
+    /// Ce que propose une retouche, et les chiffres qui n'étaient pas dans le passage.
+    struct Proposition: Sendable {
+        var texte: String
+        var chiffresNouveaux: [String]
+    }
+
+    /// Au-delà, le passage et sa réécriture ne tiennent plus dans la fenêtre du modèle.
+    static let longueurMaxRetouche = 3000
+
+    static func retoucher(_ passage: String, _ r: Retouche) async throws -> Proposition {
+        let p = passage.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !p.isEmpty else { throw Erreur.vide }
+        guard p.count <= longueurMaxRetouche else { throw Erreur.tropLong }
+        #if canImport(FoundationModels) && !os(tvOS)
+        guard disponible else { throw Erreur.indisponible }
+        // Explicitement sur l'appareil, quel que soit l'appelant.
+        let t = await $nuage.withValue(false) { await retouche(p, r) }
+        guard let t, !t.isEmpty else { throw Erreur.echec }
+        return Proposition(texte: t, chiffresNouveaux: chiffresAbsents(de: t, dans: p))
+        #else
+        throw Erreur.indisponible
+        #endif
+    }
+
+    /// Les nombres de `t` qui ne sont pas dans `source` (« 1 200 », « 3,5 », « 2025 ») : le modèle
+    /// de l'appareil ne doit rien ajouter, ce qu'il ajoute est montré. Les numéros d'une liste
+    /// numérotée ne comptent pas.
+    nonisolated static func chiffresAbsents(de t: String, dans source: String) -> [String] {
+        let motif = "\\d+(?:[.,'’\u{00A0}\u{202F}]\\d+)*"
+        guard let re = try? NSRegularExpression(pattern: motif) else { return [] }
+        func trouves(_ s: String) -> [(brut: String, chiffres: String)] {
+            let ns = s as NSString
+            return re.matches(in: s, range: NSRange(location: 0, length: ns.length)).map {
+                let b = ns.substring(with: $0.range)
+                return (b, b.filter(\.isNumber))
+            }
+        }
+        let connus = Set(trouves(source).map(\.chiffres))
+        let sansNumeros = t.replacingOccurrences(of: #"(?m)^\s*\d+[.)]\s"#, with: "", options: .regularExpression)
+        var vus = Set<String>(), r: [String] = []
+        for c in trouves(sansNumeros) where !connus.contains(c.chiffres) && vus.insert(c.chiffres).inserted {
+            r.append(c.brut)
+        }
+        return r
+    }
+
+    #if canImport(FoundationModels) && !os(tvOS)
+    private static func retouche(_ p: String, _ r: Retouche) async -> String? {
+        let l = langue(p)
+        if r == .enTableau {
+            guard let tab = await appel(90, {
+                let s = session("""
+                You turn a passage into a table for a Markdown document. Choose the columns from what \
+                the passage compares. Each cell is short. Use only what the passage says.
+                """)
+                return try await s.respond(to: "Passage:\n\(p)\n\nWrite every header and cell in \(l).",
+                                           generating: TableauGenere.self).content
+            }) else { return nil }
+            let lignes = tab.lignes.map(\.cellules).filter { !$0.isEmpty }
+            guard !tab.entetes.isEmpty, !lignes.isEmpty else { return nil }
+            return tableauMarkdown(entetes: tab.entetes, lignes: lignes, nbLignes: lignes.count,
+                                   nbColonnes: tab.entetes.count)
+        }
+        let consigne: String = switch r {
+        case .plusCourt: "You shorten a passage of a Markdown document to about half its length, keeping every fact that matters."
+        case .plusClair: "You rewrite a passage of a Markdown document so that it is clearer: plain order, one idea per sentence."
+        case .plusFormel: "You rewrite a passage of a Markdown document in a more formal, professional register."
+        case .plusSimple: "You rewrite a passage of a Markdown document with simpler words and shorter sentences, for everyone."
+        case .enListe: "You turn a passage of a Markdown document into a Markdown bulleted list (\"- \"), one idea per item."
+        case .orthographe, .enTableau: "You correct the spelling, grammar and punctuation of a passage of a Markdown document. Change nothing else: same words, same order."
+        }
+        let garde = """
+        Keep the Markdown formatting (links, bold, italics, code) as it is. Answer with the rewritten \
+        passage only: no preamble, no comment, no quotation marks around it. Never add a fact, a \
+        number, a name or a date that is not in the passage. Write in \(l).
+        """
+        let jetons = min(2000, max(300, p.count))
+        let brut = await appel {
+            let s = session(consigne + " " + garde)
+            let options = r == .orthographe
+                ? GenerationOptions(sampling: .greedy, maximumResponseTokens: jetons)
+                : GenerationOptions(maximumResponseTokens: jetons)
+            return try await s.respond(to: "Passage:\n" + p, options: options).content
+        }
+        guard var t = brut?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
+        if t.hasPrefix("```"), t.hasSuffix("```") {
+            t = t.components(separatedBy: "\n").dropFirst().dropLast().joined(separator: "\n")
+        }
+        if let d = t.range(of: "Passage:", options: [.anchored, .caseInsensitive]) {
+            t = String(t[d.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return separateursRepares(t)
+    }
+    #endif
 }
