@@ -47,6 +47,9 @@ struct EditeurDocumentView: View {
     /// Les images déposées à plusieurs : une à une, chacune avec son choix.
     @State private var imagesEnAttente: [ImageChoisie] = []
     @State private var erreurImage: String?
+    /// La recherche des lieux d'une carte en cours, puis ce qu'elle n'a pas trouvé.
+    @State private var lieuxEnRecherche = 0
+    @State private var messageCarte: String?
     /// L'image dont on demande le contenu et un libellé (« Décrire l'image… »).
     @State private var aDecrire: ControleurTexte.ImageDuTexte?
     /// « Écrire avec Apple Intelligence » : un texte, un tableau ou un diagramme rédigé sur demande.
@@ -246,6 +249,7 @@ struct EditeurDocumentView: View {
             texte.surImageRecue = { img in recevoir(img) }
             texte.surDecrireImage = { decrireImage() }
             texte.surRetoucher = { r in retoucher(r) }
+            texte.surCarte = { Task { await carteDesLieux() } }
             #if DEBUG
             // Harnais : OKIA_RETOUCHE=<passage>|<retouche> sélectionne le passage et le retouche.
             if let h = ProcessInfo.processInfo.environment["OKIA_RETOUCHE"]?.components(separatedBy: "|"),
@@ -338,6 +342,23 @@ struct EditeurDocumentView: View {
                  ? tr("Un lien garde le document léger, mais l’image doit voyager avec lui. Intégrée, elle est dans le fichier .md : plus lourd, mais rien ne se perd.")
                  : tr("Ce document est hors du coffre : l’image ne peut qu’être intégrée dans le fichier .md."))
         }
+        .alert(tr("Carte des lieux"), isPresented: Binding(get: { messageCarte != nil },
+                                                           set: { if !$0 { messageCarte = nil } })) {
+            Button(tr("OK"), role: .cancel) {}
+        } message: {
+            Text(messageCarte ?? "")
+        }
+        .overlay(alignment: .top) {
+            if lieuxEnRecherche > 0 {
+                HStack(spacing: 8) {
+                    ProgressView()
+                    Text(tr("Recherche de %lld lieux…", lieuxEnRecherche)).font(.callout)
+                }
+                .padding(.horizontal, 14).padding(.vertical, 8)
+                .glassEffect(.regular, in: .capsule)
+                .padding(.top, 60)
+            }
+        }
         .alert(tr("Image non insérée"), isPresented: Binding(get: { erreurImage != nil },
                                                             set: { if !$0 { erreurImage = nil } })) {
             Button(tr("OK"), role: .cancel) {}
@@ -395,6 +416,26 @@ struct EditeurDocumentView: View {
             }
         })
         .interactiveDismissDisabled()
+    }
+
+    // MARK: La carte des lieux
+
+    /// La carte des villes sélectionnées (`CarteDesLieux`) ; sans sélection, la carte exemple.
+    private func carteDesLieux() async {
+        guard lieuxEnRecherche == 0 else { return }
+        guard let selection = texte.lieuxSelectionnes() else { texte.inserer(.carte); return }
+        lieuxEnRecherche = selection.noms.count
+        let r = await CarteDesLieux.localiser(selection.noms)
+        lieuxEnRecherche = 0
+        guard !r.lieux.isEmpty else {
+            messageCarte = tr("Aucun de ces lieux n’a été trouvé (il faut le réseau) : %@.",
+                              selection.noms.joined(separator: ", "))
+            return
+        }
+        texte.insererCarte(r.lieux, position: selection.position, texte: selection.texte)
+        if !r.absents.isEmpty {
+            messageCarte = tr("Pas trouvés, absents de la carte : %@.", r.absents.joined(separator: ", "))
+        }
     }
 
     // MARK: Les deux parties
@@ -486,7 +527,8 @@ struct EditeurDocumentView: View {
                 Button { texte.inserer(.diagramme) } label: {
                     Label(tr("Insérer un diagramme Mermaid"), systemImage: "flowchart")
                 }
-                Button { texte.inserer(.carte) } label: {
+                // Sur une liste de villes sélectionnée, leur carte ; sans sélection, une carte exemple.
+                Button { Task { await carteDesLieux() } } label: {
                     Label(tr("Insérer une carte"), systemImage: "map")
                 }
                 // 1.7 (Patrick, 8/12/2026) : les entités du document, au format que md Viewer relit.
@@ -1497,6 +1539,8 @@ final class ControleurTexte: ObservableObject {
     var surDecrireImage: (() -> Void)?
     /// Une retouche choisie dans le menu contextuel du texte.
     var surRetoucher: ((Retouche) -> Void)?
+    /// « Carte des lieux » choisi dans le menu contextuel d'une sélection.
+    var surCarte: (() -> Void)?
     /// Le son de frappe, en mini Mac quand l'option est choisie.
     var sonDeFrappe = false
 
@@ -1527,9 +1571,9 @@ final class ControleurTexte: ObservableObject {
         case .barre: entourer(tv, "~~")
         case .code: entourer(tv, "`")
         case .titre(let n): prefixer(tv, titre: n)
-        case .liste: prefixer(tv, marque: "- ")
-        case .listeNumerotee: prefixer(tv, marque: "1. ")
-        case .tache: prefixer(tv, marque: "- [ ] ")
+        case .liste: prefixer(tv, liste: .puce)
+        case .listeNumerotee: prefixer(tv, liste: .numero)
+        case .tache: prefixer(tv, liste: .tache)
         case .citation: prefixer(tv, marque: "> ")
         case .lien: lien(tv)
         case .tableau:
@@ -1547,6 +1591,26 @@ final class ControleurTexte: ObservableObject {
         case .carte:
             insererBloc(tv, "```leaflet\nid: carte\nlat: 46.8065\nlong: 7.1620\ndefaultZoom: 13\nmarker: default, 46.8065, 7.1620, Fribourg\n```")
         }
+    }
+
+    /// Les lieux de la sélection (`CarteDesLieux.noms`) et la place de la carte : sous la
+    /// dernière ligne sélectionnée. Nil : rien de sélectionné.
+    func lieuxSelectionnes() -> (noms: [String], position: Int, texte: String)? {
+        guard let tv = vue, tv.selectedRange.length > 0 else { return nil }
+        let ns = tv.text as NSString
+        let r = tv.selectedRange
+        let noms = CarteDesLieux.noms(ns.substring(with: r))
+        guard !noms.isEmpty else { return nil }
+        return (noms, NSMaxRange(r) - 1, tv.text)
+    }
+
+    /// La carte sous la liste ; si le texte a changé pendant la recherche, au curseur.
+    func insererCarte(_ lieux: [CarteDesLieux.Lieu], position: Int, texte: String) {
+        guard let tv = vue, !lieux.isEmpty else { return }
+        if tv.text == texte {
+            tv.selectedRange = NSRange(location: min(position, (tv.text as NSString).length), length: 0)
+        }
+        insererBloc(tv, CarteDesLieux.bloc(lieux))
     }
 
     /// Un passage Markdown (rédigé sur demande) sur ses propres lignes, au curseur.
@@ -1779,7 +1843,8 @@ final class ControleurTexte: ObservableObject {
     }
 
     /// Pose (ou retire) une marque au début de chaque ligne sélectionnée.
-    private func prefixer(_ tv: UITextView, marque: String? = nil, titre: Int? = nil) {
+    private func prefixer(_ tv: UITextView, marque: String? = nil, titre: Int? = nil,
+                          liste: ListesMarkdown.Sorte? = nil) {
         let ns = tv.text as NSString
         let plage = ns.lineRange(for: tv.selectedRange)
         var bloc = ns.substring(with: plage)
@@ -1792,6 +1857,8 @@ final class ControleurTexte: ObservableObject {
                 let sans = l.replacingOccurrences(of: #"^#{1,6}\s+"#, with: "", options: .regularExpression)
                 return l.hasPrefix(voulu) ? sans : voulu + sans
             }
+        } else if let liste {
+            lignes = ListesMarkdown.basculer(lignes, en: liste)
         } else if let marque {
             let motif = marque == "1. " ? #"^\s*\d+[.)]\s+"# : "^" + NSRegularExpression.escapedPattern(for: marque)
             // Une ligne vide seule n'est pas « déjà en liste » : le bouton y pose la marque.
@@ -2098,6 +2165,11 @@ struct EditeurTexte: UIViewRepresentable {
             if controleur.imageSousLeCurseur() != nil {
                 ajouts.append(UIAction(title: tr("Décrire l’image…"), image: UIImage(systemName: "text.viewfinder")) { _ in
                     controleur.surDecrireImage?()
+                })
+            }
+            if range.length > 0 {
+                ajouts.append(UIAction(title: tr("Carte des lieux"), image: UIImage(systemName: "map")) { _ in
+                    controleur.surCarte?()
                 })
             }
             if range.length > 0, InsertionIA.disponible {

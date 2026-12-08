@@ -280,6 +280,49 @@ enum ListesMarkdown {
         return Edition(texte: texte, curseur: max(0, curseur))
     }
 
+    // MARK: - Les boutons de liste
+
+    enum Sorte { case puce, numero, tache }
+
+    /// Les boutons « liste », « liste numérotée » et « cases » de la barre. Une ligne n'a qu'une
+    /// sorte de liste (Patrick, 8/12/2026 : « Il faut éviter de cumuler les styles : liste à numéro
+    /// et checkbox. C'est un ou l'autre ») : le bouton remplace la marque d'une autre sorte au lieu
+    /// de s'y ajouter, et retire la sienne si toutes les lignes l'ont déjà. Le retrait est gardé ;
+    /// les numéros repartent de 1 à chaque niveau.
+    static func basculer(_ lignes: [String], en sorte: Sorte) -> [String] {
+        func sorteDe(_ e: Element?) -> Sorte? {
+            guard let e, !e.estCitation else { return nil }
+            return e.caseACocher ? .tache : e.numero != nil ? .numero : .puce
+        }
+        func vide(_ l: String) -> Bool { l.allSatisfy { $0 == " " || $0 == "\t" } }
+        let elements = lignes.map(element)
+        let toutes = lignes.contains { !vide($0) }
+            && zip(lignes, elements).allSatisfy { vide($0) || sorteDe($1) == sorte }
+        var numeros: [Int: Int] = [:]
+        return zip(lignes, elements).map { l, e in
+            if vide(l) && lignes.count > 1 { return l }
+            let retrait: String, contenu: String
+            if let e, sorteDe(e) != nil {
+                retrait = e.retrait
+                contenu = (l as NSString).substring(from: min(e.longueurMarque, (l as NSString).length))
+            } else {
+                retrait = String(l.prefix { $0 == " " || $0 == "\t" })
+                contenu = String(l.dropFirst(retrait.count))
+            }
+            if toutes { return retrait + contenu }
+            let niveau = (retrait as NSString).length
+            numeros = numeros.filter { $0.key <= niveau }
+            switch sorte {
+            case .puce: return retrait + "- " + contenu
+            case .tache: return retrait + "- [ ] " + contenu
+            case .numero:
+                let n = (numeros[niveau] ?? 0) + 1
+                numeros[niveau] = n
+                return retrait + "\(n). " + contenu
+            }
+        }
+    }
+
     // MARK: - Coller
 
     /// Une adresse web collée sur une sélection devient un lien `[sélection](adresse)`, comme dans

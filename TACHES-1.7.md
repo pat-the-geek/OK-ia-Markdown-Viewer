@@ -338,6 +338,26 @@ modèles et la comparaison.
   d'accord. Rien n'est imposé au reste de l'app. Vérifié au simulateur Duo : texte nuit +
   aperçu jour, puis aperçu passé en nuit en direct, réglages retenus à la réouverture ; Mac
   compilé, pas essayé.
+- **Liste à puces, numérotée ou à cocher : l'une ou l'autre** (Patrick, 8/12/2026 : « Il faut
+  éviter de cumuler les style : liste à numéro et checkbox. C'est un ou l'autre ») — les trois
+  boutons de liste de la barre remplacent la marque déjà là au lieu d'en ajouter une
+  (« - [ ] 1. lait » n'arrive plus) : une case devient « 1. », un numéro devient « - [ ] », une
+  puce l'un ou l'autre ; le texte et le retrait sont gardés, les numéros comptés par niveau. Le
+  même bouton sur des lignes qui ont toutes déjà cette sorte retire la marque. Les citations
+  gardent leur bouton à part. Vérifié : 10 cas d'essai de la logique seule (scratchpad), et au
+  simulateur Duo puce → case → numéro sur une ligne.
+- **Une carte depuis une liste de villes** (Patrick, 8/12/2026 : « On doit encore ajouter une carte
+  de géographie en sélectionnant une liste de ville ») — sélectionner la liste, puis « Carte des
+  lieux » dans le menu de la sélection (ou menu « … » › Insérer une carte avec une sélection) :
+  chaque ligne est un lieu (une seule ligne : séparés par virgules ou points-virgules), nettoyée
+  de ses puces, numéros, cases, gras et liens, et coupée à « : » ou « — » (« **Berne** : la
+  capitale » → Berne). Les lieux sont cherchés par MapKit (40 au plus, quatre à la fois, dans la
+  langue de l'appareil) et un bloc ` ```leaflet ` est inséré sous la sélection, centré et zoomé
+  pour les montrer tous, un repère par lieu. Les lieux introuvables sont nommés dans une alerte ;
+  sans réseau, rien n'est inséré. Sans sélection, le bouton insère la carte d'exemple comme avant.
+  Vérifié au simulateur Duo : Genève, Lausanne, Berne placées, « Atlantisxyzq » signalée, carte
+  rendue dans l'aperçu ; Mac compilé, pas essayé. À savoir : sur l'iPhone, « Carte des lieux »
+  est au bout du menu de la sélection (flèche ›, puis faire défiler), après Partager.
 - **Historique des versions et retour à l'ouverture** (Patrick, 8/12/2026 : « un historique des
   modifications du fichier en édition et pouvoir revenir en arrière ou annuler les modifications
   depuis la dernière ouverture ») — fait, dans le menu « … » de l'éditeur :
