@@ -135,10 +135,15 @@ modèles et la comparaison.
     (l'exemple, un document hors coffre) : la copie va au mois en cours et s'ouvre dans l'éditeur ;
   - conflit : « Comparer » en premier, une feuille avec les paragraphes « Seulement dans l'autre
     version » / « Seulement dans la vôtre » et les trois choix ;
-  - **images venues d'ailleurs** : glisser-déposer depuis une autre app (au point de dépôt), « Coller »
-    du menu d'édition et ⌘V quand le presse-papiers ne tient qu'une image (capture d'écran, photo
-    copiée : `VueTexteMarkdown`), « Coller l'image » dans le menu Image ; puis le même choix
-    lien / intégrée ;
+  - **images venues d'ailleurs** : glisser-déposer depuis une autre app ou depuis l'aperçu (au point
+    de dépôt, plusieurs images à la suite), « Coller » du menu d'édition et ⌘V quand le
+    presse-papiers ne tient qu'une image (capture d'écran, photo copiée : `VueTexteMarkdown`),
+    « Coller l'image » dans le menu Image ; puis le même choix lien / intégrée ;
+  - glisser-déposer, les cas particuliers : une image glissée depuis Fichiers ou le Finder est lue
+    à sa place, donc liée sans copie si elle est déjà dans le coffre ; une image glissée depuis
+    Safari propose en plus « Lien vers l'image sur le web » (son adresse) ; un lien web glissé
+    d'une autre app devient `[titre](adresse)` (déplacer du texte dans l'éditeur ne change rien) ;
+    une image sans vrai nom (la fin d'une image `data:`, « 2Q== ») prend `image-date-heure` ;
   - « Adresse web… » est une feuille avec le bouton « Coller » du système (`PasteButton`) : iOS
     refuse de lire le presse-papiers hors d'un geste de l'utilisateur (`detectedValues` → erreur 13),
     donc pas de pré-remplissage automatique ;
@@ -157,8 +162,10 @@ modèles et la comparaison.
   relative avec `%20` affichée ; toucher l'aperçu place le curseur ; « Dupliquer pour modifier » et
   « Modifier une copie » (sur « Voir un exemple ») ; adresse web collée puis liée ; photo copiée
   dans Photos puis collée (menu d'édition et « Coller l'image ») ; thème Code clair et sombre ;
-  aperçu passé en Éditorial.
-- **Reste à faire :** glisser-déposer pour de vrai (iPad en Split View, Mac) ; « Intégrer » une
+  aperçu passé en Éditorial ; sur iPad, image glissée de l'aperçu vers le texte, liée au point de
+  dépôt.
+- **Reste à faire :** glisser-déposer depuis une autre app (Photos, Safari, Fichiers, le Finder) :
+  le simulateur iPad est en apps plein écran, on n'a pas pu poser deux apps côte à côte ; « Intégrer » une
   adresse web et « Fichiers… » ; regarder Texte coloré et Solarized de près ; essais sur iPad
   (clavier matériel) et sur Mac ; l'aperçu met quelques secondes à rendre un document de 2 Mo ;
   une image web cassée laisse son bouton d'agrandissement flotter dans l'aperçu.

@@ -154,6 +154,11 @@ struct EditeurDocumentView: View {
                     Task { await lier(img) }
                 }
             }
+            if let web = img.adresseWeb, !img.octets.isEmpty {
+                Button(tr("Lien vers l’image sur le web")) {
+                    texte.insererImage(legende: img.legende, adresse: web.absoluteString)
+                }
+            }
             Button(tr("Intégrée dans le document")) { Task { await integrer(img) } }
             Button(tr("Annuler"), role: .cancel) {}
         } message: { _ in
@@ -1026,9 +1031,23 @@ struct EditeurTexte: UIViewRepresentable {
 
         // MARK: Coller ou déposer une image
 
+        /// Vrai pendant un dépôt venu d'une autre app : un lien web y devient un lien Markdown
+        /// (coller une adresse, ou la déplacer dans le texte, la laisse telle quelle).
+        private var depotExterieur = false
+
         func textPasteConfigurationSupporting(_ textPasteConfigurationSupporting: any UITextPasteConfigurationSupporting,
                                               transform item: UITextPasteItem) {
-            guard ImageRecue.estImage(item.itemProvider) else { item.setDefaultResult(); return }
+            let p = item.itemProvider
+            guard ImageRecue.estImage(p) else {
+                if depotExterieur, LienDepose.estLienWeb(p) {
+                    LienDepose.markdown(p) { md in
+                        if let md { item.setResult(string: md) } else { item.setDefaultResult() }
+                    }
+                } else {
+                    item.setDefaultResult()
+                }
+                return
+            }
             item.setNoResult()
             let controleur = parent.controleur
             ImageRecue.charger(item.itemProvider) { img in
@@ -1049,10 +1068,16 @@ struct EditeurTexte: UIViewRepresentable {
         /// L'image déposée se place là où le doigt l'a lâchée.
         func textDroppableView(_ textDroppableView: any UIView & UITextDroppable,
                                willPerformDrop drop: any UITextDropRequest) {
+            depotExterieur = drop.dropSession.localDragSession == nil
             guard let tv = textDroppableView as? UITextView,
                   drop.dropSession.hasItemsConforming(toTypeIdentifiers: [UTType.image.identifier]),
                   let r = tv.textRange(from: drop.dropPosition, to: drop.dropPosition) else { return }
             tv.selectedTextRange = r
+        }
+
+        func textDroppableView(_ textDroppableView: any UIView & UITextDroppable,
+                               dropSessionDidEnd session: any UIDropSession) {
+            depotExterieur = false
         }
     }
 }
@@ -1085,12 +1110,14 @@ final class VueTexteMarkdown: UITextView {
 
 /// Une image venue du presse-papiers ou d'un glisser-déposer.
 enum ImageRecue {
-    /// Une image, et non du texte qui en contient (du texte riche se colle en texte).
+    /// Une image, et non du texte riche qui en contient (une sélection de Notes ou d'une page se
+    /// colle en texte). L'adresse qui accompagne une image glissée depuis Safari ne compte pas.
     nonisolated static func estImage(_ p: NSItemProvider) -> Bool {
         p.hasItemConformingToTypeIdentifier(UTType.image.identifier)
-            && !p.hasItemConformingToTypeIdentifier(UTType.plainText.identifier)
             && !p.hasItemConformingToTypeIdentifier(UTType.rtf.identifier)
             && !p.hasItemConformingToTypeIdentifier(UTType.flatRTFD.identifier)
+            && !p.hasItemConformingToTypeIdentifier(UTType.rtfd.identifier)
+            && !p.hasItemConformingToTypeIdentifier(UTType.html.identifier)
     }
 
     /// Lit les octets de l'image ; `fin` est appelé sur le fil principal, seulement si c'est lu.
@@ -1098,18 +1125,73 @@ enum ImageRecue {
         let types = p.registeredTypeIdentifiers.filter { UTType($0)?.conforms(to: .image) == true }
         guard let id = types.first else { return }
         let suggere = p.suggestedName.map { ($0 as NSString).deletingPathExtension }
-        p.loadDataRepresentation(forTypeIdentifier: id) { data, _ in
-            guard let data, !data.isEmpty else { return }
-            let nom: String
-            if let suggere, !suggere.isEmpty {
-                nom = suggere
-            } else {
-                let f = DateFormatter()
-                f.dateFormat = "yyyy-MM-dd-HHmmss"
-                nom = "image-" + f.string(from: Date())
+        let nom: String
+        if let suggere, nomLisible(suggere) {
+            nom = suggere
+        } else {
+            let f = DateFormatter()
+            f.dateFormat = "yyyy-MM-dd-HHmmss"
+            nom = "image-" + f.string(from: Date())
+        }
+        // L'adresse web de l'image (glissée depuis Safari) : « Lien » peut la garder telle quelle.
+        let finAvecAdresse: @Sendable (ImageChoisie) -> Void = { img in
+            guard p.canLoadObject(ofClass: URL.self) else { DispatchQueue.main.async { fin(img) }; return }
+            _ = p.loadObject(ofClass: URL.self) { u, _ in
+                var img = img
+                if let u, ["http", "https"].contains(u.scheme?.lowercased() ?? "") { img.adresseWeb = u }
+                DispatchQueue.main.async { fin(img) }
             }
-            let img = ImageChoisie(octets: data, type: UTType(id), nom: nom)
+        }
+        let lireOctets: @Sendable () -> Void = {
+            p.loadDataRepresentation(forTypeIdentifier: id) { data, _ in
+                guard let data, !data.isEmpty else { return }
+                finAvecAdresse(ImageChoisie(octets: data, type: UTType(id), nom: nom))
+            }
+        }
+        // Un fichier glissé depuis Fichiers ou le Finder : lu à sa place, pour qu'une image déjà
+        // dans le coffre soit liée sans copie.
+        guard p.hasRepresentationConforming(toTypeIdentifier: id, fileOptions: .openInPlace) else {
+            lireOctets(); return
+        }
+        p.loadInPlaceFileRepresentation(forTypeIdentifier: id) { u, enPlace, _ in
+            guard let u, enPlace else { lireOctets(); return }
+            let ouvert = u.startAccessingSecurityScopedResource()
+            defer { if ouvert { u.stopAccessingSecurityScopedResource() } }
+            var lu: Data?
+            NSFileCoordinator().coordinate(readingItemAt: u, options: [], error: nil) { c in lu = try? Data(contentsOf: c) }
+            guard let lu, !lu.isEmpty else { lireOctets(); return }
+            let img = ImageChoisie(octets: lu, type: UTType(id), nom: u.deletingPathExtension().lastPathComponent, fichier: u)
             DispatchQueue.main.async { fin(img) }
+        }
+    }
+}
+
+extension ImageRecue {
+    /// Un nom qu'on peut donner au fichier : pas la fin d'une image `data:` glissée depuis une page
+    /// (« 2Q== »), ni une suite sans lettre.
+    nonisolated static func nomLisible(_ n: String) -> Bool {
+        let n = n.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !n.isEmpty, n.count <= 80, !n.contains("="), !n.contains("/"), !n.contains("+") else { return false }
+        return n.contains { $0.isLetter }
+    }
+}
+
+/// Un lien web glissé depuis Safari ou une autre app : il devient `[titre](adresse)`.
+enum LienDepose {
+    nonisolated static func estLienWeb(_ p: NSItemProvider) -> Bool {
+        p.hasItemConformingToTypeIdentifier(UTType.url.identifier)
+            && !p.hasItemConformingToTypeIdentifier(UTType.fileURL.identifier)
+    }
+
+    /// `fin` reçoit le lien Markdown, ou nil si ce n'est pas une adresse web.
+    nonisolated static func markdown(_ p: NSItemProvider, fin: @escaping @Sendable (String?) -> Void) {
+        let titre = p.suggestedName
+        _ = p.loadObject(ofClass: URL.self) { u, _ in
+            guard let u, ["http", "https"].contains(u.scheme?.lowercased() ?? "") else { fin(nil); return }
+            var t = (titre ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            if t.isEmpty || t == u.absoluteString { t = u.host() ?? u.absoluteString }
+            t = t.replacingOccurrences(of: "[", with: "\\[").replacingOccurrences(of: "]", with: "\\]")
+            fin("[\(t)](\(u.absoluteString))")
         }
     }
 }
