@@ -110747,6 +110747,196 @@
           }
         }
       }
+    },
+    "Écrivez avec Apple Intelligence : un texte, un tableau ou un diagramme rédigé sur demande, à la voix ou par Siri, et la sélection retouchée.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Écrivez avec Apple Intelligence : un texte, un tableau ou un diagramme rédigé sur demande, à la voix ou par Siri, et la sélection retouchée."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Write with Apple Intelligence: a text, a table or a diagram written on request, by voice or with Siri, and your selection revised."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreiben mit Apple Intelligence: ein Text, eine Tabelle oder ein Diagramm auf Wunsch verfasst, per Sprache oder mit Siri, und die Auswahl überarbeitet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escribe con Apple Intelligence: un texto, una tabla o un diagrama redactado a petición, por voz o con Siri, y la selección revisada."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scrivi con Apple Intelligence: un testo, una tabella o un diagramma redatto su richiesta, a voce o con Siri, e la selezione rivista."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence で書く:文章、表、図を頼むだけで作成。音声や Siri でも。選択部分の書き直しも。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence로 쓰기: 요청한 대로 글, 표, 다이어그램을 작성하고, 음성이나 Siri로도 가능하며, 선택한 부분을 다듬습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "用 Apple Intelligence 写作:按需生成文字、表格或图表,可用语音或 Siri,还能改写所选内容。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Escreva com o Apple Intelligence: um texto, uma tabela ou um diagrama redigido sob demanda, por voz ou com a Siri, e a seleção revisada."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schrijf met Apple Intelligence: een tekst, een tabel of een diagram op verzoek geschreven, met je stem of met Siri, en je selectie herschreven."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пишите с Apple Intelligence: текст, таблица или диаграмма по запросу, голосом или через Siri, а также правка выделенного."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пишіть з Apple Intelligence: текст, таблиця чи діаграма на запит, голосом або через Siri, а також редагування виділеного."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence ile yazın: istek üzerine bir metin, tablo veya diyagram, sesle ya da Siri ile; seçili metin de yeniden düzenlenir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Viết với Apple Intelligence: văn bản, bảng hoặc sơ đồ được soạn theo yêu cầu, bằng giọng nói hoặc Siri, và chỉnh sửa phần đã chọn."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apple Intelligence के साथ लिखें: माँगने पर टेक्स्ट, तालिका या आरेख, आवाज़ से या Siri से, और चुने गए हिस्से में सुधार।"
+          }
+        }
+      }
+    },
+    "Partez d’un modèle : compte rendu de réunion, fiche de lecture, note de veille, diaporama, ou les vôtres.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partez d’un modèle : compte rendu de réunion, fiche de lecture, note de veille, diaporama, ou les vôtres."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Start from a template: meeting minutes, reading sheet, monitoring brief, slideshow, or your own."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit einer Vorlage beginnen: Besprechungsprotokoll, Lesedossier, Beobachtungsnotiz, Diashow oder einer eigenen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Empieza con una plantilla: acta de reunión, ficha de lectura, nota de vigilancia, presentación, o las tuyas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Parti da un modello: verbale di riunione, scheda di lettura, nota di monitoraggio, presentazione, o i tuoi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テンプレートから始める:議事録、読書ノート、ウォッチ・ノート、スライドショー、または自分のテンプレート。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿으로 시작: 회의록, 읽기 노트, 동향 노트, 슬라이드쇼, 또는 나만의 템플릿."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "从模板开始：会议纪要、阅读卡片、动态简报、幻灯片放映，或你自己的模板。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Comece com um modelo: ata de reunião, ficha de leitura, nota de monitoramento, apresentação de slides, ou os seus."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Begin met een sjabloon: notulen, leesoverzicht, monitoringnotitie, diavoorstelling, of je eigen sjablonen."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Начните с шаблона: протокол встречи, конспект, обзорная записка, слайд-шоу или ваши собственные."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Почніть із шаблону: протокол зустрічі, конспект, оглядова записка, слайд-шоу або ваші власні."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir şablonla başlayın: toplantı tutanağı, okuma kartı, izleme notu, slayt gösterisi ya da kendi şablonlarınız."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bắt đầu từ một mẫu: biên bản cuộc họp, phiếu đọc, ghi chú theo dõi, trình chiếu, hoặc mẫu của bạn."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "किसी टेम्पलेट से शुरू करें: बैठक का विवरण, रीडिंग शीट, निगरानी नोट, स्लाइडशो, या अपने टेम्पलेट।"
+          }
+        }
+      }
     }
   }
 }

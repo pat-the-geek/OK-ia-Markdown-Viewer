@@ -21,6 +21,9 @@ struct OptionAnalyticView: View {
          ("pencil.tip.crop.circle", AchatAnalytic.surMac
             ? tr("Surlignez, soulignez et annotez à la souris ou au trackpad : vos notes restent attachées au texte, et vous suivent dans les exports PDF et Word.")
             : tr("Surlignez, soulignez et écrivez au crayon : vos notes restent attachées au texte, et vous suivent dans les exports PDF et Word.")),
+         // 1.7 : l'écriture par l'IA et les modèles (Patrick, 8/12/2026 : « dans option »).
+         ("apple.intelligence", tr("Écrivez avec Apple Intelligence : un texte, un tableau ou un diagramme rédigé sur demande, à la voix ou par Siri, et la sélection retouchée.")),
+         ("doc.badge.plus", tr("Partez d’un modèle : compte rendu de réunion, fiche de lecture, note de veille, diaporama, ou les vôtres.")),
          ("newspaper", tr("Un rapport fornews est exploité d’abord : ce qu’il donne n’est jamais redemandé.")),
          ("square.and.arrow.down.on.square", tr("Importez vos documents Word, PDF, PowerPoint, Excel, CSV, Pages, Keynote et Numbers, un à un ou par dossier entier : titres, listes, tableaux, images et commentaires repris en Markdown.")),
          ("safari", tr("Partagez une page depuis Safari : md Viewer en fait une fiche de lecture, traduite dans votre langue.")),

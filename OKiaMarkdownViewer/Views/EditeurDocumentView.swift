@@ -587,7 +587,7 @@ struct EditeurDocumentView: View {
                     .disabled(!session.modifieDepuisOuverture)
                     // 1.7 : les modèles (TACHES-1.7.md point 2) — ce document devient un modèle du coffre.
                     if VaultStore.partage.folderName != nil && ModeCoffre.courant != .client {
-                        Button { Task { await enregistrerCommeModele() } } label: {
+                        Button { avecOption { Task { await enregistrerCommeModele() } } } label: {
                             Label(tr("Enregistrer comme modèle"), systemImage: "doc.badge.gearshape")
                         }
                     }
@@ -720,13 +720,13 @@ struct EditeurDocumentView: View {
                 .help(tr("Insérer un diagramme Mermaid"))
                 bouton(.separateur, "minus", tr("Séparateur"))
                 Divider().frame(height: 22)
-                Button { ecrireIAVoix = false; ecrireIA = true } label: {
+                Button { avecOption { ecrireIAVoix = false; ecrireIA = true } } label: {
                     Image(systemName: "apple.intelligence").frame(width: 36, height: 32)
                 }
                 .accessibilityLabel(tr("Écrire avec Apple Intelligence…"))
                 // Une app ne peut pas ouvrir Siri : le micro écoute la demande, sur l'appareil, puis
                 // la rédige et l'insère comme « Insère dans md Viewer ».
-                Button { ecrireIAVoix = true; ecrireIA = true } label: {
+                Button { avecOption { ecrireIAVoix = true; ecrireIA = true } } label: {
                     Image(systemName: "mic").frame(width: 36, height: 32)
                 }
                 .accessibilityLabel(tr("Dicter une insertion…"))
@@ -856,7 +856,15 @@ struct EditeurDocumentView: View {
             erreurImage = tr("Placez le curseur sur la ligne d’une image, puis recommencez.")
             return
         }
-        aDecrire = img
+        avecOption { aDecrire = img }
+    }
+
+    /// 1.7 : l'écriture par l'IA et les modèles font partie de l'option Analytic (Patrick,
+    /// 8/12/2026 : « Écriture par ia et modèle dans option »). Sans elle, l'alerte de l'option.
+    private func avecOption(_ action: @escaping @MainActor () -> Void) {
+        Task { @MainActor in
+            if await AchatAnalytic.partage.accesSur() { action() } else { optionRequise = true }
+        }
     }
 
     /// Les octets d'une image du document, d'où qu'elle vienne : repliée, `data:`, web, fichier.

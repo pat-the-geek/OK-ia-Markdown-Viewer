@@ -38,6 +38,8 @@ struct InsererDansDocumentIntent: AppIntent {
     static var parameterSummary: some ParameterSummary { Summary("Insérer : \(\.$demande)") }
 
     @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        // 1.7 : l'écriture par l'IA fait partie de l'option Analytic (Patrick, 8/12/2026).
+        guard await AchatAnalytic.partage.accesSur() else { throw ErreurCoffreRaccourci.option }
         guard let editeur = EditeurActif.controleur, editeur.vue != nil else {
             return .result(dialog: IntentDialog(stringLiteral: tr("Ouvrez d’abord un document dans l’éditeur de md Viewer (« Modifier »), puis recommencez.")))
         }

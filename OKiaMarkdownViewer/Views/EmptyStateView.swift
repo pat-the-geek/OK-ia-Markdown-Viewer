@@ -749,15 +749,22 @@ struct ContenuNouveauDocument: View {
         NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store)
     }
 
+    /// 1.7 : les modèles font partie de l'option Analytic (Patrick, 8/12/2026 : « Écriture par ia
+    /// et modèle dans option ») ; le document vide reste à tous. Sans l'option, sa vitrine, puis le
+    /// document se crée dès l'achat.
+    private func choisir(_ m: ModeleDocument, _ action: @escaping (ModeleDocument) -> Void) {
+        if case .vide = m.sorte { action(m) } else { store.avecOption { action(m) } }
+    }
+
     @ViewBuilder private func liste(_ action: @escaping (ModeleDocument) -> Void) -> some View {
         ForEach(ModeleDocument.livres) { m in
-            Button { action(m) } label: { Label(m.nom, systemImage: m.icone) }
+            Button { choisir(m, action) } label: { Label(m.nom, systemImage: m.icone) }
         }
         let miens = modelesDuCoffre
         if !miens.isEmpty {
             Section(tr("Mes modèles")) {
                 ForEach(miens) { m in
-                    Button { action(m) } label: { Label(m.nom, systemImage: m.icone) }
+                    Button { choisir(m, action) } label: { Label(m.nom, systemImage: m.icone) }
                 }
             }
         }

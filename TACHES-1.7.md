@@ -96,6 +96,16 @@ l'option. Un lecteur Markdown qui ne permet pas de corriger une coquille déçoi
 dans l'option Analytic, sauf avis contraire : l'éditeur de présentations, l'écriture avec l'IA, les
 modèles et la comparaison.
 
+**Confirmé par Patrick le 8/12/2026** (« Écriture par ia et modèle dans option ») — fait le même
+soir : demandent l'option « Écrire avec Apple Intelligence » et le micro de la barre, Siri
+« Insère dans md Viewer » (`ActionInsertion`), « Décrire l'image », les cinq modèles livrés, « Mes
+modèles » et « Enregistrer comme modèle » ; le document vide reste à tous, comme la carte depuis
+une liste de villes, les diagrammes, les images et l'historique. Sans l'option : dans l'éditeur,
+l'alerte de l'option ; dans « Nouveau document », sa vitrine, et le document se crée dès l'achat.
+La vitrine (`OptionAnalyticView`) a deux lignes de plus, en 15 langues. Essayé au simulateur
+(OKIA_ACHAT=vitrine) : modèle → vitrine, document vide → éditeur, bouton Apple Intelligence →
+alerte. Pas essayé : Siri, « Décrire l'image », le Mac.
+
 **Les essais :**
 
 - un document du coffre annoté : retouches avant, dans et après un passage surligné ; les
