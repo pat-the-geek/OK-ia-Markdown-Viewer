@@ -245,6 +245,16 @@ modèles et la comparaison.
   qui refuse de s'ouvrir. Essayé : iPad simulateur (en-tête du 20 novembre et nom du 25 novembre
   rangés dans « 30 derniers jours », Demo en juin, lien à 16 documents, bandeau), iPhone relié
   (dates reprises du coffre de l'iPad). Reste : le vrai coffre de Patrick et ses appareils.
+- **L'éditeur côte à côte respecte la charnière du Duo** (Patrick, 8/12/2026 : « il faut respecter
+  la charnière et les orientations portrait et paysage […] À gauche ou en bas le code ») — fait.
+  « Côte à côte » coupait la fenêtre en deux moitiés égales, sans regarder le pli. L'éditeur lit
+  maintenant la charnière comme le lecteur (`reservedRegions(.division)`) : **charnière verticale**,
+  le code à gauche et l'aperçu à droite, chacun s'arrêtant au bord du pli, la barre de format sous
+  le code seulement, et le sélecteur texte / côte à côte / aperçu passé à gauche de la barre du haut
+  (centré, il tombait sur la charnière) ; **charnière horizontale**, l'aperçu en haut et le code en
+  bas, la barre de format sous le code. Sans charnière (iPhone, iPad, Mac), rien ne change.
+  Essayé : Duo simulateur, ouvert à plat puis tourné. Reste : le vrai Duo, et le clavier en
+  charnière horizontale (il couvre la moitié basse, celle du code).
 - **Historique des versions et retour à l'ouverture** (Patrick, 8/12/2026 : « un historique des
   modifications du fichier en édition et pouvoir revenir en arrière ou annuler les modifications
   depuis la dernière ouverture ») — fait, dans le menu « … » de l'éditeur :

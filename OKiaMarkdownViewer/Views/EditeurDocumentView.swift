@@ -26,6 +26,11 @@ struct EditeurDocumentView: View {
     @State private var diagrammeTouche: TappedDiagram?
     @State private var imageTouchee: TappedImage?
     @State private var largeur: CGFloat = 0
+    /// 1.7 — La pliure du Duo (région de division du système), la fenêtre et l'origine de
+    /// l'éditeur dans la fenêtre : de quoi poser le texte et l'aperçu de part et d'autre.
+    @State private var regionPli: CGRect?
+    @State private var fenetre: CGSize = .zero
+    @State private var origine: CGPoint = .zero
     // Les images (Patrick, 8/12/2026) : un lien (web ou fichier) ou intégrée dans le .md.
     @State private var choixPhotos = false
     @State private var photo: PhotosPickerItem?
@@ -97,6 +102,49 @@ struct EditeurDocumentView: View {
     /// Duo déplié (669 points) — la séparation tombe au milieu, sur la charnière.
     private var assezLarge: Bool { largeur >= 600 }
     private var coteACote: Bool { assezLarge && mode == .lesDeux }
+
+    /// 1.7 — Le Duo déplié : le texte et l'aperçu chacun d'un côté de la charnière, jamais
+    /// dessous (Patrick, 8/12/2026 : « il faut respecter la charnière et les orientations portrait
+    /// et paysage. […] À gauche ou en bas le code »). Charnière verticale : le texte à gauche,
+    /// l'aperçu à droite ; horizontale : l'aperçu en haut, le texte en bas. La pliure est au milieu
+    /// physique de l'écran ; le système n'en donne sûrement que l'épaisseur (voir le livre du
+    /// lecteur). Ailleurs, les deux moitiés comme avant.
+    private struct Disposition {
+        var texte: CGRect
+        var apercu: CGRect
+        /// Le trait entre les deux : inutile sur le Duo, la charnière les sépare.
+        var trait: Bool
+        /// Charnière verticale : la barre de mise en forme reste du côté du texte.
+        var barreDansLeTexte: Bool
+    }
+
+    private var pliHorizontal: Bool? {
+        guard let r = regionPli, r.width > 0 || r.height > 0, fenetre != .zero else { return nil }
+        return r.width > r.height
+    }
+
+    private func disposition(_ taille: CGSize) -> Disposition {
+        let tout = CGRect(origin: .zero, size: taille)
+        guard coteACote else { return Disposition(texte: tout, apercu: tout, trait: false, barreDansLeTexte: false) }
+        if let horizontal = pliHorizontal, let pli = regionPli {
+            if horizontal {
+                let haut = max(0, min(taille.height, fenetre.height / 2 - pli.height / 2 - origine.y))
+                let bas = max(haut, min(taille.height, fenetre.height / 2 + pli.height / 2 - origine.y))
+                return Disposition(texte: CGRect(x: 0, y: bas, width: taille.width, height: taille.height - bas),
+                                   apercu: CGRect(x: 0, y: 0, width: taille.width, height: haut),
+                                   trait: false, barreDansLeTexte: false)
+            }
+            let gauche = max(0, min(taille.width, fenetre.width / 2 - pli.width / 2 - origine.x))
+            let droite = max(gauche, min(taille.width, fenetre.width / 2 + pli.width / 2 - origine.x))
+            return Disposition(texte: CGRect(x: 0, y: 0, width: gauche, height: taille.height),
+                               apercu: CGRect(x: droite, y: 0, width: taille.width - droite, height: taille.height),
+                               trait: false, barreDansLeTexte: true)
+        }
+        let moitie = taille.width / 2
+        return Disposition(texte: CGRect(x: 0, y: 0, width: moitie, height: taille.height),
+                           apercu: CGRect(x: moitie, y: 0, width: taille.width - moitie, height: taille.height),
+                           trait: true, barreDansLeTexte: false)
+    }
     /// Ce qui est à l'écran : « côte à côte » sur un écran étroit montre le texte.
     private var affichage: Mode { mode == .lesDeux && !assezLarge ? .texte : mode }
 
@@ -106,28 +154,41 @@ struct EditeurDocumentView: View {
                 // Une seule structure pour les trois affichages : seules les largeurs changent. Deux
                 // branches recréaient le texte et l'aperçu à chaque changement (curseur, annulations
                 // et position perdus).
-                let moitie = coteACote ? g.size.width / 2 : g.size.width
+                let d = disposition(g.size)
                 ZStack(alignment: .topLeading) {
-                    editeur.frame(width: moitie)
+                    editeur
+                        .safeAreaInset(edge: .bottom, spacing: 0) {
+                            if d.barreDansLeTexte { barreFormat }
+                        }
+                        .frame(width: d.texte.width, height: d.texte.height)
+                        .offset(x: d.texte.minX, y: d.texte.minY)
                         .opacity(coteACote || affichage == .texte ? 1 : 0)
                         .allowsHitTesting(coteACote || affichage == .texte)
-                    apercu.frame(width: moitie)
-                        .frame(maxWidth: .infinity, alignment: .trailing)
+                    apercu
+                        .frame(width: d.apercu.width, height: d.apercu.height)
+                        .offset(x: d.apercu.minX, y: d.apercu.minY)
                         .opacity(coteACote || affichage == .apercu ? 1 : 0)
                         .allowsHitTesting(coteACote || affichage == .apercu)
-                    Rectangle().fill(Color(uiColor: .separator)).frame(width: 0.5)
-                        .frame(maxWidth: .infinity)
-                        .opacity(coteACote ? 1 : 0)
+                    Rectangle().fill(Color(uiColor: .separator)).frame(width: 0.5, height: g.size.height)
+                        .offset(x: d.apercu.minX)
+                        .opacity(d.trait ? 1 : 0)
                         .allowsHitTesting(false)
                 }
+                .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
                 .onAppear { largeur = g.size.width }
                 .onChange(of: g.size.width) { _, l in largeur = l }
+                .modifier(LecturePliure(region: $regionPli))
+                .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { origine = $0 }
+                .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in
+                    fenetre = UIApplication.shared.connectedScenes
+                        .compactMap { ($0 as? UIWindowScene)?.keyWindow?.bounds.size }.first ?? .zero
+                }
             }
             .navigationTitle(session.nom)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { barre }
             .safeAreaInset(edge: .bottom, spacing: 0) {
-                if coteACote || affichage == .texte { barreFormat }
+                if (coteACote || affichage == .texte) && !(coteACote && pliHorizontal == false) { barreFormat }
             }
         }
         .preferredColorScheme(ApparenceEditeur(rawValue: apparence)?.schema)
@@ -329,24 +390,32 @@ struct EditeurDocumentView: View {
 
     // MARK: La barre
 
+    private var selecteurAffichage: some View {
+        // Sur un écran étroit, « côte à côte » n'est pas proposé : le texte ou l'aperçu.
+        Picker(tr("Affichage"), selection: Binding(get: { affichage },
+                                                   set: { texte.synchro.retenir(); mode = $0 })) {
+            // Des icônes : la barre de l'iPhone coupait les mots (« Te… », « Ap… »).
+            ForEach(Mode.allCases.filter { assezLarge || $0 != .lesDeux }) { m in
+                Image(systemName: m.symbole).accessibilityLabel(m.libelle).tag(m)
+            }
+        }
+        .pickerStyle(.segmented)
+        .frame(width: assezLarge ? 150 : 104)
+    }
+
     @ToolbarContentBuilder private var barre: some ToolbarContent {
         ToolbarItem(placement: .confirmationAction) {
             Button(tr("Terminé")) { terminer() }
                 .keyboardShortcut(.escape, modifiers: [])
         }
-        ToolbarItem(placement: .principal) {
-            // Sur un écran étroit, « côte à côte » n'est pas proposé : le texte ou l'aperçu.
-            Picker(tr("Affichage"), selection: Binding(get: { affichage },
-                                                       set: { texte.synchro.retenir(); mode = $0 })) {
-                // Des icônes : la barre de l'iPhone coupait les mots (« Te… », « Ap… »).
-                ForEach(Mode.allCases.filter { assezLarge || $0 != .lesDeux }) { m in
-                    Image(systemName: m.symbole).accessibilityLabel(m.libelle).tag(m)
-                }
-            }
-            .pickerStyle(.segmented)
-            .frame(width: assezLarge ? 150 : 104)
+        // Au centre, le sélecteur tomberait sur la charnière verticale du Duo : il passe à gauche.
+        if pliHorizontal == false {
+            ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
+            ToolbarItem(placement: .topBarLeading) { selecteurAffichage }
+        } else {
+            ToolbarItem(placement: .principal) { selecteurAffichage }
+            ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
         }
-        ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
         ToolbarItemGroup(placement: .primaryAction) {
             Button { texte.vue?.undoManager?.undo() } label: { Image(systemName: "arrow.uturn.backward") }
                 .accessibilityLabel(tr("Annuler"))
@@ -2190,5 +2259,26 @@ enum Surligneur {
                              .font: fonte(.medium, echelle: 0.9)], range: m.range)
         }
         s.endEditing()
+    }
+}
+
+/// 1.7 — La pliure du Duo, lue dans les régions de division du système (comme le livre du
+/// lecteur) ; nil ailleurs.
+private struct LecturePliure: ViewModifier {
+    @Binding var region: CGRect?
+
+    func body(content: Content) -> some View {
+        #if DUO_SDK && !targetEnvironment(macCatalyst)
+        if #available(iOS 27.1, *) {
+            content.onGeometryChange(for: CGRect?.self) { proxy in
+                let regions = proxy.reservedRegions(kind: .division, options: .includeInactive)
+                return (regions.first(where: \.isActive) ?? regions.first)?.frame
+            } action: { region = $0 }
+        } else {
+            content
+        }
+        #else
+        content
+        #endif
     }
 }
