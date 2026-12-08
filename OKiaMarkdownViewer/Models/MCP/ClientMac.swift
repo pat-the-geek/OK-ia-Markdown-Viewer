@@ -707,10 +707,20 @@ final class ClientMac: ObservableObject {
     /// pouvoir créer un fichier dans le coffre ») : le Mac le crée dans son coffre, au mois en cours ;
     /// sa copie arrive ici et s'ouvre dans l'éditeur. Le Mac injoignable : rien n'est créé.
     /// `texte` : celui d'un modèle (1.7) ; le Mac l'écrit tel quel.
-    func creerDocument(titre: String, texte: String? = nil, store: DocumentStore) {
+    func creerDocument(titre: String, texte: String? = nil, modele: String? = nil, store: DocumentStore) {
         Task {
             do {
                 var arguments: [String: Any] = ["title": titre]
+                var texte = texte
+                // Un modèle du coffre du Mac (build 266) : le Mac le lit ; sa copie d'ici, si elle est
+                // là, part aussi — un Mac d'avant le build 266 ne connaît que le texte.
+                if let modele {
+                    arguments["template"] = modele
+                    if texte == nil, let local = Self.cheminCache("coffre:" + modele),
+                       let octets = try? Data(contentsOf: local) {
+                        texte = ModeleDocument.remplir(MarkdownLoader.decode(octets), titre: titre, le: Date())
+                    }
+                }
                 if let texte { arguments["text"] = texte }
                 let r = try await appeler("mdviewer_app_new_document", arguments)
                 guard let id = r["id"] as? String, let local = Self.cheminCache(id) else {
@@ -724,6 +734,16 @@ final class ClientMac: ObservableObject {
                 store.errorMessage = tr("Le Mac n’a pas pu créer le document : %@", error.localizedDescription)
             }
         }
+    }
+
+    /// 1.7, build 266 : « Enregistrer comme modèle » sur un appareil relié — le Mac range le modèle
+    /// dans le dossier « Modèles » de son coffre ; il revient ici avec la liste. Rend son nom.
+    func enregistrerCommeModele(texte: String, nom: String) async throws -> String {
+        let r = try await appeler("mdviewer_app_save_template",
+                                  ["name": nom, "text": AnnotationsIntegrees.sans(texte)], delai: 30)
+        guard let n = r["name"] as? String else { throw Erreur.reponse(tr("Ce Mac ne sait pas encore enregistrer un modèle : mettez-le à jour.")) }
+        Task { await synchroniser() }
+        return n
     }
 
     nonisolated private static let cleTextes = "okia.client.textesEnAttente"

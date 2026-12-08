@@ -49,8 +49,16 @@ enum OutilsAppareils {
         MCP.Outil("mdviewer_app_new_document", "Nouveau document",
                   "Pour les appareils reliés : un nouveau document dans le coffre du Mac, au mois en cours, avec l'en-tête titre et date (1.7) ; rend son identifiant, son texte et sa date. Jamais pour un assistant.",
                   proprietes: ["title": .texte("Le titre."),
-                               "text": .texte("Le texte du document, tiré d'un modèle (facultatif ; sans lui, l'en-tête et le titre).")],
+                               "text": .texte("Le texte du document, tiré d'un modèle (facultatif ; sans lui, l'en-tête et le titre)."),
+                               "template": .texte("Un modèle du coffre du Mac, par son chemin sous la racine du coffre (facultatif, 1.7, build 266) : le Mac le lit et le remplit ; il passe avant `text`.")],
                   requis: ["title"], ecrit: true),
+        // 1.7, build 266 (Patrick, 8/12/2026 : « Je ne vois pas l'option enregistrer comme modèle »
+        // — l'appareil client d'un Mac) : un document de l'appareil devient un modèle du coffre du Mac.
+        MCP.Outil("mdviewer_app_save_template", "Enregistrer comme modèle",
+                  "Pour les appareils reliés : le texte, sans annotations, enregistré dans le dossier « Modèles » du coffre du Mac ; il se propose ensuite dans « Nouveau document », sous « Mes modèles », sur le Mac et sur les appareils reliés (1.7). Rend le nom du modèle. Jamais pour un assistant.",
+                  proprietes: ["name": .texte("Le nom du modèle (le nom du document, sans extension)."),
+                               "text": .texte("Le texte du document.")],
+                  requis: ["name", "text"], ecrit: true),
         MCP.Outil("mdviewer_app_write_document", "Écrire un document",
                   "Pour les appareils reliés : le texte de l'éditeur de l'appareil, à la place de celui d'un document du coffre du Mac, son bloc d'annotations gardé (1.7). Si le fichier a changé depuis la version que l'appareil connaissait (`base`), le texte qu'il remplace est d'abord gardé dans l'historique des versions du Mac. Jamais pour un assistant.",
                   proprietes: ["id": .texte("L'identifiant du document (« coffre:… »)."),
@@ -97,7 +105,13 @@ enum OutilsAppareils {
             }
             return (await ecrireAnnotations(id, cle: cle, bloc: bloc), id)
         case "mdviewer_app_new_document":
-            return (await nouveauDocument(a["title"]?.texteOuNil ?? tr("Sans titre"), texte: a["text"]?.texteOuNil), nil)
+            return (await nouveauDocument(a["title"]?.texteOuNil ?? tr("Sans titre"), texte: a["text"]?.texteOuNil,
+                                          modele: a["template"]?.texteOuNil), nil)
+        case "mdviewer_app_save_template":
+            guard let nom = a["name"]?.texteOuNil, let texte = a["text"]?.texteOuNil else {
+                return (MCP.erreurOutil("Paramètres « name » et « text » requis."), nil)
+            }
+            return (await enregistrerModele(nom, texte: texte), nil)
         case "mdviewer_app_write_document":
             guard let id = a["id"]?.texteOuNil, let texte = a["text"]?.texteOuNil else {
                 return (MCP.erreurOutil("Paramètres « id » et « text » requis."), nil)
@@ -339,10 +353,14 @@ enum OutilsAppareils {
     /// 1.7 : un nouveau document dans le coffre, pour un appareil relié — comme « Nouveau document »
     /// sur le Mac (`EditionDocument.creerDansCoffre`). Son identifiant est celui que la liste lui
     /// donnera (« coffre:<dossier>/<nom> ») : la liste est relue tout de suite.
-    private static func nouveauDocument(_ titre: String, texte: String? = nil) async -> Data {
+    private static func nouveauDocument(_ titre: String, texte: String? = nil, modele: String? = nil) async -> Data {
         let r = await Task.detached(priority: .userInitiated) { () -> Result<[String: Any], Error> in
             Result {
-                let u = try EditionDocument.creerDansCoffre(titre: titre, texte: texte)
+                // Un modèle du coffre du Mac (build 266) : lu et rempli ici, comme « Nouveau document »
+                // sur le Mac ; illisible, le texte que l'appareil a envoyé.
+                var contenu = texte
+                if let modele, let lu = try? ModeleDocument.texteDuCoffre(modele, titre: titre) { contenu = lu }
+                let u = try EditionDocument.creerDansCoffre(titre: titre, texte: contenu)
                 guard let racine = RangementDocuments.racineCoffre() else { throw RangementDocuments.ErreurCoffre.aucun }
                 let acces = racine.startAccessingSecurityScopedResource()
                 defer { if acces { racine.stopAccessingSecurityScopedResource() } }
@@ -364,6 +382,23 @@ enum OutilsAppareils {
         case .success(let reponse):
             await listeAJour(force: true)
             return MCP.contenuAppareil(reponse)
+        }
+    }
+
+    /// 1.7, build 266 : « Enregistrer comme modèle » depuis un appareil relié — le modèle va dans le
+    /// dossier « Modèles » du coffre du Mac (`EditionDocument.enregistrerCommeModele`), et la liste
+    /// est relue : il revient aux appareils avec les autres documents.
+    private static func enregistrerModele(_ nom: String, texte: String) async -> Data {
+        let dossier = tr("Modèles")
+        let r = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
+            Result { try EditionDocument.enregistrerCommeModele(texte: texte, nom: nom, dossierModeles: dossier) }
+        }.value
+        switch r {
+        case .failure(let e): return MCP.erreurOutil(e.localizedDescription)
+        case .success(let u):
+            VaultStore.partage.refresh()
+            await listeAJour(force: true)
+            return MCP.contenuAppareil(["name": u.deletingPathExtension().lastPathComponent, "folder": dossier])
         }
     }
 

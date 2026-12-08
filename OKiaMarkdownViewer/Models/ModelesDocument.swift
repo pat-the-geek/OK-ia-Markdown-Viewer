@@ -58,6 +58,22 @@ struct ModeleDocument: Identifiable, Hashable, Sendable {
         .sorted { $0.nom.localizedStandardCompare($1.nom) == .orderedAscending }
     }
 
+    /// Build 266 : les modèles du coffre du Mac, pour un appareil client — d'après les identifiants
+    /// (« coffre:<chemin> ») des documents que le Mac lui a donnés.
+    static func duMac(_ ids: [String]) -> [ModeleDocument] {
+        ids.compactMap { id -> ModeleDocument? in
+            guard id.hasPrefix("coffre:") else { return nil }
+            let chemin = String(id.dropFirst("coffre:".count))
+            let n = chemin as NSString
+            guard ["md", "markdown"].contains(n.pathExtension.lowercased()),
+                  n.deletingLastPathComponent.split(separator: "/").contains(where: { estDossierDeModeles(String($0)) })
+            else { return nil }
+            return ModeleDocument(sorte: .coffre(chemin), nom: (n.lastPathComponent as NSString).deletingPathExtension,
+                                  icone: "doc.badge.gearshape")
+        }
+        .sorted { $0.nom.localizedStandardCompare($1.nom) == .orderedAscending }
+    }
+
     /// Le titre du nouveau document : celui du modèle, daté pour une réunion ou une veille.
     func titre(le jour: Date = Date()) -> String {
         switch sorte {

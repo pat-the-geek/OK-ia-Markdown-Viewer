@@ -455,6 +455,17 @@ struct EditeurDocumentView: View {
         let texteComplet = session.apercu.text
         let nom = (session.nom as NSString).deletingPathExtension
         let dossier = tr("Modèles")
+        // Client d'un Mac (build 266, Patrick, 8/12/2026 : « Je ne vois pas l'option enregistrer
+        // comme modèle ») : c'est le Mac qui le range dans son coffre.
+        if ModeCoffre.courant == .client {
+            do {
+                let n = try await ClientMac.partage.enregistrerCommeModele(texte: texteComplet, nom: nom)
+                messageModele = tr("« %@ » est dans le dossier %@ du coffre. Il se propose dans « Nouveau document », sous « Mes modèles ».", n, dossier)
+            } catch {
+                messageModele = tr("Le Mac n’a pas pu enregistrer le modèle : %@", error.localizedDescription)
+            }
+            return
+        }
         let r = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
             Result { try EditionDocument.enregistrerCommeModele(texte: texteComplet, nom: nom, dossierModeles: dossier) }
         }.value
@@ -606,7 +617,8 @@ struct EditeurDocumentView: View {
                     }
                     .disabled(!session.modifieDepuisOuverture)
                     // 1.7 : les modèles (TACHES-1.7.md point 2) — ce document devient un modèle du coffre.
-                    if VaultStore.partage.folderName != nil && ModeCoffre.courant != .client {
+                    // Client d'un Mac (build 266) : le modèle va dans le coffre du Mac.
+                    if VaultStore.partage.folderName != nil || ModeCoffre.courant == .client {
                         Button { avecOption { Task { await enregistrerCommeModele() } } } label: {
                             Label(tr("Enregistrer comme modèle"), systemImage: "doc.badge.gearshape")
                         }

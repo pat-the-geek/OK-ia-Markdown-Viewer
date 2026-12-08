@@ -741,7 +741,9 @@ struct ContenuNouveauDocument: View {
     private var avecCoffre: Bool { vault.folderName != nil || ModeCoffre.courant == .client }
 
     private var modelesDuCoffre: [ModeleDocument] {
-        ModeCoffre.courant == .client ? [] : ModeleDocument.duCoffre(vault.reports)
+        // Client d'un Mac (build 266) : les modèles du coffre du Mac.
+        ModeCoffre.courant == .client ? ModeleDocument.duMac(Array(RechercheCoffre.partage.documents.keys))
+                                      : ModeleDocument.duCoffre(vault.reports)
     }
 
     private func ailleurs(_ m: ModeleDocument) {

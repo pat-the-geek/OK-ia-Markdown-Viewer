@@ -782,7 +782,9 @@ final class DocumentStore: ObservableObject {
         let texte = modele.texte(titre: titre, le: jour)
         // Relié au coffre du Mac (1.7) : le Mac le crée dans son coffre.
         if dossier == nil, ModeCoffre.courant == .client {
-            ClientMac.partage.creerDocument(titre: titre, texte: texte, store: self)
+            var chemin: String?
+            if case .coffre(let c) = modele.sorte { chemin = c }
+            ClientMac.partage.creerDocument(titre: titre, texte: texte, modele: chemin, store: self)
             return
         }
         Task {
