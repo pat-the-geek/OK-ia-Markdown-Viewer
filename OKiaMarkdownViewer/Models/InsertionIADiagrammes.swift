@@ -14,22 +14,93 @@ import FoundationModels
 extension InsertionIA {
     /// Le code Mermaid (sans les ``` ) d'un diagramme de la sorte `id` (celle de `ModeleMermaid`),
     /// dessiné d'après `phrase`. `contexte` : le passage du curseur.
-    static func diagramme(_ id: String, phrase: String, contexte: String, pcc: Bool = false) async throws -> String {
-        let d = phrase.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !d.isEmpty else { throw Erreur.vide }
+    /// Un diagramme dessiné, et par qui.
+    struct Dessin: Sendable {
+        var code: String
+        /// Rédigé par Private Cloud Compute (faux s'il a fallu se replier sur l'appareil).
+        var parPCC = false
+        /// Écrit librement par le modèle (Mermaid direct) : à faire dessiner avant de le garder.
+        var libre = false
+    }
+
+    /// 1.7 — On parle au modèle jusqu'à ce que le diagramme soit juste (Patrick, 8/12/2026 :
+    /// « on devrait pouvoir chatter avec le LLM jusqu'à ce que le diagramme soit ok »).
+    ///
+    /// `demandes` : tout ce que la personne a dit, dans l'ordre, la dernière étant la nouvelle.
+    /// `actuel` : le diagramme tel qu'il est (nil au premier tour). Avec Private Cloud Compute
+    /// (« ça doit pouvoir aider »), le modèle corrige le Mermaid lui-même : toute retouche est
+    /// possible (sens d'une flèche, un nœud de plus…), et la page le fait dessiner avant de le
+    /// garder. Sur l'appareil, ou si `libre` est faux, il remplit la structure de la sorte avec le
+    /// diagramme actuel et la retouche, et le code écrit le Mermaid.
+    static func diagramme(_ id: String, demandes: [String], actuel: String?, contexte: String,
+                          pcc: Bool = false, libre: Bool = true) async throws -> Dessin {
+        let liste = demandes.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }
+        guard let derniere = liste.last else { throw Erreur.vide }
         #if canImport(FoundationModels) && !os(tvOS)
         let nuageVoulu = pcc && OptionPCC.disponible
         guard disponible || nuageVoulu else { throw Erreur.indisponible }
         let enNuage = nuageVoulu && !OptionPCC.quotaAtteint
-        let c = String(contexte.prefix(1500))
+        let trace = Suivi()
+        if nuageVoulu && !enNuage { trace.replier() }
+        let c = String(contexte.prefix(enNuage ? 6000 : 1500))
+        let d: String
+        if let actuel, !actuel.isEmpty {
+            d = retouche(actuel, avant: Array(liste.dropLast().suffix(6)), maintenant: derniere)
+        } else {
+            d = derniere
+        }
+        let ecrireLibre = libre && enNuage && actuel != nil
+        // Le modèle répond dans la langue des phrases de la personne, pas dans celle de la consigne.
         let code = await $nuage.withValue(enNuage) {
-            await $suivi.withValue(Suivi()) { await dessiner(id, d, c) }
+            await $langueDesDemandes.withValue(liste.joined(separator: " ")) { await $suivi.withValue(trace) {
+                ecrireLibre ? await mermaidLibre(id, d, c, sorte: motCle(actuel ?? "")) : await dessiner(id, d, c)
+            } }
         }
         guard let code, !code.isEmpty else { throw Erreur.echec }
-        return code
+        return Dessin(code: code, parPCC: enNuage && !trace.replie, libre: ecrireLibre && !trace.replie)
         #else
         throw Erreur.indisponible
         #endif
+    }
+
+    /// La demande d'une retouche : le diagramme actuel, ce qui a déjà été demandé, la nouvelle.
+    nonisolated static func retouche(_ actuel: String, avant: [String], maintenant: String) -> String {
+        var d = "The diagram as it is now, in Mermaid:\n" + actuel + "\n\n"
+        if !avant.isEmpty {
+            d += "Already asked, and done:\n" + avant.map { "- " + $0 }.joined(separator: "\n") + "\n\n"
+        }
+        return d + "Change now: " + maintenant + "\nKeep everything else exactly as it is: the same items, labels and values."
+    }
+
+    /// Le mot qui ouvre un diagramme Mermaid : « pie », « xychart-beta », « flowchart »…
+    nonisolated static func motCle(_ code: String) -> String {
+        code.split(whereSeparator: { $0 == " " || $0 == "\n" }).first.map(String.init) ?? ""
+    }
+
+    /// Le Mermaid écrit librement, nettoyé : sans clôtures ni accents (règle du 8/12/2026) ; nil
+    /// s'il ne commence pas par la sorte attendue (`graph` vaut `flowchart`).
+    nonisolated static func nettoyerLibre(_ reponse: String, sorte: String) -> String? {
+        var t = reponse.trimmingCharacters(in: .whitespacesAndNewlines)
+        if let debut = t.range(of: "```") {
+            t = String(t[debut.lowerBound...])
+            var l = t.components(separatedBy: "\n")
+            l.removeFirst()
+            if let fin = l.firstIndex(where: { $0.hasPrefix("```") }) { l = Array(l[..<fin]) }
+            t = l.joined(separator: "\n")
+        }
+        var sortie = ""
+        for c in t {
+            if c.isASCII { sortie.append(c) }
+            else if "’ʼ‘".contains(c) { sortie.append("'") }
+            else if "“”«»".contains(c) { sortie.append(" ") }
+            else if let latin = latinSansAccent(c) { sortie += latin }
+            else { sortie.append(c) }
+        }
+        sortie = sortie.trimmingCharacters(in: .whitespacesAndNewlines)
+        let m = motCle(sortie)
+        let attendu = sorte == "graph" ? "flowchart" : sorte
+        guard !m.isEmpty, m == attendu || (attendu == "flowchart" && m == "graph") else { return nil }
+        return sortie
     }
 
     /// Les sortes que la phrase peut remplir (les branches Git n'ont pas de « données »).
@@ -123,8 +194,18 @@ extension InsertionIA {
         return "sankey-beta\n" + l.prefix(30).map { "\($0.0),\($0.1),\(nombre($0.2))" }.joined(separator: "\n")
     }
 
+    /// Un nom sans les alias que ce code écrit (« P1 as lecteur », « s2 », « C1 Livre ») : à une
+    /// retouche, le modèle de l'appareil relit le Mermaid et les recopiait dans les noms (8/12/2026).
+    nonisolated static func nomSansAlias(_ nom: String) -> String {
+        var n = mermaidSur(nom)
+        while let r = n.range(of: #"^(P|s|C)\d+( as)?( |$)"#, options: .regularExpression) {
+            n.removeSubrange(r)
+        }
+        return n.trimmingCharacters(in: .whitespaces)
+    }
+
     nonisolated static func sequence(participants: [String], messages: [(Int, Int, String, Bool)]) -> String? {
-        let p = participants.map(mermaidSur).filter { !$0.isEmpty }.prefix(8)
+        let p = participants.map(nomSansAlias).filter { !$0.isEmpty }.prefix(8)
         guard p.count >= 2 else { return nil }
         var s = "sequenceDiagram"
         for (i, n) in p.enumerated() { s += "\n  participant P\(i + 1) as \(n)" }
@@ -146,7 +227,8 @@ extension InsertionIA {
             let n = mermaidSur(b)
             guard !n.isEmpty else { continue }
             s += "\n    \(n)"
-            for f in feuilles.prefix(5) { let x = mermaidSur(f); if !x.isEmpty { s += "\n      \(x)" } }
+            // Le modèle recopiait la branche sous elle-même (« lieu » sous « lieu ») : ôté.
+            for f in feuilles.prefix(5) { let x = mermaidSur(f); if !x.isEmpty, x.lowercased() != n.lowercased() { s += "\n      \(x)" } }
         }
         return s
     }
@@ -225,7 +307,7 @@ extension InsertionIA {
     }
 
     nonisolated static func etats(_ etats: [String], transitions: [(Int, Int, String)]) -> String? {
-        let e = etats.map(mermaidSur).filter { !$0.isEmpty }.prefix(12)
+        let e = etats.map(nomSansAlias).filter { !$0.isEmpty }.prefix(12)
         guard e.count >= 2 else { return nil }
         var s = "stateDiagram-v2"
         for (i, n) in e.enumerated() { s += "\n  state \"\(n)\" as s\(i + 1)" }
@@ -240,7 +322,7 @@ extension InsertionIA {
     }
 
     nonisolated static func classes(_ classes: [(String, [String])], liens: [(Int, Int, String)]) -> String? {
-        let c = classes.map { (mermaidSur($0.0), $0.1.map(mermaidSur).filter { !$0.isEmpty }) }.filter { !$0.0.isEmpty }.prefix(10)
+        let c = classes.map { (nomSansAlias($0.0), $0.1.map(mermaidSur).filter { !$0.isEmpty }) }.filter { !$0.0.isEmpty }.prefix(10)
         guard !c.isEmpty else { return nil }
         var s = "classDiagram"
         for (i, (nom, attributs)) in c.enumerated() {
@@ -281,6 +363,17 @@ extension InsertionIA {
         await appel(90) {
             try await session(consigne).respond(to: i, generating: T.self).content
         }
+    }
+
+    /// Private Cloud Compute corrige le Mermaid lui-même.
+    private static func mermaidLibre(_ id: String, _ d: String, _ c: String, sorte: String) async -> String? {
+        let consigne = """
+        You edit a Mermaid diagram (\(sorte)) as the person asks. Answer with the complete corrected \
+        Mermaid code only: no explanation, no code fences. Keep the diagram type and its first line. \
+        Labels use plain letters without accents or special signs, so the file reads everywhere.
+        """
+        guard let r = await appel(120, { try await session(consigne).respond(to: invite(d, c)).content }) else { return nil }
+        return nettoyerLibre(r, sorte: sorte)
     }
 
     private static func dessiner(_ id: String, _ d: String, _ c: String) async -> String? {

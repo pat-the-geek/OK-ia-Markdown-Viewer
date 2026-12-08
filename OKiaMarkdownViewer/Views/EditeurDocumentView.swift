@@ -415,7 +415,7 @@ struct EditeurDocumentView: View {
         }) {
             GalerieMermaidView(palette: paletteDiagrammes,
                                contexte: (session.nom) + "\n\n" + texte.passageDuCurseur(),
-                               pcc: OptionPCC.disponible && OptionPCC.active(pour: session.url)) { diagrammeChoisi = $0 }
+                               document: session.url) { diagrammeChoisi = $0 }
         }
         .sheet(isPresented: $proprietes) {
             ProprietesView(entete: $session.entete)

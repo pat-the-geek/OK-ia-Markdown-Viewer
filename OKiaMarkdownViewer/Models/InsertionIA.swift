@@ -157,7 +157,7 @@ enum InsertionIA {
 
     /// « é » → « e », « œ » → « oe », « ß » → « ss » : une lettre latine accentuée en ASCII ; nil
     /// pour une lettre d'une autre écriture (le « й » russe reste « й »).
-    nonisolated private static func latinSansAccent(_ c: Character) -> String? {
+    nonisolated static func latinSansAccent(_ c: Character) -> String? {
         guard let v = c.unicodeScalars.first?.value,
               (0x00C0...0x024F).contains(v) || (0x1E00...0x1EFF).contains(v) else { return nil }
         let speciaux: [Character: String] = ["œ": "oe", "Œ": "Oe", "æ": "ae", "Æ": "Ae", "ß": "ss",
@@ -274,9 +274,13 @@ enum InsertionIA {
     }
 
     /// La langue de la demande, en anglais (« French ») ; celle de l'app si la demande est trop courte.
-    private static func langue(_ d: String) -> String {
+    /// La langue des demandes de la personne, quand la demande faite au modèle les enrobe d'anglais
+    /// (retouche d'un diagramme : « The diagram as it is now… »).
+    @TaskLocal static var langueDesDemandes: String?
+
+    static func langue(_ d: String) -> String {
         let r = NLLanguageRecognizer()
-        r.processString(d)
+        r.processString(langueDesDemandes ?? d)
         guard let l = r.dominantLanguage, l != .undetermined,
               let code = Locale(identifier: l.rawValue).language.languageCode?.identifier,
               let nom = Locale(identifier: "en").localizedString(forLanguageCode: code) else {

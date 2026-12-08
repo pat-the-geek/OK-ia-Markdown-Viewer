@@ -53,6 +53,9 @@
     v.quadrant1Fill = p.accentPale; v.quadrant2Fill = p.clair; v.quadrant3Fill = BLANC_CASSE; v.quadrant4Fill = p.clair;
     v.quadrantPointFill = p.accent;
     v.xyChart = { plotColorPalette: s.join(', ') };
+    // La ligne du temps d'une chronologie prend la couleur du texte de la dernière section
+    // (cScaleLabel11) : claire sur une série foncée, elle disparaissait sur le fond (8/12/2026).
+    c.themeCSS = (c.themeCSS || '') + '.lineWrapper line{stroke:' + p.fonce + ' !important;}';
     return c;
   };
 

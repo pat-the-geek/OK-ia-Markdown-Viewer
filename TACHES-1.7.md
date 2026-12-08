@@ -213,6 +213,28 @@ cite pas) et inventait des sous-branches de carte mentale. 24 tests Swift (en-t�
 (palettes). Limites vues : le sens d'une flèche (séquence, classes) est parfois inversé ; la
 matrice et le processus gardent les générateurs de l'insertion IA, plus faibles.
 
+**On parle au modèle jusqu'à ce que le diagramme soit juste** (Patrick, 8/12/2026 : « pour le
+diagramme on devrait pouvoir chatter avec le LLM jusqu'à ce que le diagramme est ok — si on utilise
+PCC ça doit pouvoir aider »). La page d'une sorte devient une conversation : la première phrase
+dessine, les suivantes retouchent (« ajoute repas 10 », « enlève sport », « renomme… »), chacune en
+bulle avec « Redessiné » (nuage si Private Cloud Compute) ; « Revenir » défait la dernière ;
+« Insérer » pose ce qu'on voit. Le bouton nuage règle Private Cloud Compute pour ce document (le
+même réglage que l'insertion IA). **Sur l'appareil**, le modèle reçoit le diagramme actuel et les
+demandes et remplit la structure de la sorte, le code écrit le Mermaid (sûr, mais seulement ce que
+la structure sait dire). **Avec Private Cloud Compute**, il corrige le Mermaid lui-même : toute
+retouche (un participant de plus, un cache entre serveur et base, une flèche à inverser) ; le code
+le nettoie (clôtures, accents ; doit garder sa sorte) et la page le fait dessiner avant de le
+garder — refusé par Mermaid, on redemande par la structure. Vérifié : sur ce Mac, des conversations
+de 2 à 5 tours sur le modèle de l'appareil (camembert, barres, carte mentale, séquence, processus,
+Gantt) ; au simulateur avec Private Cloud Compute, une séquence en trois tours (dessin juste du
+premier coup, cache ajouté, lecteur renommé) et « Revenir ». Corrigé en route : les retouches
+repassaient à l'anglais (la langue se lisait sur la consigne, plus sur les phrases :
+`langueDesDemandes`) ; le modèle de l'appareil recopiait les alias du code (« P1 as lecteur ») ;
+un code renvoyé identique laissait « Je redessine… » tourner sans fin ; la ligne de temps d'une
+chronologie disparaissait dans les couleurs autres qu'OK-ia. Limite : le petit modèle de
+l'appareil rate encore des retouches de logique (sens d'une flèche, « avant la revue ») — c'est là
+que Private Cloud Compute aide.
+
 **Laptop Mode** (Patrick, 8/12/2026 : « On appelle le mode mini Mac laptop mode », d'après Claude
 Duet, qui nomme ainsi l'iPhone Duo à demi plié, charnière horizontale, posé comme un portable) : le
 mot remplace « mini Mac » dans le code (`laptopMode`, EditeurDocumentView) et dans ce plan. Aucun

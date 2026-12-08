@@ -122237,6 +122237,671 @@
           }
         }
       }
+    },
+    "Avec Private Cloud Compute, le modèle corrige le diagramme lui-même : toute retouche est possible. La demande, le diagramme et le passage autour du curseur sont envoyés aux serveurs d’Apple, qui ne les conservent pas.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec Private Cloud Compute, le modèle corrige le diagramme lui-même : toute retouche est possible. La demande, le diagramme et le passage autour du curseur sont envoyés aux serveurs d’Apple, qui ne les conservent pas."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With Private Cloud Compute, the model edits the diagram itself: any change is possible. The request, the diagram and the passage around the cursor are sent to Apple’s servers, which do not keep them."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit Private Cloud Compute korrigiert das Modell das Diagramm selbst: Jede Änderung ist möglich. Anfrage, Diagramm und der Abschnitt um den Cursor werden an die Server von Apple gesendet, die sie nicht speichern."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con Private Cloud Compute, el modelo corrige el diagrama por sí mismo: cualquier cambio es posible. La petición, el diagrama y el pasaje alrededor del cursor se envían a los servidores de Apple, que no los conservan."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con Private Cloud Compute il modello corregge da sé il diagramma: ogni modifica è possibile. La richiesta, il diagramma e il passaggio attorno al cursore vengono inviati ai server di Apple, che non li conservano."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Met Private Cloud Compute past het model het diagram zelf aan: elke wijziging is mogelijk. Het verzoek, het diagram en de passage rond de cursor gaan naar de servers van Apple, die ze niet bewaren."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com o Private Cloud Compute, o modelo corrige o diagrama sozinho: qualquer ajuste é possível. O pedido, o diagrama e o trecho em volta do cursor são enviados aos servidores da Apple, que não os guardam."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С Private Cloud Compute модель сама правит диаграмму: возможна любая правка. Запрос, диаграмма и фрагмент вокруг курсора отправляются на серверы Apple, которые их не хранят."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "З Private Cloud Compute модель сама виправляє діаграму: можлива будь-яка зміна. Запит, діаграма та фрагмент навколо курсора надсилаються на сервери Apple, які їх не зберігають."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute ile model diyagramı kendisi düzeltir: her değişiklik mümkündür. İstek, diyagram ve imlecin çevresindeki bölüm Apple sunucularına gönderilir; sunucular bunları saklamaz."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Với Private Cloud Compute, mô hình tự sửa sơ đồ: mọi chỉnh sửa đều được. Yêu cầu, sơ đồ và đoạn quanh con trỏ được gửi tới máy chủ của Apple, nơi không lưu giữ chúng."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute के साथ मॉडल आरेख को स्वयं सुधारता है: कोई भी बदलाव संभव है। अनुरोध, आरेख और कर्सर के आसपास का अंश Apple के सर्वरों पर भेजा जाता है, जो उन्हें नहीं रखते।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute では、モデルが図そのものを修正します。どんな変更も可能です。依頼、図、カーソル周辺の文章は Apple のサーバに送られますが、保存されません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute를 쓰면 모델이 다이어그램을 직접 고칩니다. 어떤 수정도 가능합니다. 요청, 다이어그램, 커서 주변 내용은 Apple 서버로 전송되며 보관되지 않습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Private Cloud Compute 时，模型会直接修改图表：任何修改都可以。请求、图表和光标附近的段落会发送到 Apple 的服务器，服务器不会保存。"
+          }
+        }
+      }
+    },
+    "Continuez à lui parler jusqu’à ce que le diagramme soit juste : « ajoute… », « enlève… », « renomme… ».": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuez à lui parler jusqu’à ce que le diagramme soit juste : « ajoute… », « enlève… », « renomme… »."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keep talking to it until the diagram is right: “add…”, “remove…”, “rename…”."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sprechen Sie weiter, bis das Diagramm stimmt: „füge … hinzu“, „entferne …“, „benenne … um“."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Siga hablándole hasta que el diagrama esté bien: «añade…», «quita…», «cambia el nombre…»."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continuate a parlargli finché il diagramma è giusto: «aggiungi…», «togli…», «rinomina…»."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Blijf ertegen praten tot het diagram klopt: ‘voeg … toe’, ‘haal … weg’, ‘hernoem …’."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Continue conversando até o diagrama ficar certo: “adicione…”, “remova…”, “renomeie…”."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продолжайте говорить, пока диаграмма не станет верной: «добавь…», «убери…», «переименуй…»."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Продовжуйте говорити, доки діаграма не стане правильною: «додай…», «прибери…», «перейменуй…»."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Diyagram doğru olana kadar konuşmaya devam edin: “ekle…”, “çıkar…”, “yeniden adlandır…”."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cứ tiếp tục trò chuyện cho đến khi sơ đồ đúng: “thêm…”, “bỏ…”, “đổi tên…”."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आरेख सही होने तक बात करते रहें: “जोड़ो…”, “हटाओ…”, “नाम बदलो…”।"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "図が正しくなるまで話しかけてください：「…を追加」「…を削除」「…の名前を変更」。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다이어그램이 맞을 때까지 계속 말하세요: “…추가”, “…삭제”, “…이름 바꾸기”."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "继续对它说，直到图表正确：“添加……”“删除……”“重命名……”。"
+          }
+        }
+      }
+    },
+    "Envoyer la retouche": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Envoyer la retouche"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send the change"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Änderung senden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar el cambio"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Invia la modifica"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wijziging versturen"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Enviar o ajuste"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отправить правку"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Надіслати зміну"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Değişikliği gönder"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gửi chỉnh sửa"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बदलाव भेजें"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修正を送信"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "수정 보내기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "发送修改"
+          }
+        }
+      }
+    },
+    "Je redessine…": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Je redessine…"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redrawing…"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeichne neu …"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redibujando…"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ridisegno…"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnieuw tekenen…"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redesenhando…"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перерисовываю…"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перемальовую…"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden çiziliyor…"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đang vẽ lại…"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फिर से बना रहा है…"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "描き直しています…"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 그리는 중…"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "正在重新绘制…"
+          }
+        }
+      }
+    },
+    "Redessiné": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redessiné"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redrawn"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Neu gezeichnet"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redibujado"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ridisegnato"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opnieuw getekend"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redesenhado"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перерисовано"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перемальовано"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yeniden çizildi"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã vẽ lại"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फिर से बनाया"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "描き直しました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "다시 그림"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已重新绘制"
+          }
+        }
+      }
+    },
+    "Revenir": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Revenir"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Undo"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zurück"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Deshacer"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Annulla"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Terug"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Desfazer"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Отменить"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скасувати"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geri al"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hoàn tác"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वापस लें"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "元に戻す"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "되돌리기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "撤销"
+          }
+        }
+      }
+    },
+    "Une retouche : « ajoute… », « enlève… », « renomme… »": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une retouche : « ajoute… », « enlève… », « renomme… »"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A change: “add…”, “remove…”, “rename…”"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Änderung: „füge … hinzu“, „entferne …“, „benenne … um“"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un cambio: «añade…», «quita…», «cambia el nombre…»"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una modifica: «aggiungi…», «togli…», «rinomina…»"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een wijziging: ‘voeg … toe’, ‘haal … weg’, ‘hernoem …’"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um ajuste: “adicione…”, “remova…”, “renomeie…”"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Правка: «добавь…», «убери…», «переименуй…»"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Зміна: «додай…», «прибери…», «перейменуй…»"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir değişiklik: “ekle…”, “çıkar…”, “yeniden adlandır…”"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một chỉnh sửa: “thêm…”, “bỏ…”, “đổi tên…”"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "एक बदलाव: “जोड़ो…”, “हटाओ…”, “नाम बदलो…”"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修正：「…を追加」「…を削除」「…の名前を変更」"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "수정: “…추가”, “…삭제”, “…이름 바꾸기”"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改：“添加……”“删除……”“重命名……”"
+          }
+        }
+      }
     }
   }
 }
