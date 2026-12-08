@@ -287,6 +287,7 @@ struct EmptyStateView: View {
             ToolbarSpacer(.fixed, placement: .primaryAction)
         }
         ToolbarItemGroup(placement: .primaryAction) {
+            boutonNouveau
             // La télécommande n'a plus de bouton dans la barre de l'iPhone (Patrick, 4/12/2026 : sa
             // place va au libellé « Analyse ») : elle reste dans le menu du bouton dossier.
             // Tous les fichiers du coffre, par dossier (1.6) : en vue sur iPad et Mac ; sur iPhone,
@@ -339,6 +340,34 @@ struct EmptyStateView: View {
             }
                 .teinteBarre()
                 .accessibilityLabel(tr("Ouvrir un fichier"))
+        }
+    }
+
+    /// 1.7 : « Nouveau document » en vue dans la barre (Patrick, 9/12/2026 : « Je ne vois pas
+    /// comment créer un nouveau fichier ») — il n'était que dans le menu du bouton dossier, qui
+    /// s'ouvre par un appui long (le toucher ouvre un fichier). Le menu s'ouvre au toucher.
+    @ViewBuilder private var boutonNouveau: some View {
+        if ModeCoffre.courant != .client {
+            if vault.folderName != nil {
+                Menu {
+                    Button { store.nouveauDocument() } label: {
+                        Label(tr("Dans le coffre"), systemImage: "archivebox")
+                    }
+                    Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
+                        Label(tr("Ailleurs (Fichiers)…"), systemImage: "folder")
+                    }
+                } label: {
+                    Image(systemName: "square.and.pencil")
+                }
+                .teinteBarre()
+                .accessibilityLabel(tr("Nouveau document"))
+            } else {
+                Button { NotificationCenter.default.post(name: .okiaNouveauAilleurs, object: store) } label: {
+                    Image(systemName: "square.and.pencil")
+                }
+                .teinteBarre()
+                .accessibilityLabel(tr("Nouveau document…"))
+            }
         }
     }
 
