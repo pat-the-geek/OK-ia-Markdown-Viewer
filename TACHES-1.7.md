@@ -106,6 +106,14 @@ La vitrine (`OptionAnalyticView`) a deux lignes de plus, en 15 langues. Essayé 
 (OKIA_ACHAT=vitrine) : modèle → vitrine, document vide → éditeur, bouton Apple Intelligence →
 alerte. Pas essayé : Siri, « Décrire l'image », le Mac.
 
+**Le widget du point de la semaine, pour tous** (Patrick, 8/12/2026 : « Corrige le code ») : la 1.6
+l'annonçait « pour tous », mais `WidgetCoffre.publier()` ne publiait rien sans l'option, et le
+widget restait sur « Ouvrez l'analyse du coffre ». Maintenant, sans l'option : le nombre de
+documents arrivés et leurs titres, tirés de la liste du coffre ; les noms qui ressortent et les
+noms suivis (de l'analyse) restent à l'option. Le widget vide dit « Ouvrez md Viewer pour voir ce
+qui est entré dans le coffre » (15 langues). Essayé au simulateur (OKIA_ACHAT=vitrine) : le fichier
+du groupe passe à 17 documents, titres à jour, sans noms. Pas vu le widget lui-même à l'écran.
+
 **Les essais :**
 
 - un document du coffre annoté : retouches avant, dans et après un passage surligné ; les

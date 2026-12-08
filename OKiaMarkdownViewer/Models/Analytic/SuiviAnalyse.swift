@@ -424,9 +424,10 @@ extension AnalyseCoffre {
     func surChangementDuCoffre(_ vault: VaultStore) {
         bilanGarde = nil
         if ModeCoffre.courant == .client { return }
+        // Le widget suit la liste du coffre, quel que soit le réglage de l'analyse (1.6), et même
+        // sans l'option (8/12/2026 : le widget est pour tous).
+        if vault.hasFolder { WidgetCoffre.publier() }
         guard AchatAnalytic.partage.acces, vault.hasFolder, !vault.reports.isEmpty else { return }
-        // Le widget suit la liste du coffre, quel que soit le réglage de l'analyse (1.6).
-        WidgetCoffre.publier()
         switch ModeAnalyse.courant {
         case .manuelle:
             return

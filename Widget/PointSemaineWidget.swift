@@ -61,7 +61,7 @@ struct VuePointSemaine: View {
             VStack(alignment: .leading, spacing: 6) {
                 entete
                 Spacer(minLength: 0)
-                Text("Ouvrez l’analyse du coffre dans md Viewer.")
+                Text("Ouvrez md Viewer pour voir ce qui est entré dans le coffre.")
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }

@@ -286,6 +286,101 @@
         }
       }
     },
+    "Ouvrez md Viewer pour voir ce qui est entré dans le coffre.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrez md Viewer pour voir ce qui est entré dans le coffre."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open md Viewer to see what has entered your vault."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Öffnen Sie md Viewer, um zu sehen, was neu im Store ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abre md Viewer para ver lo que ha entrado en el Store."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri md Viewer per vedere cosa è entrato nello Store."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer を開くと、保管庫に入ったものが表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer를 열어 보관함에 새로 들어온 것을 확인하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "打开 md Viewer，查看资料库中新增的内容。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abra o md Viewer para ver o que entrou no cofre."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open md Viewer om te zien wat er in de kluis is binnengekomen."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Откройте md Viewer, чтобы увидеть, что появилось в хранилище."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрийте md Viewer, щоб побачити, що з’явилося у сховищі."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kasaya nelerin girdiğini görmek için md Viewer’ı açın."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở md Viewer để xem những gì mới vào kho."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वॉल्ट में क्या आया है, यह देखने के लिए md Viewer खोलें।"
+          }
+        }
+      }
+    },
     "Coffre": {
       "extractionState": "manual",
       "localizations": {
