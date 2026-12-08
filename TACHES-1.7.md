@@ -142,6 +142,14 @@ sur le Duo avec le build suivant. Et le nom sous la carte dit le titre du docume
 fichier porte encore un nom par défaut, sans attendre le renommage (vu au simulateur : « Sans
 titre 3 » → « Listes »).
 
+**Relier un appareil sans appareil photo** (Patrick, 8/12/2026 : « comment relier un macbook comme
+client sans appareil de photo ? ») : le mode Client existe sur Mac et md Viewer pour Mac ouvre les
+liens `mdviewer://relier`, mais « Relier un appareil » ne montrait que le code QR. Sous le code :
+« Copier le lien » (presse-papiers partagé, effacé après dix minutes : le lien porte le jeton) et
+« Partager » (AirDrop…), avec une note en 15 langues. Essayé au simulateur : le lien copié a bien
+la forme `mdviewer://relier?h…&p…&j…&n…&m…`, la feuille de partage s'ouvre. Pas essayé : un vrai
+MacBook relié par ce lien.
+
 **Les essais :**
 
 - un document du coffre annoté : retouches avant, dans et après un passage surligné ; les

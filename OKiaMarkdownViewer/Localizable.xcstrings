@@ -76643,6 +76643,196 @@
         }
       }
     },
+    "Copier le lien": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copier le lien"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy Link"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Link kopieren"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar enlace"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia link"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "リンクをコピー"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "링크 복사"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "拷贝链接"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiar link"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopieer link"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопировать ссылку"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопіювати посилання"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bağlantıyı Kopyala"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép liên kết"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "लिंक कॉपी करें"
+          }
+        }
+      }
+    },
+    "Sans appareil photo, sur un Mac par exemple : copiez ou partagez ce lien, puis ouvrez-le sur l’appareil à relier. Il contient la clé de l’appareil : ne l’envoyez pas par message.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sans appareil photo, sur un Mac par exemple : copiez ou partagez ce lien, puis ouvrez-le sur l’appareil à relier. Il contient la clé de l’appareil : ne l’envoyez pas par message."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No camera, on a Mac for example: copy or share this link, then open it on the device to link. It contains the device’s key: don’t send it in a message."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ohne Kamera, etwa auf einem Mac: Kopieren oder teilen Sie diesen Link und öffnen Sie ihn auf dem zu verbindenden Gerät. Er enthält den Schlüssel des Geräts: Senden Sie ihn nicht per Nachricht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sin cámara, en un Mac por ejemplo: copie o comparta este enlace y ábralo en el dispositivo que quiere vincular. Contiene la clave del dispositivo: no lo envíe por mensaje."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Senza fotocamera, su un Mac per esempio: copia o condividi questo link, poi aprilo sul dispositivo da collegare. Contiene la chiave del dispositivo: non inviarlo per messaggio."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "カメラがない場合(Mac など):このリンクをコピーまたは共有し、リンクするデバイスで開いてください。デバイスの鍵が含まれているため、メッセージでは送らないでください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "카메라가 없는 경우(예: Mac): 이 링크를 복사하거나 공유한 다음 연결할 기기에서 여세요. 기기의 키가 들어 있으니 메시지로 보내지 마세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "没有相机时(例如在 Mac 上):拷贝或共享此链接,然后在要关联的设备上打开。链接包含设备的密钥:请勿通过消息发送。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sem câmera, em um Mac por exemplo: copie ou compartilhe este link e abra-o no dispositivo a vincular. Ele contém a chave do dispositivo: não o envie por mensagem."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zonder camera, bijvoorbeeld op een Mac: kopieer of deel deze link en open hem op het apparaat dat je wilt koppelen. Hij bevat de sleutel van het apparaat: stuur hem niet in een bericht."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без камеры, например на Mac: скопируйте или отправьте эту ссылку и откройте её на устройстве, которое нужно связать. Она содержит ключ устройства: не пересылайте её в сообщениях."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Без камери, наприклад на Mac: скопіюйте або поширте це посилання й відкрийте його на пристрої, який треба пов’язати. Воно містить ключ пристрою: не надсилайте його в повідомленнях."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kamera yoksa, örneğin bir Mac’te: Bu bağlantıyı kopyalayın veya paylaşın, ardından bağlanacak aygıtta açın. Aygıtın anahtarını içerir: Mesajla göndermeyin."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Không có camera, ví dụ trên máy Mac: sao chép hoặc chia sẻ liên kết này, rồi mở nó trên thiết bị cần liên kết. Liên kết chứa khóa của thiết bị: đừng gửi qua tin nhắn."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "कैमरा न हो, जैसे Mac पर: यह लिंक कॉपी या शेयर करें, फिर उसे जोड़े जाने वाले डिवाइस पर खोलें। इसमें डिवाइस की कुंजी है: इसे संदेश में न भेजें।"
+          }
+        }
+      }
+    },
     "Nom de l’appareil": {
       "extractionState": "manual",
       "localizations": {

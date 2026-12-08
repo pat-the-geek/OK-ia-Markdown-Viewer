@@ -1,5 +1,6 @@
 import SwiftUI
 import CoreImage.CIFilterBuiltins
+import UniformTypeIdentifiers
 
 /// 1.6 — Le Mac fournisseur : ses adresses Tailscale, les appareils reliés, et « Relier un
 /// appareil » par un code QR (PLAN-FOURNISSEUR-CLIENT.md, étape 2).
@@ -109,6 +110,7 @@ private struct RelierAppareilView: View {
     @ObservedObject private var serveur = ServeurMCPCoffre.partage
     @State private var nom = ""
     @State private var lien: URL?
+    @State private var copie = false
 
     var body: some View {
         NavigationStack {
@@ -128,6 +130,23 @@ private struct RelierAppareilView: View {
                         }
                     } footer: {
                         Text(tr("Sur l’iPhone ou l’iPad, visez ce code avec l’appareil photo : md Viewer s’ouvre et se relie à ce Mac."))
+                    }
+                    // 1.7 : un appareil sans appareil photo — un MacBook (Patrick, 8/12/2026 : « comment
+                    // relier un macbook comme client sans appareil de photo ? ») : le même lien, copié
+                    // (presse-papiers partagé, effacé après dix minutes) ou envoyé par AirDrop.
+                    Section {
+                        Button {
+                            UIPasteboard.general.setItems([[UTType.plainText.identifier: lien.absoluteString]],
+                                                          options: [.expirationDate: Date().addingTimeInterval(600)])
+                            copie = true
+                        } label: {
+                            Label(copie ? tr("Copié") : tr("Copier le lien"), systemImage: copie ? "checkmark" : "doc.on.doc")
+                        }
+                        ShareLink(item: lien) {
+                            Label(tr("Partager"), systemImage: "square.and.arrow.up")
+                        }
+                    } footer: {
+                        Text(tr("Sans appareil photo, sur un Mac par exemple : copiez ou partagez ce lien, puis ouvrez-le sur l’appareil à relier. Il contient la clé de l’appareil : ne l’envoyez pas par message."))
                     }
                 } else {
                     Section {
