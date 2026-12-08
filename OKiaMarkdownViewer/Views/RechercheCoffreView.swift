@@ -28,6 +28,11 @@ struct RechercheCoffreView: View {
     /// sur l'appareil. Pas gardée d'une ouverture à l'autre : la recherche rouvre par les mots ou
     /// par le sens, comme on l'a laissée.
     @State private var interrogerActif: Bool
+    /// 1.7 : « Annotations », la quatrième manière de chercher (Patrick, 8/12/2026) : la liste de
+    /// toutes les annotations, avec sa propre recherche. Le surligneur a quitté la barre de l'accueil.
+    @State private var annotationsActif: Bool
+    /// La liste des annotations, avec le sélecteur donné en tête ; nil : pas d'onglet.
+    var listeAnnotations: ((AnyView) -> AnyView)?
     @StateObject private var moteur = InterrogerCoffre()
     @FocusState private var champ: Bool
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
@@ -35,43 +40,62 @@ struct RechercheCoffreView: View {
     @State private var iaDisponible = false
 
     enum Portee: Hashable { case tout, coffre, analyse }
-    enum Mode: Hashable { case mots, sens, interroger }
+    enum Mode: Hashable { case mots, sens, interroger, annotations }
 
     /// `interroger` : ouvrir sur « Interroger » (le menu du Mac, ⌘⇧J), la question posée si elle est
     /// donnée.
-    init(ouvrir: @escaping (RechercheCoffre.Resultat) -> Void, requete: String = "", interroger: Bool = false) {
+    init(ouvrir: @escaping (RechercheCoffre.Resultat) -> Void, requete: String = "", interroger: Bool = false,
+         annotations: Bool = false, listeAnnotations: ((AnyView) -> AnyView)? = nil) {
         self.ouvrir = ouvrir
+        self.listeAnnotations = listeAnnotations
         _requete = State(initialValue: requete)
         _interrogerActif = State(initialValue: interroger)
+        _annotationsActif = State(initialValue: annotations && listeAnnotations != nil)
     }
 
     private var mode: Binding<Mode> {
-        Binding(get: { interrogerActif ? .interroger : (parLeSens ? .sens : .mots) },
+        Binding(get: { annotationsActif ? .annotations : interrogerActif ? .interroger : (parLeSens ? .sens : .mots) },
                 set: { m in
+                    annotationsActif = m == .annotations
                     interrogerActif = m == .interroger
-                    if m != .interroger { parLeSens = m == .sens }
+                    if m == .mots || m == .sens { parLeSens = m == .sens }
                 })
     }
 
+    /// Par les mots, par le sens, interroger, annotations : en tête de chaque onglet.
+    private var selecteur: some View {
+        Picker(tr("Chercher"), selection: mode) {
+            Text(tr("Par les mots")).tag(Mode.mots)
+            Text(tr("Par le sens")).tag(Mode.sens)
+            if iaDisponible || interrogerActif {
+                Text(tr("Interroger")).tag(Mode.interroger)
+            }
+            if listeAnnotations != nil {
+                Text(tr("Annotations")).tag(Mode.annotations)
+            }
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .padding(.horizontal)
+        .padding(.vertical, 6)
+        .background(.bar)
+    }
+
     var body: some View {
+        if annotationsActif, let listeAnnotations {
+            listeAnnotations(AnyView(selecteur))
+                .onAppear { iaDisponible = DocumentSummarizer.isAvailable }
+        } else {
+            ongletsRecherche
+        }
+    }
+
+    private var ongletsRecherche: some View {
         NavigationStack {
             Group {
                 if interrogerActif { interrogation } else { contenu }
             }
-                .safeAreaInset(edge: .top, spacing: 0) {
-                    Picker(tr("Chercher"), selection: mode) {
-                        Text(tr("Par les mots")).tag(Mode.mots)
-                        Text(tr("Par le sens")).tag(Mode.sens)
-                        if iaDisponible || interrogerActif {
-                            Text(tr("Interroger")).tag(Mode.interroger)
-                        }
-                    }
-                    .pickerStyle(.segmented)
-                    .labelsHidden()
-                    .padding(.horizontal)
-                    .padding(.vertical, 6)
-                    .background(.bar)
-                }
+                .safeAreaInset(edge: .top, spacing: 0) { selecteur }
                 .navigationTitle(interrogerActif ? tr("Interroger le coffre") : tr("Rechercher dans le coffre"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {

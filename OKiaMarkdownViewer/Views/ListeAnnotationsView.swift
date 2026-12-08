@@ -58,19 +58,25 @@ struct ListeAnnotationsView: View {
     @State private var revision = false
     @ObservedObject private var revisionDuJour = RevisionSurlignages.partage
 
+    /// 1.7 : le quatrième onglet de la recherche du coffre (Patrick, 8/12/2026 : « placer la
+    /// recherche des annotations comme 4ème option de recherche ») — son sélecteur, en tête.
+    var entete: AnyView?
+
     init(vault: VaultStore, recents: RecentFilesStore, ouvrir: @escaping (DocumentAnnote.Lieu, String?) -> Void,
-         revoir: Bool = false) {
+         revoir: Bool = false, entete: AnyView? = nil) {
         self.vault = vault
         self.recents = recents
         self.ouvrir = ouvrir
         self.revoir = revoir
+        self.entete = entete
     }
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
     var body: some View {
         NavigationStack {
             contenu
-                .navigationTitle(tr("Toutes les annotations"))
+                .safeAreaInset(edge: .top, spacing: 0) { if let entete { entete } }
+                .navigationTitle(entete == nil ? tr("Toutes les annotations") : tr("Rechercher dans le coffre"))
                 .navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .topBarLeading) { Button(tr("Fermer")) { dismiss() } }

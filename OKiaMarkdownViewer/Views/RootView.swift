@@ -23,6 +23,8 @@ struct RootView: View {
         let requete: String
         /// 1.6 : ouvrir sur « Interroger » (le troisième onglet).
         var interroger = false
+        /// 1.7 : ouvrir sur « Annotations » (le quatrième).
+        var annotations = false
     }
     /// Le dossier d'import surveillé (option Analytic, Mac) : son réglage, puis le choix du dossier.
     @State private var reglageSurveille = false
@@ -189,7 +191,10 @@ struct RootView: View {
             guard note.estPour(store) else { return }
             let requete = note.userInfo?["requete"] as? String ?? ""
             let interroger = note.userInfo?["interroger"] as? Bool ?? false
-            store.avecOption { rechercheCoffre = DemandeRecherche(requete: requete, interroger: interroger) }
+            let annotations = note.userInfo?["annotations"] as? Bool ?? false
+            store.avecOption {
+                rechercheCoffre = DemandeRecherche(requete: requete, interroger: interroger, annotations: annotations)
+            }
         }
         // Interroger le coffre sur l'appareil (option Analytic, 1.6) : dans son propre modificateur,
         // la chaîne de cette vue dépassait ce que le compilateur vérifie en temps raisonnable.
@@ -201,7 +206,15 @@ struct RootView: View {
         // Plein écran sur iPad et Mac, une page sur iPhone : les extraits ont besoin de largeur.
         .feuilleOuFenetreEntiere(item: $rechercheCoffre) { demande in
             RechercheCoffreView(ouvrir: { r in store.ouvrirTrouve(r.id, chercher: r.aChercher) },
-                                requete: demande.requete, interroger: demande.interroger)
+                                requete: demande.requete, interroger: demande.interroger,
+                                annotations: demande.annotations,
+                                listeAnnotations: { entete in
+                AnyView(ListeAnnotationsView(vault: store.vault, recents: store.recents, ouvrir: { lieu, annotation in
+                    store.ouvrirHorsFil(nom: lieu.url.lastPathComponent, annotation: annotation) {
+                        (lieu.url, lieu.portee)
+                    }
+                }, entete: entete))
+            })
         }
         // Spotlight suit le coffre et l'option : un rapport arrivé, l'option achetée ou perdue.
         .onChange(of: store.vault.reports) { _, _ in RechercheCoffre.partage.indexerSpotlight() }
@@ -405,9 +418,11 @@ private struct ListeDesAnnotations: ViewModifier {
 
     func body(content: Content) -> some View {
         content
+            // 1.7 : toutes les annotations, le quatrième onglet de la recherche du coffre.
             .onReceive(NotificationCenter.default.publisher(for: .okiaAnnotations)) { n in
                 guard n.estPour(store) else { return }
-                store.avecOption { ouverture = Ouverture(revoir: false) }
+                NotificationCenter.default.post(name: .okiaRechercheCoffre, object: store,
+                                                userInfo: ["annotations": true])
             }
             .onReceive(NotificationCenter.default.publisher(for: .okiaRevision)) { n in
                 guard n.estPour(store) else { return }

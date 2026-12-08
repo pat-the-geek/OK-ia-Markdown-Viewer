@@ -278,15 +278,8 @@ struct EmptyStateView: View {
                 }
                 .teinteBarre()
                 .accessibilityLabel(tr("Analyser le coffre"))
-                // Toutes les annotations, et le document de chacune (1.5.1). Sur écran étroit, dans le
-                // menu du dossier (`barreEtroite`).
-                if !barreEtroite {
-                    Button { NotificationCenter.default.post(name: .okiaAnnotations, object: store) } label: {
-                        Image(systemName: "highlighter")
-                    }
-                    .teinteBarre()
-                    .accessibilityLabel(tr("Toutes les annotations"))
-                }
+                // Toutes les annotations (1.5.1) : depuis la 1.7, le quatrième onglet de la recherche
+                // (Patrick, 8/12/2026), plus de surligneur dans la barre.
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
         }
@@ -313,11 +306,6 @@ struct EmptyStateView: View {
                 // dossier choisi dans Fichiers (Patrick, 8/12/2026).
                 ElementsNouveauDocument(store: store)
                 Button(action: onOpen) { Label(tr("Ouvrir un fichier"), systemImage: "folder") }
-                if barreEtroite && (aDesFichiers || !analyses.isEmpty || !annotes.cles.isEmpty) {
-                    Button { NotificationCenter.default.post(name: .okiaAnnotations, object: store) } label: {
-                        Label(tr("Toutes les annotations"), systemImage: "highlighter")
-                    }
-                }
                 if aDesFichiers {
                     Button { NotificationCenter.default.post(name: .okiaFichiersCoffre, object: store) } label: {
                         Label(tr("Fichiers du coffre"), systemImage: "list.bullet.rectangle")
@@ -345,8 +333,8 @@ struct EmptyStateView: View {
     /// 1.7 : l'écran étroit — iPhone tenu droit, Duo replié. Sur le Duo replié, la barre devient une
     /// colonne le long de l'heure, et le vrai appareil n'en montrait que les trois premiers boutons :
     /// « Nouveau document » et le dossier n'y étaient plus (Patrick, 8/12/2026 : « Je ne vois pas le
-    /// bouton du dessous »). Ils passent juste après les réglages, et les annotations vont dans le
-    /// menu du dossier.
+    /// bouton du dessous »). Ils passent juste après les réglages ; les annotations sont un onglet de
+    /// la recherche.
     private var barreEtroite: Bool {
         largeur == .compact && !TailleAccueil.surMac
     }
