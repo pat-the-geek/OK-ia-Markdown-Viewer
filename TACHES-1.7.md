@@ -401,7 +401,7 @@ modèles et la comparaison.
   - Essayé au simulateur iPad : retour à l'ouverture et à une version (fichier identique, 432
     apostrophes droites, aucune ’), ↶ et ↷, liste et comparaison. Reste : le Mac, un vrai appareil.
 - **Private Cloud Compute en option** (Patrick, 8/12/2026 : « Ajoute l'option pcc ») — écrit,
-  **éteint** :
+  **allumé le 8/12/2026 au soir** (voir la fin de ce point) :
   - un interrupteur « Private Cloud Compute » dans la fenêtre d'insertion, **désactivé par défaut
     et réglé document par document** (`OptionPCC`, sur cet appareil) ; le texte dit ce qui part :
     la demande et le passage autour du curseur ; Siri suit le réglage du document ouvert ;
@@ -418,6 +418,18 @@ modèles et la comparaison.
     `macOS.entitlements` (et au profil), poser `PCC_AUTORISE` dans `project.yml`, xcodegen,
     essayer, puis réécrire le site (« pas même Private Cloud Compute ») et la politique de
     confidentialité **avant** la sortie.
+  - **Fait le 8/12/2026** (« Branche PCC ») : Apple a accordé l'entitlement le matin (demande
+    8557U67JY9), la capacité « Access to models on Private Cloud Compute » est cochée sur l'App ID
+    `ch.ok-ia.markdownviewer` (l'API la liste : `PRIVATE_CLOUD_COMPUTE`), la clé est dans
+    `iOS.entitlements` et `macOS.entitlements`, `PCC_AUTORISE` dans `project.yml` (iOS, simulateur
+    et Mac Catalyst, Debug et Release). Essayé au simulateur Duo : l'interrupteur s'affiche, éteint
+    par défaut ; allumé, « Un tableau des cantons romands avec leur chef-lieu » part vraiment sur
+    PCC (journal : `modelType` PrivateCloudComputeLanguageModel, modèles `instruct_server_v2`,
+    `pcc=true parPCC=true replie=false`), sans plantage. ⚠️ Le tableau n'avait que Genève, Vaud et
+    Valais (ni Fribourg, ni Neuchâtel, ni le Jura) : PCC n'est pas exhaustif pour autant. Mac
+    compilé, pas essayé. **Reste avant la sortie** : un essai sur un vrai appareil (build
+    TestFlight signé), le site (« pas même Private Cloud Compute ») et la politique de
+    confidentialité.
 - **« Insérer la liste des entités… »** (Patrick, 8/12/2026 : « une option pour insérer une liste
   d'entités au format md Viewer dans le code markdown ») — fait, dans le menu « … » de l'éditeur,
   réservé à l'option Analytic (sinon l'alerte habituelle). Les entités du texte en cours

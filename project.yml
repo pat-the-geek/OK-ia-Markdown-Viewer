@@ -32,13 +32,19 @@ settings:
   # contient UIHingeInteraction. Les conditions sont écrites en entier par configuration :
   # $(inherited) dans une valeur conditionnelle ne reprendrait pas DEBUG. Mac Catalyst (SDK macosx)
   # n'est pas concerné, et son code est de toute façon exclu par `!targetEnvironment(macCatalyst)`.
+  # PCC_AUTORISE (1.7) : Private Cloud Compute en option pour l'insertion (`OptionPCC`). Va avec
+  # l'entitlement géré `com.apple.developer.private-cloud-compute` d'iOS.entitlements et de
+  # macOS.entitlements (accordé par Apple et coché sur l'App ID le 8/12/2026) : l'un sans l'autre,
+  # la première requête plante l'app. Posée aussi pour Mac Catalyst (SDK macosx).
   configs:
     Debug:
-      "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos*]": "DEBUG DUO_SDK"
-      "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]": "DEBUG DUO_SDK"
+      "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos*]": "DEBUG DUO_SDK PCC_AUTORISE"
+      "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]": "DEBUG DUO_SDK PCC_AUTORISE"
+      "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=macosx*]": "DEBUG PCC_AUTORISE"
     Release:
-      "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos*]": "DUO_SDK"
-      "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]": "DUO_SDK"
+      "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphoneos*]": "DUO_SDK PCC_AUTORISE"
+      "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=iphonesimulator*]": "DUO_SDK PCC_AUTORISE"
+      "SWIFT_ACTIVE_COMPILATION_CONDITIONS[sdk=macosx*]": "PCC_AUTORISE"
 
 targets:
   OKiaMarkdownViewer:

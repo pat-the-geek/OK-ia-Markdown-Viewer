@@ -29,5 +29,10 @@
 	<array>
 		<string>iCloud.ch.ok-ia.markdownviewer</string>
 	</array>
+	<!-- Private Cloud Compute en option pour l'insertion (1.7, `OptionPCC`) : capacité gérée,
+	     accordée par Apple le 8/12/2026 et cochée sur l'App ID le même soir. Va avec la condition
+	     `PCC_AUTORISE` de project.yml : l'une sans l'autre, la première requête plante l'app. -->
+	<key>com.apple.developer.private-cloud-compute</key>
+	<true/>
 </dict>
 </plist>
