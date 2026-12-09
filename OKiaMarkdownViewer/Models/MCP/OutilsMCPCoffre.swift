@@ -238,6 +238,8 @@ enum OutilsMCPCoffre {
             // ou le mettre à la Corbeille (mdviewer_update_document, mdviewer_delete_document).
             "can_create_documents": ajoutAutorise && vault.hasFolder,
             "can_edit_documents": modificationAutorisee && vault.hasFolder,
+            // 1.7 : le propriétaire a mis le coffre en lecture seule, sur le Mac.
+            "vault_read_only": lectureSeule,
             // Pour reconnaître un client qui garde une ancienne liste d'outils (recette MCP du
             // 1/12/2026 : 12 outils vus, ceux du build 194, pour 19 servis).
             "app_version": ServeurMCPCoffre.versionApp,
@@ -268,12 +270,22 @@ enum OutilsMCPCoffre {
 
     /// L'interrupteur « Autoriser un assistant à ajouter des documents », coupé par défaut.
     static let cleAjoutDocuments = "okia.mcp.ajoutDocuments"
-    static var ajoutAutorise: Bool { UserDefaults.standard.bool(forKey: cleAjoutDocuments) }
+    static var ajoutAutorise: Bool { UserDefaults.standard.bool(forKey: cleAjoutDocuments) && !lectureSeule }
+
+    /// 1.7 (Patrick, 9/12/2026) : « coffre en lecture seule », dans les réglages du Mac serveur.
+    /// Allumé, ni un assistant ni un appareil relié n'écrit dans le coffre : ni document créé,
+    /// modifié, renommé ou mis à la Corbeille, ni modèle, ni annotation, ni balise d'entités. Sur
+    /// le Mac lui-même, on écrit comme d'habitude.
+    static let cleLectureSeule = "okia.coffre.lectureSeule"
+    static var lectureSeule: Bool { UserDefaults.standard.bool(forKey: cleLectureSeule) }
+    static let refusLectureSeule = "Le coffre est en lecture seule : son propriétaire l'a réglé ainsi dans md Viewer, sur le Mac (Réglages › Base locale du coffre › « Coffre en lecture seule »). Rien n'a été écrit."
+
     /// 5 Mo : un document illustré, pas un dépôt de fichiers.
     static let tailleMaxAjout = 5_000_000
 
     private static func creerDocument(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
         guard ajoutAutorise else {
+            if lectureSeule { return (MCP.erreurOutil(refusLectureSeule), nil) }
             return (MCP.erreurOutil("md Viewer n'autorise pas un assistant à ajouter des documents. L'utilisateur l'active dans md Viewer : Réglages › Assistants (MCP) › « Autoriser un assistant à ajouter des documents »."), nil)
         }
         guard vault.hasFolder else { return (MCP.erreurOutil("Aucun coffre n'est choisi dans md Viewer."), nil) }
@@ -324,7 +336,7 @@ enum OutilsMCPCoffre {
 
     /// L'interrupteur « Autoriser un assistant à modifier et supprimer des documents », coupé par défaut.
     static let cleModificationDocuments = "okia.mcp.modificationDocuments"
-    static var modificationAutorisee: Bool { UserDefaults.standard.bool(forKey: cleModificationDocuments) }
+    static var modificationAutorisee: Bool { UserDefaults.standard.bool(forKey: cleModificationDocuments) && !lectureSeule }
 
     private static let refusModification = "md Viewer n'autorise pas un assistant à modifier ni supprimer des documents. L'utilisateur l'active dans md Viewer : Réglages › Assistants (MCP) › « Autoriser un assistant à modifier et supprimer des documents »."
 
@@ -337,7 +349,7 @@ enum OutilsMCPCoffre {
     }
 
     private static func modifierDocument(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
-        guard modificationAutorisee else { return (MCP.erreurOutil(refusModification), nil) }
+        guard modificationAutorisee else { return (MCP.erreurOutil(lectureSeule ? refusLectureSeule : refusModification), nil) }
         let brut = a["path"]?.texteOuNil ?? ""
         guard let r = resoudre(vault, brut), r.downloaded, let racine = await vault.racineHorsFil() else {
             return (introuvable(vault, brut), nil)
@@ -428,7 +440,7 @@ enum OutilsMCPCoffre {
     }
 
     private static func supprimerDocument(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
-        guard modificationAutorisee else { return (MCP.erreurOutil(refusModification), nil) }
+        guard modificationAutorisee else { return (MCP.erreurOutil(lectureSeule ? refusLectureSeule : refusModification), nil) }
         let brut = a["path"]?.texteOuNil ?? ""
         guard let r = resoudre(vault, brut), let racine = await vault.racineHorsFil() else { return (introuvable(vault, brut), nil) }
         let c = chemin(r)

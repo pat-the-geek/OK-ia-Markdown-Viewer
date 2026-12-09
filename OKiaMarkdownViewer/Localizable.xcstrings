@@ -124707,6 +124707,386 @@
           }
         }
       }
+    },
+    "Coffre en lecture seule": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Coffre en lecture seule"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Read-only vault"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ablage schreibgeschützt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivo de solo lectura"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivio in sola lettura"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保管庫を読み出し専用にする"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함 읽기 전용"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资料库只读"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cofre somente leitura"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kluis alleen-lezen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранилище только для чтения"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сховище лише для читання"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salt okunur kasa"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kho chỉ đọc"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वॉल्ट केवल पढ़ने के लिए"
+          }
+        }
+      }
+    },
+    "En lecture seule, ni les appareils reliés ni les assistants n’écrivent dans le coffre : aucun document créé, modifié ou supprimé, aucune annotation. Sur ce Mac, vous écrivez comme d’habitude.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En lecture seule, ni les appareils reliés ni les assistants n’écrivent dans le coffre : aucun document créé, modifié ou supprimé, aucune annotation. Sur ce Mac, vous écrivez comme d’habitude."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When read-only, neither linked devices nor assistants write to the vault: no document is created, edited or deleted, and no annotation is added. On this Mac, you write as usual."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Schreibgeschützt schreiben weder verbundene Geräte noch Assistenten in die Ablage: Kein Dokument wird erstellt, geändert oder gelöscht, keine Anmerkung hinzugefügt. Auf diesem Mac schreiben Sie wie gewohnt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "En solo lectura, ni los dispositivos enlazados ni los asistentes escriben en el archivo: no se crea, modifica ni elimina ningún documento, ni se añade ninguna anotación. En este Mac, usted escribe como siempre."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "In sola lettura, né i dispositivi collegati né gli assistenti scrivono nell’archivio: nessun documento creato, modificato o eliminato, nessuna annotazione. Su questo Mac scrivi come al solito."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "読み出し専用の間は、リンクされたデバイスもアシスタントも保管庫に書き込みません。書類の作成・編集・削除も注釈の追加もできません。この Mac では通常どおり書き込めます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "읽기 전용이면 연결된 기기도 어시스턴트도 보관함에 쓰지 않습니다. 문서를 만들거나 수정하거나 삭제할 수 없고 주석도 추가되지 않습니다. 이 Mac에서는 평소처럼 쓸 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "只读时，关联设备和助手都不会写入资料库：不创建、编辑或删除任何文稿，也不添加注释。在这台 Mac 上，你照常写作。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Em somente leitura, nem os dispositivos vinculados nem os assistentes escrevem no cofre: nenhum documento é criado, editado ou apagado, nenhuma anotação é adicionada. Neste Mac, você escreve como sempre."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Alleen-lezen: gekoppelde apparaten en assistenten schrijven niet in de kluis. Er wordt geen document gemaakt, gewijzigd of verwijderd en geen annotatie toegevoegd. Op deze Mac schrijft u zoals gewoonlijk."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В режиме только для чтения ни привязанные устройства, ни ассистенты не пишут в хранилище: документы не создаются, не изменяются и не удаляются, пометки не добавляются. На этом Mac вы пишете как обычно."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У режимі лише для читання ні пов’язані пристрої, ні асистенти не пишуть у сховище: документи не створюються, не змінюються й не видаляються, позначки не додаються. На цьому Mac ви пишете як звичайно."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Salt okunurken ne bağlı aygıtlar ne de asistanlar kasaya yazar: hiçbir belge oluşturulmaz, düzenlenmez veya silinmez, not eklenmez. Bu Mac’te her zamanki gibi yazarsınız."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi chỉ đọc, cả thiết bị liên kết lẫn trợ lý đều không ghi vào kho: không tạo, sửa hay xóa tài liệu nào, không thêm chú thích. Trên máy Mac này, bạn vẫn viết như bình thường."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "केवल पढ़ने के मोड में न लिंक किए गए डिवाइस और न सहायक वॉल्ट में लिखते हैं: कोई दस्तावेज़ बनाया, बदला या हटाया नहीं जाता, कोई टिप्पणी नहीं जुड़ती। इस Mac पर आप हमेशा की तरह लिखते हैं।"
+          }
+        }
+      }
+    },
+    "Le Mac garde le coffre en lecture seule : ce que vous écrivez ici attend, et part quand il le rouvre.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Mac garde le coffre en lecture seule : ce que vous écrivez ici attend, et part quand il le rouvre."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Mac keeps the vault read-only: what you write here waits, and is sent when it opens it again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Mac hält die Ablage schreibgeschützt: Was Sie hier schreiben, wartet und wird gesendet, sobald er sie wieder öffnet."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Mac mantiene el archivo en solo lectura: lo que usted escribe aquí espera y se envía cuando lo vuelva a abrir."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il Mac tiene l’archivio in sola lettura: ciò che scrivi qui resta in attesa e parte quando lo riapre."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac は保管庫を読み出し専用にしています。ここで書いた内容は待機し、Mac が再び開いたときに送信されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac이 보관함을 읽기 전용으로 두고 있습니다. 여기서 쓴 내용은 대기했다가 Mac이 다시 열면 전송됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 将资料库设为只读：你在这里写的内容会等待，Mac 重新开放后再发送。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Mac mantém o cofre somente leitura: o que você escreve aqui aguarda e é enviado quando ele o reabrir."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De Mac houdt de kluis alleen-lezen: wat u hier schrijft wacht en wordt verstuurd zodra hij hem weer openstelt."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac держит хранилище только для чтения: написанное здесь ждёт и уйдёт, когда он снова его откроет."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac тримає сховище лише для читання: написане тут чекає й піде, коли він знову його відкриє."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac kasayı salt okunur tutuyor: burada yazdıklarınız bekler ve Mac yeniden açtığında gönderilir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy Mac đang để kho ở chế độ chỉ đọc: những gì bạn viết ở đây sẽ chờ và được gửi khi máy mở lại."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac ने वॉल्ट को केवल पढ़ने के लिए रखा है: यहाँ लिखा गया प्रतीक्षा करता है और Mac के फिर से खोलने पर भेजा जाता है।"
+          }
+        }
+      }
+    },
+    "Le coffre est en lecture seule (Réglages › Base locale du coffre) : aucun assistant n’y écrit.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le coffre est en lecture seule (Réglages › Base locale du coffre) : aucun assistant n’y écrit."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The vault is read-only (Settings › Local vault database): no assistant writes to it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ablage ist schreibgeschützt (Einstellungen › Lokale Tresor-Datenbank): Kein Assistent schreibt hinein."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo es de solo lectura (Ajustes › Base de datos local de la bóveda): ningún asistente escribe en él."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’archivio è in sola lettura (Impostazioni › Database locale del vault): nessun assistente ci scrive."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保管庫は読み出し専用です（設定 › 保管庫のローカルデータベース）。アシスタントは書き込みません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함이 읽기 전용입니다(설정 › 보관함 로컬 데이터베이스). 어시스턴트가 쓰지 않습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资料库为只读（设置 › 资料库的本地数据库）：助手不会写入。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O cofre está somente leitura (Ajustes › Banco de dados local do cofre): nenhum assistente escreve nele."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De kluis is alleen-lezen (Instellingen › Lokale kluisdatabase): geen assistent schrijft erin."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранилище только для чтения (Настройки › Локальная база хранилища): ассистенты в него не пишут."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сховище лише для читання (Параметри › Локальна база сховища): асистенти в нього не пишуть."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kasa salt okunur (Ayarlar › Kasanın yerel veritabanı): hiçbir asistan yazamaz."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kho đang chỉ đọc (Cài đặt › Cơ sở dữ liệu cục bộ của kho): không trợ lý nào ghi vào."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वॉल्ट केवल पढ़ने के लिए है (सेटिंग्ज़ › वॉल्ट का स्थानीय डेटाबेस): कोई सहायक उसमें नहीं लिखता।"
+          }
+        }
+      }
     }
   }
 }

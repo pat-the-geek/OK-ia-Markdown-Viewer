@@ -57,6 +57,7 @@ enum ModeServeurMac {
         if UserDefaults.standard.bool(forKey: ServeurMCPCoffre.cleReglage) {
             lignes.append(tr("Coffre ouvert aux assistants"))
         }
+        if OutilsMCPCoffre.lectureSeule { lignes.append(tr("Coffre en lecture seule")) }
         textes["lignes"] = lignes
         textes["ouvrir"] = tr("Ouvrir md Viewer")
         textes["masquer"] = tr("Ranger dans la barre des menus")

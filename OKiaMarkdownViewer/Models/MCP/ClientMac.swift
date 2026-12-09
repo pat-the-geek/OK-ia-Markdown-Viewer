@@ -41,6 +41,8 @@ final class ClientMac: ObservableObject {
     /// 1.6 (build 238) : la version de md Viewer sur le Mac, « 1.6 (238) ». Nil : pas encore
     /// répondu, ou un Mac d'un build plus ancien.
     @Published private(set) var versionMac: String? = UserDefaults.standard.string(forKey: ClientMac.cleVersionMac)
+    /// 1.7 : le Mac garde son coffre en lecture seule — ce qui est écrit ici attend.
+    @Published private(set) var macLectureSeule = false
     /// Une synchronisation attend la réponse du Mac : l'accueil le dit, plutôt qu'un silence.
     @Published private(set) var demande = false
     /// Le téléchargement en cours des documents, pour les lire sans le Mac (`precharger`).
@@ -258,6 +260,8 @@ final class ClientMac: ObservableObject {
             }
             guard let nouvelEtat = r["state"] as? String else { throw Erreur.reponse("Réponse illisible du Mac.") }
             noterVersionMac(r["app_version"] as? String)
+            let lectureSeule = r["read_only"] as? Bool ?? false
+            if lectureSeule != macLectureSeule { macLectureSeule = lectureSeule }
             if nouvelEtat == "unavailable" {
                 etat = .coffreIndisponible
                 await envoyerAnnotationsEnAttente()

@@ -89,7 +89,15 @@ enum OutilsAppareils {
 
     static func contient(_ nom: String) -> Bool { catalogue.contains { $0.nom == nom } }
 
+    /// Les outils qui écrivent dans le coffre du Mac : refusés quand il est en lecture seule (1.7).
+    static let ecrivent: Set<String> = ["mdviewer_app_set_annotations", "mdviewer_app_new_document",
+                                         "mdviewer_app_save_template", "mdviewer_app_write_document",
+                                         "mdviewer_app_rename_by_title", "mdviewer_app_set_entities_tag"]
+
     static func executer(_ nom: String, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
+        if ecrivent.contains(nom), OutilsMCPCoffre.lectureSeule {
+            return (MCP.erreurOutil(OutilsMCPCoffre.refusLectureSeule), nil)
+        }
         switch nom {
         case "mdviewer_app_info": return (info(), nil)
         case "mdviewer_app_changes": return (await changements(a), nil)
@@ -230,7 +238,7 @@ enum OutilsAppareils {
              "analyzed": x.analyse]
         }
         let etat = empreinte(lignes)
-        var r: [String: Any] = ["state": etat, "updated_at": majLe, "ids_hash": empreinte(ids: fiches.map(\.id)),
+        var r: [String: Any] = ["state": etat, "updated_at": majLe, "read_only": OutilsMCPCoffre.lectureSeule, "ids_hash": empreinte(ids: fiches.map(\.id)),
                                 "mac": AppareilsRelies.nomDeCeMac,
                                 // 1.6 (build 238) : « 1.6 (238) », montré sur l'appareil relié.
                                 "app_version": ServeurMCPCoffre.versionApp,

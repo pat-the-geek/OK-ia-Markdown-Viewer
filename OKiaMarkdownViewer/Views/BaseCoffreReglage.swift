@@ -13,6 +13,8 @@ struct BaseCoffreSection: View {
     /// 1.6 : autonome, fournisseur (Mac), client (PLAN-FOURNISSEUR-CLIENT.md).
     @AppStorage(ModeCoffre.cle) private var mode = ModeCoffre.autonome.rawValue
     @ObservedObject private var relies = AppareilsRelies.partage
+    /// 1.7 : le coffre en lecture seule pour les appareils reliés et les assistants.
+    @AppStorage(OutilsMCPCoffre.cleLectureSeule) private var lectureSeule = false
     /// Le pas à pas du site, dans la langue de l'app (le site parle français et anglais).
     private static var pageGuide: URL {
         URL(string: "https://ok-ia.ch/mdviewer/partage-mac.html" + (Localization.shared.code == "fr" ? "" : "?lang=en"))!
@@ -37,6 +39,9 @@ struct BaseCoffreSection: View {
                 if ModeCoffre.courant == .client {
                     ClientMacLignes()
                 }
+            }
+            if ServeurMCPCoffre.possible, ModeCoffre.courant != .client {
+                Toggle(tr("Coffre en lecture seule"), isOn: $lectureSeule)
             }
             LabeledContent(tr("Taille")) {
                 if let taille {
@@ -73,6 +78,9 @@ struct BaseCoffreSection: View {
         } footer: {
             VStack(alignment: .leading, spacing: 6) {
                 Text(tr("Une copie de travail sur cet appareil, pour chercher et afficher le coffre vite. Les fichiers du coffre restent la référence ; la base ne quitte pas l’appareil."))
+                if ServeurMCPCoffre.possible, ModeCoffre.courant != .client {
+                    Text(tr("En lecture seule, ni les appareils reliés ni les assistants n’écrivent dans le coffre : aucun document créé, modifié ou supprimé, aucune annotation. Sur ce Mac, vous écrivez comme d’habitude."))
+                }
                 if ModeCoffre.disponibles.count > 1 {
                     Text(tr("Autonome : cet appareil lit le coffre lui-même. Fournisseur : ce Mac sert aussi vos autres appareils, par Tailscale. Client : cet appareil reçoit tout du Mac relié."))
                     // 1.6 (6/12/2026) : l'app ne disait nulle part qu'il faut Tailscale, des deux côtés.
@@ -127,6 +135,12 @@ private struct ClientMacLignes: View {
                                value: maj.formatted(.dateTime.day().month(.abbreviated).hour().minute().locale(Localization.shared.locale)))
             }
             EtatLiaisonMac()
+            if client.macLectureSeule {
+                Label(tr("Le Mac garde le coffre en lecture seule : ce que vous écrivez ici attend, et part quand il le rouvre."),
+                      systemImage: "lock")
+                    .font(.footnote)
+                    .foregroundStyle(.secondary)
+            }
             Button(tr("Synchroniser maintenant")) { Task { await client.synchroniser() } }
             Button(tr("Se délier"), role: .destructive) { client.delier() }
         } else {

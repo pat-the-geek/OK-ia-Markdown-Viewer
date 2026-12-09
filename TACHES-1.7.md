@@ -1021,6 +1021,16 @@ dans le dossier du mois, titre ou contenu vides refusés, document relu aussitô
   (seulement sur le Mac, où je ne lance pas l'app de développement) — à vérifier sur l'iMac.
 - Pas fait : renommer ou déplacer un document.
 
+**Coffre en lecture seule, fait le 9/12/2026** (Patrick : « ajouter un réglage dans les options du
+Mac serveur : coffre en lecture seule ») : Réglages › Base locale du coffre, sur le Mac (autonome
+ou fournisseur). Allumé, ni assistant ni appareil relié n'écrit dans le coffre : les outils
+d'écriture des assistants refusent (`vault_info` : `read_only`, `vault_read_only`, `can_*` faux),
+comme ceux des appareils (`OutilsAppareils.ecrivent` : document créé, écrit, renommé, modèle,
+annotations, balise d'entités). Les deux interrupteurs des assistants sont grisés ; la barre des
+menus le dit. L'appareil relié l'apprend par `mdviewer_app_changes` (`read_only`) et l'affiche ; ce
+qu'il écrit attend dans sa file et part quand le Mac rouvre. Sur le Mac lui-même, on écrit comme
+d'habitude. Essayé au simulateur pour les assistants ; **pas essayé** : le refus côté appareil relié.
+
 **À faire avant la sortie** : le site (page MCP, confidentialité) dit « lecture seule » ; à
 réécrire, sur « publie ».
 

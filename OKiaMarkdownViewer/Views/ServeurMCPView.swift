@@ -14,6 +14,7 @@ struct ServeurMCPView: View {
     @AppStorage(OutilsMCPCoffre.cleAjoutDocuments) private var assistantAjoute = false
     /// 1.7 : un assistant peut modifier un document ou le mettre à la Corbeille.
     @AppStorage(OutilsMCPCoffre.cleModificationDocuments) private var assistantModifie = false
+    @AppStorage(OutilsMCPCoffre.cleLectureSeule) private var lectureSeule = false
     /// 1.6 : les assistants aussi par Tailscale, depuis une autre machine.
     @AppStorage(ServeurMCPCoffre.cleTailscale) private var parTailscale = false
     /// Les lignes à copier : pour ce Mac, ou pour une autre machine (l'adresse Tailscale).
@@ -69,7 +70,7 @@ struct ServeurMCPView: View {
                 }
             } footer: {
                 // 1.7 : « en lecture seule » tant qu'un assistant ne peut pas ajouter de document.
-                Text(assistantAjoute || assistantModifie
+                Text((assistantAjoute || assistantModifie) && !lectureSeule
                      ? tr("Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, comme vous l’autorisez plus bas, y écrire. Sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert.")
                      : tr("Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités. En lecture seule, sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui lit, tant que md Viewer est ouvert."))
             }
@@ -127,14 +128,20 @@ struct ServeurMCPView: View {
 
                 Section {
                     Toggle(tr("Autoriser un assistant à ajouter des documents"), isOn: $assistantAjoute)
+                        .disabled(lectureSeule)
                 } footer: {
                     Text(tr("Un assistant peut alors ajouter un nouveau document au coffre, quand vous le lui demandez (mdviewer_create_document). Il est rangé comme « Nouveau document », dans le dossier du mois. Aucun document existant n’est modifié, remplacé ni supprimé."))
                 }
 
                 Section {
                     Toggle(tr("Autoriser un assistant à modifier et supprimer des documents"), isOn: $assistantModifie)
+                        .disabled(lectureSeule)
                 } footer: {
-                    Text(tr("Un assistant peut alors modifier un document du coffre ou le mettre à la Corbeille, quand vous le lui demandez. Le texte d’avant chaque modification reste dans l’historique des versions, vos annotations restent, et un document supprimé se remet depuis la Corbeille."))
+                    if lectureSeule {
+                        Text(tr("Le coffre est en lecture seule (Réglages › Base locale du coffre) : aucun assistant n’y écrit."))
+                    } else {
+                        Text(tr("Un assistant peut alors modifier un document du coffre ou le mettre à la Corbeille, quand vous le lui demandez. Le texte d’avant chaque modification reste dans l’historique des versions, vos annotations restent, et un document supprimé se remet depuis la Corbeille."))
+                    }
                 }
 
                 Section {
