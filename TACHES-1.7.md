@@ -1444,3 +1444,17 @@ Limites : Quick Look ne donne que le fichier, pas son dossier — une image rang
 (`images/photo.jpg`) ne s'affiche pas ; intégrée (`data:`) ou du web, si. Pas de graphiques de
 l'option Analytic (l'extension ne voit pas l'achat). Piège : le lien à QuickLook doit être explicite
 (`OTHER_LDFLAGS`), sinon l'extension s'arrête au lancement (SIGTRAP dans `_extensionContextClass`).
+
+## La vignette Quick Look
+
+Patrick, 9/12/2026 : « est-ce que tu arrives à placer le rendu des images dans les vignettes Quick
+Look ? » Une seconde extension (`VignetteQuickLook`, `Vignette/`) : l'icône d'un document Markdown,
+dans le Finder et dans Fichiers, montre le haut de sa première page rendue — titre, images, tableaux,
+diagrammes — au lieu du texte brut (où une image intégrée s'affichait en base64). Vérifié au
+simulateur (Fichiers).
+
+Pièges : une page web hors écran ne se dessine pas — sa photo (`takeSnapshot`) sort blanche — d'où
+une page tirée en PDF (`createPDF`) puis dessinée. Au simulateur, après une réinstallation, le service
+des vignettes (`com.apple.quicklook.ThumbnailsAgent`) garde l'ancienne liste d'extensions et retombe
+sur la vignette texte d'Apple : l'arrêter (`kill -9` de son pid, `launchctl list`) et toucher les
+fichiers. Une page de 440 points de large : plus large, le texte devient illisible dans la vignette.

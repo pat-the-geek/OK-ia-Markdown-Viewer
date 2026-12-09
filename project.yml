@@ -102,6 +102,7 @@ targets:
       - target: WidgetCoffre
       # 1.7 : l'aperçu Quick Look des documents Markdown (Finder, Fichiers).
       - target: ApercuQuickLook
+      - target: VignetteQuickLook
       # Option Analytic (1.4) : les Services macOS. Un module AppKit, embarqué dans le Mac seulement.
       - target: ServicesMac
         platformFilter: macOS        # Mac Catalyst seulement (« maccatalyst » dans le projet)
@@ -180,6 +181,33 @@ targets:
         # le pose pas), le système ne la trouve pas au lancement et l'extension s'arrête (SIGTRAP dans
         # `_extensionContextClass`, vu au simulateur le 8/12/2026).
         OTHER_LDFLAGS: "-framework QuickLook"
+        ENABLE_DEBUG_DYLIB: NO
+
+  # 1.7 : la vignette Quick Look (Patrick, 9/12/2026) — l'icône d'un document Markdown dans le Finder et
+  # dans Fichiers montre sa première page rendue, images et diagrammes compris.
+  VignetteQuickLook:
+    type: app-extension
+    platform: iOS
+    deploymentTarget: "26.4"
+    sources:
+      - path: Vignette
+      - path: OKiaMarkdownViewer/Web
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.ok-ia.markdownviewer.thumbnail
+        PRODUCT_NAME: VignetteQuickLook
+        INFOPLIST_FILE: Vignette/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        TARGETED_DEVICE_FAMILY: "1,2,6"
+        SUPPORTS_MACCATALYST: YES
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        MACOSX_DEPLOYMENT_TARGET: "26.4"
+        IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]: "26.4"
+        CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Vignette/Vignette-macOS.entitlements
+        # Comme l'aperçu : le lien au cadre de l'extension doit être explicite.
+        OTHER_LDFLAGS: "-framework QuickLookThumbnailing"
         ENABLE_DEBUG_DYLIB: NO
 
   # 1.6 (point 10) : le widget du point de la semaine, qui lit ce que l'app écrit dans le groupe
