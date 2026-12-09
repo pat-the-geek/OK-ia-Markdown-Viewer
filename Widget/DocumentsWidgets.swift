@@ -41,12 +41,20 @@ private struct EnTete: View {
     }
 }
 
-/// La vignette d'un document : son image, sinon une feuille.
+/// La vignette d'un document : sa première page rendue (`page-…`, le dernier document ajouté), son
+/// image, sinon une feuille. Une page se lit depuis le haut, et un filet la détache du fond blanc.
 private struct Vignette: View {
     let document: InstantaneDocuments.Document
     var body: some View {
         if let image = InstantaneDocuments.image(document) {
-            Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
+            if document.image?.hasPrefix("page-") == true {
+                Image(uiImage: image).resizable().scaledToFill()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+                    .clipped()
+                    .overlay(RoundedRectangle(cornerRadius: 10).strokeBorder(.secondary.opacity(0.3), lineWidth: 0.5))
+            } else {
+                Image(uiImage: image).resizable().aspectRatio(contentMode: .fill)
+            }
         } else {
             ZStack {
                 Color.secondary.opacity(0.12)
@@ -100,11 +108,13 @@ struct VueDernierAjoute: View {
                 VStack(alignment: .leading, spacing: 4) {
                     EnTete(titre: "Dernier ajout", symbole: "tray.and.arrow.down")
                     if InstantaneDocuments.image(d) != nil {
+                        let page = d.image?.hasPrefix("page-") == true
                         Vignette(document: d)
-                            .frame(maxWidth: .infinity).frame(height: 54)
+                            .frame(maxWidth: .infinity).frame(height: page ? 68 : 54)
                             .clipShape(RoundedRectangle(cornerRadius: 8))
                     }
-                    Text(d.titre).font(.caption.weight(.semibold)).lineLimit(InstantaneDocuments.image(d) == nil ? 4 : 2)
+                    Text(d.titre).font(.caption.weight(.semibold))
+                        .lineLimit(InstantaneDocuments.image(d) == nil ? 4 : (d.image?.hasPrefix("page-") == true ? 1 : 2))
                     Spacer(minLength: 0)
                     quand(d.date).foregroundStyle(.secondary)
                 }

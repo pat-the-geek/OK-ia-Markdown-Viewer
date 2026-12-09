@@ -1161,6 +1161,10 @@ semaine » (`Widget/PointSemaineWidget.swift`, TACHES-1.6.md point 10) ; le rest
       moyen. « Ajouté » = un chemin que l'app n'avait encore jamais vu dans le coffre (UserDefaults
       `okia.widget.documentsConnus`) ; la première fois, le plus récemment modifié. En mode client
       du Mac, la liste du Mac relié.
+      Sa vignette est la première page rendue, comme dans le Finder (Patrick, 9/12/2026 : « placer
+      le thumbnail du document dans le widget du dernier document ») : `RenduPage`, le moteur de la
+      vignette Quick Look, partagé avec l'app — Quick Look appelé depuis l'app rendait la vignette
+      texte du système. Un appareil client du Mac, sans le fichier, garde l'aperçu de l'accueil.
 - [x] **Un widget des documents récents** : les derniers documents ouverts ; un appui sur l'un
       l'ouvre (`mdviewer://recent?id=`, ou `mdviewer://open?url=` pour un document distant). Petit,
       moyen (3) et grand (5, avec un extrait). Un document disparu est signalé et retiré de la liste.

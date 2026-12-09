@@ -191,6 +191,7 @@ targets:
     deploymentTarget: "26.4"
     sources:
       - path: Vignette
+      - path: OKiaMarkdownViewer/Models/RenduPage.swift
       - path: OKiaMarkdownViewer/Web
         type: folder
     settings:

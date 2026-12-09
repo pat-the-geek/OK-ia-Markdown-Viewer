@@ -85,14 +85,40 @@ enum WidgetDocuments {
         let lien = "mdviewer://coffre/" + (dernier.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? dernier)
         let nom = ((dernier as NSString).lastPathComponent as NSString).deletingPathExtension
         let apercu: ApercuDocument
+        var page: String?
         if client {
             apercu = await ApercusDocuments.partage.apercu(id: "coffre:/" + dernier, nom: nom)
         } else if let r = doc.rapport, let racine = await vault.racinePourVignettes() {
-            apercu = await ApercusDocuments.partage.apercu(r.url(dans: racine), portee: racine)
+            let url = r.url(dans: racine)
+            apercu = await ApercusDocuments.partage.apercu(url, portee: racine)
+            page = await pageRendue(url, portee: racine, lien: lien, modifie: doc.modifie)
         } else {
             apercu = ApercuDocument(image: nil, titre: nom, extrait: "", origine: nil)
         }
-        return document(apercu, nom: nom, date: doc.modifie, lien: lien, images: &images)
+        if let page { images.insert(page) }
+        return document(apercu, nom: nom, date: doc.modifie, lien: lien, page: page, images: &images)
+    }
+
+    /// La première page du document, rendue comme dans le Finder (Patrick, 9/12/2026 : « placer le
+    /// thumbnail du document dans le widget du dernier document ») : le moteur de la vignette Quick
+    /// Look (`RenduPage`). Rendue une fois par version du document ; un appareil client du Mac n'a
+    /// pas le fichier et garde l'aperçu de l'accueil.
+    private static func pageRendue(_ url: URL, portee: URL, lien: String, modifie: Date) async -> String? {
+        let cle = SHA256.hash(data: Data("page|\(lien)|\(modifie.timeIntervalSince1970)".utf8))
+            .prefix(10).map { String(format: "%02x", $0) }.joined()
+        let nom = "page-" + cle + ".jpg"
+        if let dossier = InstantaneDocuments.dossierImages,
+           FileManager.default.fileExists(atPath: dossier.appendingPathComponent(nom).path) { return nom }
+        let acces = portee.startAccessingSecurityScopedResource()
+        let octets = try? Data(contentsOf: url, options: .mappedIfSafe)
+        if acces { portee.stopAccessingSecurityScopedResource() }
+        guard let octets else { return nil }
+        // Le haut du document suffit : la page n'en montre que le début.
+        let part = octets.prefix(256 * 1024)
+        let texte = String(data: part, encoding: .utf8) ?? String(decoding: part, as: UTF8.self)
+        guard let image = await RenduPage.image(texte: texte, nom: url.lastPathComponent, largeur: 360)
+        else { return nil }
+        return poser(image, nom: nom) ? nom : nil
     }
 
     private static func oublierCoffre() {
@@ -120,6 +146,7 @@ enum WidgetDocuments {
     // MARK: Les vignettes
 
     private static func document(_ a: ApercuDocument, nom: String, date: Date, lien: String,
+                                 page: String? = nil,
                                  images: inout Set<String>) -> InstantaneDocuments.Document {
         let titre = a.titre.trimmingCharacters(in: .whitespacesAndNewlines)
         var extrait = a.extrait
@@ -130,8 +157,8 @@ enum WidgetDocuments {
         if !titre.isEmpty, extrait.hasPrefix(titre) {
             extrait = String(extrait.dropFirst(titre.count)).trimmingCharacters(in: .whitespaces)
         }
-        var fichier: String?
-        if let image = a.image {
+        var fichier = page
+        if fichier == nil, let image = a.image {
             let cle = SHA256.hash(data: Data((lien + "|" + titre + "|" + extrait).utf8))
                 .prefix(10).map { String(format: "%02x", $0) }.joined()
             let nomImage = cle + ".jpg"
