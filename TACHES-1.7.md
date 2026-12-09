@@ -1059,6 +1059,29 @@ du code. Fait :
 - **Pas vérifié** : la réception d'un vrai rapport (le système les remet au plus tard le lendemain).
   Si le gel revient, partager le rapport depuis le journal.
 
+**Insérer du Markdown et des diagrammes, fait le 9/12/2026** (Patrick, 13/11 : « insérer dans le
+document du code Markdown et des diagrammes mermaid ») : deux outils sur un document du coffre
+(`path`), derrière l'interrupteur « modifier et supprimer », par le même chemin d'écriture que la
+modification (`ecrireDocument` : coordonné, `etag` facultatif, version d'avant dans l'historique,
+annotations gardées, journal « Texte inséré » / « Diagramme inséré » en 15 langues) :
+- Où : `after_section` (titre ou numéro du plan : à la fin de la section, sous-sections comprises),
+  `after_text` (passage exact et unique : après son paragraphe), `position` start (sous le titre
+  du document) ou end (par défaut). Rien d'autre ne bouge que les lignes vides autour du bloc.
+- `mdviewer_insert_markdown` (`markdown`) : refusé s'il porte un en-tête YAML, le bloc des
+  annotations, `<script>`, `<iframe>`, un attribut `on…=` ou `javascript:` ; chaque bloc
+  ```mermaid du texte est validé, un seul cassé et rien n'entre.
+- `mdviewer_insert_mermaid` (`code`, `caption` facultative en italique dessous) : les ``` envoyés
+  par l'assistant sont retirés ; validé par Mermaid lui-même (`ValidationMermaid` : une page
+  WebKit cachée qui charge `galerie-mermaid.html`, donc `render.js` et ses réparations, puis
+  `mermaid.parse` ; 10 s au plus, page libérée après une minute). Refusé : le message de Mermaid
+  (ligne fautive, ce qui était attendu) revient à l'assistant pour corriger. Un xychart aux
+  étiquettes sans guillemets est écrit réparé, pour se dessiner aussi hors de md Viewer.
+- Essayé au simulateur contre le serveur : les quatre emplacements, organigramme avec légende,
+  xychart réparé, sankey aux noms accentués, ``` retirés ; refusés : diagramme cassé, texte qui
+  n'est pas un diagramme, Markdown avec un pie cassé, `onerror=`, `<script>`, en-tête YAML, section
+  introuvable, passage en quatre exemplaires, `etag` périmé. Document relu dans le lecteur : les
+  diagrammes se dessinent. **Pas essayé** : sur le Mac (iMac), où vit le vrai serveur.
+
 **À faire avant la sortie** : le site (page MCP, confidentialité) dit « lecture seule » ; à
 réécrire, sur « publie ».
 

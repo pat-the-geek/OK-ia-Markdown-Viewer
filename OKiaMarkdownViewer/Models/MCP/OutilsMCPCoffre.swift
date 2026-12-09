@@ -31,7 +31,10 @@ enum OutilsMCPCoffre {
         Écrire seulement si l'utilisateur l'autorise dans md Viewer (voir mdviewer_vault_info) et le \
         demande : mdviewer_create_document ajoute un document (`can_create_documents`) ; \
         mdviewer_update_document le modifie et mdviewer_delete_document le met à la Corbeille \
-        (`can_edit_documents`). Préférer old_text / new_text à un remplacement entier.
+        (`can_edit_documents`). Préférer old_text / new_text à un remplacement entier. Pour ajouter \
+        à un document existant : mdviewer_insert_markdown (du texte) et mdviewer_insert_mermaid (un \
+        diagramme, validé par Mermaid avant d'entrer), à la fin d'une section, après un passage, ou en \
+        fin de document ; construire un long document section par section.
 
         Commencer par mdviewer_vault_info, puis mdviewer_search ou mdviewer_list_documents. Lire un long \
         document par sections : mdviewer_get_outline, puis mdviewer_get_document avec `section`.
@@ -174,7 +177,8 @@ enum OutilsMCPCoffre {
                   "Une entité : son genre, sa description, son identifiant Wikidata, sa première et sa dernière apparition, ses documents et les noms qui l'accompagnent le plus souvent.",
                   proprietes: ["name": .texte("Le nom de l'entité."),
                                "qid": .texte("Ou son identifiant Wikidata (Q…).")]),
-    ]
+
+    ] + outilsInsertion
 
     /// Exécute un outil ; rend le résultat MCP et le document lu (pour le journal).
     static func executer(_ nom: String, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
@@ -214,6 +218,8 @@ enum OutilsMCPCoffre {
         case "mdviewer_create_document": return await creerDocument(vault, a)
         case "mdviewer_update_document": return await modifierDocument(vault, a)
         case "mdviewer_delete_document": return await supprimerDocument(vault, a)
+        case "mdviewer_insert_markdown": return await insererMarkdown(vault, a)
+        case "mdviewer_insert_mermaid": return await insererMermaid(vault, a)
         case "mdviewer_list_annotations":
             // Un seul document demandé, et trouvé : il entre au journal.
             let chemin = a["path"]?.texteOuNil
@@ -278,7 +284,8 @@ enum OutilsMCPCoffre {
     /// le Mac lui-même, on écrit comme d'habitude.
     static let cleLectureSeule = "okia.coffre.lectureSeule"
     /// Les outils des assistants qui écrivent dans le coffre (le journal des opérations les garde).
-    static let ecrivent: Set<String> = ["mdviewer_create_document", "mdviewer_update_document", "mdviewer_delete_document"]
+    static let ecrivent: Set<String> = ["mdviewer_create_document", "mdviewer_update_document", "mdviewer_delete_document",
+                                        "mdviewer_insert_markdown", "mdviewer_insert_mermaid"]
     static var lectureSeule: Bool { UserDefaults.standard.bool(forKey: cleLectureSeule) }
     static let refusLectureSeule = "Le coffre est en lecture seule : son propriétaire l'a réglé ainsi dans md Viewer, sur le Mac (Réglages › Base locale du coffre › « Coffre en lecture seule »). Rien n'a été écrit."
 
@@ -342,13 +349,13 @@ enum OutilsMCPCoffre {
     static let cleModificationDocuments = "okia.mcp.modificationDocuments"
     static var modificationAutorisee: Bool { UserDefaults.standard.bool(forKey: cleModificationDocuments) && !lectureSeule }
 
-    private static let refusModification = "md Viewer n'autorise pas un assistant à modifier ni supprimer des documents. L'utilisateur l'active dans md Viewer : Réglages › Assistants (MCP) › « Autoriser un assistant à modifier et supprimer des documents »."
+    static let refusModification = "md Viewer n'autorise pas un assistant à modifier ni supprimer des documents. L'utilisateur l'active dans md Viewer : Réglages › Assistants (MCP) › « Autoriser un assistant à modifier et supprimer des documents »."
 
     /// Un refus de l'écriture, rendu tel quel à l'assistant.
-    private struct Refus: Error { let message: String }
+    struct Refus: Error { let message: String }
 
     /// Les images intégrées d'un texte (`data:image/…`) : un remplacement entier ne doit pas les perdre.
-    nonisolated private static func imagesIntegrees(_ t: String) -> Int {
+    nonisolated static func imagesIntegrees(_ t: String) -> Int {
         t.components(separatedBy: "data:image/").count - 1
     }
 
@@ -385,8 +392,43 @@ enum OutilsMCPCoffre {
         } else {
             return (MCP.erreurOutil("Rien à modifier : donner `old_text` et `new_text`, ou `content` avec `etag`."), nil)
         }
+        let r2 = await ecrireDocument(racine: racine, chemin: c, etag: etag) { actuel in
+            if let ancien, let nouveau {
+                let n = actuel.components(separatedBy: ancien).count - 1
+                guard n == 1 else {
+                    return .failure(Refus(message: n == 0
+                        ? "`old_text` ne se trouve pas dans le document (il doit être exact, retours à la ligne compris) : rien n'a été écrit."
+                        : "`old_text` se trouve \(n) fois dans le document : l'allonger pour qu'il soit unique. Rien n'a été écrit."))
+                }
+                return .success(actuel.replacingOccurrences(of: ancien, with: nouveau))
+            }
+            var texte = contenu ?? actuel
+            if !texte.hasSuffix("\n") { texte += "\n" }
+            if imagesIntegrees(texte) < imagesIntegrees(actuel) {
+                return .failure(Refus(message: "Ce remplacement effacerait des images intégrées au document : rien n'a été écrit. Modifier le texte avec `old_text` et `new_text`."))
+            }
+            return .success(texte)
+        }
+        switch r2 {
+        case .failure(let e): return (MCP.erreurOutil(e.message), nil)
+        case .success(var res):
+            relireLeCoffre(vault)
+            res["uri"] = uri(c)
+            if res["changed"] as? Bool == true {
+                res["note"] = "Modifié. Le texte d'avant est dans l'historique des versions de md Viewer ; les annotations de l'utilisateur sont gardées."
+            }
+            return (MCP.contenu(res), c)
+        }
+    }
+
+    /// 1.7 — Écrire un document du coffre, coordonné avec le système : `transformer` reçoit le texte
+    /// actuel (sans le bloc des annotations) et rend le nouveau, ou un refus. Avec `etag`, refusé si
+    /// le document a changé depuis sa lecture. Le texte d'avant va dans l'historique des versions,
+    /// les annotations de l'utilisateur restent. Rend `path`, `changed`, `etag`, `chars`.
+    static func ecrireDocument(racine: URL, chemin c: String, etag: String?,
+                                       transformer: @escaping @Sendable (String) -> Result<String, Refus>) async -> Result<[String: Any], Refus> {
         let auteur = AuteurEcriture.nom
-        let r2 = await Task.detached(priority: .userInitiated) { () -> Result<[String: Any], Refus> in
+        return await Task.detached(priority: .userInitiated) { () -> Result<[String: Any], Refus> in
             let acces = racine.startAccessingSecurityScopedResource()
             defer { if acces { racine.stopAccessingSecurityScopedResource() } }
             let url = racine.appendingPathComponent(c)
@@ -400,22 +442,10 @@ enum OutilsMCPCoffre {
                 if let etag, HistoriqueEdition.empreinte(actuel) != etag {
                     resultat = .failure(Refus(message: "Le document a changé depuis sa lecture (etag différent) : rien n'a été écrit. Le relire avec mdviewer_get_document.")); return
                 }
-                var texte: String
-                if let ancien, let nouveau {
-                    let n = actuel.components(separatedBy: ancien).count - 1
-                    guard n == 1 else {
-                        resultat = .failure(Refus(message: n == 0
-                            ? "`old_text` ne se trouve pas dans le document (il doit être exact, retours à la ligne compris) : rien n'a été écrit."
-                            : "`old_text` se trouve \(n) fois dans le document : l'allonger pour qu'il soit unique. Rien n'a été écrit."))
-                        return
-                    }
-                    texte = actuel.replacingOccurrences(of: ancien, with: nouveau)
-                } else {
-                    texte = contenu ?? actuel
-                    if !texte.hasSuffix("\n") { texte += "\n" }
-                    if imagesIntegrees(texte) < imagesIntegrees(actuel) {
-                        resultat = .failure(Refus(message: "Ce remplacement effacerait des images intégrées au document : rien n'a été écrit. Modifier le texte avec `old_text` et `new_text`.")); return
-                    }
+                let texte: String
+                switch transformer(actuel) {
+                case .failure(let r): resultat = .failure(r); return
+                case .success(let t): texte = t
                 }
                 guard texte != actuel else {
                     resultat = .success(["path": c, "changed": false, "etag": HistoriqueEdition.empreinte(actuel)]); return
@@ -432,16 +462,6 @@ enum OutilsMCPCoffre {
             if let erreur { return .failure(Refus(message: erreur.localizedDescription)) }
             return resultat
         }.value
-        switch r2 {
-        case .failure(let e): return (MCP.erreurOutil(e.message), nil)
-        case .success(var res):
-            relireLeCoffre(vault)
-            res["uri"] = uri(c)
-            if res["changed"] as? Bool == true {
-                res["note"] = "Modifié. Le texte d'avant est dans l'historique des versions de md Viewer ; les annotations de l'utilisateur sont gardées."
-            }
-            return (MCP.contenu(res), c)
-        }
     }
 
     private static func supprimerDocument(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
@@ -482,7 +502,7 @@ enum OutilsMCPCoffre {
     }
 
     /// Après une écriture : la liste du coffre relue en arrière-plan, sans retenir la réponse.
-    private static func relireLeCoffre(_ vault: VaultStore) {
+    static func relireLeCoffre(_ vault: VaultStore) {
         Task { await vault.rafraichirEnArrierePlan(forcee: true) }
     }
 
@@ -995,7 +1015,7 @@ enum OutilsMCPCoffre {
         return (r, AnnotationsIntegrees.sans(texte))
     }
 
-    private static func introuvable(_ vault: VaultStore, _ brut: String) -> Data {
+    static func introuvable(_ vault: VaultStore, _ brut: String) -> Data {
         if let r = resoudre(vault, brut), !r.downloaded {
             return MCP.erreurOutil("« \(brut) » est encore dans iCloud, pas téléchargé sur ce Mac.")
         }

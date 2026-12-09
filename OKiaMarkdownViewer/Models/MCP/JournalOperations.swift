@@ -106,6 +106,8 @@ final class JournalOperations: ObservableObject {
         case "mdviewer_create_document", "mdviewer_app_new_document": tr("Document créé")
         case "mdviewer_update_document", "mdviewer_app_write_document": tr("Document modifié")
         case "mdviewer_delete_document": tr("Mis à la Corbeille")
+        case "mdviewer_insert_markdown": tr("Texte inséré")
+        case "mdviewer_insert_mermaid": tr("Diagramme inséré")
         case "mdviewer_app_rename_by_title": tr("Document renommé")
         case "mdviewer_app_set_annotations": tr("Annotations")
         case "mdviewer_app_save_template": tr("Modèle enregistré")
