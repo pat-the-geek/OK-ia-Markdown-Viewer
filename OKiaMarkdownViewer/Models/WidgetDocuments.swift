@@ -9,9 +9,9 @@ import WidgetKit
 /// widget du point de la semaine.
 ///
 /// « Ajouté » se lit sur la liste du coffre (Patrick, 9/12/2026 : « le widget du dernier document
-/// ajouté dans le coffre », pas du dernier rapport fornews) : l'app garde les documents qu'elle a
-/// déjà vus ; un nom qu'elle n'a jamais vu est un document arrivé. Un document modifié n'en est donc
-/// pas un. La première fois, faute de mémoire, le dernier document modifié en tient lieu.
+/// ajouté dans le coffre », pas du dernier rapport fornews) : le document le plus récent selon sa
+/// date à lui — celle de son en-tête, sinon de son nom, sinon de sa modification —, le premier de
+/// l'accueil. Une annotation qui réécrit un ancien document ne le fait pas passer devant.
 @MainActor
 enum WidgetDocuments {
     private static var tache: Task<Void, Never>?
@@ -48,18 +48,19 @@ enum WidgetDocuments {
     private static func dernierAjoute(images: inout Set<String>) async -> InstantaneDocuments.Document? {
         let client = ModeCoffre.courant == .client
         let vault = VaultStore.partage
-        // Les documents du coffre : chemin depuis la racine, et date de modification.
-        let liste: [(chemin: String, modifie: Date, rapport: VaultReport?)]
+        let recherche = RechercheCoffre.partage
+        // Les documents du coffre : chemin depuis la racine, date du document et de modification.
+        let liste: [(chemin: String, date: Date, modifie: Date, rapport: VaultReport?)]
         if client {
-            liste = RechercheCoffre.partage.documents.compactMap { id, fiche in
+            liste = recherche.documents.compactMap { id, fiche in
                 guard id.hasPrefix("coffre:") else { return nil }
                 let c = String(id.dropFirst("coffre:".count))
-                return (c.hasPrefix("/") ? String(c.dropFirst()) : c, fiche.modifie, nil)
+                return (c.hasPrefix("/") ? String(c.dropFirst()) : c, fiche.date, fiche.modifie, nil)
             }
         } else {
             guard vault.hasFolder else { oublierCoffre(); return nil }
             liste = vault.reports.map { r in
-                (r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name, r.modified, r)
+                (r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name, recherche.dateDuRapport(r), r.modified, r)
             }
         }
         // Une liste vide ou en cours de lecture (un partage réseau qui tarde) ne dit rien : on garde
@@ -67,20 +68,17 @@ enum WidgetDocuments {
         if liste.isEmpty || (!client && (vault.enLecture || vault.injoignable)) {
             return InstantaneDocuments.lire()?.dernierAjoute
         }
-        let presents = Set(liste.map(\.chemin))
-        let defauts = UserDefaults.standard
-        var dernier = defauts.string(forKey: cleDernier)
-        if let connus = defauts.stringArray(forKey: cleConnus).map(Set.init) {
-            let arrives = liste.filter { !connus.contains($0.chemin) }
-            if let plusRecent = arrives.max(by: { $0.modifie < $1.modifie }) { dernier = plusRecent.chemin }
+        // Le plus récent selon sa date à lui, comme l'accueil le range (Patrick, 9/12/2026 : le widget
+        // ne donnait pas le dernier). Avant le build 273, l'app retenait les noms déjà vus et prenait
+        // le plus récemment modifié des noms nouveaux : un renommage (« Sans titre » → son titre), une
+        // liste du Mac reçue en plusieurs fois ou des annotations réécrites désignaient un document
+        // ancien.
+        var candidats = liste
+        if !client, let racine = await vault.racinePourVignettes() {
+            candidats = await Self.datesDesEntetes(candidats, racine: racine, connus: Set(recherche.documents.keys))
         }
-        // La première fois, ou le dernier ajouté supprimé depuis : le dernier modifié en tient lieu.
-        if dernier == nil || !presents.contains(dernier!) {
-            dernier = liste.max(by: { $0.modifie < $1.modifie })?.chemin
-        }
-        defauts.set(Array(presents), forKey: cleConnus)
-        defauts.set(dernier, forKey: cleDernier)
-        guard let dernier, let doc = liste.first(where: { $0.chemin == dernier }) else { return nil }
+        guard let doc = candidats.max(by: { ($0.date, $0.modifie) < ($1.date, $1.modifie) }) else { return nil }
+        let dernier = doc.chemin
 
         let lien = "mdviewer://coffre/" + (dernier.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? dernier)
         let nom = ((dernier as NSString).lastPathComponent as NSString).deletingPathExtension
@@ -96,7 +94,32 @@ enum WidgetDocuments {
             apercu = ApercuDocument(image: nil, titre: nom, extrait: "", origine: nil)
         }
         if let page { images.insert(page) }
-        return document(apercu, nom: nom, date: doc.modifie, lien: lien, page: page, images: &images)
+        return document(apercu, nom: nom, date: doc.date, lien: lien, page: page, images: &images)
+    }
+
+    /// La date de l'en-tête (`date:`) des documents que l'index n'a pas lus — sans l'option
+    /// Analytic, il n'y a pas d'index : sans elle, un ancien document réécrit (une annotation) passait
+    /// devant le dernier arrivé. Seuls les plus récents sont lus : un en-tête ne fait que reculer une
+    /// date, jamais l'avancer au-delà du jour de la modification.
+    nonisolated private static func datesDesEntetes(
+        _ liste: [(chemin: String, date: Date, modifie: Date, rapport: VaultReport?)],
+        racine: URL, connus: Set<String>
+    ) async -> [(chemin: String, date: Date, modifie: Date, rapport: VaultReport?)] {
+        await Task.detached {
+            var l = liste.sorted { ($0.date, $0.modifie) > ($1.date, $1.modifie) }
+            let acces = racine.startAccessingSecurityScopedResource()
+            defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+            for i in l.indices.prefix(40) {
+                guard let r = l[i].rapport, !connus.contains("coffre:" + r.id), r.downloaded,
+                      let h = FileHandle(forReadingAtPath: r.url(dans: racine).path) else { continue }
+                let debut = (try? h.read(upToCount: 4096)) ?? nil
+                try? h.close()
+                guard let debut, let entete = RechercheCoffre.dateEntete(String(decoding: debut, as: UTF8.self))
+                else { continue }
+                l[i].date = RechercheCoffre.dateDuDocument(entete: entete, nom: r.name, modifie: r.modified)
+            }
+            return l
+        }.value
     }
 
     /// La première page du document, rendue comme dans le Finder (Patrick, 9/12/2026 : « placer le

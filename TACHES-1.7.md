@@ -1188,6 +1188,14 @@ d'apps, aperçus JPEG dans `md-viewer-vignettes`) à chaque changement des réce
 widget ne fait que le lire. Vérifié au simulateur le 9/12/2026 (galerie de widgets, appuis, liens) ;
 reste à voir la commande sur un vrai appareil et les widgets sur Mac.
 
+**Le dernier document ajouté** (build 273, Patrick, 9/12/2026 : « il me semble pas » que le widget
+donne le dernier) : l'app retenait les noms déjà vus et prenait le plus récemment modifié des
+nouveaux — un renommage, une liste du Mac reçue en plusieurs fois ou une annotation réécrite
+désignaient un document ancien. Désormais, le plus récent selon sa date à lui (en-tête `date:`,
+sinon nom, sinon modification), comme l'accueil ; sans l'option Analytic, l'en-tête des 40 plus
+récents est lu directement. Vu au simulateur : un ancien rapport réécrit ne passe plus devant le
+rapport du jour.
+
 ### 2 ter. AGENTS.md essayé dans les assistants — reporté de la 1.6 (7/12/2026)
 
 Patrick, le 7/12/2026 : « Reporter à la 1.7 ». La 1.6 écrit `AGENTS.md` dans le coffre (réglage
