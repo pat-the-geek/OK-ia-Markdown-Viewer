@@ -192,6 +192,7 @@ targets:
     sources:
       - path: Vignette
       - path: OKiaMarkdownViewer/Models/RenduPage.swift
+      - path: OKiaMarkdownViewer/Models/HautDocument.swift
       - path: OKiaMarkdownViewer/Web
         type: folder
     settings:
@@ -249,6 +250,8 @@ targets:
       - path: Tests/Editeur
       - path: OKiaMarkdownViewer/Models/ListesMarkdown.swift
       - path: OKiaMarkdownViewer/Models/EnteteYAML.swift
+      - path: OKiaMarkdownViewer/Models/DepotFichiers.swift
+      - path: OKiaMarkdownViewer/Models/HautDocument.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ch.ok-ia.markdownviewer.tests-editeur

@@ -123092,6 +123092,196 @@
           }
         }
       }
+    },
+    "Fichier non lié": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Fichier non lié"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File Not Linked"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Datei nicht verlinkt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Archivo no enlazado"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "File non collegato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルをリンクできませんでした"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일을 연결하지 못함"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "未链接文件"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Arquivo não vinculado"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bestand niet gekoppeld"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл не связан"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файл не пов’язано"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosya bağlanmadı"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa liên kết tệp"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइल लिंक नहीं हुई"
+          }
+        }
+      }
+    },
+    "Ce document est hors du coffre : un fichier ne peut pas y être lié. Déposez-le dans un document du coffre.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce document est hors du coffre : un fichier ne peut pas y être lié. Déposez-le dans un document du coffre."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This document is outside the vault: a file can’t be linked from it. Drop it into a document in the vault."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Dokument liegt außerhalb des Stores: Eine Datei kann darin nicht verlinkt werden. Legen Sie sie in einem Dokument des Stores ab."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este documento está fuera del Store: no se puede enlazar un archivo en él. Suéltalo en un documento del Store."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo documento è fuori dallo Store: non vi si può collegare un file. Trascinalo in un documento dello Store."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この書類は保管庫の外にあります。ファイルをリンクすることはできません。保管庫内の書類にドロップしてください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 문서는 보관함 밖에 있어 파일을 연결할 수 없습니다. 보관함에 있는 문서에 놓으세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文稿不在资料库中：无法在其中链接文件。请将文件拖到资料库中的文稿里。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este documento está fora do cofre: não é possível vincular um arquivo nele. Solte-o em um documento do cofre."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit document staat buiten de kluis: er kan geen bestand aan worden gekoppeld. Zet het neer in een document in de kluis."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Этот документ вне хранилища: к нему нельзя привязать файл. Перетащите его в документ из хранилища."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Цей документ поза сховищем: до нього не можна прив’язати файл. Перетягніть його в документ зі сховища."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu belge kasanın dışında: içine dosya bağlanamaz. Dosyayı kasadaki bir belgeye bırakın."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài liệu này nằm ngoài kho: không thể liên kết tệp vào đó. Hãy thả tệp vào một tài liệu trong kho."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह दस्तावेज़ वॉल्ट से बाहर है: इसमें फ़ाइल लिंक नहीं की जा सकती। इसे वॉल्ट के किसी दस्तावेज़ में छोड़ें।"
+          }
+        }
+      }
     }
   }
 }

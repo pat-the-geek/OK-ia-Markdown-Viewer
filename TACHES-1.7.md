@@ -376,8 +376,15 @@ voir TACHES-1.8.md.
   simulateur iPad : tableau 3 × 4 juste, magic quadrant rendu dans l'aperçu (axes en français),
   biographie de Napoléon en trois parties (« famille modeste en France » : approximatif, d'où
   l'avertissement).
+- **Un fichier glissé ou collé** dans l'éditeur (9/12/2026) : un PDF, un Word, un autre Markdown,
+  depuis Fichiers ou le Finder, devient un lien. Un document du coffre est lié par son chemin
+  relatif ; un fichier d'ailleurs est copié dans `fichiers/` à côté du document (« nom 2.pdf » si le
+  nom est pris). Un document hors du coffre refuse le fichier (« Fichier non lié »). Une image, un
+  lien web, du texte riche restent traités comme avant. Tests : `DepotFichiersTests`. Vu au
+  simulateur Duo : un .md copié dans Fichiers puis collé → copié dans `fichiers/`, lien posé.
 - **Reste à faire :** glisser-déposer depuis une autre app (Photos, Safari, Fichiers, le Finder) :
-  le simulateur iPad est en apps plein écran, on n'a pas pu poser deux apps côte à côte ;
+  le simulateur iPad est en apps plein écran, on n'a pas pu poser deux apps côte à côte (le collage
+  d'un fichier, lui, est vu) ;
   « Décrire l'image » sur un appareil sans la vue (iOS 26) et sans Apple Intelligence, et sur Mac ;
   l'insertion **par Siri** sur un vrai appareil (le simulateur ne l'essaie pas), et sur Mac ;
   la **dictée** sur un vrai appareil : le simulateur n'a pas la reconnaissance vocale locale

@@ -210,4 +210,30 @@ struct ImageChoisie: Identifiable, Sendable {
         if let e = erreur ?? ecriture { throw e }
         return "images/" + encoder(cible.lastPathComponent)
     }
+
+    /// 1.7 : un fichier déposé (un PDF, un document Word…), copié dans `fichiers/` à côté du
+    /// document ; rend le chemin relatif du lien. Hors du fil principal, comme `copier`.
+    nonisolated static func copierFichier(_ source: URL, nom: String, ext: String, aCoteDe document: URL,
+                                          racine: URL?) throws -> String {
+        let coffre = racine.flatMap { r in
+            document.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
+        }
+        defer { coffre?.stopAccessingSecurityScopedResource() }
+        let dossier = document.deletingLastPathComponent().appendingPathComponent("fichiers", isDirectory: true)
+        try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+        let base = nom.replacingOccurrences(of: "[/:\\\\]", with: "-", options: .regularExpression)
+        let suffixe = ext.isEmpty ? "" : "." + ext
+        var cible = dossier.appendingPathComponent(base + suffixe, isDirectory: false)
+        var n = 2
+        while FileManager.default.fileExists(atPath: cible.path) {
+            cible = dossier.appendingPathComponent("\(base) \(n)\(suffixe)", isDirectory: false); n += 1
+        }
+        var erreur: NSError?
+        var ecriture: Error?
+        NSFileCoordinator().coordinate(writingItemAt: cible, options: .forReplacing, error: &erreur) { c in
+            do { try FileManager.default.copyItem(at: source, to: c) } catch { ecriture = error }
+        }
+        if let e = erreur ?? ecriture { throw e }
+        return "fichiers/" + encoder(cible.lastPathComponent)
+    }
 }

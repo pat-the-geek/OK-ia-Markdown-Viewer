@@ -20,7 +20,7 @@ final class RenduPage: NSObject, WKNavigationDelegate {
     private var fin: ((Data?) -> Void)?
 
     init(texte: String, nom: String) {
-        self.texte = texte
+        self.texte = HautDocument.texte(texte)
         self.nom = nom
     }
 

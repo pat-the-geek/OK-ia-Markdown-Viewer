@@ -47,6 +47,7 @@ struct EditeurDocumentView: View {
     /// Les images déposées à plusieurs : une à une, chacune avec son choix.
     @State private var imagesEnAttente: [ImageChoisie] = []
     @State private var erreurImage: String?
+    @State private var erreurFichier: String?
     /// La recherche des lieux d'une carte en cours, puis ce qu'elle n'a pas trouvé.
     @State private var lieuxEnRecherche = 0
     @State private var messageCarte: String?
@@ -261,6 +262,7 @@ struct EditeurDocumentView: View {
                 DispatchQueue.main.async { texte.placer(titre: titre, passage: passage) }
             }
             texte.surImageRecue = { img in recevoir(img) }
+            texte.surFichierRecu = { f in recevoirFichier(f) }
             texte.surDecrireImage = { decrireImage() }
             texte.surRetoucher = { r in retoucher(r) }
             texte.surCarte = { Task { await carteDesLieux() } }
@@ -378,6 +380,12 @@ struct EditeurDocumentView: View {
                 .glassEffect(.regular, in: .capsule)
                 .padding(.top, 60)
             }
+        }
+        .alert(tr("Fichier non lié"), isPresented: Binding(get: { erreurFichier != nil },
+                                                          set: { if !$0 { erreurFichier = nil } })) {
+            Button(tr("OK"), role: .cancel) {}
+        } message: {
+            Text(erreurFichier ?? "")
         }
         .alert(tr("Image non insérée"), isPresented: Binding(get: { erreurImage != nil },
                                                             set: { if !$0 { erreurImage = nil } })) {
@@ -851,6 +859,36 @@ struct EditeurDocumentView: View {
         let adresse = await Task.detached(priority: .userInitiated) { img.adresseData() }.value
         guard let adresse else { erreurImage = tr("Ce fichier n’est pas une image lisible."); return }
         texte.insererImage(legende: img.legende, adresse: session.ajouterImage(adresse))
+    }
+
+    /// 1.7 — Un fichier collé ou déposé : un lien vers lui s'il est dans le coffre, sinon vers sa
+    /// copie dans `fichiers/` à côté du document. Un document hors du coffre ne peut pas en recevoir
+    /// (son dossier n'est pas à nous).
+    private func recevoirFichier(_ f: FichierDepot?) {
+        guard let f else { erreurFichier = tr("Ce fichier n’a pas pu être lu."); return }
+        let dossier = session.url.deletingLastPathComponent()
+        if session.dansLeCoffre, let o = f.original, session.dansLeCoffre(o) {
+            f.oublierCopie()
+            texte.insererLien(titre: f.nom, adresse: ImageChoisie.cheminRelatif(de: o, depuis: dossier))
+            return
+        }
+        guard session.dansLeCoffre else {
+            f.oublierCopie()
+            erreurFichier = tr("Ce document est hors du coffre : un fichier ne peut pas y être lié. Déposez-le dans un document du coffre.")
+            return
+        }
+        let document = session.url
+        let racine = VaultStore.partage.resolveFolder()
+        Task {
+            let resultat = await Task.detached(priority: .userInitiated) {
+                defer { f.oublierCopie() }
+                return Result { try ImageChoisie.copierFichier(f.copie, nom: f.nom, ext: f.ext, aCoteDe: document, racine: racine) }
+            }.value
+            switch resultat {
+            case .success(let chemin): texte.insererLien(titre: f.nom, adresse: chemin)
+            case .failure(let e): erreurFichier = e.localizedDescription
+            }
+        }
     }
 
     /// Une image collée, déposée ou prise au presse-papiers : le choix « lien ou intégrée » ;
@@ -1675,6 +1713,8 @@ final class ControleurTexte: ObservableObject {
     let synchro = SynchroDefilement()
     /// Une image collée ou déposée dans le texte, qui attend le choix « lien ou intégrée ».
     var surImageRecue: ((ImageChoisie) -> Void)?
+    /// 1.7 : un autre fichier collé ou déposé (nil : il n'a pas pu être lu).
+    var surFichierRecu: ((FichierDepot?) -> Void)?
     /// « Décrire l'image… » choisi dans le menu contextuel du texte.
     var surDecrireImage: (() -> Void)?
     /// Une retouche choisie dans le menu contextuel du texte.
@@ -1828,6 +1868,19 @@ final class ControleurTexte: ObservableObject {
     func insererImage(legende: String, adresse: String) {
         guard let tv = vue else { return }
         insererBloc(tv, "![\(legende)](\(adresse))")
+    }
+
+    /// `[titre](adresse)` là où est le curseur, dans la phrase : séparé du mot ou du lien d'avant
+    /// par une espace (plusieurs fichiers déposés se suivent).
+    func insererLien(titre: String, adresse: String) {
+        guard let tv = vue, let r = tv.selectedTextRange else { return }
+        let ns = tv.text as NSString
+        let debut = tv.offset(from: tv.beginningOfDocument, to: r.start)
+        let titre = titre.replacingOccurrences(of: "[", with: "\\[").replacingOccurrences(of: "]", with: "\\]")
+        var md = "[\(titre)](\(adresse))"
+        if debut > 0, let avant = UnicodeScalar(ns.character(at: debut - 1)),
+           !CharacterSet.whitespacesAndNewlines.contains(avant) { md = " " + md }
+        tv.replace(r, withText: md)
     }
 
     // MARK: L'image du curseur
@@ -2129,6 +2182,8 @@ struct EditeurTexte: UIViewRepresentable {
         // par le choix « lien ou intégrée », pas dans le texte.
         let accepte = tv.pasteConfiguration ?? UIPasteConfiguration(forAccepting: NSString.self)
         accepte.addTypeIdentifiers(forAccepting: UIImage.self)
+        // 1.7 : et les fichiers (un PDF, un document Word, un autre .md), qui deviennent des liens.
+        accepte.addAcceptableTypeIdentifiers([UTType.data.identifier, UTType.fileURL.identifier])
         tv.pasteConfiguration = accepte
         tv.pasteDelegate = context.coordinator
         tv.textDropDelegate = context.coordinator
@@ -2330,6 +2385,14 @@ struct EditeurTexte: UIViewRepresentable {
         func textPasteConfigurationSupporting(_ textPasteConfigurationSupporting: any UITextPasteConfigurationSupporting,
                                               transform item: UITextPasteItem) {
             let p = item.itemProvider
+            if FichierDepose.estFichier(p) {
+                item.setNoResult()
+                let controleur = parent.controleur
+                FichierDepose.charger(p) { f in
+                    DispatchQueue.main.async { MainActor.assumeIsolated { controleur.surFichierRecu?(f) } }
+                }
+                return
+            }
             guard ImageRecue.estImage(p) else {
                 if depotExterieur, LienDepose.estLienWeb(p) {
                     LienDepose.markdown(p) { md in
@@ -2349,7 +2412,8 @@ struct EditeurTexte: UIViewRepresentable {
 
         func textDroppableView(_ textDroppableView: any UIView & UITextDroppable,
                                proposalForDrop drop: any UITextDropRequest) -> UITextDropProposal {
-            guard drop.dropSession.hasItemsConforming(toTypeIdentifiers: [UTType.image.identifier]) else {
+            guard drop.dropSession.hasItemsConforming(toTypeIdentifiers: [UTType.image.identifier])
+                    || Self.porteDesFichiers(drop.dropSession) else {
                 return drop.suggestedProposal
             }
             let p = UITextDropProposal(operation: .copy)
@@ -2362,9 +2426,15 @@ struct EditeurTexte: UIViewRepresentable {
                                willPerformDrop drop: any UITextDropRequest) {
             depotExterieur = drop.dropSession.localDragSession == nil
             guard let tv = textDroppableView as? UITextView,
-                  drop.dropSession.hasItemsConforming(toTypeIdentifiers: [UTType.image.identifier]),
+                  drop.dropSession.hasItemsConforming(toTypeIdentifiers: [UTType.image.identifier])
+                    || Self.porteDesFichiers(drop.dropSession),
                   let r = tv.textRange(from: drop.dropPosition, to: drop.dropPosition) else { return }
             tv.selectedTextRange = r
+        }
+
+        /// Un dépôt venu d'ailleurs qui porte au moins un fichier (pas une image).
+        private static func porteDesFichiers(_ session: any UIDropSession) -> Bool {
+            session.localDragSession == nil && session.items.contains { FichierDepose.estFichier($0.itemProvider) }
         }
 
         func textDroppableView(_ textDroppableView: any UIView & UITextDroppable,
