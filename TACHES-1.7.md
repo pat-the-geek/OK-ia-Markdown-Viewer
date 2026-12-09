@@ -985,6 +985,21 @@ MCP du coffre (TACHES-1.6.md, B et B bis) gagne des commandes qui agissent sur *
 dans l'éditeur**. L'assistant est la voix et le raisonnement ; md Viewer exécute, montre et garde la
 main. Option Analytic, sur le Mac (là où vit le serveur).
 
+**Premier outil d'écriture, fait le 9/12/2026** (Patrick : « Ajoute l'écriture au mcp », pour
+mettre le plan de test dans le coffre de l'iMac) : `mdviewer_create_document` (`title`, `content`)
+**ajoute** un nouveau document, rangé comme « Nouveau document » (`coffre md viewer/AAAA/MM/`,
+`EditionDocument.creerDansCoffre`). L'assistant ne choisit pas de chemin : les barres obliques du
+titre deviennent des espaces, pas de fichier caché, rien hors du coffre ; un nom pris devient
+« titre 2.md », aucun document n'est modifié, remplacé ni supprimé ; 5 Mo au plus. Coupé par défaut :
+Réglages › Assistants (MCP) › « Autoriser un assistant à ajouter des documents » (15 langues) ;
+`mdviewer_vault_info` dit `can_create_documents` et `read_only` (faux quand l'interrupteur est
+allumé) ; annotations MCP `readOnlyHint` et `idempotentHint` faux ; le document créé entre au
+journal. Essayé au simulateur contre le vrai serveur (port de test `OKIA_MCP_PORT`, Debug) : refus
+interrupteur coupé, création, « Essai MCP 2.md », titre piégé `../../.cache/x.md` → « cache x.md »
+dans le dossier du mois, titre ou contenu vides refusés, document relu aussitôt par
+`mdviewer_get_document`. **À faire avant la sortie** : le site (page MCP, confidentialité) dit
+« lecture seule » ; à réécrire, sur « publie ».
+
 **Deux chemins pour la même envie, au choix de l'utilisateur :**
 - **Parler à l'IA de l'appareil (1 quinquies)** : rien ne sort de l'appareil ; marche sur
   l'iPhone ; modèle plus petit.

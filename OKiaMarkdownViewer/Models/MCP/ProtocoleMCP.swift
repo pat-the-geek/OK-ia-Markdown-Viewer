@@ -124,24 +124,28 @@ enum MCP {
         static let ressourceIntrouvable = -32002
     }
 
-    /// La déclaration d'un outil, telle que `tools/list` la rend. Tous sont en lecture seule.
+    /// La déclaration d'un outil, telle que `tools/list` la rend.
     struct Outil: Sendable {
         var nom: String
         var titre: String
         var description: String
         var proprietes: [String: Champ]
         var requis: [String]
-        /// 1.6 : l'outil écrit (l'index de l'analyse, jamais un document) : `readOnlyHint` faux.
+        /// 1.6 : l'outil écrit (l'index de l'analyse ; depuis la 1.7, un nouveau document) :
+        /// `readOnlyHint` faux.
         var ecrit: Bool
+        /// 1.7 : rappeler l'outil refait la même chose (faux pour la création d'un document).
+        var idempotent: Bool
 
         init(_ nom: String, _ titre: String, _ description: String,
-             proprietes: [String: Champ] = [:], requis: [String] = [], ecrit: Bool = false) {
+             proprietes: [String: Champ] = [:], requis: [String] = [], ecrit: Bool = false, idempotent: Bool = true) {
             self.nom = nom
             self.titre = titre
             self.description = description
             self.proprietes = proprietes
             self.requis = requis
             self.ecrit = ecrit
+            self.idempotent = idempotent
         }
 
         var declaration: [String: Any] {
@@ -150,10 +154,11 @@ enum MCP {
                 "title": titre,
                 "description": description,
                 "inputSchema": ["type": "object", "properties": proprietes.mapValues(\.json), "required": requis] as [String: Any],
-                // Les annotations MCP : rien ne s'efface, rien ne sort du coffre ; seul
-                // mdviewer_run_analysis écrit, son propre index.
+                // Les annotations MCP : rien ne s'efface, rien ne sort du coffre ; écrivent
+                // mdviewer_run_analysis (son propre index) et mdviewer_create_document (un document
+                // nouveau, jamais à la place d'un autre).
                 "annotations": ["title": titre, "readOnlyHint": !ecrit, "destructiveHint": false,
-                                "idempotentHint": true, "openWorldHint": false] as [String: Any],
+                                "idempotentHint": idempotent, "openWorldHint": false] as [String: Any],
             ]
         }
     }

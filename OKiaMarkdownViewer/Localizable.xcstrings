@@ -124137,6 +124137,291 @@
           }
         }
       }
+    },
+    "Autoriser un assistant à ajouter des documents": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser un assistant à ajouter des documents"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow an assistant to add documents"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einem Assistenten erlauben, Dokumente hinzuzufügen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir que un asistente añada documentos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consenti a un assistente di aggiungere documenti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスタントによる書類の追加を許可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어시스턴트가 문서를 추가하도록 허용"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许助理添加文稿"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir que um assistente adicione documentos"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een assistent toestaan documenten toe te voegen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить ассистенту добавлять документы"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дозволити асистентові додавати документи"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir asistanın belge eklemesine izin ver"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép trợ lý thêm tài liệu"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहायक को दस्तावेज़ जोड़ने दें"
+          }
+        }
+      }
+    },
+    "Un assistant peut alors ajouter un nouveau document au coffre, quand vous le lui demandez (mdviewer_create_document). Il est rangé comme « Nouveau document », dans le dossier du mois. Aucun document existant n’est modifié, remplacé ni supprimé.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un assistant peut alors ajouter un nouveau document au coffre, quand vous le lui demandez (mdviewer_create_document). Il est rangé comme « Nouveau document », dans le dossier du mois. Aucun document existant n’est modifié, remplacé ni supprimé."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An assistant can then add a new document to the vault when you ask it to (mdviewer_create_document). It is filed like “New Document”, in the month’s folder. No existing document is modified, replaced or deleted."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Assistent kann dann auf Ihre Bitte ein neues Dokument zur Ablage hinzufügen (mdviewer_create_document). Es wird wie „Neues Dokument“ im Ordner des Monats abgelegt. Kein vorhandenes Dokument wird geändert, ersetzt oder gelöscht."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un asistente podrá añadir un documento nuevo al archivo cuando se lo pida (mdviewer_create_document). Se guarda como «Nuevo documento», en la carpeta del mes. Ningún documento existente se modifica, sustituye ni elimina."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un assistente può allora aggiungere un nuovo documento all’archivio quando glielo chiedi (mdviewer_create_document). Viene archiviato come «Nuovo documento», nella cartella del mese. Nessun documento esistente viene modificato, sostituito o eliminato."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依頼すると、アシスタントは保管庫に新しい書類を追加できます（mdviewer_create_document）。「新規書類」と同じく、その月のフォルダに保存されます。既存の書類が変更、置き換え、削除されることはありません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "요청하면 어시스턴트가 보관함에 새 문서를 추가할 수 있습니다(mdviewer_create_document). '새 문서'처럼 해당 월의 폴더에 저장됩니다. 기존 문서는 수정, 대체 또는 삭제되지 않습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你提出请求时，助理可以向资料库添加新文稿（mdviewer_create_document）。它会像“新建文稿”一样存放在当月的文件夹中。不会修改、替换或删除任何现有文稿。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um assistente poderá adicionar um novo documento ao cofre quando você pedir (mdviewer_create_document). Ele é guardado como “Novo documento”, na pasta do mês. Nenhum documento existente é modificado, substituído ou apagado."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een assistent kan dan op uw verzoek een nieuw document aan de kluis toevoegen (mdviewer_create_document). Het wordt bewaard zoals ‘Nieuw document’, in de map van de maand. Geen bestaand document wordt gewijzigd, vervangen of verwijderd."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ассистент сможет по вашей просьбе добавить новый документ в хранилище (mdviewer_create_document). Он сохраняется как «Новый документ», в папке месяца. Существующие документы не изменяются, не заменяются и не удаляются."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Асистент зможе на ваше прохання додати новий документ до сховища (mdviewer_create_document). Він зберігається як «Новий документ», у теці місяця. Наявні документи не змінюються, не замінюються й не видаляються."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir asistan, siz istediğinizde kasaya yeni bir belge ekleyebilir (mdviewer_create_document). Belge, “Yeni Belge” gibi ayın klasörüne kaydedilir. Mevcut hiçbir belge değiştirilmez, yerine konmaz veya silinmez."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi bạn yêu cầu, trợ lý có thể thêm tài liệu mới vào kho (mdviewer_create_document). Tài liệu được lưu như “Tài liệu mới”, trong thư mục của tháng. Không tài liệu hiện có nào bị sửa, thay thế hay xóa."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके कहने पर सहायक वॉल्ट में नया दस्तावेज़ जोड़ सकता है (mdviewer_create_document)। यह “नया दस्तावेज़” की तरह महीने के फ़ोल्डर में रखा जाता है। किसी मौजूदा दस्तावेज़ को न बदला जाता है, न उसकी जगह कुछ रखा जाता है, न उसे हटाया जाता है।"
+          }
+        }
+      }
+    },
+    "Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, puisque vous l’autorisez plus bas, y ajouter un nouveau document. Rien n’est modifié ni supprimé, sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, puisque vous l’autorisez plus bas, y ajouter un nouveau document. Rien n’est modifié ni supprimé, sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot or another assistant read your vault through MCP: search, read a document, the entities; and, since you allow it below, add a new document to it. Nothing is modified or deleted, on this Mac only, with a token. md Viewer sends nothing; the assistant you connect does the work, while md Viewer is open."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot oder ein anderer Assistent lesen Ihre Ablage über MCP: suchen, ein Dokument lesen, die Entitäten; und, da Sie es unten erlauben, ein neues Dokument hinzufügen. Nichts wird geändert oder gelöscht, nur auf diesem Mac, mit einem Token. md Viewer sendet nichts; es handelt der Assistent, den Sie verbinden, solange md Viewer geöffnet ist."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot u otro asistente leen su archivo por MCP: buscar, leer un documento, las entidades; y, como usted lo permite más abajo, añadir un documento nuevo. No se modifica ni elimina nada, solo en este Mac, con un token. md Viewer no envía nada; actúa el asistente que usted conecta, mientras md Viewer esté abierto."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot o un altro assistente leggono il tuo archivio tramite MCP: cercare, leggere un documento, le entità; e, poiché lo consenti più sotto, aggiungere un nuovo documento. Nulla viene modificato o eliminato, solo su questo Mac, con un token. md Viewer non invia nulla; agisce l’assistente che colleghi, finché md Viewer è aperto."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude、Codex、Copilot などのアシスタントが MCP で保管庫を読みます（検索、書類の閲覧、エンティティ）。下で許可しているため、新しい書類の追加もできます。変更や削除は行われません。この Mac のみ、トークンが必要です。md Viewer は何も送信しません。md Viewer を開いている間、接続したアシスタントが操作します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot 등 어시스턴트가 MCP로 보관함을 읽습니다: 검색, 문서 읽기, 엔터티. 아래에서 허용했으므로 새 문서를 추가할 수도 있습니다. 수정이나 삭제는 없으며, 이 Mac에서만, 토큰이 필요합니다. md Viewer는 아무것도 보내지 않으며, md Viewer가 열려 있는 동안 연결한 어시스턴트가 작업합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude、Codex、Copilot 或其他助手通过 MCP 读取您的资料库：搜索、阅读文档、实体；由于您在下方允许，还可以添加新文档。不会修改或删除任何内容，仅限这台 Mac，需要令牌。md Viewer 不发送任何内容；在 md Viewer 打开期间，由您连接的助手操作。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot ou outro assistente leem seu cofre por MCP: pesquisar, ler um documento, as entidades; e, como você permite abaixo, adicionar um novo documento. Nada é modificado ou apagado, apenas neste Mac, com um token. O md Viewer não envia nada; quem age é o assistente que você conecta, enquanto o md Viewer estiver aberto."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot of een andere assistent lezen uw kluis via MCP: zoeken, een document lezen, de entiteiten; en, omdat u het hieronder toestaat, een nieuw document toevoegen. Niets wordt gewijzigd of verwijderd, alleen op deze Mac, met een token. md Viewer verstuurt niets; de assistent die u koppelt handelt, zolang md Viewer open is."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot или другой ассистент читают ваше хранилище через MCP: поиск, чтение документа, сущности; а поскольку вы разрешили это ниже, — и добавление нового документа. Ничего не изменяется и не удаляется, только на этом Mac, с токеном. md Viewer ничего не отправляет; действует подключённый вами ассистент, пока md Viewer открыт."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot або інший асистент читають ваше сховище через MCP: пошук, читання документа, сутності; а оскільки ви дозволили це нижче, — і додавання нового документа. Нічого не змінюється й не видаляється, лише на цьому Mac, з токеном. md Viewer нічого не надсилає; діє підключений вами асистент, поки md Viewer відкритий."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot veya başka bir asistan kasanızı MCP ile okur: arama, belge okuma, varlıklar; aşağıda izin verdiğiniz için yeni bir belge de ekleyebilir. Hiçbir şey değiştirilmez veya silinmez, yalnızca bu Mac’te, bir belirteçle. md Viewer hiçbir şey göndermez; md Viewer açıkken bağladığınız asistan işlem yapar."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot hoặc trợ lý khác đọc kho của bạn qua MCP: tìm kiếm, đọc tài liệu, các thực thể; và vì bạn cho phép ở bên dưới, có thể thêm tài liệu mới. Không gì bị sửa hay xóa, chỉ trên máy Mac này, cần mã. md Viewer không gửi gì; trợ lý bạn kết nối sẽ thực hiện, khi md Viewer đang mở."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Claude, Codex, Copilot या कोई अन्य सहायक MCP के ज़रिए आपका वॉल्ट पढ़ते हैं: खोज, दस्तावेज़ पढ़ना, एंटिटी; और चूँकि आपने नीचे अनुमति दी है, नया दस्तावेज़ जोड़ना भी। कुछ भी बदला या हटाया नहीं जाता, केवल इस Mac पर, टोकन के साथ। md Viewer कुछ नहीं भेजता; md Viewer खुला रहने तक आपका जोड़ा सहायक काम करता है।"
+          }
+        }
+      }
     }
   }
 }

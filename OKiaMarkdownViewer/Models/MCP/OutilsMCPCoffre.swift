@@ -8,14 +8,22 @@ import Foundation
 /// document, pour qu'un assistant cite ses sources.
 ///
 /// **Seuls les documents que le coffre liste se lisent** : un chemin qui n'y est pas (`..`, un
-/// fichier caché, hors du coffre) est refusé. Aucun outil n'écrit, n'efface ni ne fait de requête
-/// réseau ; aucun ne lance Apple Intelligence pour le compte d'un assistant.
+/// fichier caché, hors du coffre) est refusé. Aucun outil n'efface, ne modifie un document ni ne fait
+/// de requête réseau ; aucun ne lance Apple Intelligence pour le compte d'un assistant.
+///
+/// 1.7 (Patrick, 9/12/2026 : « Ajoute l'écriture au mcp ») : `mdviewer_create_document` AJOUTE un
+/// document, si l'utilisateur l'autorise (Réglages › Assistants (MCP), coupé par défaut). Il le range
+/// comme « Nouveau document » (`coffre md viewer/AAAA/MM/`, `EditionDocument.creerDansCoffre`) : pas
+/// de chemin choisi par l'assistant, donc rien hors du coffre, et un fichier du même nom n'est jamais
+/// remplacé (« titre 2.md »).
 @MainActor
 enum OutilsMCPCoffre {
 
     static let presentation = """
-        md Viewer — le coffre de documents Markdown de l'utilisateur, sur ce Mac. LECTURE SEULE : aucun outil \
-        ne modifie, ne déplace ni ne supprime.
+        md Viewer — le coffre de documents Markdown de l'utilisateur, sur ce Mac. Aucun outil ne modifie, \
+        ne déplace ni ne supprime un document. Seul mdviewer_create_document en ajoute un nouveau, si \
+        l'utilisateur l'autorise (`can_create_documents` dans mdviewer_vault_info) ; ne l'appeler que \
+        quand l'utilisateur demande de mettre un document dans son coffre.
 
         Commencer par mdviewer_vault_info, puis mdviewer_search ou mdviewer_list_documents. Lire un long \
         document par sections : mdviewer_get_outline, puis mdviewer_get_document avec `section`.
@@ -136,6 +144,11 @@ enum OutilsMCPCoffre {
                                "folder": .texte("Avec scope: folder, un dossier depuis la racine du coffre."),
                                "wait_seconds": .entier("Attendre la fin jusqu'à ce délai, de 0 à 60 secondes, avant de répondre.", defaut: 0)],
                   ecrit: true),
+        MCP.Outil("mdviewer_create_document", "Ajouter un document au coffre",
+                  "Ajoute un NOUVEAU document Markdown au coffre, à la demande de l'utilisateur, si md Viewer l'autorise (can_create_documents dans mdviewer_vault_info). Il est rangé comme « Nouveau document » dans md Viewer : coffre md viewer/AAAA/MM/<title>.md. Un document existant n'est jamais modifié ni remplacé : un nom déjà pris devient « <title> 2.md ». Rend le `path` et l'`uri` du document créé. En-tête YAML conseillé : `titre` et `date` (AAAA-MM-JJ). Un SVG en clair : racine width=\"100%\" sans height.",
+                  proprietes: ["title": .texte("Le titre, qui donne le nom du fichier (sans « .md »)."),
+                               "content": .texte("Le document entier, en Markdown (5 Mo au plus).")],
+                  requis: ["title", "content"], ecrit: true, idempotent: false),
         MCP.Outil("mdviewer_get_entity", "Fiche d'une entité",
                   "Une entité : son genre, sa description, son identifiant Wikidata, sa première et sa dernière apparition, ses documents et les noms qui l'accompagnent le plus souvent.",
                   proprietes: ["name": .texte("Le nom de l'entité."),
@@ -176,6 +189,8 @@ enum OutilsMCPCoffre {
         case "mdviewer_vault_stats": return (await statistiques(vault, a), nil)
         case "mdviewer_list_entities": return (await listerEntites(vault, a), nil)
         case "mdviewer_get_entity": return (await entite(a), nil)
+        // Le journal garde le document créé, comme un document lu.
+        case "mdviewer_create_document": return await creerDocument(vault, a)
         case "mdviewer_list_annotations":
             // Un seul document demandé, et trouvé : il entre au journal.
             let chemin = a["path"]?.texteOuNil
@@ -195,7 +210,9 @@ enum OutilsMCPCoffre {
             "network_share": vault.reseau,
             "unreachable": vault.injoignable,
             "truncated": vault.tronque,
-            "read_only": true,
+            "read_only": !ajoutAutorise,
+            // 1.7 : un assistant peut-il ajouter un document (mdviewer_create_document).
+            "can_create_documents": ajoutAutorise && vault.hasFolder,
             // Pour reconnaître un client qui garde une ancienne liste d'outils (recette MCP du
             // 1/12/2026 : 12 outils vus, ceux du build 194, pour 19 servis).
             "app_version": ServeurMCPCoffre.versionApp,
@@ -211,7 +228,7 @@ enum OutilsMCPCoffre {
         r["search_index"] = recherche
         // 1.6 : l'état de l'analyse, à la place de « entities_note » ; et ce que le serveur écrit.
         r["analysis"] = await blocAnalyse(vault)
-        r["writes"] = ["index d'analyse"]
+        r["writes"] = ajoutAutorise ? ["index d'analyse", "nouveaux documents"] : ["index d'analyse"]
         // Ce qui est exclu se dit ; ce qui est masqué, jamais (seulement qu'un masquage s'applique).
         // Toujours dit, même vide : un assistant sait qu'aucun dossier n'est exclu.
         let exclus = ProtectionAssistants.dossiersExclus
@@ -219,6 +236,62 @@ enum OutilsMCPCoffre {
                            "excluded_documents": vault.reports.filter { ProtectionAssistants.exclu($0) }.count,
                            "masking": ProtectionAssistants.masquageActif] as [String: Any]
         return MCP.contenu(r)
+    }
+
+    // MARK: - Ajouter un document (1.7)
+
+    /// L'interrupteur « Autoriser un assistant à ajouter des documents », coupé par défaut.
+    static let cleAjoutDocuments = "okia.mcp.ajoutDocuments"
+    static var ajoutAutorise: Bool { UserDefaults.standard.bool(forKey: cleAjoutDocuments) }
+    /// 5 Mo : un document illustré, pas un dépôt de fichiers.
+    static let tailleMaxAjout = 5_000_000
+
+    private static func creerDocument(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
+        guard ajoutAutorise else {
+            return (MCP.erreurOutil("md Viewer n'autorise pas un assistant à ajouter des documents. L'utilisateur l'active dans md Viewer : Réglages › Assistants (MCP) › « Autoriser un assistant à ajouter des documents »."), nil)
+        }
+        guard vault.hasFolder else { return (MCP.erreurOutil("Aucun coffre n'est choisi dans md Viewer."), nil) }
+        // Un titre d'une ligne, sans point au début (un fichier caché) : il devient le nom du fichier.
+        // Ni dossier ni chemin : les barres obliques deviennent des espaces.
+        var titre = (a["title"]?.texteOuNil ?? "")
+            .components(separatedBy: .newlines).joined(separator: " ")
+            .replacingOccurrences(of: "/", with: " ").replacingOccurrences(of: "\\", with: " ")
+            .split(separator: " ", omittingEmptySubsequences: true).joined(separator: " ")
+        while let p = titre.first, p == "." || p == " " { titre.removeFirst() }
+        titre = String(titre.prefix(120)).trimmingCharacters(in: .whitespaces)
+        if titre.lowercased().hasSuffix(".md") { titre = String(titre.dropLast(3)).trimmingCharacters(in: .whitespaces) }
+        guard !titre.isEmpty else { return (MCP.erreurOutil("Paramètre « title » manquant."), nil) }
+        let contenu = a["content"]?.texteOuNil ?? ""
+        guard !contenu.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            return (MCP.erreurOutil("Paramètre « content » manquant."), nil)
+        }
+        guard contenu.utf8.count <= tailleMaxAjout else {
+            return (MCP.erreurOutil("Le document dépasse 5 Mo : il n'a pas été ajouté."), nil)
+        }
+        let texte = contenu.hasSuffix("\n") ? contenu : contenu + "\n"
+        let r = await Task.detached(priority: .userInitiated) { () -> Result<String, Error> in
+            Result {
+                let u = try EditionDocument.creerDansCoffre(titre: titre, texte: texte)
+                guard let racine = RangementDocuments.racineCoffre() else { throw RangementDocuments.ErreurCoffre.aucun }
+                let base = racine.standardizedFileURL.resolvingSymlinksInPath().path
+                let chemin = u.standardizedFileURL.resolvingSymlinksInPath().path
+                guard chemin.hasPrefix(base + "/") else { throw RangementDocuments.ErreurCoffre.injoignable }
+                return String(chemin.dropFirst(base.count + 1))
+            }
+        }.value
+        switch r {
+        case .failure(let e): return (MCP.erreurOutil(e.localizedDescription), nil)
+        case .success(let chemin):
+            vault.refresh()
+            return (MCP.contenu([
+                "created": true,
+                "path": chemin,
+                "title": titre,
+                "uri": uri(chemin),
+                "bytes": texte.utf8.count,
+                "note": "Ajouté au coffre. Il apparaît dans md Viewer dans quelques secondes ; un document existant n'a pas été touché.",
+            ]), chemin)
+        }
     }
 
     static func chemin(_ r: VaultReport) -> String { r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name }

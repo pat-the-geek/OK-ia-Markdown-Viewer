@@ -31,7 +31,13 @@ import Combine
 @MainActor
 final class ServeurMCPCoffre: ObservableObject {
     static let partage = ServeurMCPCoffre()
-    static let port: UInt16 = 5287
+    static let port: UInt16 = {
+        #if DEBUG
+        // OKIA_MCP_PORT : un autre port au simulateur, quand le md Viewer du Mac tient déjà 5287.
+        if let p = ProcessInfo.processInfo.environment["OKIA_MCP_PORT"].flatMap(UInt16.init) { return p }
+        #endif
+        return 5287
+    }()
     static let cleReglage = "okia.mcp.actif"
     /// Les assistants aussi par Tailscale, pas seulement de ce Mac.
     static let cleTailscale = "okia.mcp.tailscale"
