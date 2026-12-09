@@ -1194,9 +1194,10 @@ Patrick, le 7/12/2026 : « Reporter à la 1.7 ». La 1.6 écrit `AGENTS.md` dans
 coupé par défaut, popover des réglages du coffre ; TACHES-1.6.md, « Le coffre ouvert à vos
 assistants », point A) ; il n'a été vu qu'au simulateur iPad, sur un coffre d'essai.
 
-- [ ] **Ouvrir le dossier du coffre dans Claude Code, Codex et VS Code** et voir si chacun lit
+- [x] **Ouvrir le dossier du coffre dans Claude Code, Codex et VS Code** et voir si chacun lit
       `AGENTS.md` et s'en sert (où sont les documents, les annotations, les diaporamas).
-- [ ] **Voir le réglage à l'écran** (popover des réglages du coffre), et la mise à jour du fichier
+      Patrick, 9/12/2026 : « agents.md cela fonctionne ».
+- [x] **Voir le réglage à l'écran** (popover des réglages du coffre), et la mise à jour du fichier
       après une annotation posée à l'écran.
 
 ---
