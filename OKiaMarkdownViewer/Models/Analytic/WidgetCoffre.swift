@@ -37,6 +37,8 @@ enum WidgetCoffre {
         let i = InstantaneCoffre(maj: Date(), depuis: depuis, nouveaux: arrives.count,
                                  titres: arrives.prefix(3).map(\.nom), noms: Array(noms.prefix(4)),
                                  suivis: suivis)
-        if i.ecrire() { WidgetCenter.shared.reloadAllTimelines() }
+        if i.ecrire() { WidgetCenter.shared.reloadTimelines(ofKind: "PointSemaine") }
+        // 1.7 : les widgets du dernier document ajouté et des récents suivent les mêmes moments.
+        WidgetDocuments.publier()
     }
 }

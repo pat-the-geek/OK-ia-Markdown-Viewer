@@ -197,5 +197,7 @@ final class RecentFilesStore: ObservableObject {
         if let data = try? JSONEncoder().encode(items) {
             UserDefaults.standard.set(data, forKey: key)
         }
+        // 1.7 : le widget des documents récents.
+        WidgetDocuments.publier()
     }
 }

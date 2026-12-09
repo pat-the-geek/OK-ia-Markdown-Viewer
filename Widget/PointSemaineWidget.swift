@@ -6,7 +6,13 @@ import WidgetKit
 /// L'app l'écrit (`InstantaneCoffre`) après chaque analyse du coffre ; le toucher ouvre l'analyse.
 @main
 struct WidgetsMdViewer: WidgetBundle {
-    var body: some Widget { PointSemaineWidget() }
+    var body: some Widget {
+        PointSemaineWidget()
+        // 1.7 (2 bis) : `DocumentsWidgets.swift`.
+        DernierAjouteWidget()
+        DocumentsRecentsWidget()
+        RechercheCoffreControle()
+    }
 }
 
 struct EntreeCoffre: TimelineEntry {

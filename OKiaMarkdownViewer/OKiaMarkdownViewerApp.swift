@@ -212,6 +212,8 @@ final class DocumentStore: ObservableObject {
     /// mdviewer://coffre/<chemin>[#section] — un document du coffre (1.6, `LiensCoffre`)
     /// mdviewer://entite/<qid ou nom>       — la fiche d'une entité de l'analyse du coffre (1.6)
     /// mdviewer://relier?h=…&p=…&j=…&n=…&m=… — le code QR d'un Mac fournisseur (1.6, `ClientMac`)
+    /// mdviewer://recherche                 — la recherche du coffre (1.7, Centre de contrôle)
+    /// mdviewer://recent?id=<uuid>          — un document récent (1.7, widget des récents)
     private func handleScheme(_ url: URL) {
         guard let comps = URLComponents(url: url, resolvingAgainstBaseURL: false) else {
             errorMessage = tr("Lien invalide."); return
@@ -232,6 +234,16 @@ final class DocumentStore: ObservableObject {
         // 1.6 : le widget du point de la semaine ouvre l'analyse du coffre.
         case "analyse":
             NotificationCenter.default.post(name: .okiaAnalyseCoffre, object: self)
+        // 1.7 (2 bis) : la commande « Rechercher dans le coffre » du Centre de contrôle.
+        case "recherche":
+            NotificationCenter.default.post(name: .okiaRechercheCoffre, object: self)
+        // 1.7 (2 bis) : le widget des documents récents rouvre l'un d'eux.
+        case "recent":
+            if let s = value("id"), let id = UUID(uuidString: s), let item = recents.items.first(where: { $0.id == id }) {
+                openRecent(item)
+            } else {
+                errorMessage = tr("Ce fichier n’est plus accessible.")
+            }
         case "entite":
             let cle = comps.path.trimmingCharacters(in: CharacterSet(charactersIn: "/ "))
             if cle.isEmpty { errorMessage = tr("Lien invalide.") } else { entiteDemandee = cle }

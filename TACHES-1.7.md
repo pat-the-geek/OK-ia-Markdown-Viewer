@@ -17,7 +17,7 @@ politique de confidentialité sont à réécrire avant de la livrer.
 | Version | Thème | Contenu |
 |---|---|---|
 | 1.6 | Le coffre ouvert à vos assistants | revue le 13/11/2026 : un coffre qui s'explique (`AGENTS.md`), un serveur MCP sur Mac, « Envoyer à un assistant », puis l'interrogation sur l'appareil (TACHES-1.6.md) |
-| 1.7 | Écrire | l'éditeur de documents (1), l'éditeur de présentations (1 bis, avec six idées reprises d'iA Presenter), écrire avec l'IA de l'appareil (1 ter), des diagrammes sur demande (1 quater), parler à l'IA (1 quinquies), piloter l'éditeur par MCP depuis Claude ou Codex (1 sexies), les modèles (2), deux widgets et une commande du Centre de contrôle reportés de la 1.6 (2 bis), l'essai d'`AGENTS.md` dans les assistants (2 ter) ; ~~comparer deux versions (3)~~ avancé à la 1.6 |
+| 1.7 | Écrire | l'éditeur de documents (1), l'éditeur de présentations (1 bis, avec six idées reprises d'iA Presenter), écrire avec l'IA de l'appareil (1 ter), des diagrammes sur demande (1 quater), parler à l'IA (1 quinquies), piloter l'éditeur par MCP depuis Claude ou Codex (1 sexies), les modèles (2), deux widgets (dernier document ajouté, documents récents) et une commande du Centre de contrôle reportés de la 1.6 (2 bis), l'essai d'`AGENTS.md` dans les assistants (2 ter) ; ~~comparer deux versions (3)~~ avancé à la 1.6 |
 | 1.8 | Le coffre qui veille | étiquettes (4) ; ~~liens entre documents (5), surveiller un nom (6), frise (7), réseau des entités (8)~~ avancés à la 1.6 |
 
 **29/11/2026** : les points 3, 5, 6, 7 et 8 passent à la 1.6 (Patrick : « Ajoute tous dans 1.6 »,
@@ -1155,12 +1155,23 @@ Patrick, le 6/12/2026 : « reporte pour la prochaine version ». La 1.6 livre le
 semaine » (`Widget/PointSemaineWidget.swift`, TACHES-1.6.md point 10) ; le reste de la case
 « Widgets et contrôles » de la 1.6 vient ici, dans la même extension `Widget` :
 
-- [ ] **Un widget du dernier rapport fornews** : son titre, sa date et ses premières lignes ; un
-      appui l'ouvre dans md Viewer.
-- [ ] **Un widget des documents récents** : les derniers documents ouverts, avec leur aperçu ; un
-      appui sur l'un l'ouvre.
-- [ ] **La recherche dans le coffre depuis le Centre de contrôle** : une commande (`ControlWidget`)
-      qui ouvre md Viewer sur la recherche du coffre.
+- [x] **Un widget du dernier document ajouté dans le coffre** (Patrick, 9/12/2026 : « pas le
+      widget du dernier rapport fornews mais le widget du dernier document ajouté dans le coffre ») :
+      son titre, ses premières lignes, sa date ; un appui l'ouvre (`mdviewer://coffre/…`). Petit et
+      moyen. « Ajouté » = un chemin que l'app n'avait encore jamais vu dans le coffre (UserDefaults
+      `okia.widget.documentsConnus`) ; la première fois, le plus récemment modifié. En mode client
+      du Mac, la liste du Mac relié.
+- [x] **Un widget des documents récents** : les derniers documents ouverts ; un appui sur l'un
+      l'ouvre (`mdviewer://recent?id=`, ou `mdviewer://open?url=` pour un document distant). Petit,
+      moyen (3) et grand (5, avec un extrait). Un document disparu est signalé et retiré de la liste.
+- [x] **La recherche dans le coffre depuis le Centre de contrôle** : `RechercheCoffreControle`
+      (`ControlWidget`) ouvre `mdviewer://recherche`, comme le bouton loupe de l'accueil : sans
+      l'option Analytic, c'est l'offre Analytic qui s'ouvre.
+
+L'app publie un instantané (`InstantaneDocuments`, `md-viewer-documents.json` dans le groupe
+d'apps, aperçus JPEG dans `md-viewer-vignettes`) à chaque changement des récents ou du coffre ; le
+widget ne fait que le lire. Vérifié au simulateur le 9/12/2026 (galerie de widgets, appuis, liens) ;
+reste à voir la commande sur un vrai appareil et les widgets sur Mac.
 
 ### 2 ter. AGENTS.md essayé dans les assistants — reporté de la 1.6 (7/12/2026)
 

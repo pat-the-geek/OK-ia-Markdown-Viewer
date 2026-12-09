@@ -219,6 +219,7 @@ targets:
     sources:
       - path: Widget
       - path: OKiaMarkdownViewer/Models/Analytic/InstantaneCoffre.swift
+      - path: OKiaMarkdownViewer/Models/InstantaneDocuments.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ch.ok-ia.markdownviewer.widget
