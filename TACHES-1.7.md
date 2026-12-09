@@ -392,8 +392,23 @@ voir TACHES-1.8.md.
   (`localspeechrecognition` invalidé, aucun format audio) ; le téléchargement du modèle de langue ;
   **PCC en option** (voir ci-dessous) ; « Intégrer » une
   adresse web et « Fichiers… » ; regarder Texte coloré et Solarized de près ; essais sur iPad
-  (clavier matériel) et sur Mac ; l'aperçu met quelques secondes à rendre un document de 2 Mo ;
-  une image web cassée laisse son bouton d'agrandissement flotter dans l'aperçu.
+  (clavier matériel) et sur Mac ; ~~l'aperçu met quelques secondes à rendre un document de 2 Mo~~ ;
+  ~~une image web cassée laisse son bouton d'agrandissement flotter dans l'aperçu~~ (les deux
+  corrigés le 9/12/2026, voir ci-dessous).
+- **Deux défauts de l'aperçu corrigés** (9/12/2026) :
+  - **une image cassée** part avec son enveloppe et son bouton ⤢ (`dropBrokenImage`, `render.js`) :
+    retirée seule depuis que le bouton l'enveloppe, elle laissait le bouton flotter. Vu dans le
+    moteur de rendu : image seule sur sa ligne (paragraphe et légende retirés) et image au milieu
+    d'une ligne ;
+  - **un document illustré de 2 Mo** : les images `data:` partent à la page une seule fois
+    (`window.__okiaImages`, clé SHA-256), le texte n'en porte que la clé
+    (`okia-image-embarquee:g…`, remplacée par `imagesRetenues` une fois le texte rendu) ; à chaque
+    pause de la frappe, quelques kilo-octets au lieu de 2 Mo. La page ne garde que les images du
+    document affiché. Le repérage des `data:` (`TexteEditable.replier`) cherche les fins
+    d'adresse par `rangeOfCharacter`, plus caractère par caractère ; tout ce travail se fait hors
+    du fil principal. Mesuré au simulateur (Debug) : l'envoi à la page passe de 0,11 s à 0,008 s
+    par frappe, le fil principal n'est plus retenu ; la photo reste affichée, le fichier enregistré
+    garde son image. Tests du rendu : 43.
 - **« Nouveau document » : où le ranger** (Patrick, 8/12/2026 : « on doit pouvoir indiquer où on
   le stocke ») — un sous-menu du bouton dossier : « Dans le coffre » (au mois en cours, comme
   avant) ou « Ailleurs (Fichiers)… », un dossier choisi dans Fichiers (iCloud Drive, Sur l'iPad,

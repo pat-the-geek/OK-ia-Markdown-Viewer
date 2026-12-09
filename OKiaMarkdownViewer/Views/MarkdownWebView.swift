@@ -1,5 +1,6 @@
 import SwiftUI
 import WebKit
+import CryptoKit
 
 /// A diagram the user tapped, ready to be shown full-screen.
 struct TappedDiagram: Identifiable, Equatable {
@@ -126,11 +127,15 @@ struct MarkdownWebView: UIViewRepresentable {
         var loadedFilename: String?
         /// L'option Analytic telle que la page la connaît.
         var analytic: Bool?
+        /// Les images `data:` déjà confiées à la page (`window.__okiaImages`), par clé : remise à zéro
+        /// quand la page se charge.
+        var imagesEnvoyees: Set<String> = []
 
         init(_ parent: MarkdownWebView) { self.parent = parent }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             pageReady = true
+            imagesEnvoyees = []
             renderCurrentDocument()
         }
 
@@ -177,25 +182,54 @@ struct MarkdownWebView: UIViewRepresentable {
             loadedFilename = doc.filename
             // 1.7 : les images rangées à côté du document (`images/photo.jpg`) — la page ne lit que
             // ses propres fichiers. Lues hors du fil principal, passées en `data:` le temps du rendu.
-            if let source = doc.sourceURL, source.isFileURL,
-               doc.text.contains("![") || doc.text.range(of: "<img", options: .caseInsensitive) != nil {
-                let texte = doc.text
-                let racine = MainActor.assumeIsolated { VaultStore.partage.resolveFolder() }
-                let id = doc.id
-                Task { @MainActor [weak self] in
-                    let rendu = await Task.detached(priority: .userInitiated) {
-                        ImagesLocales.integrer(texte, source: source, racine: racine)
-                    }.value
-                    guard let self, self.loadedDocumentID == id else { return }
-                    self.rendre(rendu ?? texte, nom: doc.filename)
-                }
+            let source = doc.sourceURL.flatMap { $0.isFileURL ? $0 : nil }
+            let illustre = doc.text.contains("![") || doc.text.range(of: "<img", options: .caseInsensitive) != nil
+            let aCote = parent.showsHeader && doc.text.contains("data:")
+            guard (source != nil && illustre) || aCote else {
+                rendre(doc.text, images: [:], nom: doc.filename)
                 return
             }
-            rendre(doc.text, nom: doc.filename)
+            let texte = doc.text
+            let racine = source == nil ? nil : MainActor.assumeIsolated { VaultStore.partage.resolveFolder() }
+            let id = doc.id
+            // Tout le travail sur le texte, hors du fil principal : la frappe dans l'éditeur n'attend
+            // jamais l'aperçu.
+            Task { @MainActor [weak self] in
+                let pret = await Task.detached(priority: .userInitiated) { () -> (texte: String, images: [String: String]) in
+                    var t = texte
+                    if let source, illustre, let r = ImagesLocales.integrer(texte, source: source, racine: racine) { t = r }
+                    return aCote ? Self.imagesDeCote(t) : (t, [:])
+                }.value
+                guard let self, self.loadedDocumentID == id else { return }
+                self.rendre(pret.texte, images: pret.images, nom: doc.filename)
+            }
         }
 
-        private func rendre(_ texte: String, nom: String) {
+        /// 1.7 — Les images `data:` mises de côté : chacune devient une clé dans le texte
+        /// (`okia-image-embarquee:g…`, que `render.js` remplace par l'image une fois le texte rendu),
+        /// et part à la page une seule fois (`rendre`). Un document illustré de 2 Mo ne passe plus en
+        /// entier à chaque pause de la frappe dans l'éditeur : seul son texte, quelques kilo-octets.
+        nonisolated static func imagesDeCote(_ texte: String) -> (texte: String, images: [String: String]) {
+            guard !texte.contains("⟦image ") else { return (texte, [:]) }
+            let (plie, adresses) = TexteEditable.replier(texte)
+            guard !adresses.isEmpty else { return (texte, [:]) }
+            var corps = plie
+            var images: [String: String] = [:]
+            for (marque, adresse) in adresses {
+                let cle = "g" + SHA256.hash(data: Data(adresse.utf8)).prefix(8)
+                    .map { String(format: "%02x", $0) }.joined()
+                corps = corps.replacingOccurrences(of: marque, with: "okia-image-embarquee:" + cle)
+                images[cle] = adresse
+            }
+            return (corps, images)
+        }
+
+        private func rendre(_ texte: String, images: [String: String], nom: String) {
+            let nouvelles = images.filter { !imagesEnvoyees.contains($0.key) }
+            let cles = Array(images.keys)
             guard let webView,
+                  let imagesJSON = (try? JSONEncoder().encode(nouvelles)).flatMap({ String(data: $0, encoding: .utf8) }),
+                  let clesJSON = (try? JSONEncoder().encode(cles)).flatMap({ String(data: $0, encoding: .utf8) }),
                   let mdJSON = jsonString(texte),
                   let nameJSON = jsonString(nom) else { return }
             let call = parent.showsHeader
@@ -205,7 +239,13 @@ struct MarkdownWebView: UIViewRepresentable {
             let theme = parent.webController.themeScript
             // L'option, avant le rendu : les tableaux reçoivent leur pastille de graphique avec elle.
             analytic = AchatAnalytic.partage.acces
-            webView.evaluateJavaScript("window.okiaAnalytic = \(AchatAnalytic.partage.acces); window.okiaEdition = \(parent.edition); window.OKIA && (\(theme), \(call));", completionHandler: nil)
+            // La page ne garde que les images du document affiché : d'un document à l'autre, la
+            // mémoire ne s'accumule pas.
+            imagesEnvoyees = Set(cles)
+            let images = "window.__okiaImages = (function (a, garder, n) { var r = {}; " +
+                "garder.forEach(function (k) { if (a[k]) r[k] = a[k]; }); " +
+                "for (var k in n) r[k] = n[k]; return r; })(window.__okiaImages || {}, \(clesJSON), \(imagesJSON)); "
+            webView.evaluateJavaScript(images + "window.okiaAnalytic = \(AchatAnalytic.partage.acces); window.okiaEdition = \(parent.edition); window.OKIA && (\(theme), \(call));", completionHandler: nil)
         }
 
         private func jsonString(_ value: String) -> String? {

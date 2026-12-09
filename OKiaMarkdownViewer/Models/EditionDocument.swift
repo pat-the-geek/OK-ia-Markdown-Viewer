@@ -308,8 +308,10 @@ struct TexteEditable: Sendable {
     nonisolated static func replier(_ texte: String) -> (corps: String, images: [String: String]) {
         let ns = texte as NSString
         let longueur = ns.length
-        // Ce qui termine une adresse : espace, fin de ligne, ) " ' < > ]
-        let fins: Set<unichar> = [32, 9, 10, 13, 41, 34, 39, 60, 62, 93]
+        // Ce qui termine une adresse : espace, fin de ligne, ) " ' < > ]. Cherché par le système
+        // (`rangeOfCharacter`), pas caractère par caractère : sur une photo de deux millions de
+        // caractères, la boucle coûtait un dixième de seconde à chaque rendu de l'aperçu.
+        let fins = CharacterSet(charactersIn: " \t\n\r)\"'<>]")
         var images: [String: String] = [:]
         var sortie = ""
         var depuis = 0, n = 0
@@ -317,8 +319,10 @@ struct TexteEditable: Sendable {
         while cherche.length > 0 {
             let r = ns.range(of: "data:", options: .literal, range: cherche)
             guard r.location != NSNotFound else { break }
-            var i = r.location + r.length
-            while i < longueur, !fins.contains(ns.character(at: i)) { i += 1 }
+            let debut = r.location + r.length
+            let fin = ns.rangeOfCharacter(from: fins, options: .literal,
+                                          range: NSRange(location: debut, length: longueur - debut))
+            let i = fin.location == NSNotFound ? longueur : fin.location
             if i - (r.location + r.length) >= seuil {
                 n += 1
                 let marque = "⟦image \(n)⟧"

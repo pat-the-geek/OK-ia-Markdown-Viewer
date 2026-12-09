@@ -316,3 +316,26 @@ describe('Couleurs des diagrammes (en-tête « diagram-colors »)', () => {
     assert.equal(doc.meta['diagram-colors'], 'forest');
   });
 });
+
+describe('Images envoyées à part par l’app', () => {
+  test('la clé dans le texte devient l’image, en ligne comme en référence', () => {
+    const adresse = 'data:image/png;base64,' + 'A'.repeat(300);
+    R.ctx.__okiaImages = { g0123456789abcdef: adresse };
+    try {
+      const h = html('# Doc\n\n![photo](okia-image-embarquee:g0123456789abcdef)\n\n![réf][i1]\n\n[i1]: okia-image-embarquee:g0123456789abcdef\n');
+      assert.equal(h.split('src="' + adresse + '"').length - 1, 2);
+      assert.ok(!h.includes('okia-image-embarquee:'));
+    } finally {
+      delete R.ctx.__okiaImages;
+    }
+  });
+
+  test('une clé inconnue reste telle quelle', () => {
+    R.ctx.__okiaImages = {};
+    try {
+      assert.ok(html('![x](okia-image-embarquee:gffffffffffffffff)').includes('okia-image-embarquee:gffffffffffffffff'));
+    } finally {
+      delete R.ctx.__okiaImages;
+    }
+  });
+});

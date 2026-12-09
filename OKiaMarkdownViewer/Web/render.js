@@ -627,16 +627,22 @@
   }
 
   function dropBrokenImage(img) {
-    var host = img.parentNode;
+    if (!img.parentNode) return;
+    // Une image posée dans son enveloppe à bouton ⤢ (`poserBoutonsAgrandir`) part avec elle :
+    // retirée seule, elle laissait le bouton flotter dans la page (1.7, image web cassée).
+    var unite = img.parentNode.classList && img.parentNode.classList.contains('okia-agrandissable')
+      ? img.parentNode : img;
+    var host = unite.parentNode;
+    if (!host) return;
     // `![](…)` alone on its line becomes a <p> holding just the image: drop the paragraph
     // and its caption, so no empty gap is left behind.
-    if (host && host.tagName === 'P' && host.textContent.trim() === '' &&
+    if (host.tagName === 'P' && host.textContent.trim() === '' &&
         host.querySelectorAll('img').length === 1) {
       var caption = host.nextElementSibling;
       if (isCaptionParagraph(caption)) caption.parentNode.removeChild(caption);
       host.parentNode.removeChild(host);
     } else {
-      img.parentNode.removeChild(img);   // inline in a paragraph: drop just the image
+      host.removeChild(unite);   // inline in a paragraph: drop just the image
     }
   }
 
@@ -1895,8 +1901,20 @@
     body = transformCallouts(body);                             // 3
     body = transformWikiLinks(body);                            // 4
 
-    var html = images.poser(withLazyImages(marked.parse(body, { breaks: true, gfm: true })));
+    var html = imagesRetenues(images.poser(withLazyImages(marked.parse(body, { breaks: true, gfm: true }))));
     return { header: header, ner: ner, meta: meta, html: header.headerHtml + legend + html };
+  }
+
+  // 1.7 — Les images `data:` que l'app envoie à part (`window.__okiaImages`, clé → adresse), une
+  // seule fois par document : le texte ne porte que leur clé (« okia-image-embarquee:g3fa… »). Sans
+  // cela, un document illustré de 2 Mo repassait en entier — envoi, analyse, marked — à chaque pause
+  // de la frappe dans l'éditeur. Une clé inconnue reste telle quelle (l'image, cassée, se retire).
+  function imagesRetenues(html) {
+    var retenues = window.__okiaImages;
+    if (!retenues || html.indexOf(ADRESSE_PROVISOIRE + 'g') === -1) return html;
+    return html.replace(/okia-image-embarquee:(g[0-9a-f]{16})/g, function (tout, cle) {
+      return retenues[cle] || tout;
+    });
   }
 
   function renderDocument(md, filename) {
