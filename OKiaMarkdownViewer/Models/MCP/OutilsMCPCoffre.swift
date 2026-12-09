@@ -16,14 +16,22 @@ import Foundation
 /// comme « Nouveau document » (`coffre md viewer/AAAA/MM/`, `EditionDocument.creerDansCoffre`) : pas
 /// de chemin choisi par l'assistant, donc rien hors du coffre, et un fichier du même nom n'est jamais
 /// remplacé (« titre 2.md »).
+///
+/// 1.7 (Patrick, 9/12/2026 : « Écriture, delete, update, création ») : `mdviewer_update_document`
+/// modifie un document et `mdviewer_delete_document` le met à la Corbeille du Mac, sous un second
+/// interrupteur (« Autoriser un assistant à modifier et supprimer des documents », coupé par défaut).
+/// Le texte d'avant chaque modification est gardé dans l'historique des versions de md Viewer ; les
+/// annotations restent ; un remplacement entier exige l'`etag` lu (le document n'a pas changé
+/// depuis) et ne peut pas effacer les images intégrées ; rien n'est effacé pour de bon.
 @MainActor
 enum OutilsMCPCoffre {
 
     static let presentation = """
-        md Viewer — le coffre de documents Markdown de l'utilisateur, sur ce Mac. Aucun outil ne modifie, \
-        ne déplace ni ne supprime un document. Seul mdviewer_create_document en ajoute un nouveau, si \
-        l'utilisateur l'autorise (`can_create_documents` dans mdviewer_vault_info) ; ne l'appeler que \
-        quand l'utilisateur demande de mettre un document dans son coffre.
+        md Viewer — le coffre de documents Markdown de l'utilisateur, sur ce Mac. Lire est toujours permis. \
+        Écrire seulement si l'utilisateur l'autorise dans md Viewer (voir mdviewer_vault_info) et le \
+        demande : mdviewer_create_document ajoute un document (`can_create_documents`) ; \
+        mdviewer_update_document le modifie et mdviewer_delete_document le met à la Corbeille \
+        (`can_edit_documents`). Préférer old_text / new_text à un remplacement entier.
 
         Commencer par mdviewer_vault_info, puis mdviewer_search ou mdviewer_list_documents. Lire un long \
         document par sections : mdviewer_get_outline, puis mdviewer_get_document avec `section`.
@@ -149,6 +157,19 @@ enum OutilsMCPCoffre {
                   proprietes: ["title": .texte("Le titre, qui donne le nom du fichier (sans « .md »)."),
                                "content": .texte("Le document entier, en Markdown (5 Mo au plus).")],
                   requis: ["title", "content"], ecrit: true, idempotent: false),
+        MCP.Outil("mdviewer_update_document", "Modifier un document du coffre",
+                  "Modifie un document du coffre, à la demande de l'utilisateur, si md Viewer l'autorise (can_edit_documents dans mdviewer_vault_info). À préférer : `old_text` et `new_text` — un passage exact, présent une seule fois dans le document, remplacé par `new_text` (vide : le passage est retiré). Sinon `content`, le document ENTIER, en-tête YAML compris, avec l'`etag` rendu par mdviewer_get_document : refusé si le document a changé depuis, ou si des images intégrées disparaîtraient (mdviewer_get_document les montre en « [image : texte] » : ne jamais les réécrire ainsi). Le texte d'avant est gardé dans l'historique des versions de md Viewer ; les annotations de l'utilisateur restent. Rend le nouvel `etag`.",
+                  proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
+                               "old_text": .texte("Le passage à remplacer, exact (présent une seule fois)."),
+                               "new_text": .texte("Ce qui le remplace (vide : le retirer)."),
+                               "content": .texte("Ou le document entier, en-tête YAML compris (5 Mo au plus)."),
+                               "etag": .texte("L'`etag` rendu par mdviewer_get_document : obligatoire avec `content`, facultatif avec `old_text`.")],
+                  requis: ["path"], ecrit: true, idempotent: false),
+        MCP.Outil("mdviewer_delete_document", "Mettre un document à la Corbeille",
+                  "Met un document du coffre à la Corbeille du Mac, seulement quand l'utilisateur le demande et si md Viewer l'autorise (can_edit_documents dans mdviewer_vault_info). L'utilisateur peut le remettre depuis la Corbeille ; rien n'est effacé pour de bon. Avec `etag`, refusé si le document a changé depuis sa lecture.",
+                  proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
+                               "etag": .texte("Facultatif : l'`etag` rendu par mdviewer_get_document.")],
+                  requis: ["path"], ecrit: true, idempotent: false),
         MCP.Outil("mdviewer_get_entity", "Fiche d'une entité",
                   "Une entité : son genre, sa description, son identifiant Wikidata, sa première et sa dernière apparition, ses documents et les noms qui l'accompagnent le plus souvent.",
                   proprietes: ["name": .texte("Le nom de l'entité."),
@@ -191,6 +212,8 @@ enum OutilsMCPCoffre {
         case "mdviewer_get_entity": return (await entite(a), nil)
         // Le journal garde le document créé, comme un document lu.
         case "mdviewer_create_document": return await creerDocument(vault, a)
+        case "mdviewer_update_document": return await modifierDocument(vault, a)
+        case "mdviewer_delete_document": return await supprimerDocument(vault, a)
         case "mdviewer_list_annotations":
             // Un seul document demandé, et trouvé : il entre au journal.
             let chemin = a["path"]?.texteOuNil
@@ -210,9 +233,11 @@ enum OutilsMCPCoffre {
             "network_share": vault.reseau,
             "unreachable": vault.injoignable,
             "truncated": vault.tronque,
-            "read_only": !ajoutAutorise,
-            // 1.7 : un assistant peut-il ajouter un document (mdviewer_create_document).
+            "read_only": !ajoutAutorise && !modificationAutorisee,
+            // 1.7 : un assistant peut-il ajouter un document (mdviewer_create_document), le modifier
+            // ou le mettre à la Corbeille (mdviewer_update_document, mdviewer_delete_document).
             "can_create_documents": ajoutAutorise && vault.hasFolder,
+            "can_edit_documents": modificationAutorisee && vault.hasFolder,
             // Pour reconnaître un client qui garde une ancienne liste d'outils (recette MCP du
             // 1/12/2026 : 12 outils vus, ceux du build 194, pour 19 servis).
             "app_version": ServeurMCPCoffre.versionApp,
@@ -228,7 +253,8 @@ enum OutilsMCPCoffre {
         r["search_index"] = recherche
         // 1.6 : l'état de l'analyse, à la place de « entities_note » ; et ce que le serveur écrit.
         r["analysis"] = await blocAnalyse(vault)
-        r["writes"] = ajoutAutorise ? ["index d'analyse", "nouveaux documents"] : ["index d'analyse"]
+        r["writes"] = ["index d'analyse"] + (ajoutAutorise ? ["nouveaux documents"] : [])
+            + (modificationAutorisee ? ["documents modifiés (version d'avant gardée)", "documents mis à la Corbeille"] : [])
         // Ce qui est exclu se dit ; ce qui est masqué, jamais (seulement qu'un masquage s'applique).
         // Toujours dit, même vide : un assistant sait qu'aucun dossier n'est exclu.
         let exclus = ProtectionAssistants.dossiersExclus
@@ -292,6 +318,150 @@ enum OutilsMCPCoffre {
                 "note": "Ajouté au coffre. Il apparaît dans md Viewer dans quelques secondes ; un document existant n'a pas été touché.",
             ]), chemin)
         }
+    }
+
+    // MARK: - Modifier et supprimer (1.7)
+
+    /// L'interrupteur « Autoriser un assistant à modifier et supprimer des documents », coupé par défaut.
+    static let cleModificationDocuments = "okia.mcp.modificationDocuments"
+    static var modificationAutorisee: Bool { UserDefaults.standard.bool(forKey: cleModificationDocuments) }
+
+    private static let refusModification = "md Viewer n'autorise pas un assistant à modifier ni supprimer des documents. L'utilisateur l'active dans md Viewer : Réglages › Assistants (MCP) › « Autoriser un assistant à modifier et supprimer des documents »."
+
+    /// Un refus de l'écriture, rendu tel quel à l'assistant.
+    private struct Refus: Error { let message: String }
+
+    /// Les images intégrées d'un texte (`data:image/…`) : un remplacement entier ne doit pas les perdre.
+    nonisolated private static func imagesIntegrees(_ t: String) -> Int {
+        t.components(separatedBy: "data:image/").count - 1
+    }
+
+    private static func modifierDocument(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
+        guard modificationAutorisee else { return (MCP.erreurOutil(refusModification), nil) }
+        let brut = a["path"]?.texteOuNil ?? ""
+        guard let r = resoudre(vault, brut), r.downloaded, let racine = await vault.racineHorsFil() else {
+            return (introuvable(vault, brut), nil)
+        }
+        let c = chemin(r)
+        let contenu = a["content"]?.texteOuNil
+        let ancien = a["old_text"]?.texteOuNil
+        let nouveau = a["new_text"]?.texteOuNil
+        let etag = a["etag"]?.texteOuNil.flatMap { $0.isEmpty ? nil : $0 }
+        if contenu != nil && ancien != nil {
+            return (MCP.erreurOutil("Donner soit `old_text` et `new_text`, soit `content`, pas les deux."), nil)
+        }
+        if let ancien {
+            guard !ancien.isEmpty else { return (MCP.erreurOutil("`old_text` est vide."), nil) }
+            guard nouveau != nil else { return (MCP.erreurOutil("`new_text` manquant (vide pour retirer le passage)."), nil) }
+        } else if let contenu {
+            guard etag != nil else {
+                return (MCP.erreurOutil("Avec `content`, l'`etag` rendu par mdviewer_get_document est obligatoire : il garantit que le document n'a pas changé depuis sa lecture."), nil)
+            }
+            guard !contenu.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+                return (MCP.erreurOutil("`content` est vide. Pour retirer un document : mdviewer_delete_document."), nil)
+            }
+            guard contenu.utf8.count <= tailleMaxAjout else { return (MCP.erreurOutil("Le document dépasse 5 Mo : il n'a pas été modifié."), nil) }
+            // Masqué (courriels, téléphones…), le texte lu n'est pas celui du fichier : le réécrire
+            // entier remplacerait les vraies valeurs par les masques.
+            guard !ProtectionAssistants.masquageActif else {
+                return (MCP.erreurOutil("Le masquage des données est actif dans md Viewer : un remplacement entier écrirait les masques à la place des vraies valeurs. Utiliser `old_text` et `new_text`."), nil)
+            }
+        } else {
+            return (MCP.erreurOutil("Rien à modifier : donner `old_text` et `new_text`, ou `content` avec `etag`."), nil)
+        }
+        let r2 = await Task.detached(priority: .userInitiated) { () -> Result<[String: Any], Refus> in
+            let acces = racine.startAccessingSecurityScopedResource()
+            defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+            let url = racine.appendingPathComponent(c)
+            var resultat: Result<[String: Any], Refus> = .failure(Refus(message: "Le document n'a pas pu être écrit."))
+            var erreur: NSError?
+            NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &erreur) { cible in
+                guard let octets = try? Data(contentsOf: cible) else {
+                    resultat = .failure(Refus(message: "Le document n'a pas pu être lu.")); return
+                }
+                let actuel = AnnotationsIntegrees.sans(MarkdownLoader.decode(octets))
+                if let etag, HistoriqueEdition.empreinte(actuel) != etag {
+                    resultat = .failure(Refus(message: "Le document a changé depuis sa lecture (etag différent) : rien n'a été écrit. Le relire avec mdviewer_get_document.")); return
+                }
+                var texte: String
+                if let ancien, let nouveau {
+                    let n = actuel.components(separatedBy: ancien).count - 1
+                    guard n == 1 else {
+                        resultat = .failure(Refus(message: n == 0
+                            ? "`old_text` ne se trouve pas dans le document (il doit être exact, retours à la ligne compris) : rien n'a été écrit."
+                            : "`old_text` se trouve \(n) fois dans le document : l'allonger pour qu'il soit unique. Rien n'a été écrit."))
+                        return
+                    }
+                    texte = actuel.replacingOccurrences(of: ancien, with: nouveau)
+                } else {
+                    texte = contenu ?? actuel
+                    if !texte.hasSuffix("\n") { texte += "\n" }
+                    if imagesIntegrees(texte) < imagesIntegrees(actuel) {
+                        resultat = .failure(Refus(message: "Ce remplacement effacerait des images intégrées au document : rien n'a été écrit. Modifier le texte avec `old_text` et `new_text`.")); return
+                    }
+                }
+                guard texte != actuel else {
+                    resultat = .success(["path": c, "changed": false, "etag": HistoriqueEdition.empreinte(actuel)]); return
+                }
+                // Le texte d'avant, dans l'historique des versions : l'utilisateur y revient.
+                HistoriqueEdition.garder(actuel, pour: url, sorte: .assistant)
+                let complet = AnnotationsIntegrees.reporter(texte, depuis: cible)
+                do { try complet.write(to: cible, atomically: true, encoding: .utf8) } catch {
+                    resultat = .failure(Refus(message: "Le document n'a pas pu être écrit : \(error.localizedDescription)")); return
+                }
+                resultat = .success(["path": c, "changed": true, "etag": HistoriqueEdition.empreinte(texte),
+                                     "chars": texte.count])
+            }
+            if let erreur { return .failure(Refus(message: erreur.localizedDescription)) }
+            return resultat
+        }.value
+        switch r2 {
+        case .failure(let e): return (MCP.erreurOutil(e.message), nil)
+        case .success(var res):
+            vault.refresh()
+            res["uri"] = uri(c)
+            if res["changed"] as? Bool == true {
+                res["note"] = "Modifié. Le texte d'avant est dans l'historique des versions de md Viewer ; les annotations de l'utilisateur sont gardées."
+            }
+            return (MCP.contenu(res), c)
+        }
+    }
+
+    private static func supprimerDocument(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
+        guard modificationAutorisee else { return (MCP.erreurOutil(refusModification), nil) }
+        let brut = a["path"]?.texteOuNil ?? ""
+        guard let r = resoudre(vault, brut), let racine = await vault.racineHorsFil() else { return (introuvable(vault, brut), nil) }
+        let c = chemin(r)
+        let etag = a["etag"]?.texteOuNil.flatMap { $0.isEmpty ? nil : $0 }
+        let r2 = await Task.detached(priority: .userInitiated) { () -> Refus? in
+            let acces = racine.startAccessingSecurityScopedResource()
+            defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+            let url = racine.appendingPathComponent(c)
+            var refus: Refus?
+            var erreur: NSError?
+            NSFileCoordinator().coordinate(writingItemAt: url, options: .forDeleting, error: &erreur) { cible in
+                if let etag {
+                    let actuel = (try? Data(contentsOf: cible)).map { AnnotationsIntegrees.sans(MarkdownLoader.decode($0)) } ?? ""
+                    guard HistoriqueEdition.empreinte(actuel) == etag else {
+                        refus = Refus(message: "Le document a changé depuis sa lecture (etag différent) : il n'a pas été mis à la Corbeille."); return
+                    }
+                }
+                // La Corbeille, jamais un effacement : sans elle, rien ne se fait.
+                #if targetEnvironment(macCatalyst)
+                do { try FileManager.default.trashItem(at: cible, resultingItemURL: nil) } catch {
+                    refus = Refus(message: "Le document n'a pas pu être mis à la Corbeille (\(error.localizedDescription)) : il est toujours là.")
+                }
+                #else
+                refus = Refus(message: "Seul le Mac met un document à la Corbeille : il est toujours là.")
+                #endif
+            }
+            if let erreur { return Refus(message: erreur.localizedDescription) }
+            return refus
+        }.value
+        if let r2 { return (MCP.erreurOutil(r2.message), nil) }
+        vault.refresh()
+        return (MCP.contenu(["path": c, "trashed": true,
+                             "note": "Mis à la Corbeille du Mac : l'utilisateur peut le remettre."]), c)
     }
 
     static func chemin(_ r: VaultReport) -> String { r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name }
@@ -962,7 +1132,9 @@ enum OutilsMCPCoffre {
         let i0 = corps.index(corps.startIndex, offsetBy: debut)
         let i1 = corps.index(i0, offsetBy: maxChars, limitedBy: corps.endIndex) ?? corps.endIndex
         var res: [String: Any] = ["path": chemin(r), "uri": uri(chemin(r)), "modified": jour(r.modified), "content": String(corps[i0..<i1]),
-                                  "chars": corps.count]
+                                  "chars": corps.count,
+                                  // 1.7 : la version lue, pour mdviewer_update_document et _delete_document.
+                                  "etag": HistoriqueEdition.empreinte(texte)]
         let titre = entete["titre"] ?? entete["title"] ?? titres(corpsEntier).first?.titre
         if let titre { res["title"] = titre }
         let enTete = enteteJSON(entete)

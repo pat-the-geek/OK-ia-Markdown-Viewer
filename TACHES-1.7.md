@@ -997,8 +997,32 @@ allumé) ; annotations MCP `readOnlyHint` et `idempotentHint` faux ; le document
 journal. Essayé au simulateur contre le vrai serveur (port de test `OKIA_MCP_PORT`, Debug) : refus
 interrupteur coupé, création, « Essai MCP 2.md », titre piégé `../../.cache/x.md` → « cache x.md »
 dans le dossier du mois, titre ou contenu vides refusés, document relu aussitôt par
-`mdviewer_get_document`. **À faire avant la sortie** : le site (page MCP, confidentialité) dit
-« lecture seule » ; à réécrire, sur « publie ».
+`mdviewer_get_document`.
+
+**Modifier et supprimer, fait le 9/12/2026** (Patrick : « Écriture, delete, update, création ») :
+- `mdviewer_update_document` (`path`, et `old_text` + `new_text`, ou `content` + `etag`) : un passage
+  exact et unique remplacé (vide : retiré) — à préférer ; ou le document entier, seulement avec
+  l'`etag` que rend maintenant `mdviewer_get_document` (empreinte SHA-256 du texte sans le bloc des
+  annotations). Refusé si le document a changé depuis, si des images intégrées disparaîtraient
+  (`get_document` les montre en « [image : …] »), ou si le masquage des données est actif
+  (les masques remplaceraient les vraies valeurs). Le texte d'avant va dans l'historique des
+  versions (sorte `assistant`, « Avant une modification par un assistant ») ; les annotations
+  restent (`AnnotationsIntegrees.reporter`).
+- `mdviewer_delete_document` (`path`, `etag` facultatif) : à la Corbeille du Mac, jamais effacé ;
+  si la Corbeille refuse, rien ne se fait (pas de repli sur un effacement, contrairement à
+  `SuppressionDocument`) ; ailleurs que sur le Mac, refusé.
+- Second interrupteur, coupé par défaut : « Autoriser un assistant à modifier et supprimer des
+  documents » (15 langues) ; `vault_info` dit `can_edit_documents` ; la présentation des réglages
+  ne dit plus « En lecture seule » quand l'un des deux est allumé.
+- Essayé au simulateur contre le serveur : remplacement d'un passage, passage introuvable ou en
+  double refusé, `content` sans `etag` ou avec un `etag` périmé refusé, remplacement qui perdait
+  l'image refusé, qui la gardait accepté, passage retiré, chemin hors coffre refusé, interrupteur
+  coupé refusé ; 3 versions gardées dans l'historique. **Pas essayé** : la Corbeille elle-même
+  (seulement sur le Mac, où je ne lance pas l'app de développement) — à vérifier sur l'iMac.
+- Pas fait : renommer ou déplacer un document.
+
+**À faire avant la sortie** : le site (page MCP, confidentialité) dit « lecture seule » ; à
+réécrire, sur « publie ».
 
 **Deux chemins pour la même envie, au choix de l'utilisateur :**
 - **Parler à l'IA de l'appareil (1 quinquies)** : rien ne sort de l'appareil ; marche sur

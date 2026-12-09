@@ -21,6 +21,9 @@ enum HistoriqueEdition {
         /// Sur le Mac : le texte du fichier, juste avant qu'un appareil relié écrive le sien par-dessus
         /// alors qu'il avait changé depuis (`OutilsAppareils`, 1.7).
         case remplacee
+        /// Sur le Mac : le texte du fichier, juste avant qu'un assistant le modifie par MCP
+        /// (`mdviewer_update_document`, 1.7).
+        case assistant
     }
 
     /// L'empreinte d'un texte : ce qu'un appareil relié connaît de la version du Mac.

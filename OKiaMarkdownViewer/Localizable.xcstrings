@@ -124328,97 +124328,382 @@
         }
       }
     },
-    "Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, puisque vous l’autorisez plus bas, y ajouter un nouveau document. Rien n’est modifié ni supprimé, sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert.": {
+    "Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, comme vous l’autorisez plus bas, y écrire. Sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert.": {
       "extractionState": "manual",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, puisque vous l’autorisez plus bas, y ajouter un nouveau document. Rien n’est modifié ni supprimé, sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert."
+            "value": "Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, comme vous l’autorisez plus bas, y écrire. Sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot or another assistant read your vault through MCP: search, read a document, the entities; and, since you allow it below, add a new document to it. Nothing is modified or deleted, on this Mac only, with a token. md Viewer sends nothing; the assistant you connect does the work, while md Viewer is open."
+            "value": "Claude, Codex, Copilot or another assistant read your vault through MCP: search, read a document, the entities; and, as you allow below, write to it. On this Mac only, with a token. md Viewer sends nothing; the assistant you connect does the work, while md Viewer is open."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot oder ein anderer Assistent lesen Ihre Ablage über MCP: suchen, ein Dokument lesen, die Entitäten; und, da Sie es unten erlauben, ein neues Dokument hinzufügen. Nichts wird geändert oder gelöscht, nur auf diesem Mac, mit einem Token. md Viewer sendet nichts; es handelt der Assistent, den Sie verbinden, solange md Viewer geöffnet ist."
+            "value": "Claude, Codex, Copilot oder ein anderer Assistent lesen Ihre Ablage über MCP: suchen, ein Dokument lesen, die Entitäten; und, wie Sie es unten erlauben, darin schreiben. Nur auf diesem Mac, mit einem Token. md Viewer sendet nichts; es handelt der Assistent, den Sie verbinden, solange md Viewer geöffnet ist."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot u otro asistente leen su archivo por MCP: buscar, leer un documento, las entidades; y, como usted lo permite más abajo, añadir un documento nuevo. No se modifica ni elimina nada, solo en este Mac, con un token. md Viewer no envía nada; actúa el asistente que usted conecta, mientras md Viewer esté abierto."
+            "value": "Claude, Codex, Copilot u otro asistente leen su archivo por MCP: buscar, leer un documento, las entidades; y, como usted lo permite más abajo, escribir en él. Solo en este Mac, con un token. md Viewer no envía nada; actúa el asistente que usted conecta, mientras md Viewer esté abierto."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot o un altro assistente leggono il tuo archivio tramite MCP: cercare, leggere un documento, le entità; e, poiché lo consenti più sotto, aggiungere un nuovo documento. Nulla viene modificato o eliminato, solo su questo Mac, con un token. md Viewer non invia nulla; agisce l’assistente che colleghi, finché md Viewer è aperto."
+            "value": "Claude, Codex, Copilot o un altro assistente leggono il tuo archivio tramite MCP: cercare, leggere un documento, le entità; e, come consenti più sotto, scriverci. Solo su questo Mac, con un token. md Viewer non invia nulla; agisce l’assistente che colleghi, finché md Viewer è aperto."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude、Codex、Copilot などのアシスタントが MCP で保管庫を読みます（検索、書類の閲覧、エンティティ）。下で許可しているため、新しい書類の追加もできます。変更や削除は行われません。この Mac のみ、トークンが必要です。md Viewer は何も送信しません。md Viewer を開いている間、接続したアシスタントが操作します。"
+            "value": "Claude、Codex、Copilot などのアシスタントが MCP で保管庫を読みます（検索、書類の閲覧、エンティティ）。下で許可しているため、書き込みもできます。この Mac のみ、トークンが必要です。md Viewer は何も送信しません。md Viewer を開いている間、接続したアシスタントが操作します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot 등 어시스턴트가 MCP로 보관함을 읽습니다: 검색, 문서 읽기, 엔터티. 아래에서 허용했으므로 새 문서를 추가할 수도 있습니다. 수정이나 삭제는 없으며, 이 Mac에서만, 토큰이 필요합니다. md Viewer는 아무것도 보내지 않으며, md Viewer가 열려 있는 동안 연결한 어시스턴트가 작업합니다."
+            "value": "Claude, Codex, Copilot 등 어시스턴트가 MCP로 보관함을 읽습니다: 검색, 문서 읽기, 엔터티. 아래에서 허용했으므로 쓰기도 할 수 있습니다. 이 Mac에서만, 토큰이 필요합니다. md Viewer는 아무것도 보내지 않으며, md Viewer가 열려 있는 동안 연결한 어시스턴트가 작업합니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude、Codex、Copilot 或其他助手通过 MCP 读取您的资料库：搜索、阅读文档、实体；由于您在下方允许，还可以添加新文档。不会修改或删除任何内容，仅限这台 Mac，需要令牌。md Viewer 不发送任何内容；在 md Viewer 打开期间，由您连接的助手操作。"
+            "value": "Claude、Codex、Copilot 或其他助手通过 MCP 读取您的资料库：搜索、阅读文档、实体；按您在下方的允许，还可以写入。仅限这台 Mac，需要令牌。md Viewer 不发送任何内容；在 md Viewer 打开期间，由您连接的助手操作。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot ou outro assistente leem seu cofre por MCP: pesquisar, ler um documento, as entidades; e, como você permite abaixo, adicionar um novo documento. Nada é modificado ou apagado, apenas neste Mac, com um token. O md Viewer não envia nada; quem age é o assistente que você conecta, enquanto o md Viewer estiver aberto."
+            "value": "Claude, Codex, Copilot ou outro assistente leem seu cofre por MCP: pesquisar, ler um documento, as entidades; e, como você permite abaixo, escrever nele. Apenas neste Mac, com um token. O md Viewer não envia nada; quem age é o assistente que você conecta, enquanto o md Viewer estiver aberto."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot of een andere assistent lezen uw kluis via MCP: zoeken, een document lezen, de entiteiten; en, omdat u het hieronder toestaat, een nieuw document toevoegen. Niets wordt gewijzigd of verwijderd, alleen op deze Mac, met een token. md Viewer verstuurt niets; de assistent die u koppelt handelt, zolang md Viewer open is."
+            "value": "Claude, Codex, Copilot of een andere assistent lezen uw kluis via MCP: zoeken, een document lezen, de entiteiten; en, zoals u hieronder toestaat, erin schrijven. Alleen op deze Mac, met een token. md Viewer verstuurt niets; de assistent die u koppelt handelt, zolang md Viewer open is."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot или другой ассистент читают ваше хранилище через MCP: поиск, чтение документа, сущности; а поскольку вы разрешили это ниже, — и добавление нового документа. Ничего не изменяется и не удаляется, только на этом Mac, с токеном. md Viewer ничего не отправляет; действует подключённый вами ассистент, пока md Viewer открыт."
+            "value": "Claude, Codex, Copilot или другой ассистент читают ваше хранилище через MCP: поиск, чтение документа, сущности; а поскольку вы разрешили это ниже, — и запись. Только на этом Mac, с токеном. md Viewer ничего не отправляет; действует подключённый вами ассистент, пока md Viewer открыт."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot або інший асистент читають ваше сховище через MCP: пошук, читання документа, сутності; а оскільки ви дозволили це нижче, — і додавання нового документа. Нічого не змінюється й не видаляється, лише на цьому Mac, з токеном. md Viewer нічого не надсилає; діє підключений вами асистент, поки md Viewer відкритий."
+            "value": "Claude, Codex, Copilot або інший асистент читають ваше сховище через MCP: пошук, читання документа, сутності; а оскільки ви дозволили це нижче, — і запис. Лише на цьому Mac, з токеном. md Viewer нічого не надсилає; діє підключений вами асистент, поки md Viewer відкритий."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot veya başka bir asistan kasanızı MCP ile okur: arama, belge okuma, varlıklar; aşağıda izin verdiğiniz için yeni bir belge de ekleyebilir. Hiçbir şey değiştirilmez veya silinmez, yalnızca bu Mac’te, bir belirteçle. md Viewer hiçbir şey göndermez; md Viewer açıkken bağladığınız asistan işlem yapar."
+            "value": "Claude, Codex, Copilot veya başka bir asistan kasanızı MCP ile okur: arama, belge okuma, varlıklar; aşağıda izin verdiğiniz için yazabilir de. Yalnızca bu Mac’te, bir belirteçle. md Viewer hiçbir şey göndermez; md Viewer açıkken bağladığınız asistan işlem yapar."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot hoặc trợ lý khác đọc kho của bạn qua MCP: tìm kiếm, đọc tài liệu, các thực thể; và vì bạn cho phép ở bên dưới, có thể thêm tài liệu mới. Không gì bị sửa hay xóa, chỉ trên máy Mac này, cần mã. md Viewer không gửi gì; trợ lý bạn kết nối sẽ thực hiện, khi md Viewer đang mở."
+            "value": "Claude, Codex, Copilot hoặc trợ lý khác đọc kho của bạn qua MCP: tìm kiếm, đọc tài liệu, các thực thể; và vì bạn cho phép ở bên dưới, có thể ghi vào kho. Chỉ trên máy Mac này, cần mã. md Viewer không gửi gì; trợ lý bạn kết nối sẽ thực hiện, khi md Viewer đang mở."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot या कोई अन्य सहायक MCP के ज़रिए आपका वॉल्ट पढ़ते हैं: खोज, दस्तावेज़ पढ़ना, एंटिटी; और चूँकि आपने नीचे अनुमति दी है, नया दस्तावेज़ जोड़ना भी। कुछ भी बदला या हटाया नहीं जाता, केवल इस Mac पर, टोकन के साथ। md Viewer कुछ नहीं भेजता; md Viewer खुला रहने तक आपका जोड़ा सहायक काम करता है।"
+            "value": "Claude, Codex, Copilot या कोई अन्य सहायक MCP के ज़रिए आपका वॉल्ट पढ़ते हैं: खोज, दस्तावेज़ पढ़ना, एंटिटी; और चूँकि आपने नीचे अनुमति दी है, उसमें लिखना भी। केवल इस Mac पर, टोकन के साथ। md Viewer कुछ नहीं भेजता; md Viewer खुला रहने तक आपका जोड़ा सहायक काम करता है।"
+          }
+        }
+      }
+    },
+    "Autoriser un assistant à modifier et supprimer des documents": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Autoriser un assistant à modifier et supprimer des documents"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Allow an assistant to edit and delete documents"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einem Assistenten erlauben, Dokumente zu ändern und zu löschen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir que un asistente modifique y elimine documentos"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Consenti a un assistente di modificare ed eliminare documenti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスタントによる書類の編集と削除を許可"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어시스턴트가 문서를 수정하고 삭제하도록 허용"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "允许助理编辑和删除文稿"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Permitir que um assistente edite e apague documentos"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een assistent toestaan documenten te wijzigen en te verwijderen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Разрешить ассистенту изменять и удалять документы"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дозволити асистентові змінювати й видаляти документи"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir asistanın belgeleri düzenlemesine ve silmesine izin ver"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cho phép trợ lý sửa và xóa tài liệu"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहायक को दस्तावेज़ बदलने और हटाने दें"
+          }
+        }
+      }
+    },
+    "Un assistant peut alors modifier un document du coffre ou le mettre à la Corbeille, quand vous le lui demandez. Le texte d’avant chaque modification reste dans l’historique des versions, vos annotations restent, et un document supprimé se remet depuis la Corbeille.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un assistant peut alors modifier un document du coffre ou le mettre à la Corbeille, quand vous le lui demandez. Le texte d’avant chaque modification reste dans l’historique des versions, vos annotations restent, et un document supprimé se remet depuis la Corbeille."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An assistant can then edit a document in the vault or move it to the Trash when you ask it to. The text before each change stays in the version history, your annotations stay, and a deleted document can be put back from the Trash."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Assistent kann dann auf Ihre Bitte ein Dokument der Ablage ändern oder in den Papierkorb legen. Der Text vor jeder Änderung bleibt im Versionsverlauf, Ihre Anmerkungen bleiben, und ein gelöschtes Dokument lässt sich aus dem Papierkorb zurücklegen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un asistente podrá modificar un documento del archivo o moverlo a la Papelera cuando se lo pida. El texto anterior a cada cambio queda en el historial de versiones, sus anotaciones se mantienen y un documento eliminado se recupera desde la Papelera."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un assistente può allora modificare un documento dell’archivio o spostarlo nel Cestino quando glielo chiedi. Il testo prima di ogni modifica resta nella cronologia versioni, le tue annotazioni restano e un documento eliminato si ripristina dal Cestino."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "依頼すると、アシスタントは保管庫の書類を編集したり、ゴミ箱に入れたりできます。変更前のテキストはバージョン履歴に残り、注釈も残ります。削除した書類はゴミ箱から戻せます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "요청하면 어시스턴트가 보관함의 문서를 수정하거나 휴지통으로 옮길 수 있습니다. 변경 전 텍스트는 버전 기록에 남고, 주석도 유지되며, 삭제한 문서는 휴지통에서 되돌릴 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你提出请求时，助理可以编辑资料库中的文稿，或将其移到废纸篓。每次更改前的文本都会保留在版本历史记录中，你的注释也会保留，删除的文稿可从废纸篓放回。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um assistente poderá editar um documento do cofre ou enviá-lo para a Lixeira quando você pedir. O texto anterior a cada alteração fica no histórico de versões, suas anotações permanecem e um documento apagado pode ser recuperado da Lixeira."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een assistent kan dan op uw verzoek een document in de kluis wijzigen of naar de prullenmand verplaatsen. De tekst van vóór elke wijziging blijft in de versiegeschiedenis, uw annotaties blijven, en een verwijderd document zet u terug vanuit de prullenmand."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ассистент сможет по вашей просьбе изменить документ хранилища или переместить его в Корзину. Текст до каждого изменения остаётся в истории версий, ваши пометки сохраняются, а удалённый документ можно вернуть из Корзины."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Асистент зможе на ваше прохання змінити документ сховища або перемістити його в Кошик. Текст до кожної зміни лишається в історії версій, ваші позначки зберігаються, а видалений документ можна повернути з Кошика."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir asistan, siz istediğinizde kasadaki bir belgeyi düzenleyebilir veya Çöp Sepeti’ne taşıyabilir. Her değişiklikten önceki metin sürüm geçmişinde kalır, notlarınız korunur ve silinen bir belge Çöp Sepeti’nden geri alınabilir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi bạn yêu cầu, trợ lý có thể sửa một tài liệu trong kho hoặc chuyển nó vào Thùng rác. Văn bản trước mỗi thay đổi vẫn nằm trong lịch sử phiên bản, chú thích của bạn được giữ lại, và tài liệu đã xóa có thể lấy lại từ Thùng rác."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपके कहने पर सहायक वॉल्ट का कोई दस्तावेज़ बदल सकता है या उसे ट्रैश में डाल सकता है। हर बदलाव से पहले का पाठ संस्करण इतिहास में रहता है, आपकी टिप्पणियाँ बनी रहती हैं, और हटाया गया दस्तावेज़ ट्रैश से वापस लाया जा सकता है।"
+          }
+        }
+      }
+    },
+    "Avant une modification par un assistant": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avant une modification par un assistant"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Before a change by an assistant"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vor einer Änderung durch einen Assistenten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de un cambio de un asistente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prima di una modifica di un assistente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスタントによる変更の前"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어시스턴트가 변경하기 전"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "助理更改之前"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Antes de uma alteração de um assistente"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vóór een wijziging door een assistent"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед изменением ассистентом"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Перед зміною асистентом"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir asistanın yaptığı değişiklikten önce"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trước khi trợ lý thay đổi"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहायक के बदलाव से पहले"
           }
         }
       }
