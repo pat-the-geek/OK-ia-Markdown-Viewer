@@ -102,7 +102,12 @@ targets:
       - target: WidgetCoffre
       # 1.7 : l'aperçu Quick Look des documents Markdown (Finder, Fichiers).
       - target: ApercuQuickLook
+      # La vignette : l'extension UIKit sur iPhone et iPad ; sur Mac, sa jumelle AppKit (une
+      # extension Catalyst sans fenêtre y plante, voir VignetteQuickLookMac).
       - target: VignetteQuickLook
+        platformFilter: iOS
+      - target: VignetteQuickLookMac
+        platformFilter: macOS
       # Option Analytic (1.4) : les Services macOS. Un module AppKit, embarqué dans le Mac seulement.
       - target: ServicesMac
         platformFilter: macOS        # Mac Catalyst seulement (« maccatalyst » dans le projet)
@@ -209,6 +214,30 @@ targets:
         IPHONEOS_DEPLOYMENT_TARGET[sdk=macosx*]: "26.4"
         CODE_SIGN_ENTITLEMENTS[sdk=macosx*]: Vignette/Vignette-macOS.entitlements
         # Comme l'aperçu : le lien au cadre de l'extension doit être explicite.
+        OTHER_LDFLAGS: "-framework QuickLookThumbnailing"
+        ENABLE_DEBUG_DYLIB: NO
+
+  # 1.7 (build 272) : la vignette Quick Look du Finder, en AppKit. L'extension Catalyst
+  # (VignetteQuickLook) plantait sur Mac : sa fenêtre hors écran demande une NSApplication, qu'une
+  # extension n'a pas (« NSApplication has not been created yet »), et le Finder montrait le texte
+  # brut. En AppKit, la page web se rend sans fenêtre. Même identifiant que l'extension iOS : une
+  # seule des deux est embarquée par plateforme.
+  VignetteQuickLookMac:
+    type: app-extension
+    platform: macOS
+    deploymentTarget: "26.4"
+    sources:
+      - path: VignetteMac
+      - path: OKiaMarkdownViewer/Models/HautDocument.swift
+      - path: OKiaMarkdownViewer/Web
+        type: folder
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.ok-ia.markdownviewer.thumbnail
+        PRODUCT_NAME: VignetteQuickLook
+        INFOPLIST_FILE: VignetteMac/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: VignetteMac/VignetteMac.entitlements
         OTHER_LDFLAGS: "-framework QuickLookThumbnailing"
         ENABLE_DEBUG_DYLIB: NO
 

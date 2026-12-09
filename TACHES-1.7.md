@@ -1480,3 +1480,11 @@ une page tirée en PDF (`createPDF`) puis dessinée. Au simulateur, après une r
 des vignettes (`com.apple.quicklook.ThumbnailsAgent`) garde l'ancienne liste d'extensions et retombe
 sur la vignette texte d'Apple : l'arrêter (`kill -9` de son pid, `launchctl list`) et toucher les
 fichiers. Une page de 440 points de large : plus large, le texte devient illisible dans la vignette.
+
+Sur Mac (build 272) : le Finder montrait le texte brut avec le 271. L'extension Catalyst y plantait à
+chaque vignette — sa fenêtre hors écran demande une NSApplication, qu'une extension n'a pas
+(« NSApplication has not been created yet », vu dans le journal). Sans fenêtre, la page ne finit
+jamais de charger (essayé au simulateur). D'où une jumelle AppKit (`VignetteQuickLookMac`,
+`VignetteMac/`, même identifiant), embarquée sur Mac seulement : en AppKit, la page web se rend
+sans fenêtre (essayé hors extension, diagrammes compris). Sur ce Mac, Quick Look prend toujours la
+copie de /Applications : l'essai dans le Finder se fait avec le build TestFlight.
