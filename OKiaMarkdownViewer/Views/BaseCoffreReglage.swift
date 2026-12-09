@@ -15,6 +15,7 @@ struct BaseCoffreSection: View {
     @ObservedObject private var relies = AppareilsRelies.partage
     /// 1.7 : le coffre en lecture seule pour les appareils reliés et les assistants.
     @AppStorage(OutilsMCPCoffre.cleLectureSeule) private var lectureSeule = false
+    @ObservedObject private var journal = JournalOperations.partage
     /// Le pas à pas du site, dans la langue de l'app (le site parle français et anglais).
     private static var pageGuide: URL {
         URL(string: "https://ok-ia.ch/mdviewer/partage-mac.html" + (Localization.shared.code == "fr" ? "" : "?lang=en"))!
@@ -42,6 +43,12 @@ struct BaseCoffreSection: View {
             }
             if ServeurMCPCoffre.possible, ModeCoffre.courant != .client {
                 Toggle(tr("Coffre en lecture seule"), isOn: $lectureSeule)
+                NavigationLink { JournalOperationsView() } label: {
+                    LabeledContent(tr("Journal des opérations")) {
+                        let n = journal.entrees.count
+                        if n > 0 { Text("\(n)") }
+                    }
+                }
             }
             LabeledContent(tr("Taille")) {
                 if let taille {

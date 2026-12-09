@@ -277,6 +277,8 @@ enum OutilsMCPCoffre {
     /// modifié, renommé ou mis à la Corbeille, ni modèle, ni annotation, ni balise d'entités. Sur
     /// le Mac lui-même, on écrit comme d'habitude.
     static let cleLectureSeule = "okia.coffre.lectureSeule"
+    /// Les outils des assistants qui écrivent dans le coffre (le journal des opérations les garde).
+    static let ecrivent: Set<String> = ["mdviewer_create_document", "mdviewer_update_document", "mdviewer_delete_document"]
     static var lectureSeule: Bool { UserDefaults.standard.bool(forKey: cleLectureSeule) }
     static let refusLectureSeule = "Le coffre est en lecture seule : son propriétaire l'a réglé ainsi dans md Viewer, sur le Mac (Réglages › Base locale du coffre › « Coffre en lecture seule »). Rien n'a été écrit."
 
@@ -381,6 +383,7 @@ enum OutilsMCPCoffre {
         } else {
             return (MCP.erreurOutil("Rien à modifier : donner `old_text` et `new_text`, ou `content` avec `etag`."), nil)
         }
+        let auteur = AuteurEcriture.nom
         let r2 = await Task.detached(priority: .userInitiated) { () -> Result<[String: Any], Refus> in
             let acces = racine.startAccessingSecurityScopedResource()
             defer { if acces { racine.stopAccessingSecurityScopedResource() } }
@@ -416,7 +419,7 @@ enum OutilsMCPCoffre {
                     resultat = .success(["path": c, "changed": false, "etag": HistoriqueEdition.empreinte(actuel)]); return
                 }
                 // Le texte d'avant, dans l'historique des versions : l'utilisateur y revient.
-                HistoriqueEdition.garder(actuel, pour: url, sorte: .assistant)
+                HistoriqueEdition.garder(actuel, pour: url, sorte: .assistant, auteur: auteur)
                 let complet = AnnotationsIntegrees.reporter(texte, depuis: cible)
                 do { try complet.write(to: cible, atomically: true, encoding: .utf8) } catch {
                     resultat = .failure(Refus(message: "Le document n'a pas pu être écrit : \(error.localizedDescription)")); return

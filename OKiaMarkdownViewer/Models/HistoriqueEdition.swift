@@ -24,6 +24,8 @@ enum HistoriqueEdition {
         /// Sur le Mac : le texte du fichier, juste avant qu'un assistant le modifie par MCP
         /// (`mdviewer_update_document`, 1.7).
         case assistant
+        /// Sur le Mac : le texte du fichier juste avant l'écriture d'un appareil relié (1.7).
+        case appareil
     }
 
     /// L'empreinte d'un texte : ce qu'un appareil relié connaît de la version du Mac.
@@ -35,6 +37,8 @@ enum HistoriqueEdition {
         let fichier: URL
         let date: Date
         let sorte: Sorte
+        /// 1.7 : qui a écrit juste après (un appareil relié, un assistant) ; nil : sur cet appareil.
+        var auteur: String? = nil
         var id: URL { fichier }
     }
 
@@ -64,7 +68,9 @@ enum HistoriqueEdition {
             guard nom.hasSuffix(".z") else { return nil }
             let parties = nom.dropLast(2).split(separator: "-", maxSplits: 1)
             guard parties.count == 2, let ms = Double(parties[0]), let sorte = Sorte(rawValue: String(parties[1])) else { return nil }
-            return Version(fichier: d.appendingPathComponent(nom), date: Date(timeIntervalSince1970: ms / 1000), sorte: sorte)
+            let f = d.appendingPathComponent(nom)
+            let auteur = (try? String(contentsOf: auteurDe(f), encoding: .utf8)).flatMap { $0.isEmpty ? nil : $0 }
+            return Version(fichier: f, date: Date(timeIntervalSince1970: ms / 1000), sorte: sorte, auteur: auteur)
         }
         .sorted { $0.date > $1.date }
     }
@@ -76,7 +82,20 @@ enum HistoriqueEdition {
     }
 
     /// Garde `texte` comme nouvelle version — sauf s'il est celui de la dernière gardée.
-    nonisolated static func garder(_ texte: String, pour url: URL, sorte: Sorte) {
+    /// Le nom de l'auteur, à côté de la version (« 1733…-assistant.qui »).
+    nonisolated private static func auteurDe(_ f: URL) -> URL {
+        f.deletingPathExtension().appendingPathExtension("qui")
+    }
+
+    /// Comme `garder`, sauf si la dernière version est de la même sorte, du même auteur, et a
+    /// moins de cinq minutes : une écriture qui continue ne remplit pas l'historique.
+    nonisolated static func garderSiEcart(_ texte: String, pour url: URL, sorte: Sorte, auteur: String?) {
+        if let derniere = versions(url).first, derniere.sorte == sorte, derniere.auteur == auteur,
+           Date().timeIntervalSince(derniere.date) < intervalle { return }
+        garder(texte, pour: url, sorte: sorte, auteur: auteur)
+    }
+
+    nonisolated static func garder(_ texte: String, pour url: URL, sorte: Sorte, auteur: String? = nil) {
         let existantes = versions(url)
         if let derniere = existantes.first, Self.texte(derniere) == texte { return }
         let d = dossier(url)
@@ -86,7 +105,11 @@ enum HistoriqueEdition {
         let f = d.appendingPathComponent("\(ms)-\(sorte.rawValue).z")
         guard let data = try? (Data(texte.utf8) as NSData).compressed(using: .zlib) as Data else { return }
         try? data.write(to: f, options: .atomic)
+        if let auteur, !auteur.isEmpty { try? Data(auteur.prefix(80).utf8).write(to: auteurDe(f), options: .atomic) }
         // Les plus anciennes au-delà du maximum.
-        for v in existantes.dropFirst(maximum - 1) { try? fm.removeItem(at: v.fichier) }
+        for v in existantes.dropFirst(maximum - 1) {
+            try? fm.removeItem(at: v.fichier)
+            try? fm.removeItem(at: auteurDe(v.fichier))
+        }
     }
 }

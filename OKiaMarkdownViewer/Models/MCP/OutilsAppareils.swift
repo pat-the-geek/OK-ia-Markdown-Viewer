@@ -417,6 +417,7 @@ enum OutilsAppareils {
     private static func ecrireDocument(_ id: String, base: String?, texte: String) async -> Data {
         guard id.hasPrefix("coffre:") else { return MCP.erreurOutil("Seul un document du coffre s'écrit.") }
         guard let (url, racine) = await emplacement(id) else { return MCP.erreurOutil("Document inconnu.") }
+        let auteur = AuteurEcriture.nom
         let r = await Task.detached(priority: .userInitiated) { () -> [String: Any] in
             let acces = racine.startAccessingSecurityScopedResource()
             defer { if acces { racine.stopAccessingSecurityScopedResource() } }
@@ -427,8 +428,12 @@ enum OutilsAppareils {
                     let actuel = AnnotationsIntegrees.sans(MarkdownLoader.decode(octets))
                     if actuel == texte { resultat["written"] = true; return }
                     if let base, HistoriqueEdition.empreinte(actuel) != base {
-                        HistoriqueEdition.garder(actuel, pour: url, sorte: .remplacee)
+                        HistoriqueEdition.garder(actuel, pour: url, sorte: .remplacee, auteur: auteur)
                         resultat["replaced"] = true
+                    } else {
+                        // 1.7 : le texte d'avant l'écriture d'un appareil, avec son nom — au plus
+                        // une version toutes les cinq minutes par appareil (il écrit à chaque frappe).
+                        HistoriqueEdition.garderSiEcart(actuel, pour: url, sorte: .appareil, auteur: auteur)
                     }
                 }
                 let avecBloc = AnnotationsIntegrees.reporter(texte, depuis: cible)

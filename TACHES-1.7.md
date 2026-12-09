@@ -1031,6 +1031,21 @@ menus le dit. L'appareil relié l'apprend par `mdviewer_app_changes` (`read_only
 qu'il écrit attend dans sa file et part quand le Mac rouvre. Sur le Mac lui-même, on écrit comme
 d'habitude. Essayé au simulateur pour les assistants ; **pas essayé** : le refus côté appareil relié.
 
+**Journal des opérations et auteur des versions, fait le 9/12/2026** (Patrick : « mémoriser des
+informations sur l'appareil qui a fait les updates et tenir un log des opérations sur le Mac » ;
+« dans le Mac serveur il y a une option pour afficher le log ») :
+- `JournalOperations` : chaque écriture venue d'un appareil relié ou d'un assistant (ou son refus),
+  avec qui, quoi, quel document, jamais le texte ; JSON Lines dans Application Support, 90 jours,
+  5 000 lignes. Réglages › Base locale du coffre › « Journal des opérations » (sur le Mac) :
+  liste, « Refus seulement », partage en Markdown, effacer.
+- Pas dans le document lui-même (pas d'en-tête `modifie_par`) : le fichier ne change pas pour ça.
+- L'auteur suit la version gardée dans l'historique (fichier `.qui` à côté de la version ;
+  « Écrit ensuite par … ») : l'assistant tel qu'il se présente, ou le nom de l'appareil
+  (`AuteurEcriture`, une TaskLocal posée par le serveur). Nouvelle sorte `appareil` : le texte
+  d'avant l'écriture d'un appareil relié, au plus une version toutes les 5 minutes par appareil.
+- Essayé au simulateur pour les assistants (journal relu après redémarrage, écran vu) ; **pas
+  essayé** : un vrai appareil relié.
+
 **À faire avant la sortie** : le site (page MCP, confidentialité) dit « lecture seule » ; à
 réécrire, sur « publie ».
 

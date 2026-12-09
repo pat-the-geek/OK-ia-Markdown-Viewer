@@ -290,6 +290,29 @@ final class ServeurMCPCoffre: ObservableObject {
         maintenant.timeIntervalSince(c.vu) < Self.delaiAssistantConnecte
     }
 
+    /// Le nom de qui écrit : l'appareil relié, ou l'assistant reconnu à son User-Agent (sinon le
+    /// dernier branché), avec sa version.
+    private func auteurEcriture(_ qui: Porteur?, agent: String?) -> String {
+        if case .appareil(let a)? = qui { return a.nom }
+        let c = agent.flatMap { a in clientsAssistants.first { $0.agent == a } } ?? clientsAssistants.first
+        guard let c else { return tr("Un assistant") }
+        return c.version.map { c.nom + " " + $0 } ?? c.nom
+    }
+
+    /// 1.7 : une écriture venue d'ailleurs, dans le journal des opérations (`JournalOperations`).
+    private func noterOperation(_ outil: String, auteur: String, appareil: Bool, document: String?, resultat: Data) {
+        let objet = (try? JSONSerialization.jsonObject(with: resultat)) as? [String: Any]
+        let texte = ((objet?["content"] as? [[String: Any]])?.first?["text"] as? String) ?? ""
+        let refus: String? = objet?["isError"] as? Bool == true ? texte : nil
+        // Le document : celui que l'outil rend, sinon celui de sa réponse (un document créé).
+        var doc = document
+        if doc == nil, let d = texte.data(using: .utf8), let j = (try? JSONSerialization.jsonObject(with: d)) as? [String: Any] {
+            doc = (j["path"] as? String) ?? (j["id"] as? String) ?? (j["name"] as? String)
+        }
+        if let d = doc, d.hasPrefix("coffre:") { doc = String(d.dropFirst("coffre:".count)) }
+        JournalOperations.partage.noter(qui: auteur, appareil: appareil, outil: outil, document: doc, refus: refus)
+    }
+
     private func noter(_ outil: String, _ document: String?, _ porteur: Porteur? = nil) {
         journal.insert(Lecture(date: Date(), outil: outil, document: document, appareil: porteur?.nomAppareil), at: 0)
         if journal.count > 300 { journal.removeLast(journal.count - 300) }
@@ -408,10 +431,20 @@ final class ServeurMCPCoffre: ObservableObject {
             if pourAppareil, case .appareil(let a)? = qui, let v = arguments["app_version"]?.texteOuNil, !v.isEmpty {
                 AppareilsRelies.partage.noterVersion(String(v.prefix(40)), de: a.id)
             }
-            let (resultat, document) = pourAppareil
-                ? await OutilsAppareils.executer(nom, arguments)
-                : await OutilsMCPCoffre.executer(nom, arguments)
+            // 1.7 : qui écrit — l'appareil relié, ou l'assistant tel qu'il s'est présenté. Il suit la
+            // version gardée dans l'historique, et le journal des opérations.
+            let auteur = auteurEcriture(qui, agent: http.entetes["user-agent"])
+            let (resultat, document) = await AuteurEcriture.$nom.withValue(auteur) {
+                pourAppareil
+                    ? await OutilsAppareils.executer(nom, arguments)
+                    : await OutilsMCPCoffre.executer(nom, arguments)
+            }
             noter(nom, document, qui)
+            if OutilsAppareils.ecrivent.contains(nom) || OutilsMCPCoffre.ecrivent.contains(nom) {
+                noterOperation(nom, auteur: auteur, appareil: estAppareil,
+                               document: document ?? arguments["path"]?.texteOuNil ?? arguments["id"]?.texteOuNil,
+                               resultat: resultat)
+            }
             reponse = .succes(requete.id, brut: resultat)
         // Les ressources et les invites : comme les outils, une liste vide sans jeton, un refus
         // avec un jeton faux.

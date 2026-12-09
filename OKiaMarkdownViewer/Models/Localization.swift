@@ -272,7 +272,10 @@ struct SettingsView: View {
                     } footer: {
                         Text(ModeCoffre.courant == .client
                              ? tr("Claude, Codex ou Copilot lisent le coffre sur le Mac fournisseur, par Tailscale.")
-                             : tr("Claude, Codex ou Copilot lisent votre coffre, en lecture seule, sur ce Mac."))
+                             // 1.7 : écrire, si l'un des interrupteurs des assistants l'autorise.
+                             : (OutilsMCPCoffre.ajoutAutorise || OutilsMCPCoffre.modificationAutorisee)
+                                ? tr("Claude, Codex ou Copilot lisent votre coffre sur ce Mac, et peuvent y écrire.")
+                                : tr("Claude, Codex ou Copilot lisent votre coffre, en lecture seule, sur ce Mac."))
                     }
                 } else {
                     // 1.6 : sans serveur MCP, « Envoyer à un assistant » suit les mêmes règles.

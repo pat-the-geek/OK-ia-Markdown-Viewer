@@ -55,6 +55,12 @@ struct HistoriqueVersionsView: View {
             Text(HistoriqueVersionsView.sorte(v.sorte) + " · " + HistoriqueVersionsView.ilYA(v.date))
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            // 1.7 : qui a écrit par-dessus — l'appareil relié ou l'assistant.
+            if let a = v.auteur {
+                Label(tr("Écrit ensuite par %@", a), systemImage: "person.crop.circle")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
         }
     }
 
@@ -73,6 +79,7 @@ struct HistoriqueVersionsView: View {
         case .avantRetour: tr("Avant un retour en arrière")
         case .remplacee: tr("Avant une écriture depuis un appareil relié")
         case .assistant: tr("Avant une modification par un assistant")
+        case .appareil: tr("Avant une écriture depuis un appareil relié")
         }
     }
 }
