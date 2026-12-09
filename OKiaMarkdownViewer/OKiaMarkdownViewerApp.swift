@@ -923,6 +923,8 @@ struct OKiaMarkdownViewerApp: App {
         DispatchQueue.global(qos: .background).async { ApercusDocuments.menage() }
         // Option Analytic (1.4) : ce qui est acheté, et les achats qui arrivent d'ailleurs.
         AchatAnalytic.partage.demarrer()
+        // 1.7 : les rapports de blocage que remet le système, gardés sur l'appareil (`DiagnosticsBlocage`).
+        DiagnosticsBlocage.partage.demarrer()
         // La recherche dans le coffre et Spotlight lisent le coffre de l'app.
         RechercheCoffre.partage.brancher(store.vault)
         // 1.6 : le serveur MCP du coffre (Mac, option Analytic), s'il est ouvert.

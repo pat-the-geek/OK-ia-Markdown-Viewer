@@ -1046,6 +1046,19 @@ informations sur l'appareil qui a fait les updates et tenir un log des opératio
 - Essayé au simulateur pour les assistants (journal relu après redémarrage, écran vu) ; **pas
   essayé** : un vrai appareil relié.
 
+**Gel de l'iMac après un ajout par MCP (9/12/2026)** : le plan de test ajouté au coffre de l'iMac
+(build 274) pendant que Patrick était dans les Réglages ; md Viewer a répondu encore 3 secondes
+(trois relectures du document), puis s'est figé — « Forcer à quitter », sans rapport. Pas reproduit
+au simulateur (même document, Réglages puis Assistants ouverts). Cause pas trouvée à la lecture
+du code. Fait :
+- après une écriture d'un assistant, la liste du coffre est relue en arrière-plan
+  (`rafraichirEnArrierePlan`), plus sur le fil principal (`refresh()` y relisait tout le dossier) ;
+- `DiagnosticsBlocage` : les rapports de blocage et de plantage que remet le système (MetricKit)
+  sont gardés sur l'appareil (Application Support, 30 jours, 20 fichiers) ; Journal des
+  opérations › « Partager les rapports de blocage (n) » quand il y en a. Rien ne part sur le réseau.
+- **Pas vérifié** : la réception d'un vrai rapport (le système les remet au plus tard le lendemain).
+  Si le gel revient, partager le rapport depuis le journal.
+
 **À faire avant la sortie** : le site (page MCP, confidentialité) dit « lecture seule » ; à
 réécrire, sur « publie ».
 

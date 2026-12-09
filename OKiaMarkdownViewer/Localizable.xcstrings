@@ -126797,6 +126797,196 @@
           }
         }
       }
+    },
+    "Partager les rapports de blocage (%d)": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Partager les rapports de blocage (%d)"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Share hang reports (%d)"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hänger-Berichte teilen (%d)"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartir informes de bloqueo (%d)"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Condividi i rapporti di blocco (%d)"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "フリーズレポートを共有（%d）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "멈춤 보고서 공유(%d)"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "共享卡死报告（%d）"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Compartilhar relatórios de travamento (%d)"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vastloperrapporten delen (%d)"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поделиться отчётами о зависаниях (%d)"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поділитися звітами про зависання (%d)"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Donma raporlarını paylaş (%d)"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chia sẻ báo cáo treo ứng dụng (%d)"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "हैंग रिपोर्ट साझा करें (%d)"
+          }
+        }
+      }
+    },
+    "Quand md Viewer s’est figé ou fermé tout seul, le système le note et le remet à l’app, parfois le lendemain. Ces rapports restent sur ce Mac ; partagez-les pour qu’on trouve la cause.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quand md Viewer s’est figé ou fermé tout seul, le système le note et le remet à l’app, parfois le lendemain. Ces rapports restent sur ce Mac ; partagez-les pour qu’on trouve la cause."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "When md Viewer froze or quit unexpectedly, the system records it and hands it to the app, sometimes the next day. These reports stay on this Mac; share them so the cause can be found."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wenn md Viewer hängen geblieben oder unerwartet beendet worden ist, hält das System das fest und übergibt es der App, manchmal erst am nächsten Tag. Diese Berichte bleiben auf diesem Mac; teilen Sie sie, damit die Ursache gefunden wird."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cuando md Viewer se ha bloqueado o se ha cerrado solo, el sistema lo registra y se lo entrega a la app, a veces al día siguiente. Estos informes se quedan en este Mac; compártalos para encontrar la causa."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando md Viewer si è bloccato o si è chiuso da solo, il sistema lo registra e lo consegna all’app, a volte il giorno dopo. Questi rapporti restano su questo Mac; condividili per trovarne la causa."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer がフリーズしたり予期せず終了したりすると、システムがそれを記録してアプリに渡します（翌日になることもあります）。レポートはこの Mac に残ります。原因を突き止めるために共有してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer가 멈추거나 예기치 않게 종료되면 시스템이 이를 기록해 앱에 전달합니다(다음 날이 될 수도 있습니다). 이 보고서는 이 Mac에 남아 있습니다. 원인을 찾을 수 있도록 공유해 주세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer 卡死或意外退出时，系统会记录下来并交给 App，有时要到第二天。这些报告保留在这台 Mac 上；共享它们，以便找到原因。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quando o md Viewer travou ou fechou sozinho, o sistema registra isso e entrega ao app, às vezes no dia seguinte. Esses relatórios ficam neste Mac; compartilhe-os para que a causa seja encontrada."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Als md Viewer is vastgelopen of vanzelf is gestopt, legt het systeem dat vast en geeft het door aan de app, soms pas de volgende dag. Deze rapporten blijven op deze Mac; deel ze zodat de oorzaak gevonden kan worden."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Когда md Viewer зависал или закрывался сам, система фиксирует это и передаёт приложению, иногда на следующий день. Эти отчёты остаются на этом Mac; поделитесь ими, чтобы найти причину."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Коли md Viewer зависав або закривався сам, система фіксує це й передає застосунку, іноді наступного дня. Ці звіти залишаються на цьому Mac; поділіться ними, щоб знайти причину."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer donduğunda veya kendiliğinden kapandığında sistem bunu kaydeder ve uygulamaya iletir; bazen ertesi gün. Bu raporlar bu Mac’te kalır; nedenin bulunması için paylaşın."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khi md Viewer bị treo hoặc tự đóng, hệ thống ghi lại và chuyển cho ứng dụng, đôi khi vào ngày hôm sau. Các báo cáo này nằm lại trên máy Mac này; hãy chia sẻ chúng để tìm ra nguyên nhân."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जब md Viewer अटक गया हो या अपने आप बंद हो गया हो, तो सिस्टम इसे दर्ज करके ऐप को देता है, कभी-कभी अगले दिन। ये रिपोर्ट इसी Mac पर रहती हैं; कारण खोजने के लिए इन्हें साझा करें।"
+          }
+        }
+      }
     }
   }
 }

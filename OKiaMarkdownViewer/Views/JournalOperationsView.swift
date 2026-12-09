@@ -7,6 +7,8 @@ struct JournalOperationsView: View {
     @ObservedObject private var journal = JournalOperations.partage
     @State private var refusSeulement = false
     @State private var confirmer = false
+    /// 1.7 : les rapports de blocage du système, gardés sur ce Mac (`DiagnosticsBlocage`).
+    @State private var rapports: [URL] = []
 
     private var lignes: [JournalOperations.Entree] {
         refusSeulement ? journal.entrees.filter { $0.refus != nil } : journal.entrees
@@ -44,7 +46,17 @@ struct JournalOperationsView: View {
                     .accessibilityElement(children: .combine)
                 }
             }
+            if !rapports.isEmpty {
+                Section {
+                    ShareLink(items: rapports) {
+                        Label(tr("Partager les rapports de blocage (%d)", rapports.count), systemImage: "stethoscope")
+                    }
+                } footer: {
+                    Text(tr("Quand md Viewer s’est figé ou fermé tout seul, le système le note et le remet à l’app, parfois le lendemain. Ces rapports restent sur ce Mac ; partagez-les pour qu’on trouve la cause."))
+                }
+            }
         }
+        .task { rapports = await Task.detached(priority: .utility) { DiagnosticsBlocage.rapports() }.value }
         .navigationTitle(tr("Journal des opérations"))
         .navigationBarTitleDisplayMode(.inline)
         .toolbar {

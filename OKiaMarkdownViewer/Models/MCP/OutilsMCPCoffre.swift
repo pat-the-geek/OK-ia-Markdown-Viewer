@@ -322,7 +322,9 @@ enum OutilsMCPCoffre {
         switch r {
         case .failure(let e): return (MCP.erreurOutil(e.localizedDescription), nil)
         case .success(let chemin):
-            vault.refresh()
+            // Hors du fil de l'écran : `refresh()` relit tout le dossier du coffre sur le fil
+            // principal (9/12/2026, md Viewer de l'iMac gelé après un ajout par MCP).
+            relireLeCoffre(vault)
             return (MCP.contenu([
                 "created": true,
                 "path": chemin,
@@ -433,7 +435,7 @@ enum OutilsMCPCoffre {
         switch r2 {
         case .failure(let e): return (MCP.erreurOutil(e.message), nil)
         case .success(var res):
-            vault.refresh()
+            relireLeCoffre(vault)
             res["uri"] = uri(c)
             if res["changed"] as? Bool == true {
                 res["note"] = "Modifié. Le texte d'avant est dans l'historique des versions de md Viewer ; les annotations de l'utilisateur sont gardées."
@@ -474,9 +476,14 @@ enum OutilsMCPCoffre {
             return refus
         }.value
         if let r2 { return (MCP.erreurOutil(r2.message), nil) }
-        vault.refresh()
+        relireLeCoffre(vault)
         return (MCP.contenu(["path": c, "trashed": true,
                              "note": "Mis à la Corbeille du Mac : l'utilisateur peut le remettre."]), c)
+    }
+
+    /// Après une écriture : la liste du coffre relue en arrière-plan, sans retenir la réponse.
+    private static func relireLeCoffre(_ vault: VaultStore) {
+        Task { await vault.rafraichirEnArrierePlan(forcee: true) }
     }
 
     static func chemin(_ r: VaultReport) -> String { r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name }
