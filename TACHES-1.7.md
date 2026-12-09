@@ -818,6 +818,9 @@ TextKit 2. À vérifier avant de les laisser actifs :
 Si ce n'est pas garanti, `writingToolsBehavior = .none` dans l'éditeur, et nos propres commandes à
 la place. La promesse « pas d'IA distante » passe avant.
 
+**Décidé (Patrick, 9/12/2026) : on les laisse actifs.** Les outils d'écriture restent dans
+l'éditeur, à côté de nos propres commandes.
+
 **Limites à dire, pas à cacher :**
 
 - le modèle de l'appareil a une petite fenêtre : il travaille section par section, jamais sur un
@@ -1447,8 +1450,8 @@ par ia ») — dans l'éditeur (1), avec l'option Analytic comme le reste de l'�
   garde tout dans la 1.7. On développe tellement vite ») : pas de 1.7.x ni de report à la 1.8.
   Reste l'ordre : l'éditeur d'abord ?
 - ~~Écrire un document : pour tous, ou dans l'option Analytic ?~~ **Pour tous** (13/11/2026).
-- Les outils d'écriture du système : les laisser actifs (après vérification) ou les remplacer par
-  nos seules commandes ?
+- ~~Les outils d'écriture du système : les laisser actifs (après vérification) ou les remplacer par
+  nos seules commandes ?~~ **On les laisse actifs** (Patrick, 9/12/2026).
 - La 2.0 : un nouveau numéro majeur pour « Présenter partout », ou continuer en 1.x ?
 - Annoncer ou non ces versions sur la feuille de route publique, et quand.
 - ~~Les idées reprises d'iA Presenter (1 bis) : pour tous ou dans l'option Analytic ?~~ Partagées
