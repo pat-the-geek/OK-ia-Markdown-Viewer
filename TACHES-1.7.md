@@ -385,7 +385,8 @@ voir TACHES-1.8.md.
 - **Reste à faire :** glisser-déposer depuis une autre app (Photos, Safari, Fichiers, le Finder) :
   le simulateur iPad est en apps plein écran, on n'a pas pu poser deux apps côte à côte (le collage
   d'un fichier, lui, est vu) ;
-  « Décrire l'image » sur un appareil sans la vue (iOS 26) et sans Apple Intelligence, et sur Mac ;
+  ~~« Décrire l'image » sur un appareil sans la vue (iOS 26) et sans Apple Intelligence, et sur
+  Mac~~ — fonctionne (Patrick, 9/12/2026, build 272) ;
   l'insertion **par Siri** sur un vrai appareil (le simulateur ne l'essaie pas), et sur Mac ;
   la **dictée** sur un vrai appareil : le simulateur n'a pas la reconnaissance vocale locale
   (`localspeechrecognition` invalidé, aucun format audio) ; le téléchargement du modèle de langue ;
