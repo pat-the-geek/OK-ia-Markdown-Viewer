@@ -681,9 +681,18 @@ voir TACHES-1.8.md.
 Le format ne change pas : un document Markdown, des diapositives séparées par `---`, les notes en
 commentaire. L'éditeur de présentations est une autre façon de regarder le même fichier.
 
-- **Le plan des diapositives** :
-  - la vue d'ensemble du diaporama (déjà là), qui devient modifiable : glisser pour réordonner ;
-  - dupliquer, supprimer, masquer (le masquage `okia:masquee` existe), ajouter après.
+- ~~**Le plan des diapositives**~~ (fait le 9/12/2026) :
+  - ~~la vue d'ensemble du diaporama (déjà là), qui devient modifiable : glisser pour réordonner~~ ;
+  - ~~dupliquer, supprimer, masquer (le masquage `okia:masquee` existe), ajouter après~~.
+  - Fait : « Modifier le plan » dans la vue d'ensemble ouvre une feuille (`PlanDiapositivesView`) :
+    glisser, « … » ou appui long pour dupliquer, masquer / montrer, ajouter après, supprimer. Le
+    fichier ne change qu'à « Enregistrer » : `presentation.js` le réécrit (`texteDuPlan`, même
+    découpage que le diaporama, masquées comprises), en gardant l'en-tête YAML, les notes avec leur
+    diapositive et les définitions de référence (celles d'une diapositive supprimée vont à la fin,
+    pour que ses images restent aux autres) ; l'app l'enregistre (`NotesOrateur.enregistrer`), les
+    annotations suivent, le diaporama repart du nouveau fichier. Pour tous, quand le fichier peut
+    s'écrire (écrire un document est pour tous). 15 langues. 4 tests (`rendu.test.mjs`), vu au
+    simulateur (Duo) : réordonné, masqué, ajouté, note restée avec sa diapositive.
 - **Une diapositive** :
   - à gauche, son Markdown, et seulement le sien ;
   - à droite, son aperçu en 16:9, avec le thème, la marque et la transition du diaporama ;

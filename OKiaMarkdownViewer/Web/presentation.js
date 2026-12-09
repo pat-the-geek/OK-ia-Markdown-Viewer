@@ -83,6 +83,14 @@
                                          es: 'Vista general de diapositivas',
                                          it: 'Panoramica delle diapositive',
         ja: 'スライドの概要', ko: '슬라이드 개요', 'zh-Hans': '幻灯片概览', 'pt-BR': 'Visão geral dos slides', nl: 'Overzicht van dia\'s', ru: 'Обзор слайдов', uk: 'Огляд слайдів', tr: 'Slayt genel bakışı', vi: 'Tổng quan trang chiếu', hi: 'स्लाइड ओवरव्यू' },
+    'Modifier le plan': { en: 'Edit outline', de: 'Gliederung bearbeiten', es: 'Editar el esquema',
+        it: 'Modifica la scaletta', ja: '構成を編集', ko: '구성 편집', 'zh-Hans': '编辑大纲',
+        'pt-BR': 'Editar a estrutura', nl: 'Overzicht bewerken', ru: 'Изменить план', uk: 'Змінити план',
+        tr: 'Planı düzenle', vi: 'Sửa bố cục', hi: 'रूपरेखा बदलें' },
+    'Nouvelle diapositive': { en: 'New slide', de: 'Neue Folie', es: 'Nueva diapositiva',
+        it: 'Nuova diapositiva', ja: '新しいスライド', ko: '새 슬라이드', 'zh-Hans': '新幻灯片',
+        'pt-BR': 'Novo slide', nl: 'Nieuwe dia', ru: 'Новый слайд', uk: 'Новий слайд',
+        tr: 'Yeni slayt', vi: 'Trang chiếu mới', hi: 'नई स्लाइड' },
     'Fermer':         { en: 'Close', de: 'Schließen', es: 'Cerrar', it: 'Chiudi',
         ja: '閉じる', ko: '닫기', 'zh-Hans': '关闭', 'pt-BR': 'Fechar', nl: 'Sluit', ru: 'Закрыть', uk: 'Закрити', tr: 'Kapat', vi: 'Đóng', hi: 'बंद करें' },
     'Annoter':        { en: 'Annotate', de: 'Anmerken', es: 'Anotar', it: 'Annota',
@@ -203,6 +211,7 @@
   var rawSlides = [];
   var rendered = [];                  // bool per slide
   var current = 0;
+  var ecoutesPosees = false;          // les écouteurs de `start`, posés une fois
 
   // Slide transitions — onze classiques : les cinq de départ, puis cinq de plus et le damier,
   // ajoutés en 1.3 à la demande de Patrick. Each spec returns the incoming slide's start state
@@ -1446,6 +1455,8 @@
     setLabel('presentDuoBtn', 'Présenter sur un second écran');
     setLabel('presentNotesBtn', 'Notes de l’orateur');
     setLabel('overviewClose', 'Fermer');
+    var plan = el('overviewPlan');
+    if (plan) plan.textContent = TXT('Modifier le plan');
     var t = document.querySelector('.overview-title');
     if (t) t.textContent = TXT('Diapositives');
   }
@@ -1505,13 +1516,20 @@
     if (notesBtn) notesBtn.onclick = function (e) { e.stopPropagation(); closeMenu(); post('notes', { index: current }); };
     var ovClose = el('overviewClose');
     if (ovClose) ovClose.onclick = function (e) { e.stopPropagation(); closeOverview(); };
-    // Tap anywhere else closes the transition menu.
-    document.addEventListener('click', closeMenu);
-
-    window.addEventListener('resize', onResize);
-    window.addEventListener('orientationchange', onResize);
-    deck.addEventListener('touchstart', onTouchStart, { passive: true });
-    deck.addEventListener('touchend', onTouchEnd, { passive: true });
+    // 1.7 (1 bis) : l'hôte ouvre le plan des diapositives (réordonner, dupliquer, masquer…).
+    var ovPlan = el('overviewPlan');
+    if (ovPlan) ovPlan.onclick = function (e) { e.stopPropagation(); closeOverview(); post('plan', {}); };
+    // Une seule fois : le plan modifié (1.7) relance le diaporama, et deux écouteurs du balayage
+    // feraient avancer de deux diapositives.
+    if (!ecoutesPosees) {
+      ecoutesPosees = true;
+      // Tap anywhere else closes the transition menu.
+      document.addEventListener('click', closeMenu);
+      window.addEventListener('resize', onResize);
+      window.addEventListener('orientationchange', onResize);
+      deck.addEventListener('touchstart', onTouchStart, { passive: true });
+      deck.addEventListener('touchend', onTouchEnd, { passive: true });
+    }
 
     try { window.focus(); } catch (e) {}
     post('presentStarted', { count: sections.length });
@@ -1837,6 +1855,89 @@
     return md;
   }
 
+  // 1.7 (1 bis) — Le plan des diapositives, modifiable : toutes les diapositives du fichier,
+  // masquées comprises, découpées comme le diaporama les découpe (`plagesDesDiapositives`, sans
+  // écarter les masquées). Le fichier se réécrit ici, l'hôte l'enregistre.
+  function plagesDuPlan(lignes) {
+    var debut = 0, fm = lignes.join('\n').match(/^\uFEFF?---\r?\n[\s\S]*?\r?\n---\r?\n?/);
+    if (fm) debut = (fm[0].match(/\n/g) || []).length + (/\n$/.test(fm[0]) ? 0 : 1);
+    var plages = [], d = debut, fence = null;
+    for (var i = debut; i <= lignes.length; i++) {
+      if (i === lignes.length) { plages.push([d, i]); break; }
+      var line = lignes[i], f = line.match(/^\s*(```|~~~)/);
+      if (f) {
+        if (fence && line.trim().indexOf(fence) === 0) fence = null;
+        else if (!fence) fence = f[1];
+        continue;
+      }
+      if (!fence && /^\s*-{3,}\s*$/.test(line)) { plages.push([d, i]); d = i + 1; }
+    }
+    function def(l) { return DEFINITION.test(l.replace(/\r$/, '')); }
+    var texte = function (p) { return lignes.slice(p[0], p[1]).join('\n').trim(); };
+    var diapos = [], definitions = [];
+    plages.forEach(function (p) {
+      if (!texte(p).length) return;
+      // Une plage faite des seules définitions de référence (les images d'un document importé)
+      // n'est pas une diapositive : elle reste à la fin du fichier.
+      var contenu = lignes.slice(p[0], p[1]).some(function (l) { return l.trim() && !def(l); });
+      (contenu ? diapos : definitions).push(p);
+    });
+    return { debut: debut, diapos: diapos, definitions: definitions };
+  }
+
+  // Le plan pour l'hôte : titre et état masqué de chaque diapositive du fichier, dans l'ordre.
+  function plan() { return planDuTexte(mdSource); }
+
+  function planDuTexte(md) {
+    var lignes = md.split('\n'), p = plagesDuPlan(lignes);
+    return p.diapos.map(function (z) {
+      var t = lignes.slice(z[0], z[1]).join('\n').trim();
+      var m = sansNotes(t).replace(MASQUEE, '').match(/^\s*#{1,6}\s+(.+?)\s*#*\s*$/m);
+      var premiere = sansNotes(t).replace(MASQUEE, '').split('\n').map(function (l) { return l.trim(); })
+        .filter(function (l) { return l && !DEFINITION.test(l); })[0] || '';
+      return { titre: m ? m[1] : premiere.slice(0, 80), masquee: MASQUEE.test(t) };
+    });
+  }
+
+  // Le fichier selon le plan `elements` : [{ source: rang du plan ou null (nouvelle), masquee }].
+  // L'en-tête YAML et les définitions de fin restent à leur place ; les définitions d'une
+  // diapositive supprimée vont à la fin du fichier, pour que ses images restent aux autres. Le
+  // diaporama repart du nouveau fichier ; rend ce fichier, ou null.
+  function appliquerPlan(elements) {
+    var md = texteDuPlan(mdSource, elements);
+    if (md == null) return null;
+    var position = current;
+    start(md);
+    aller(Math.max(0, Math.min(position, sections.length - 1)), true);
+    return md;
+  }
+
+  function texteDuPlan(source, elements) {
+    var lignes = source.split('\n'), p = plagesDuPlan(lignes);
+    var segments = p.diapos.map(function (z) { return lignes.slice(z[0], z[1]).join('\n').trim(); });
+    if (!Array.isArray(elements) || !elements.length) return null;
+    var gardees = {};
+    var corps = elements.map(function (e) {
+      var s = e.source != null && segments[e.source] != null ? segments[e.source]
+        : '# ' + TXT('Nouvelle diapositive');
+      if (e.source != null) gardees[e.source] = true;
+      s = s.replace(/^[ \t]*<!--\s*okia:masquee\s*-->[ \t]*\r?\n?/gm, '').trim();
+      return e.masquee ? '<!-- okia:masquee -->\n' + s : s;
+    });
+    var orphelines = [];
+    segments.forEach(function (s, i) {
+      if (gardees[i]) return;
+      s.split('\n').forEach(function (l) { if (DEFINITION.test(l.replace(/\r$/, ''))) orphelines.push(l); });
+    });
+    var fin = p.definitions.map(function (z) { return lignes.slice(z[0], z[1]).join('\n').trim(); });
+    if (orphelines.length) fin.push(orphelines.join('\n'));
+    var tete = lignes.slice(0, p.debut).join('\n');
+    return (tete ? tete + '\n\n' : '') + corps.concat(fin).join('\n\n---\n\n') + '\n';
+  }
+
+  // L'hôte montre « Modifier le plan » dans la vue d'ensemble, quand le fichier peut s'écrire.
+  function permettrePlan(oui) { var b = el('overviewPlan'); if (b) b.hidden = !oui; }
+
   // L'hôte montre le bouton « Notes » avec l'option, quand le fichier peut s'écrire.
   function permettreNotes(oui) { var b = el('presentNotesBtn'); if (b) b.hidden = !oui; }
 
@@ -1865,8 +1966,9 @@
                           permettreAnnotation: permettreAnnotation, annotationActive: annotationActive,
                           mode: mode, aller: aller, notes: notes, appliquerChoix: appliquerChoix,
                           ecrireNote: ecrireNote, permettreNotes: permettreNotes,
+                          plan: plan, appliquerPlan: appliquerPlan, permettrePlan: permettrePlan,
                           courante: function () { return current; },
-                          _avecNote: avecNote,
+                          _avecNote: avecNote, _planDuTexte: planDuTexte, _texteDuPlan: texteDuPlan,
                           permettrePresentateur: permettrePresentateur,
                           collectSlide: collectSlide, collectAllSlides: collectAllSlides,
                           collectSlideExtras: collectSlideExtras,

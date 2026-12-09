@@ -339,3 +339,44 @@ describe('Images envoyées à part par l’app', () => {
     }
   });
 });
+
+// 1.7 (1 bis) — Le plan des diapositives : presentation.js réécrit le fichier, l'app l'enregistre.
+describe('Plan des diapositives', () => {
+  const P = charger('fr');
+  vm.runInContext(fs.readFileSync(new URL('../../OKiaMarkdownViewer/Web/presentation.js', import.meta.url), 'utf8'), P.ctx);
+  const { _planDuTexte: planDe, _texteDuPlan: reecrire } = P.ctx.OKIA_PRESENT;
+  const md = '---\ntitle: Essai\n---\n\n# Un\n\nTexte ![a][img1]\n\n<!--\nNote un\n-->\n\n---\n\n'
+    + '<!-- okia:masquee -->\n# Deux\n\n[img2]: data:image/png;base64,BBBB\n\n---\n\n'
+    + '# Trois\n\n```\n---\n```\n\n---\n\n[img1]: data:image/png;base64,AAAA\n';
+
+  test('le plan compte les masquées, pas les définitions seules ni un --- de code', () => {
+    assert.deepEqual(JSON.parse(JSON.stringify(planDe(md))), [
+      { titre: 'Un', masquee: false }, { titre: 'Deux', masquee: true }, { titre: 'Trois', masquee: false },
+    ]);
+  });
+
+  test('réordonner, masquer, montrer, ajouter : en-tête, notes et définitions gardés', () => {
+    const r = reecrire(md, [
+      { source: 2, masquee: true }, { source: 0, masquee: false }, { source: 1, masquee: false }, { source: null, masquee: false },
+    ]);
+    assert.ok(r.startsWith('---\ntitle: Essai\n---\n\n<!-- okia:masquee -->\n# Trois'));
+    assert.ok(r.includes('# Un\n\nTexte ![a][img1]\n\n<!--\nNote un\n-->'));
+    assert.ok(!/okia:masquee -->\n# Deux/.test(r), 'Deux est montrée');
+    assert.ok(r.includes('# Nouvelle diapositive'));
+    assert.ok(r.trimEnd().endsWith('[img1]: data:image/png;base64,AAAA'));
+    assert.deepEqual([...planDe(r).map((d) => d.titre)], ['Trois', 'Un', 'Deux', 'Nouvelle diapositive']);
+  });
+
+  test('supprimer une diapositive garde ses définitions pour les autres', () => {
+    const r = reecrire(md, [{ source: 0, masquee: false }, { source: 2, masquee: false }]);
+    assert.ok(!r.includes('# Deux'));
+    assert.ok(r.includes('[img2]: data:image/png;base64,BBBB'));
+    assert.deepEqual([...planDe(r).map((d) => d.titre)], ['Un', 'Trois']);
+  });
+
+  test('dupliquer', () => {
+    const r = reecrire(md, [{ source: 0, masquee: false }, { source: 0, masquee: false }, { source: 1, masquee: true }, { source: 2, masquee: false }]);
+    assert.equal(r.split('Note un').length - 1, 2);
+    assert.equal(reecrire(md, []), null);
+  });
+});

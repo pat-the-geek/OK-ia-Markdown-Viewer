@@ -2446,6 +2446,8 @@ struct PresentationView: View {
     /// La note de l'orateur qu'on écrit (1.5), et ce qui l'a empêchée d'être enregistrée.
     @State private var noteEnCours: NoteEnCours?
     @State private var erreurNote: String?
+    /// 1.7 (1 bis) : le plan des diapositives ouvert, depuis la vue d'ensemble.
+    @State private var planEnCours: PlanEnCours?
     /// Option Analytic (1.6) : répéter, polycopié, thème à vos couleurs, télécommande.
     @StateObject private var repetition = RepetitionDiaporama()
     @State private var reglageRepetition = false
@@ -2510,6 +2512,9 @@ struct PresentationView: View {
             .sheet(item: $sharePayload) { payload in ShareSheet(items: [payload.url]) }
             .sheet(item: $noteEnCours) { note in
                 EditeurNoteOrateur(note: note, enregistrer: { enregistrerNote(note.index, $0) })
+            }
+            .sheet(item: $planEnCours) { plan in
+                PlanDiapositivesView(depart: plan.elements, enregistrer: { enregistrerPlan($0) })
             }
             .sheet(isPresented: $reglageRepetition) {
                 RepetitionReglageView(total: seance.total) { commencerRepetition($0) }
@@ -2666,6 +2671,7 @@ struct PresentationView: View {
                             onChoix: { seance.choix = $0 },
                             onPresentateur: { openWindow(id: "public") },
                             onNotes: { ouvrirNote($0) },
+                            onPlan: { ouvrirPlan() },
                             onRepeter: { reglageRepetition = true },
                             onPolycopie: { reglagePolycopie = true },
                             onMarque: { reglageMarque = true },
@@ -2824,6 +2830,43 @@ struct PresentationView: View {
         }
     }
 
+    /// 1.7 (1 bis) — Le plan des diapositives, tel que le diaporama découpe le fichier.
+    private func ouvrirPlan() {
+        guard NotesOrateur.modifiable(document) else { return }
+        annotations.diaporama?.evaluateJavaScript("window.OKIA_PRESENT ? window.OKIA_PRESENT.plan() : []") { r, _ in
+            let lignes = (r as? [[String: Any]]) ?? []
+            let elements = lignes.enumerated().map { rang, d in
+                ElementPlan(source: rang, titre: (d["titre"] as? String) ?? "", masquee: (d["masquee"] as? Bool) ?? false)
+            }
+            guard !elements.isEmpty else { return }
+            planEnCours = PlanEnCours(elements: elements)
+        }
+    }
+
+    /// Le diaporama réécrit le fichier selon le plan et repart de lui ; on l'enregistre. Les
+    /// annotations du document le suivent (son empreinte change avec l'ordre).
+    private func enregistrerPlan(_ elements: [ElementPlan]) {
+        guard let vue = annotations.diaporama else { return }
+        let avant = NotesOrateur.aJour(document)
+        let plan: [[String: Any]] = elements.map { e in
+            ["source": e.source.map { $0 as Any } ?? NSNull(), "masquee": e.masquee]
+        }
+        vue.callAsyncJavaScript("return window.OKIA_PRESENT.appliquerPlan(elements);",
+                                arguments: ["elements": plan], in: nil, in: .page) { resultat in
+            guard case .success(let valeur) = resultat, let md = valeur as? String else {
+                erreurNote = NotesOrateur.Erreur.diapositiveIntrouvable.localizedDescription
+                return
+            }
+            do {
+                try NotesOrateur.enregistrer(md, document: document)
+                AnnotationsStore.relier(cle: IdentiteDocument(avant).cle, a: NotesOrateur.aJour(document))
+                annotations.charger(NotesOrateur.aJour(document))
+            } catch {
+                erreurNote = error.localizedDescription
+            }
+        }
+    }
+
     private func diaporama(_ geste: String) {
         annotations.diaporama?.evaluateJavaScript("window.OKIA_PRESENT && window.OKIA_PRESENT.\(geste)();")
     }
@@ -2915,6 +2958,8 @@ struct PresentationWebView: UIViewRepresentable {
     var onPresentateur: (() -> Void)?
     /// Le bouton « Notes » (1.5) : écrire la note de la diapositive affichée.
     var onNotes: ((Int) -> Void)?
+    /// 1.7 (1 bis) : « Modifier le plan », dans la vue d'ensemble.
+    var onPlan: (() -> Void)?
     /// Option Analytic (1.6) : le menu « Présenter » du diaporama.
     var onRepeter: (() -> Void)?
     var onPolycopie: (() -> Void)?
@@ -2929,7 +2974,7 @@ struct PresentationWebView: UIViewRepresentable {
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
         for name in ["presentReady", "presentStarted", "presentExit", "diagramTapped", "imageTapped", "exportPptx", "slideRendered", "annoter", "fichesEntites",
-                     "diapositive", "choix", "presentateur", "notes", "repeter", "polycopie", "marque", "images"] {
+                     "diapositive", "choix", "presentateur", "notes", "plan", "repeter", "polycopie", "marque", "images"] {
             controller.add(context.coordinator, name: name)
         }
         // Hand the app language to the slideshow engine (menu labels, aria labels).
@@ -3065,6 +3110,10 @@ struct PresentationWebView: UIViewRepresentable {
             // Markdown à retoucher.
             let notes = AchatAnalytic.partage.acces && parent.onNotes != nil && NotesOrateur.modifiable(parent.document)
             webView.evaluateJavaScript("window.OKIA_PRESENT && window.OKIA_PRESENT.permettreNotes(\(notes));")
+            // Le plan des diapositives (1.7) : pour tous, quand le fichier peut s'écrire — écrire
+            // un document est pour tous (13/11/2026).
+            let plan = parent.onPlan != nil && NotesOrateur.modifiable(parent.document)
+            webView.evaluateJavaScript("window.OKIA_PRESENT && window.OKIA_PRESENT.permettrePlan && window.OKIA_PRESENT.permettrePlan(\(plan));")
             // Option Analytic (1.6) : le menu « Présenter », et le thème « à vos couleurs ».
             webView.evaluateJavaScript("window.OKIA_PRESENT && window.OKIA_PRESENT.permettreAnalytic && window.OKIA_PRESENT.permettreAnalytic(\(AchatAnalytic.partage.acces && parent.onRepeter != nil));")
             appliquerMarque()
@@ -3238,6 +3287,8 @@ struct PresentationWebView: UIViewRepresentable {
             case "polycopie": parent.onPolycopie?()
             case "marque": parent.onMarque?()
             case "images": parent.onImages?()
+            case "plan":
+                parent.onPlan?()
             case "notes":
                 let d = message.body as? [String: Any]
                 parent.onNotes?((d?["index"] as? Int) ?? (d?["index"] as? Double).map(Int.init) ?? 0)
