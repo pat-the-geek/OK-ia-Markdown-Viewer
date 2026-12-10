@@ -82,6 +82,11 @@ struct ContexteWikidata: Sendable {
     /// que le texte désigne le mieux. Le plus ancien ne cède qu'à un candidat qui marque au moins 2
     /// — un nom propre, ou deux mots — et plus que lui : un seul mot ordinaire en commun ne suffit
     /// pas (« village britannique » battait Washington, D.C., le 1/12/2026).
+    /// 1.7 : et il cède seulement à 2 points d'écart. Un seul point, c'est souvent le même mot écrit
+    /// en adjectif chez l'un et en nom propre chez l'autre : « ville suisse du canton du Tessin »
+    /// (1) perdait contre « lac de Suisse et d'Italie » (2), et Lugano devenait le lac ; le CICR,
+    /// « institution d'aide humanitaire suisse » (1), devenait son « bâtiment à Genève » (2)
+    /// (tests MCP du 10/12/2026). Redmond, Mountain View, Tesla gagnent, eux, de 2 points ou plus.
     func choisir(_ candidats: [WikidataCandidat], nom: String) -> WikidataCandidat? {
         guard let premier = candidats.first else { return nil }
         guard candidats.count > 1, !mots.isEmpty else { return premier }
@@ -91,6 +96,6 @@ struct ContexteWikidata: Sendable {
             let s = score(c, nom: nom)
             if s > meilleurScore { meilleur = c; meilleurScore = s }
         }
-        return meilleurScore >= 2 && meilleurScore > base ? meilleur : premier
+        return meilleurScore >= 2 && meilleurScore >= base + 2 ? meilleur : premier
     }
 }

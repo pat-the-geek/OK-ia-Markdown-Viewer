@@ -133,7 +133,10 @@ final class CacheEntites {
     /// « v4 » (1/12/2026, build 226) : la règle du contexte durcie — la v3 avait rangé Washington
     /// parmi les villages du Sussex et la Chine en république de 1912.
     /// v5 (1.6, build 230) : la Chine, le Congrès et les noms à chiffres se relisent.
-    nonisolated static let nomFichier = "entites-v5"
+    /// v6 (1.7, build 288) : le contexte ne départage plus qu'à 2 points d'écart (Lugano gardait le
+    /// lac, le CICR son bâtiment), et une personne trouvée par un alias reste une personne (Henri
+    /// Dunant devenait un arrêt de bus) : les fiches se cherchent à nouveau, une fois.
+    nonisolated static let nomFichier = "entites-v6"
 
     static func cle(_ nom: String, type: TypeEntite, langue: String) -> String {
         "\(langue)|\(type.rawValue)|\(EntiteDocument.cle(nom))"
@@ -227,9 +230,14 @@ struct ResolveurWikidata: Sendable {
            let lieu = contexte.choisir(ChoixWikidata.candidats(candidats, nom: nom, type: .loc, typeFiable: false), nom: nom),
            !lieu.instanceOf.isEmpty {
             let choix = ChoixWikidata.candidats(candidats, nom: nom, type: type, typeFiable: false).first
+            // Le nom même de la fiche : son libellé, ou l'alias par lequel la recherche l'a trouvée.
+            // « Henri Dunant » est un alias de « Henry Dunant » (Q12091) : sur le seul libellé, l'arrêt
+            // de bus « Henri Dunant » à Paris passait pour le vrai porteur du nom, et l'humaniste
+            // devenait un lieu (tests MCP du 10/12/2026).
+            let cle = KeywordMatcher.normalize(nom)
             let garde = choix.map { c in
                 c.id == lieu.id
-                    || (KeywordMatcher.normalize(c.label) == KeywordMatcher.normalize(nom)
+                    || ((KeywordMatcher.normalize(c.label) == cle || KeywordMatcher.normalize(c.matchText ?? "") == cle)
                         && ChoixWikidata.numero(c) < ChoixWikidata.numero(lieu))
             } ?? false
             if !garde {

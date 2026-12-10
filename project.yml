@@ -285,6 +285,12 @@ targets:
       - path: OKiaMarkdownViewer/Models/MiseEnPageDiapositive.swift
       - path: OKiaMarkdownViewer/Models/EcritureIA.swift
       - path: OKiaMarkdownViewer/Models/RevisionsDocument.swift
+      - path: OKiaMarkdownViewer/Models/Analytic/ContexteWikidata.swift
+      - path: OKiaMarkdownViewer/Fornews/KeywordMatcher.swift
+      - path: OKiaMarkdownViewer/Fornews/ExpressionMotsCles.swift
+      - path: OKiaMarkdownViewer/Fornews/TypeEntite.swift
+      - path: OKiaMarkdownViewer/Fornews/QualiteEntites.swift
+      - path: OKiaMarkdownViewer/Fornews/WikimediaService.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ch.ok-ia.markdownviewer.tests-editeur

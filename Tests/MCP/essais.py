@@ -188,6 +188,10 @@ def aller_retour(C):
     verifier(len(bons) >= A["seuils"]["lieux"], f"lieux retrouvés : {bons}")
     # Le seuil tolère un lieu que l'analyse ne trouve pas, pas un lieu trouvé avec la mauvaise fiche.
     verifier(not C.partage.get("fiches_fausses"), f"mauvaise fiche Wikidata : {C.partage.get('fiches_fausses')}")
+    # Les homonymes qui guettent une personne ou une organisation (arrêt de bus, bâtiment).
+    fiches = {plier(e["name"]): e.get("qid") for e in c.ok("mdviewer_list_entities", {"limit": 200})["entities"]}
+    fausses = {n: fiches.get(plier(n)) for n, q in A["qid_autres"].items() if fiches.get(plier(n)) != q}
+    verifier(not fausses, f"mauvaise fiche Wikidata (ou entité perdue) : {fausses}")
     # 6. Les dates : toutes, exactes.
     dates = {e["date"] for e in c.ok("mdviewer_timeline", {"limit": 200})["events"] if e["path"] == p}
     manque = [d for d in A["dates"] if d not in dates]

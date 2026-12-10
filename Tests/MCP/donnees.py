@@ -41,7 +41,9 @@ VOYAGE_ATTENDU = {
     "lieux": [("Genève", 46.20, 6.14), ("Lausanne", 46.52, 6.63), ("Zurich", 47.37, 8.54),
               ("Berne", 46.95, 7.45), ("Bâle", 47.56, 7.59), ("Lugano", 46.00, 8.95)],
     # La fiche Wikidata attendue de chaque ville (la ville, pas le lac ni le canton homonymes).
-    "qid_lieux": {"Genève": "Q71", "Lausanne": "Q807", "Zurich": "Q72", "Berne": "Q70", "Bâle": "Q78", "Lugano": "Q68"},
+    "qid_lieux": {"Genève": "Q71", "Lausanne": "Q807", "Zurich": "Q72", "Berne": "Q70", "Bâle": "Q78", "Lugano": "Q7024"},
+    # Et celle des personnes et organisations dont un homonyme guette (un arrêt de bus, un bâtiment).
+    "qid_autres": {"Henri Dunant": "Q12091", "Comité international de la Croix-Rouge": "Q5987345"},
     "dates": ["2025-03-14", "2025-04-02", "2025-08-01", "2025-09-12"],
     "sections": [VOYAGE_TITRE, "Les rencontres", "Budget"],
     "mot_temoin": "zéphyrolithe",

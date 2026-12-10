@@ -1414,7 +1414,12 @@ réécrire, sur « publie ».
   corriger) : « Lugano » devient le lac (Q14418) au lieu de la ville (Q68), le « Comité international
   de la Croix-Rouge » un bâtiment à Genève (Q29479487), « Henri Dunant » une fiche qui n'est pas une
   personne (il disparaît). Les autres villes sont justes. Regarder `ContexteWikidata.choisir` et
-  `ChoixWikidata.candidats` ; l'essai `aller-retour` repassera au vert.
+  `ChoixWikidata.candidats` ; l'essai `aller-retour` repassera au vert. **Corrigé le 10/12** : le
+  contexte ne départage plus qu'à 2 points d'écart (le même mot, adjectif chez l'un et nom propre
+  chez l'autre, valait 1 point de plus) ; une personne trouvée par un alias (« Henry Dunant ») reste
+  une personne ; cache des fiches en v6. Tests unitaires `ContexteWikidataTests`, 17/17 aux tests MCP.
+- **à tester** : l'accès simultané avec un vrai agent Codex (Patrick, 10/12) — noté dans le plan
+  de test ; automatisable avec `codex exec` pendant que la suite MCP écrit.
 
 
 **Deux chemins pour la même envie, au choix de l'utilisateur :**
