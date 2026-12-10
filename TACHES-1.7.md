@@ -708,14 +708,34 @@ commentaire. L'éditeur de présentations est une autre façon de regarder le m�
   - à gauche, son Markdown, et seulement le sien ;
   - à droite, son aperçu en 16:9, avec le thème, la marque et la transition du diaporama ;
   - dessous, ses notes de l'orateur (le champ d'aujourd'hui).
-- **Des mises en page prêtes**, posées comme du Markdown ordinaire :
+- ~~**Des mises en page prêtes**~~ (fait le 10/12/2026), posées comme du Markdown ordinaire :
   - titre seul, titre et liste, image pleine page, deux colonnes, citation, chiffre clé, carte,
     diagramme ;
   - ce que `presentation.js` sait déjà mettre en page ; il faut les nommer, les proposer, et
     ajouter deux colonnes si le rendu ne le fait pas encore.
-- **De l'éditeur au diaporama, sans enregistrer à part** : « Présenter depuis cette diapositive ».
-- **La conversion en présentation** (1.3) ouvre son résultat dans l'éditeur, pour retoucher avant de
-  l'enregistrer.
+  - **Fait** : éditeur › « … » › Diapositive › Nouvelle diapositive › huit mises en page
+    (`MiseEnPageDiapositive.swift`, 15 langues), posées en diapositive neuve après celle du curseur
+    (jamais au milieu d'une diapositive ni d'un bloc de code), le titre sélectionné pour être
+    retapé ; « Grande image » ouvre ensuite Photos. Le diaporama les reconnaît à leur forme
+    (`miseEnPage` dans `presentation.js`), pour qu'un fichier écrit ailleurs en profite aussi :
+    titre seul (et sous-titre) centré, chiffre en titre (« 42 % ») en très grand, citation seule
+    en grand et centrée, son « — Auteur » plus petit ; **deux colonnes** de part et d'autre du
+    repère `<!-- okia:colonne -->` (un commentaire, invisible ailleurs), le titre de tête au-dessus.
+    Vu dans le navigateur (presentation.html) et au simulateur Duo. **Pas fait** : les deux colonnes
+    dans l'export PowerPoint (le contenu s'y empile).
+- ~~**De l'éditeur au diaporama, sans enregistrer à part**~~ (fait le 10/12/2026) : « Présenter
+  depuis cette diapositive » (« … » › Diapositive, ⌥⌘P comme Keynote) enregistre, puis ouvre le
+  diaporama sur la diapositive du curseur : `rangDe` (`presentation.js`) la retrouve par le
+  découpage du diaporama (une ligne repère posée au curseur ; masquée → la suivante ; dans l'en-tête
+  YAML → la première), `allerA` passe aux pages d'un long tableau coupé. Au retour, l'éditeur
+  reprend ce que le diaporama a écrit (note de l'orateur, plan). Le menu « Diapositive » ne paraît
+  que dans un diaporama (deux diapositives au moins). Tests : `rendu.test.mjs` (rangDe),
+  `MiseEnPageDiapositiveTests`. Vu au simulateur Duo : 4/6, le chiffre clé.
+- ~~**La conversion en présentation** (1.3) ouvre son résultat dans l'éditeur, pour retoucher avant de
+  l'enregistrer.~~ (fait le 10/12/2026) : un bouton crayon « Retoucher dans l'éditeur » à côté de
+  « Lancer le diaporama » ; la présentation (fichier temporaire, diapositives masquées marquées)
+  s'ouvre dans l'éditeur, puis dans le lecteur, d'où « Enregistrer dans le coffre » ou le
+  diaporama. Compilé, **pas vu** au simulateur (il faut Apple Intelligence pour convertir).
 - Le découpage est celui de `splitSlides` (`presentation.js`) : un seul découpage, jamais un second
   côté Swift (même règle que pour les notes, voir le commentaire de `avecNote`).
 

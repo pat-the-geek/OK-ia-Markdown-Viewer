@@ -397,6 +397,20 @@ describe('Plan des diapositives', () => {
     assert.deepEqual([...planDe(r).map((d) => d.titre)], ['Un', 'Trois']);
   });
 
+  test('présenter depuis la diapositive du curseur (rangDe)', () => {
+    const { rangDe } = P.ctx.OKIA_PRESENT;
+    const at = (t) => md.indexOf(t);
+    assert.equal(rangDe(md, at('title')), 0, 'dans l’en-tête : la première');
+    assert.equal(rangDe(md, at('Texte')), 0);
+    assert.equal(rangDe(md, at('Note un')), 0, 'dans les notes : sa diapositive');
+    assert.equal(rangDe(md, at('# Deux')), 1, 'masquée : la suivante, au rang 1 du diaporama');
+    assert.equal(rangDe(md, at('# Trois')), 1);
+    assert.equal(rangDe(md, at('```\n---') + 4), 1, 'un --- de code ne coupe pas');
+    assert.equal(rangDe(md, md.indexOf('\n---\n\n# Trois') + 1), 1, 'sur le séparateur : celle qui suit');
+    assert.equal(rangDe('# A\n\n---\n\n# B\n\n---\n\n# C', 18), 2);
+    assert.equal(rangDe('# Seule', 3), 0);
+  });
+
   test('dupliquer', () => {
     const r = reecrire(md, [{ source: 0, masquee: false }, { source: 0, masquee: false }, { source: 1, masquee: true }, { source: 2, masquee: false }]);
     assert.equal(r.split('Note un').length - 1, 2);

@@ -500,6 +500,23 @@ final class SessionEdition: ObservableObject {
     /// Le texte tel qu'il s'écrit.
     var complet: String { (entete ?? "") + TexteEditable.deplier(corps, images) }
 
+    /// 1.7 (1 bis) — Une place du texte de l'éditeur (`corps`, images repliées) dans le fichier
+    /// entier, en unités UTF-16 : ce que lit `presentation.js` (`rangDe`).
+    func positionDansFichier(_ dansCorps: Int) -> Int {
+        let ns = corps as NSString
+        let avant = ns.substring(to: min(max(0, dansCorps), ns.length))
+        return ((entete ?? "") + TexteEditable.deplier(avant, images)).utf16.count
+    }
+
+    /// 1.7 (1 bis) — Au retour du diaporama ouvert depuis l'éditeur : il a pu écrire dans le
+    /// fichier (une note de l'orateur, le plan des diapositives). Rien n'ayant été tapé entre-temps
+    /// (on enregistre avant de présenter), l'éditeur reprend ce texte-là.
+    func reprendreApresDiaporama() {
+        guard etat == .aJour else { return }
+        let lu = NotesOrateur.aJour(MarkdownDocument(filename: nom, text: dernierConnu, sourceURL: url)).text
+        if lu != dernierConnu { recharger(lu) }
+    }
+
     // MARK: Les images
 
     /// Une image intégrée : son adresse `data:` est gardée de côté, le texte reçoit sa marque

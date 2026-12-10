@@ -17,6 +17,9 @@ struct PresentationConverterView: View {
     /// Reçoit la présentation à ouvrir au diaporama. Le lecteur l'ouvre une fois cette feuille
     /// refermée : deux présentations modales ne se chevauchent pas.
     var onPresenter: (MarkdownDocument) -> Void
+    /// 1.7 (1 bis) : la présentation à retoucher dans l'éditeur avant de l'enregistrer ; nil, pas
+    /// de bouton.
+    var onModifier: ((MarkdownDocument) -> Void)? = nil
 
     /// Tenue par le lecteur : la conversion survit à la feuille qu'on referme, à la seconde
     /// partie qui s'efface quand on tourne l'appareil, et reprend là où elle en est.
@@ -221,6 +224,17 @@ struct PresentationConverterView: View {
             ShareLink(item: url) { Image(systemName: "square.and.arrow.down") }
                 .buttonStyle(.bordered)
                 .accessibilityLabel(tr("Enregistrer le fichier .md"))
+        }
+        if let onModifier {
+            Button {
+                onModifier(conversion.document(r))
+                if fermerPanneau == nil { dismiss() }
+            } label: {
+                Image(systemName: "pencil")
+            }
+            .buttonStyle(.bordered)
+            .accessibilityLabel(tr("Retoucher dans l’éditeur"))
+            .help(tr("Retoucher dans l’éditeur"))
         }
         Button {
             onPresenter(conversion.document(r))
@@ -439,6 +453,10 @@ final class ConversionEnCours: ObservableObject {
     /// Masquer ou montrer une diapositive de la présentation finie (Patrick, 28/10/2026). Il en
     /// reste toujours une à montrer. Le fichier enregistré suit : la diapositive y reste, marquée,
     /// et le diaporama la saute.
+    /// 1.7 (1 bis) : la présentation a été retouchée dans l'éditeur — son fichier, marques des
+    /// diapositives masquées comprises, fait foi ; les rangs masqués d'avant ne valent plus.
+    func apresEdition() { masquees = [] }
+
     func basculer(_ i: Int) {
         guard case .fini(let r) = etat, i >= 0, i < r.diapositives else { return }
         if masquees.contains(i) { masquees.remove(i) }

@@ -260,6 +260,49 @@ body.present-body.theme-ocean .slide-inner pre.mermaid.mermaid-keeplight {
 .slide-inner table { font-size: 1.35rem; }
 .slide-inner blockquote { font-size: 1.5rem; }
 
+/* ---- 1.7 (1 bis) : les mises en page prêtes (presentation.js, miseEnPage) ---- */
+.slide.okia-titre-seul .slide-inner { text-align: center; }
+.slide.okia-titre-seul .slide-inner h1 { font-size: 4rem; margin-bottom: 0.3em; }
+.slide.okia-titre-seul .slide-inner p { font-size: 1.9rem; opacity: 0.75; }
+.slide.okia-chiffre-cle .slide-inner { text-align: center; }
+.slide.okia-chiffre-cle .slide-inner > :first-child {
+  font-size: 9rem;
+  line-height: 1;
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  margin: 0 0 0.25em;
+  border: none;
+}
+.slide.okia-chiffre-cle .slide-inner p { font-size: 2rem; }
+body.present-body .slide.okia-citation .slide-inner blockquote {
+  font-size: 2.6rem;
+  line-height: 1.35;
+  font-style: italic;
+  text-align: center;
+  max-width: 980px;
+  margin: 0 auto;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+}
+.slide.okia-citation .slide-inner blockquote p { font-size: inherit; line-height: inherit; }
+.slide.okia-citation .slide-inner blockquote p.okia-auteur {
+  font-size: 1.6rem;
+  font-style: normal;
+  opacity: 0.7;
+  margin-top: 0.8em;
+}
+.slide-inner .okia-colonnes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 56px;
+  align-items: start;
+}
+.slide-inner .okia-colonne { min-width: 0; }
+.slide-inner .okia-colonne > :first-child { margin-top: 0; }
+.slide-inner .okia-colonne > :last-child { margin-bottom: 0; }
+
 /* ---- map slides: full-bleed (maps can't be transform-scaled) ------------- */
 .slide.slide-map .slide-canvas {
   width: 100%;

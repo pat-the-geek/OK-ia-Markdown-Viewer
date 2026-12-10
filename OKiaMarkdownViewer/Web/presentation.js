@@ -594,12 +594,59 @@
 
   /* ---- rendering ---------------------------------------------------------- */
 
+  // 1.7 (1 bis) — Les mises en page prêtes de l'éditeur (MiseEnPageDiapositive.swift), reconnues
+  // à leur forme, pour qu'un fichier écrit ailleurs en profite aussi : un titre seul (et son
+  // sous-titre), un chiffre en titre, une citation seule ; deux colonnes de part et d'autre du
+  // repère `<!-- okia:colonne -->`, le titre de tête au-dessus des deux.
+  var COLONNE = /^\s*okia:colonne\s*$/;
+  var CHIFFRE = /^[-+\u2212\u00b1~\u2248]?\s*\d[\d\s'\u2019.,]*\s*(%|\u2030|\u00d7|x|k|M|Md|Mrd|CHF|\u20ac|\$|\u00a3|\u00b0C?|h|min|ans?|\+)?\s*$/;
+  var MISES_EN_PAGE = ['okia-titre-seul', 'okia-chiffre-cle', 'okia-citation'];
+  function miseEnPage(section, inner) {
+    MISES_EN_PAGE.forEach(function (c) { section.classList.remove(c); });
+    var repere = null;
+    for (var n = inner.firstChild; n; n = n.nextSibling) {
+      if (n.nodeType === 8 && COLONNE.test(n.data)) { repere = n; break; }
+    }
+    if (repere) {
+      var grille = document.createElement('div'), g = document.createElement('div'), d = document.createElement('div');
+      grille.className = 'okia-colonnes';
+      g.className = d.className = 'okia-colonne';
+      var avant = true, titre = null;
+      Array.prototype.slice.call(inner.childNodes).forEach(function (e) {
+        if (e === repere) { avant = false; return; }
+        if (avant && !titre && e.nodeType === 1 && /^H[12]$/.test(e.tagName) && !g.textContent.trim()) { titre = e; return; }
+        (avant ? g : d).appendChild(e);
+      });
+      inner.removeChild(repere);
+      grille.appendChild(g); grille.appendChild(d);
+      inner.appendChild(grille);
+      return;
+    }
+    var blocs = Array.prototype.filter.call(inner.children, function (e) {
+      return e.textContent.trim() || e.querySelector('img, svg, canvas, iframe, video');
+    });
+    if (!blocs.length || inner.querySelector('img, svg, canvas, iframe, video, table, ul, ol, pre')) return;
+    var premier = blocs[0], texte = premier.textContent.trim();
+    var courts = blocs.slice(1).every(function (e) { return e.tagName === 'P' && e.textContent.length <= 200; });
+    if (/^H[12]$/.test(premier.tagName) && texte.length <= 16 && CHIFFRE.test(texte) && blocs.length <= 3 && courts) {
+      section.classList.add('okia-chiffre-cle');
+    } else if (blocs.length === 1 && premier.tagName === 'BLOCKQUOTE') {
+      section.classList.add('okia-citation');
+      var ps = premier.querySelectorAll('p');
+      var der = ps.length > 1 ? ps[ps.length - 1] : null;
+      if (der && /^[\u2014\u2013-]\s/.test(der.textContent.trim())) der.classList.add('okia-auteur');
+    } else if (premier.tagName === 'H1' && blocs.length <= 2 && courts) {
+      section.classList.add('okia-titre-seul');
+    }
+  }
+
   function renderSlide(index) {
     if (rendered[index]) return Promise.resolve();
     rendered[index] = true;
     var inner = sections[index].querySelector('.slide-inner');
     return window.OKIA.renderFragment(inner, rawSlides[index])
       .then(function () {
+        miseEnPage(sections[index], inner);
         fitSlide(sections[index]);
         // Une diapositive vient d'apparaître : l'hôte peut la traduire. Le rendu est
         // paresseux, la traduction l'est donc aussi — on ne traduit pas six diapositives
@@ -1075,6 +1122,38 @@
   // Pour les assistants (le serveur MCP du coffre, 1.6) : le découpage même du diaporama, sans
   // page — appelé par JavaScriptCore, jamais un second découpage côté Swift. Chaque diapositive :
   // son Markdown, ses notes de l'orateur, masquée ou non, sa durée estimée d'après ses notes.
+  // 1.7 (1 bis) — « Présenter depuis cette diapositive » : le rang, dans le diaporama, de la
+  // diapositive où est le curseur de l'éditeur (`position`, en unités UTF-16, dans le fichier
+  // entier). Le découpage est celui du diaporama : une ligne repère est posée à la ligne du
+  // curseur (après elle si c'est un séparateur), puis on cherche la diapositive qui la porte. Une
+  // diapositive masquée mène à la suivante ; le curseur dans l'en-tête YAML, à la première.
+  var REPERE = '\u2063okia-curseur\u2063';
+  function rangDe(md, position) {
+    md = String(md || '');
+    var p = Math.max(0, Math.min(Number(position) || 0, md.length));
+    var entete = md.length - stripFrontmatter(md).length;
+    if (p <= entete) return 0;
+    var debut = md.lastIndexOf('\n', p - 1) + 1;
+    var fin = md.indexOf('\n', p); if (fin < 0) fin = md.length;
+    var ligne = md.slice(debut, fin);
+    var avec = /^\s*-{3,}\s*$/.test(ligne)
+      ? md.slice(0, fin) + '\n' + REPERE + md.slice(fin)
+      : md.slice(0, debut) + REPERE + '\n' + md.slice(debut);
+    var diapos = splitSlides(avec), rang = 0;
+    for (var i = 0; i < diapos.length; i++) {
+      if (diapos[i].indexOf(REPERE) !== -1) return rang;
+      if (!MASQUEE.test(diapos[i])) rang++;
+    }
+    return 0;
+  }
+
+  // Le diaporama démarré, il va à la diapositive du curseur : `rangDe` compte les diapositives du
+  // fichier, le diaporama affiche les pages d'un long tableau coupé (`origineDe`).
+  function allerA(md, position) {
+    var r = rangDe(md, position), i = origineDe.indexOf(r);
+    aller(i >= 0 ? i : Math.min(r, sections.length - 1), true);
+  }
+
   function decoupage(md) {
     return splitSlides(String(md || '')).map(function (s) {
       var n = notesDe(s), sec = secondesDe(n);
@@ -1978,7 +2057,7 @@
                           toggleOverview: toggleOverview, exportModel: buildExportModel,
                           permettreAnalytic: permettreAnalytic, setMarque: setMarque, titres: titres,
                           preparerCapture: preparerCapture, finirCapture: finirCapture,
-                          dureeEstimee: dureeEstimee, decoupage: decoupage,
+                          dureeEstimee: dureeEstimee, decoupage: decoupage, rangDe: rangDe, allerA: allerA,
                           cadreTelecommande: cadreTelecommande, finirCadreTelecommande: finirCadreTelecommande };
   post('presentReady', {});
 })();

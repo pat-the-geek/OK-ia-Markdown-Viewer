@@ -83,6 +83,10 @@ struct EditeurDocumentView: View {
     /// 1.7 : l'historique des versions, et le retour au texte de l'ouverture.
     @State private var historique = false
     @State private var annulerDepuisOuverture = false
+    /// 1.7 (1 bis) : le document est un diaporama (deux diapositives au moins) ; le diaporama
+    /// ouvert depuis l'éditeur, et la place du curseur dans le fichier, d'où il part.
+    @State private var estDiaporama = false
+    @State private var diaporama: DiaporamaDepuisEditeur?
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("okia.readerTheme") private var readerTheme = ReaderTheme.okia.rawValue
     @AppStorage("okia.fontScale") private var fontScale: Double = 1.0
@@ -274,6 +278,21 @@ struct EditeurDocumentView: View {
                     if texte.selectionner(h[0]) { retoucher(r) }
                 }
             }
+            // OKIA_DIAPO=<passage>|<mise en page…, ou presenter> (1.7, 1 bis) : le curseur sur le
+            // passage, puis les mises en page dans l'ordre, ou le diaporama depuis là.
+            if let h = ProcessInfo.processInfo.environment["OKIA_DIAPO"]?.components(separatedBy: "|"), h.count == 2 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    guard texte.selectionner(h[0].precomposedStringWithCanonicalMapping) else {
+                        print("OKIA_DIAPO : passage introuvable", h[0], texte.vue == nil)
+                        return
+                    }
+                    texte.vue?.selectedRange.length = 0
+                    if h[1] == "presenter" { presenterDepuisLeCurseur(); return }
+                    for m in h[1].split(separator: ",").compactMap({ MiseEnPageDiapositive(rawValue: String($0)) }) {
+                        texte.insererDiapositive(m)
+                    }
+                }
+            }
             #endif
             // Siri insère dans l'éditeur ouvert (`InsererDansDocumentIntent`).
             EditeurActif.controleur = texte
@@ -300,6 +319,15 @@ struct EditeurDocumentView: View {
             }
         }
         .onChange(of: coteACote) { _, c in texte.apercuVisible = c || affichage == .apercu }
+        .onChange(of: session.apercu.text, initial: true) { _, t in
+            estDiaporama = ReaderView.slideCount(in: t) >= 2
+        }
+        // 1.7 (1 bis) : le diaporama, depuis la diapositive du curseur ; au retour, l'éditeur
+        // reprend ce qu'il a pu écrire (notes, plan).
+        .fullScreenCover(item: $diaporama, onDismiss: { session.reprendreApresDiaporama() }) { d in
+            PresentationView(document: d.document, memoireHeritee: [:], langueSource: nil,
+                             traduire: false, positionDepart: d.position)
+        }
         .onChange(of: laptopMode && sonClavier, initial: true) { _, oui in texte.sonDeFrappe = oui }
         // L'iPhone passe d'une vue à l'autre : celle qui arrive se place où l'on était dans l'autre.
         .onChange(of: mode) { _, m in
@@ -487,6 +515,30 @@ struct EditeurDocumentView: View {
         }
     }
 
+    /// 1.7 (1 bis) — Enregistre, puis ouvre le diaporama sur la diapositive du curseur.
+    private func presenterDepuisLeCurseur() {
+        let position = session.positionDansFichier(texte.curseur)
+        Task {
+            await session.enregistrer()
+            guard session.etat != .conflit else { return }
+            texte.vue?.resignFirstResponder()
+            diaporama = DiaporamaDepuisEditeur(
+                document: MarkdownDocument(filename: session.nom, text: session.complet, sourceURL: session.url),
+                position: position)
+        }
+    }
+
+    /// 1.7 (1 bis) — Une mise en page prête, après la diapositive du curseur. La grande image se
+    /// choisit ensuite dans Photos.
+    private func ajouterDiapositive(_ m: MiseEnPageDiapositive) {
+        texte.insererDiapositive(m)
+        if m == .grandeImage { choixPhotos = true }
+        if m == .carte || m == .diagramme {
+            // Une carte ou un diagramme se voit dans l'aperçu : on y suit la diapositive neuve.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.6) { texte.synchro.reprendre() }
+        }
+    }
+
     private func carteDesLieux() async {
         guard lieuxEnRecherche == 0 else { return }
         guard let selection = texte.lieuxSelectionnes() else { texte.inserer(.carte); return }
@@ -561,6 +613,10 @@ struct EditeurDocumentView: View {
                     Button { Task { await session.enregistrer() } } label: { EmptyView() }
                         .keyboardShortcut("s", modifiers: .command)
                         .opacity(0).accessibilityHidden(true)
+                    // ⌥⌘P, comme Keynote : présenter depuis la diapositive du curseur.
+                    Button { if estDiaporama { presenterDepuisLeCurseur() } } label: { EmptyView() }
+                        .keyboardShortcut("p", modifiers: [.command, .option])
+                        .opacity(0).accessibilityHidden(true)
                 }
         }
         // Au centre, le sélecteur tomberait sur la charnière verticale du Duo : il passe à gauche.
@@ -610,6 +666,23 @@ struct EditeurDocumentView: View {
                         }
                     } label: {
                         Label(tr("Retoucher la sélection"), systemImage: "wand.and.stars")
+                    }
+                }
+                if estDiaporama {
+                    Menu {
+                        Button { presenterDepuisLeCurseur() } label: {
+                            Label(tr("Présenter depuis cette diapositive"), systemImage: "play.rectangle")
+                        }
+                        .disabled(session.etat == .conflit)
+                        Menu {
+                            ForEach(MiseEnPageDiapositive.allCases) { m in
+                                Button { ajouterDiapositive(m) } label: { Label(m.libelle, systemImage: m.symbole) }
+                            }
+                        } label: {
+                            Label(tr("Nouvelle diapositive"), systemImage: "rectangle.badge.plus")
+                        }
+                    } label: {
+                        Label(tr("Diapositive"), systemImage: "rectangle.on.rectangle")
                     }
                 }
                 Menu {
@@ -1582,6 +1655,14 @@ private struct DescriptionImageView: View {
 
 // MARK: - Comparer, pendant un conflit
 
+/// 1.7 (1 bis) — Le diaporama ouvert depuis l'éditeur : le document enregistré, et la place du
+/// curseur dans le fichier (`presentation.js` en tire la diapositive).
+private struct DiaporamaDepuisEditeur: Identifiable {
+    let id = UUID()
+    let document: MarkdownDocument
+    let position: Int
+}
+
 private struct ComparaisonConflit: Identifiable {
     let id = UUID()
     let changements: VersionsLues.Changements
@@ -1802,6 +1883,25 @@ final class ControleurTexte: ObservableObject {
         if !tv.isFirstResponder { tv.becomeFirstResponder() }
         insererBloc(tv, t)
     }
+
+    /// 1.7 (1 bis) — Une mise en page prête, en diapositive neuve après celle du curseur ; son texte
+    /// à remplacer d'abord (le titre) est sélectionné. Annulable.
+    func insererDiapositive(_ m: MiseEnPageDiapositive) {
+        guard let tv = vue else { return }
+        let (md, aSelectionner) = m.markdown
+        let i = MiseEnPageDiapositive.insertion(md, dans: tv.text, curseur: tv.selectedRange.location)
+        var selection = NSRange(location: i.debut + (md as NSString).length, length: 0)
+        if let s = aSelectionner {
+            let r = (md as NSString).range(of: s)
+            if r.location != NSNotFound { selection = NSRange(location: i.debut + r.location, length: r.length) }
+        }
+        if !tv.isFirstResponder { tv.becomeFirstResponder() }
+        remplacer(tv, NSRange(location: i.position, length: 0), par: i.texte, selection: selection)
+        tv.scrollRangeToVisible(selection)
+    }
+
+    /// Le curseur, dans le texte de la vue (unités UTF-16).
+    var curseur: Int { vue?.selectedRange.location ?? 0 }
 
     #if DEBUG
     /// Harnais : sélectionne la première occurrence de `passage`.

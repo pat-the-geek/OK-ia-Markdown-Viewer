@@ -40,6 +40,10 @@ struct ReaderView: View {
     @State private var showConverter = false
     @State private var presentationEnAttente: MarkdownDocument?
     @State private var presentationConvertie: MarkdownDocument?
+    /// 1.7 (1 bis) : la présentation convertie, retouchée dans l'éditeur — en attente que la
+    /// feuille du convertisseur se referme, puis ouverte.
+    @State private var conversionAModifier: MarkdownDocument?
+    @State private var conversionEnEdition: MarkdownDocument?
     /// La conversion en cours, partagée par la feuille et la seconde partie.
     @StateObject private var conversion = ConversionEnCours()
     /// Option Analytic (1.4) : les entités du document, partagées par la feuille et la seconde
@@ -632,16 +636,27 @@ struct ReaderView: View {
         }
         .sheet(isPresented: $showConverter, onDismiss: {
             if let d = presentationEnAttente { presentationEnAttente = nil; presentationConvertie = d }
+            if let d = conversionAModifier { conversionAModifier = nil; conversionEnEdition = d }
         }) {
             PresentationConverterView(document: document,
                                       titreAffiche: title.isEmpty ? document.filename : title,
                                       onPresenter: { d in presentationEnAttente = d },
+                                      onModifier: { d in conversionAModifier = d },
                                       conversion: conversion)
         }
         // La présentation convertie est un document neuf, dans la langue du rapport : rien à
         // hériter de la traduction du lecteur.
         .fullScreenCover(item: $presentationConvertie) { d in
             PresentationView(document: d, memoireHeritee: [:], langueSource: nil, traduire: false)
+        }
+        // 1.7 (1 bis) : la présentation convertie, retouchée dans l'éditeur ; elle s'ouvre ensuite
+        // dans le lecteur, d'où on la présente ou l'enregistre dans le coffre.
+        .fullScreenCover(item: $conversionEnEdition) { d in
+            EditeurDocumentView(document: d) { fini in
+                conversionEnEdition = nil
+                conversion.apresEdition()
+                if let u = fini.sourceURL { store.ouvrirHorsFil(url: u) }
+            }
         }
 #if !targetEnvironment(macCatalyst)
         .sheet(item: $externalLink) { link in
@@ -1322,6 +1337,7 @@ struct ReaderView: View {
                 PresentationConverterView(document: document,
                                           titreAffiche: title.isEmpty ? document.filename : title,
                                           onPresenter: { d in presentationConvertie = d },
+                                          onModifier: { d in conversionEnEdition = d },
                                           conversion: conversion)
             case .entites:
                 EntitesView(document: document, analyse: analyseEntites, surChoix: chercherEntite)
@@ -2495,6 +2511,9 @@ struct PresentationView: View {
     var memoireHeritee: [String: String]
     var langueSource: String?
     var traduire: Bool
+    /// 1.7 (1 bis) : ouvert depuis l'éditeur, la place du curseur dans le fichier — le diaporama
+    /// part de sa diapositive.
+    var positionDepart: Int? = nil
     @Environment(\.dismiss) private var dismiss
 
     /// Le diaporama a son propre traducteur. Le partager avec le lecteur enverrait les
@@ -2717,6 +2736,7 @@ struct PresentationView: View {
                             langueSource: langueSource,
                             traduire: traduire,
                             annotations: annotations,
+                            positionDepart: positionDepart,
                             onExit: { dismiss() },
                             onDiagram: { tappedDiagram = $0 },
                             onImage: { tappedImage = $0 },
@@ -3014,6 +3034,9 @@ struct PresentationWebView: UIViewRepresentable {
     /// pour retrouver le document.
     var traduire: Bool
     var annotations: AnnotationsDocument
+    /// 1.7 (1 bis) : la place du curseur de l'éditeur dans le fichier ; le diaporama part de sa
+    /// diapositive (`rangDe`).
+    var positionDepart: Int? = nil
     /// Le mode présentateur (1.4) : « public » (l'écran du public) et « apercu » (la diapositive
     /// suivante) montrent la diapositive `cible`, sans bouton, et suivent les choix du présentateur.
     var mode: ModeDiaporama = .complet
@@ -3295,6 +3318,11 @@ struct PresentationWebView: UIViewRepresentable {
             envoyerTraduction(parent.translator.memoire, actif: parent.traduire)
             webView.evaluateJavaScript("window.OKIA_PRESENT && window.OKIA_PRESENT.start(\(mdJSON));",
                                        completionHandler: nil)
+            // Depuis l'éditeur (1.7) : la diapositive du curseur, sans transition.
+            if let p = parent.positionDepart, parent.mode == .complet {
+                webView.evaluateJavaScript("window.OKIA_PRESENT && window.OKIA_PRESENT.allerA(\(mdJSON), \(p));",
+                                           completionHandler: nil)
+            }
             #if DEBUG
             // Harnais de film : le diaporama passe lui-même trois diapositives, une toutes les
             // 4 s, pour qu'on voie qu'on est dans une présentation.
