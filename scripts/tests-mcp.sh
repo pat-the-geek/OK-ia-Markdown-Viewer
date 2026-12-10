@@ -5,6 +5,7 @@
 #   scripts/tests-mcp.sh                 # compile, puis tous les essais
 #   scripts/tests-mcp.sh --sans-build    # l'app déjà installée au simulateur
 #   scripts/tests-mcp.sh --seulement diagrammes
+#   scripts/tests-mcp.sh --plan          # et les résultats dans le plan de test de l'iMac (par son MCP)
 set -e
 cd "$(dirname "$0")/.."
 SIM="${TESTS_MCP_SIMULATEUR:-5B08B2DC-6F35-4D82-AE58-5D1D5051A896}"

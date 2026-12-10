@@ -1,0 +1,120 @@
+"""Écrit le résultat d'un passage des tests dans le plan de test, dans le coffre de l'iMac, par son
+serveur MCP (règle de Patrick, 10/12/2026 : « si des tests sont passés, tu dois les indiquer dans le
+rapport de tests »).
+
+Le serveur et son jeton sont ceux que Claude utilise déjà (la configuration de Claude pour le Mac,
+serveur « md-viewer ») ; le jeton n'est jamais affiché. Deux écritures, chacune une révision signée
+« tests-mcp » :
+- la case d'état de chaque ligne couverte : « ☑ 🤖 » (passé, rien à faire à la main), « ☑ 🤖 + ☐ »
+  (le fond passé, ce qui se voit reste à regarder), « ✗ 🤖 » (en échec) ;
+- la sous-section « Dernier passage des tests automatiques » : la date, le commit, chaque essai et
+  son résultat.
+"""
+import json
+import os
+import re
+import subprocess
+from pathlib import Path
+
+from client import ClientMCP
+
+CONFIG = Path("~/Library/Application Support/Claude/claude_desktop_config.json").expanduser()
+PLAN = "coffre md viewer/2026/12/Plan de test de la 1.7.md"
+TITRE = "### Dernier passage des tests automatiques"
+AVANT = "## Sur chaque appareil (5 minutes)"
+
+# Le début unique d'une ligne du plan → (les essais qui la couvrent, partiel : il reste à regarder).
+LIGNES = {
+    "| **Créer** : « Mets le plan de test 1.7": (["doublon"], True),
+    "| Créer deux fois le même titre": (["doublon"], False),
+    "| **Modifier** : « Dans le plan de test": (["modifier"], False),
+    "| Un document annoté (stabilo) modifié par l'assistant": (["annotations"], False),
+    "| Masquage des données actif": (["masquage"], False),
+    "| « Coffre en lecture seule » allumé": (["lecture-seule"], True),
+    "| **Insérer** (276)": (["inserer"], True),
+    "| **Diagramme** (276)": (["inserer"], True),
+    "| « Dans ce document, raccourcis le deuxième paragraphe": (["modifier"], True),
+    "| Le journal n'apparaît nulle part": (["modifier"], True),
+    "| **286** : « Ouvre ce document dans l'éditeur »": (["editeur"], True),
+    "| **286** : Claude et Codex écrivent en même temps": (["concurrence"], False),
+    "| **287** : « annule ta dernière modification »": (["editeur"], False),
+    "| **287 — Diapositives**": (["diapositives"], True),
+    "| **287** : « Renomme ce document en": (["deplacer", "editeur"], False),
+    "| **287** : « Ajoute une illustration SVG": (["images"], True),
+    "| **287 — Diagramme calculé**": (["diagrammes"], True),
+    "| **287 — Montrer, puis appliquer**": (["proposer-accepter", "proposer-refuser"], True),
+}
+
+
+def client_imac():
+    srv = json.loads(CONFIG.read_text())["mcpServers"]["md-viewer"]
+    url = next(a for a in srv["args"] if a.startswith("http"))
+    jeton = srv["env"]["MDVIEWER_AUTH"]
+    jeton = jeton[7:] if jeton.startswith("Bearer ") else jeton
+    return ClientMCP(url, jeton, nom="tests-mcp")
+
+
+def commit():
+    def git(*a):
+        return subprocess.run(["git", *a], capture_output=True, text=True).stdout.strip()
+    sale = " (avec des changements non commités)" if git("status", "--porcelain", "--untracked-files=no") else ""
+    return git("rev-parse", "--short", "HEAD") + sale
+
+
+def etat(ok_par_essai, essais, partiel):
+    if not all(e in ok_par_essai for e in essais):
+        return None  # un essai de la ligne n'a pas tourné (--seulement) : la ligne ne change pas
+    if all(ok_par_essai[e] for e in essais):
+        return "☑ 🤖 + ☐" if partiel else "☑ 🤖"
+    return "✗ 🤖 + ☐" if partiel else "✗ 🤖"
+
+
+def ecrire(resultats, simulateur, chemin=PLAN, quand=None, complet=True):
+    """`resultats` : [(essai, ok, detail, notes, duree)] comme dans essais.py. Rend ce qui a été écrit.
+    Un passage partiel (`--seulement`) ne remplace que les lignes de ses essais dans la liste."""
+    import time
+    quand = quand or time.strftime("%d/%m/%Y %H:%M")
+    ok_par_essai = {e["nom"]: ok for e, ok, *_ in resultats}
+    c = client_imac()
+    doc = c.ok("mdviewer_get_document", {"path": chemin, "max_chars": 400000})["content"]
+    raison = f"Résultats des tests automatiques du {quand}"
+    faits = []
+    for debut, (essais, partiel) in LIGNES.items():
+        lignes = [l for l in doc.splitlines() if l.startswith(debut)]
+        nouveau = etat(ok_par_essai, essais, partiel)
+        if len(lignes) != 1 or nouveau is None:
+            continue
+        ancienne = lignes[0]
+        neuve = re.sub(r"\|[^|]*\|\s*$", f"| {nouveau} |", ancienne.rstrip())
+        if neuve != ancienne:
+            c.ok("mdviewer_update_document", {"path": chemin, "old_text": ancienne, "new_text": neuve, "reason": raison})
+            faits.append(neuve[:50])
+    # La sous-section des résultats : remplacée à chaque passage.
+    reussis = sum(1 for _, ok, *_ in resultats if ok)
+    t = [TITRE, "",
+         f"Le {quand}, commit {commit()}, simulateur {simulateur} : **{reussis} sur {len(resultats)} réussis**. "
+         "Rapport complet : `build/tests-mcp/rapport.md`.", "",
+         "| Essai | Résultat | Remarques |", "|---|---|---|"]
+    for e, ok, detail, notes, _ in resultats:
+        res = "☑" if ok else "✗ " + detail.splitlines()[0][:140].replace("|", "/")
+        t.append(f"| {e['titre']} | {res} | {'; '.join(notes).replace('|', '/')} |")
+    section = "\n".join(t) + "\n\n"
+    doc = c.ok("mdviewer_get_document", {"path": chemin, "max_chars": 400000})["content"]
+    if not complet and TITRE in doc:
+        for ligne in t[6:]:
+            titre = ligne.split(" | ")[0] + " |"
+            anciennes = [l for l in doc[doc.index(TITRE):].splitlines() if l.startswith(titre)]
+            if len(anciennes) == 1 and anciennes[0] != ligne:
+                c.ok("mdviewer_update_document", {"path": chemin, "old_text": anciennes[0],
+                                                  "new_text": ligne.replace("☑", f"☑ ({quand})", 1) if "| ☑ |" in ligne
+                                                  else ligne.replace("| ✗ ", f"| ✗ ({quand}) ", 1), "reason": raison})
+                faits.append(titre)
+        return faits
+    if TITRE in doc:
+        debut = doc.index(TITRE)
+        fin = doc.index("\n## ", debut) + 1
+        c.ok("mdviewer_update_document", {"path": chemin, "old_text": doc[debut:fin], "new_text": section, "reason": raison})
+    elif doc.count(AVANT) == 1:
+        c.ok("mdviewer_update_document", {"path": chemin, "old_text": AVANT, "new_text": section + AVANT, "reason": raison})
+    faits.append("section des résultats")
+    return faits

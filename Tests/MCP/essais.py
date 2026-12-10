@@ -8,6 +8,7 @@ md Viewer de Patrick). Les réglages changent d'une phase à l'autre ; l'app est
 
     python3 Tests/MCP/essais.py --app "build/sim/Build/Products/Debug-iphonesimulator/md Viewer.app"
     python3 Tests/MCP/essais.py --seulement diagrammes   # un essai (ou une phase) par son nom
+    python3 Tests/MCP/essais.py --plan                    # et les résultats dans le plan de test de l'iMac
 
 Le plus simple : scripts/tests-mcp.sh (compile, puis lance ce fichier).
 Sortie : une ligne par essai, puis un rapport Markdown (build/tests-mcp/rapport.md). Code 1 si
@@ -184,9 +185,9 @@ def aller_retour(C):
                    f"lieux situés {len(bons)}/{len(A['lieux'])} à 0,3° près, fiches en {time.time() - t0:.0f} s")
     verifier(len(personnes) >= A["seuils"]["personnes"], f"personnes retrouvées : {personnes}")
     verifier(len(orgs) >= A["seuils"]["organisations"], f"organisations retrouvées : {orgs}")
-    if C.partage.get("fiches_fausses"):
-        C.notes.append(f"mauvaise fiche Wikidata : {C.partage['fiches_fausses']}")
     verifier(len(bons) >= A["seuils"]["lieux"], f"lieux retrouvés : {bons}")
+    # Le seuil tolère un lieu que l'analyse ne trouve pas, pas un lieu trouvé avec la mauvaise fiche.
+    verifier(not C.partage.get("fiches_fausses"), f"mauvaise fiche Wikidata : {C.partage.get('fiches_fausses')}")
     # 6. Les dates : toutes, exactes.
     dates = {e["date"] for e in c.ok("mdviewer_timeline", {"limit": 200})["events"] if e["path"] == p}
     manque = [d for d in A["dates"] if d not in dates]
@@ -597,6 +598,8 @@ def main():
     ap.add_argument("--port", type=int, default=5297)
     ap.add_argument("--seulement", help="un nom d'essai ou de phase")
     ap.add_argument("--rapport", default="build/tests-mcp/rapport.md")
+    ap.add_argument("--plan", action="store_true",
+                    help="écrire les résultats dans le plan de test du coffre de l'iMac (Tests/MCP/plan.py)")
     args = ap.parse_args()
     if args.port == 5287:
         sys.exit("Le port 5287 est celui du md Viewer de Patrick : jamais pour les tests.")
@@ -652,6 +655,13 @@ def main():
                       f"| {', '.join(e['plan'])} | {'; '.join(notes)} |")
     rapport.write_text("\n".join(lignes) + "\n", encoding="utf-8")
     print(f"\n{len(resultats) - len(echecs)}/{len(resultats)} réussis — rapport : {rapport}")
+    if args.plan and resultats:
+        import plan
+        try:
+            faits = plan.ecrire(resultats, args.simulateur, complet=not args.seulement)
+            print(f"Plan de test de l'iMac mis à jour : {len(faits)} écritures")
+        except Exception as ex:  # noqa: BLE001
+            print(f"⚠️ Le plan de test de l'iMac n'a pas pu être mis à jour : {ex}")
     # Le coffre d'essai reste dans le dossier temporaire du système (macOS le vide de lui-même) :
     # rien n'est effacé ici.
     print(f"Coffre d'essai : {coffre}")
