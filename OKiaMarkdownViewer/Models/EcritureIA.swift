@@ -439,3 +439,220 @@ enum DiapositiveIA {
         return premiere + "\n\n---\n\n" + seconde
     }
 }
+
+/// 1.7 (1 quinquies) — Parler à l'IA : une phrase dite (ou tapée) devient une commande sur le
+/// passage du curseur. Reconnue par des mots (français, anglais, allemand) : c'est sûr et immédiat,
+/// là où le modèle classait « écris une note de l'orateur » en insertion. Ce qui n'est pas reconnu
+/// part au modèle tel quel (`libre`) quand un passage est visé, sinon s'insère comme avant.
+enum CommandeVocale {
+    enum Cible: String, Equatable { case selection, phrase, paragraphe, section, diapositive, document }
+
+    enum Action: Equatable {
+        /// Une retouche du menu (`Retouche.rawValue` : ce fichier ne voit pas `Retouche`).
+        case retouche(String)
+        case deplacer(debut: Bool)
+        case nouvelleDiapositive
+        case inserer
+        /// La phrase elle-même, appliquée au passage par le modèle.
+        case libre
+    }
+
+    enum Reponse: Equatable { case garder, annuler }
+
+    static func normaliser(_ s: String) -> String {
+        " " + s.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .replacingOccurrences(of: "’", with: "'")
+            .replacingOccurrences(of: #"[.,;:!?«»"]"#, with: " ", options: .regularExpression)
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression) + " "
+    }
+
+    private static func dit(_ t: String, _ mots: [String]) -> Bool { mots.contains { t.contains($0) } }
+
+    private static let motsDiapositive = ["diapositive", "diapo", " slide", " folie"]
+
+    /// Le passage que la phrase désigne, s'il est nommé.
+    static func cible(_ phrase: String) -> Cible? {
+        let t = normaliser(phrase)
+        if dit(t, ["selection", "auswahl", " selected", "markierte"]) { return .selection }
+        if dit(t, ["cette phrase", "la phrase", "this sentence", "the sentence", "diesen satz", "den satz", "dieser satz"]) { return .phrase }
+        if dit(t, ["paragraphe", "paragraph", "absatz", " passage", "ce texte", "this text", "diesen text"]) { return .paragraphe }
+        if dit(t, ["section", "partie", "chapitre", "abschnitt", "kapitel"]) { return .section }
+        if dit(t, motsDiapositive + ["celle-ci", "celle ci"]) { return .diapositive }
+        if dit(t, ["document", "tout le texte", "whole text", "entire text", "dokument", "ganzen text"]) { return .document }
+        if dit(t, [" ca ", " cela ", " ceci ", " ce ", " cet ", " cette ", " ces ", " this ", " that ", " these ", " das ",
+                   " dies ", " diese ", " dieser ", " diesen ", " dieses "]) { return .selection }
+        return nil
+    }
+
+    /// Ce que la phrase demande. `selection` : un passage est sélectionné ; `diaporama` : le
+    /// document est une présentation (sinon, rien ne vise une diapositive).
+    static func action(_ phrase: String, selection: Bool, diaporama: Bool) -> Action {
+        let t = normaliser(phrase)
+        let nommee = cible(phrase)
+        let diapo = diaporama && dit(t, motsDiapositive + ["celle-ci", "celle ci"])
+        if diaporama, dit(t, ["deplace", " move ", "verschieb", "mets cette diapo", "put this slide"]) {
+            if dit(t, ["a la fin", "en dernier", "to the end", "at the end", " last", "ans ende", "zum schluss", "nach hinten"]) { return .deplacer(debut: false) }
+            if dit(t, ["au debut", "en premier", "en tete", "to the start", "to the beginning", " first", "an den anfang", "nach vorne"]) { return .deplacer(debut: true) }
+        }
+        if diaporama, dit(t, ["note de l'orateur", "notes de l'orateur", "pour l'orateur", "notes d'orateur", "speaker note",
+                              "presenter note", "sprechernotiz", "rednernotiz", "fur den sprecher", "notes de presentation"]) {
+            return .retouche("notesProposees")
+        }
+        if diaporama, dit(t, ["decoupe", " coupe ", "divise", " separe", " split", " teile", "aufteil", "en deux", "in two", "in zwei"]) {
+            return .retouche("couper")
+        }
+        if diaporama, dit(t, ["en diapositive", "en diapo", "into a slide", "to a slide", "zu einer folie", "in eine folie", "als folie"])
+            || (diapo && [.paragraphe, .phrase].contains(nommee)) {
+            return .retouche("enDiapositive")
+        }
+        if diapo, dit(t, ["ajoute", " cree", "nouvelle", " add ", "create", " new ", " fug", "erstell", " neue", "insere", "insert"]) {
+            return .nouvelleDiapositive
+        }
+        // Une phrase nominale (« un tableau de 3 lignes ») : une insertion, comme les exemples.
+        let nominale = t.range(of: #"^ (un|une|des|a|an|some|ein|eine|einen) "#, options: .regularExpression) != nil
+        let reecrire = dit(t, ["reecri", "rewrite", "umschreib", "reformule", "rephrase", "umformulier"])
+        if !reecrire, nominale || dit(t, [" ecris", " redige", " ajoute", " insere", " write", " add ", " insert", " draft",
+                                          " schreib", " fug", " erganz", " verfass"]) {
+            return .inserer
+        }
+        let retouches: [(String, [String])] = [
+            ("expliquerFormule", []),
+            ("enFormule", ["en formule", "une formule", "la formule", "formula", "latex", " als formel", " eine formel", "in formel"]),
+            ("plusFormel", ["formel", "formal", "soutenu", "professionnel", "professional"]),
+            ("plusCourt", ["raccourci", "plus court", "resume", "condense", "abrege", "shorten", "shorter", "summari", "kurz"]),
+            ("plusSimple", ["plus simple", "simplifie", "simpler", "simplify", "einfacher", "vereinfach"]),
+            ("plusClair", ["plus clair", "clarifie", "clearer", "clarify", "klarer", "verstandlich"]),
+            ("orthographe", ["orthographe", "fautes", "corrige", "spelling", "typo", "grammar", "grammaire", "rechtschreib",
+                             "tippfehler", "korrigier"]),
+            ("enTableau", ["tableau", " table", "tabelle"]),
+            ("enDiagramme", ["diagramme", "diagram", "schema", "flowchart", "organigramme", "mermaid"]),
+            ("depuisNotes", ["en prose", "en phrases", "a partir des notes", "depuis les notes", "depuis ces notes", "from notes",
+                             "from these notes", "into prose", "into sentences", "full sentences", "in satze", "ganze satze", "fliesstext"]),
+            ("enListe", ["liste", " list", "puces", "bullet", "aufzahlung"]),
+            ("titreEtChapeau", ["titre", " title", "headline", "uberschrift", "titel", "chapeau"]),
+        ]
+        let expliquer = dit(t, ["explique", "explain", "erklar", "en mots", "in words", "in worten"])
+            && dit(t, ["formule", "formula", "formel", "equation", "gleichung"])
+        let trouvee = expliquer ? "expliquerFormule"
+            : retouches.dropFirst().first { dit(t, $0.1) }?.0
+        // Transformer un passage suppose qu'il y en a un : sélectionné, ou nommé.
+        let passage = selection || nommee != nil
+        if let trouvee, passage { return .retouche(trouvee) }
+        return passage ? .libre : .inserer
+    }
+
+    /// « garde », « annule » : la réponse à une proposition. Nil : une autre demande (« encore plus court »).
+    static func reponse(_ phrase: String) -> Reponse? {
+        let t = normaliser(phrase)
+        if dit(t, [" garde", " accepte", " remplace ", " valide", " ok ", " oui ", " parfait", " c'est bon", " keep", " accept", " yes ",
+                   " apply", " behalt", " ubernehm", " ja ", " passt"]) { return .garder }
+        if dit(t, [" annule", " non ", " laisse tomber", " refuse", " cancel", " no ", " discard", " abbrech", " nein ", " verwerf"]) { return .annuler }
+        return nil
+    }
+
+    // MARK: Les passages
+
+    /// Le passage visé dans `texte` (le corps de l'éditeur), sans les blancs du bord.
+    static func plage(_ c: Cible, selection: NSRange, dans texte: String) -> NSRange {
+        let ns = texte as NSString
+        switch c {
+        case .selection: return selection.length > 0 ? selection : paragraphe(a: selection.location, dans: texte)
+        case .paragraphe: return paragraphe(a: selection.location, dans: texte)
+        case .phrase: return phrase(a: selection.location, dans: texte)
+        case .section: return section(a: selection.location, dans: texte)
+        case .diapositive: return MiseEnPageDiapositive.plageDiapositive(dans: texte, curseur: selection.location)
+        case .document: return rogner(NSRange(location: 0, length: ns.length), dans: ns)
+        }
+    }
+
+    static func rogner(_ r: NSRange, dans ns: NSString) -> NSRange {
+        var r = r
+        let blancs = CharacterSet.whitespacesAndNewlines
+        while r.length > 0, let u = UnicodeScalar(ns.character(at: r.location)), blancs.contains(u) { r.location += 1; r.length -= 1 }
+        while r.length > 0, let u = UnicodeScalar(ns.character(at: NSMaxRange(r) - 1)), blancs.contains(u) { r.length -= 1 }
+        return r
+    }
+
+    /// Le paragraphe du curseur : entre deux lignes vides. Sur une ligne vide, le précédent.
+    static func paragraphe(a curseur: Int, dans texte: String) -> NSRange {
+        let ns = texte as NSString
+        var lignes: [NSRange] = []
+        ns.enumerateSubstrings(in: NSRange(location: 0, length: ns.length), options: [.byLines, .substringNotRequired]) { _, r, _, _ in
+            lignes.append(r)
+        }
+        guard !lignes.isEmpty else { return NSRange(location: 0, length: 0) }
+        let vide = { (r: NSRange) in ns.substring(with: r).trimmingCharacters(in: .whitespaces).isEmpty }
+        let c = min(max(0, curseur), ns.length)
+        var i = lignes.lastIndex { $0.location <= c } ?? 0
+        while i > 0 && vide(lignes[i]) { i -= 1 }
+        if vide(lignes[i]) { i = lignes.firstIndex { !vide($0) } ?? i }
+        var debut = i, fin = i
+        while debut > 0 && !vide(lignes[debut - 1]) { debut -= 1 }
+        while fin < lignes.count - 1 && !vide(lignes[fin + 1]) { fin += 1 }
+        return rogner(NSRange(location: lignes[debut].location, length: NSMaxRange(lignes[fin]) - lignes[debut].location), dans: ns)
+    }
+
+    /// La phrase du curseur, dans son paragraphe.
+    static func phrase(a curseur: Int, dans texte: String) -> NSRange {
+        let p = paragraphe(a: curseur, dans: texte)
+        let ns = texte as NSString
+        let s = ns.substring(with: p)
+        let d = NLTokenizer(unit: .sentence)
+        d.string = s
+        let c = min(max(0, curseur - p.location), (s as NSString).length)
+        var r = NSRange(location: 0, length: (s as NSString).length)
+        for t in d.tokens(for: s.startIndex..<s.endIndex) {
+            let n = NSRange(t, in: s)
+            if c >= n.location && c <= NSMaxRange(n) { r = n; break }
+        }
+        return rogner(NSRange(location: p.location + r.location, length: r.length), dans: ns)
+    }
+
+    /// La section du curseur, sans son titre : jusqu'au titre suivant de même niveau ou plus haut.
+    static func section(a curseur: Int, dans texte: String) -> NSRange {
+        let ns = texte as NSString
+        let code = ConsignesIA.plagesDeCode(texte)
+        var titres: [(r: NSRange, n: Int)] = []
+        ns.enumerateSubstrings(in: NSRange(location: 0, length: ns.length), options: .byLines) { l, r, _, _ in
+            guard let l, !code.contains(where: { NSLocationInRange(r.location, $0) }) else { return }
+            let n = ConsignesIA.niveauDeTitre(l)
+            if n > 0 { titres.append((r, n)) }
+        }
+        let c = min(max(0, curseur), ns.length)
+        guard let i = titres.lastIndex(where: { $0.r.location <= c }) else {
+            let fin = titres.first?.r.location ?? ns.length
+            return rogner(NSRange(location: 0, length: fin), dans: ns)
+        }
+        let debut = NSMaxRange(titres[i].r)
+        let fin = titres[(i + 1)...].first { $0.n <= titres[i].n }?.r.location ?? ns.length
+        return rogner(NSRange(location: debut, length: max(0, fin - debut)), dans: ns)
+    }
+
+    /// La diapositive du curseur déplacée au début ou à la fin du diaporama ; nil si elle y est déjà.
+    static func deplacer(curseur: Int, debut: Bool, dans texte: String) -> String? {
+        let ns = texte as NSString
+        var morceaux: [String] = [], separateurs: [String] = []
+        var depart = 0, dansCode = false, indice = 0
+        let c = min(max(0, curseur), ns.length)
+        ns.enumerateSubstrings(in: NSRange(location: 0, length: ns.length), options: .byLines) { l, r, englobe, _ in
+            let l = (l ?? "").trimmingCharacters(in: .whitespaces)
+            if l.hasPrefix("```") || l.hasPrefix("~~~") { dansCode.toggle(); return }
+            guard !dansCode, l.range(of: #"^-{3,}$"#, options: .regularExpression) != nil else { return }
+            morceaux.append(ns.substring(with: NSRange(location: depart, length: r.location - depart)))
+            separateurs.append(l)
+            if c >= NSMaxRange(englobe) { indice = morceaux.count }
+            depart = NSMaxRange(englobe)
+        }
+        morceaux.append(ns.substring(from: depart))
+        guard morceaux.count > 1 else { return nil }
+        let cible = debut ? 0 : morceaux.count - 1
+        guard indice != cible else { return nil }
+        var m = morceaux.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+        let d = m.remove(at: indice)
+        m.insert(d, at: cible)
+        // Les blancs du début restent (le corps suit l'en-tête YAML, que l'éditeur tient à part).
+        var r = String(texte.prefix { $0.isWhitespace }) + m[0]
+        for (k, s) in separateurs.enumerated() { r += "\n\n" + s + "\n\n" + m[k + 1] }
+        return r + (texte.hasSuffix("\n") ? "\n" : "")
+    }
+}

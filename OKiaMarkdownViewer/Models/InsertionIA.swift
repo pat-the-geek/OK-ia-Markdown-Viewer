@@ -585,11 +585,16 @@ enum Retouche: String, CaseIterable, Identifiable, Sendable {
     /// 1.7 (1 ter, présentation) : une liste en diagramme ; un paragraphe en diapositive ; les notes
     /// de l'orateur proposées ; une diapositive coupée en deux (par le code, sans modèle).
     case enDiagramme, enDiapositive, notesProposees, couper
+    /// 1.7 (1 quinquies) : une demande dite, appliquée telle quelle au passage ; une diapositive
+    /// neuve après celle du curseur. Pas dans les menus : elles viennent de la voix.
+    case libre, nouvelleDiapositive
 
     var id: String { rawValue }
 
     /// Les retouches d'une sélection, dans les menus.
-    static var menu: [Retouche] { allCases.filter { ![.consigne, .enDiapositive, .notesProposees, .couper].contains($0) } }
+    static var menu: [Retouche] {
+        allCases.filter { ![.consigne, .enDiapositive, .notesProposees, .couper, .libre, .nouvelleDiapositive].contains($0) }
+    }
 
     var libelle: String {
         switch self {
@@ -609,6 +614,8 @@ enum Retouche: String, CaseIterable, Identifiable, Sendable {
         case .enDiapositive: tr("Paragraphe en diapositive")
         case .notesProposees: tr("Proposer les notes de l’orateur")
         case .couper: tr("Découper cette diapositive")
+        case .libre: tr("Demande")
+        case .nouvelleDiapositive: tr("Nouvelle diapositive")
         }
     }
 
@@ -630,13 +637,15 @@ enum Retouche: String, CaseIterable, Identifiable, Sendable {
         case .enDiapositive: "rectangle.badge.plus"
         case .notesProposees: "quote.bubble"
         case .couper: "rectangle.split.2x1"
+        case .libre: "waveform"
+        case .nouvelleDiapositive: "rectangle.badge.plus"
         }
     }
 
     /// Le résultat est un bloc (liste, tableau) : il prend ses propres lignes.
     var estUnBloc: Bool {
         [.enListe, .enTableau, .depuisNotes, .titreEtChapeau, .consigne, .enDiagramme, .enDiapositive,
-         .notesProposees, .couper].contains(self)
+         .notesProposees, .couper, .nouvelleDiapositive].contains(self)
     }
 
     /// Fait par le code seul : ni Apple Intelligence ni l'option.
@@ -657,9 +666,11 @@ extension InsertionIA {
     /// document, exécutée sur sa section ; les chiffres sont alors vérifiés contre la section.
     static func retoucher(_ passage: String, _ r: Retouche, bloc: Bool = false, niveauTitre: Int = 1,
                           bords: (avant: Bool, apres: Bool) = (false, false),
-                          consigne: ConsignesIA.Consigne? = nil) async throws -> Proposition {
+                          consigne: ConsignesIA.Consigne? = nil, instruction: String? = nil,
+                          contexte: String = "") async throws -> Proposition {
         let p = passage.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !p.isEmpty else { throw Erreur.vide }
+        // Une diapositive neuve n'a pas de passage : elle naît de la demande et du contexte.
+        guard !p.isEmpty || r == .nouvelleDiapositive else { throw Erreur.vide }
         if r == .couper {
             guard let t = DiapositiveIA.couper(p) else { throw Erreur.rienACouper }
             return Proposition(texte: t, chiffresNouveaux: [])
@@ -691,13 +702,21 @@ extension InsertionIA {
                 return await enDiapositive(p, bords)
             case .notesProposees:
                 return await notesProposees(p)
+            case .libre:
+                guard let instruction else { return nil }
+                return await appliquer(instruction, p)
+            case .nouvelleDiapositive:
+                guard let instruction else { return nil }
+                return await nouvelleDiapositive(instruction, contexte)
             default:
                 return await retouche(p, r)
             }
         }
         guard let t, !t.isEmpty else { throw Erreur.echec }
         // Une formule n'a pas de chiffres « inventés » : « au carré » devient « ^2 ».
-        let source = r == .consigne ? (consigne?.section ?? p) : p
+        let source = r == .consigne ? (consigne?.section ?? p)
+            : r == .nouvelleDiapositive ? contexte + "\n" + (instruction ?? "")
+            : r == .libre ? p + "\n" + (instruction ?? "") : p
         let nouveaux = r == .enFormule ? [] : chiffresAbsents(de: t, dans: source)
         return Proposition(texte: t, chiffresNouveaux: nouveaux)
         #else
@@ -751,7 +770,7 @@ extension InsertionIA {
         case .plusSimple: "You rewrite a passage of a Markdown document with simpler words and shorter sentences, for everyone."
         case .enListe: "You turn a passage of a Markdown document into a Markdown bulleted list (\"- \"), one idea per item."
         case .orthographe, .enTableau, .depuisNotes, .titreEtChapeau, .enFormule, .expliquerFormule, .consigne,
-             .enDiagramme, .enDiapositive, .notesProposees, .couper: "You correct the spelling, grammar and punctuation of a passage of a Markdown document. Change nothing else: same words, same order."
+             .enDiagramme, .enDiapositive, .notesProposees, .couper, .libre, .nouvelleDiapositive: "You correct the spelling, grammar and punctuation of a passage of a Markdown document. Change nothing else: same words, same order."
         }
         let garde = """
         Keep the Markdown formatting (links, bold, italics, code) as it is. Answer with the rewritten \
@@ -792,6 +811,43 @@ extension InsertionIA {
         }
         let t = brut?.trimmingCharacters(in: .whitespacesAndNewlines)
         return t?.isEmpty == false ? separateursRepares(t!) : nil
+    }
+
+    /// Une demande dite, appliquée au passage (« remplace Rhône par Aar », « traduis en anglais »,
+    /// « mets les chiffres en gras ») ; consigne essayée avec `fm` le 10/12/2026.
+    private static func appliquer(_ instruction: String, _ p: String) async -> String? {
+        let brut = await appel {
+            let s = session("""
+            You apply a spoken instruction to a passage of a Markdown document. Answer with the new \
+            passage only, in Markdown: no preamble, no comment, no quotation marks around it. Keep \
+            the language of the passage unless the instruction asks for another. Change only what \
+            the instruction asks; never add a fact, a number, a name or a date that is not in the \
+            passage or the instruction.
+            """)
+            return try await s.respond(to: "Instruction: \(instruction)\n\nPassage:\n\(p)",
+                                       options: GenerationOptions(maximumResponseTokens: 1200)).content
+        }
+        guard var t = brut?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
+        if t.hasPrefix("```"), t.hasSuffix("```") {
+            t = t.components(separatedBy: "\n").dropFirst().dropLast().joined(separator: "\n")
+        }
+        return separateursRepares(t)
+    }
+
+    /// Une diapositive neuve, d'après la demande et la diapositive du curseur ; elle se pose après
+    /// elle, d'où le `---` en tête.
+    private static func nouvelleDiapositive(_ demande: String, _ contexte: String) async -> String? {
+        let l = langue(demande)
+        guard let d = await appel(60, {
+            let s = session("""
+            You write one new presentation slide for a request: a short title and 2 to 5 short bullet \
+            points of at most 10 words each. Use only facts from the request and the context; when \
+            they give none, write general points without any number, name or date.
+            """)
+            return try await s.respond(to: "Request: \(demande)\n\nContext:\n\(contexte)\n\nWrite in \(l).",
+                                       generating: DiapositiveGeneree.self).content
+        }), !d.titre.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return DiapositiveIA.depuisParagraphe(titre: d.titre, puces: d.puces, paragraphe: "", avant: true, apres: false)
     }
 
     /// Un paragraphe en diapositive : un titre et des puces tirés de lui seul ; le paragraphe devient

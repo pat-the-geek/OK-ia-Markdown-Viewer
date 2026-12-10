@@ -1075,6 +1075,36 @@ tous.
 - essais en français, anglais et allemand, sur iPhone, Duo, iPad et Mac, avec des écouteurs et
   sans.
 
+**Fait le 10/12/2026** (le micro de la barre d'édition, « Dicter une insertion », déjà là depuis le
+8/12, sert de porte d'entrée) :
+
+- [x] **La phrase devient une commande** (`CommandeVocale`, `EcritureIA.swift`, testé) : reconnue par
+      des mots en français, anglais et allemand — le modèle, essayé avec `fm`, classait « écris une
+      note de l'orateur » et « remplace Berne par Zurich » en insertions. Dite ou tapée dans
+      « Écrire avec Apple Intelligence », une phrase qui n'est pas une insertion ferme la feuille et
+      part à l'éditeur ; une phrase nominale (« un tableau de 3 lignes ») ou « écris… » s'insère comme
+      avant (Private Cloud Compute compris).
+- [x] **Le contexte du curseur** : « cette phrase », « ce paragraphe », « cette section », « cette
+      diapositive », « tout le document » ; sans mot, la sélection, sinon le paragraphe du curseur.
+- [x] **Ce qu'on peut dire** : les retouches du menu (« raccourcis ce paragraphe », « mets ça en
+      liste », « en tableau », « en diagramme », « explique cette formule »…) ; « écris une note de
+      l'orateur pour cette diapositive » ; « découpe cette diapo en deux » ; « fais de ce paragraphe
+      une diapositive » ; « ajoute une diapositive sur … après celle-ci » (proposée, puis insérée
+      après la diapositive du curseur) ; « déplace cette diapositive à la fin / au début » (fait
+      tout de suite, annulable) ; et tout le reste (« remplace Rhône par Aar dans ce paragraphe »,
+      « traduis cette section en anglais », « mets les chiffres en gras ») part au modèle tel quel
+      (`Retouche.libre`, consigne essayée avec `fm`).
+- [x] **Répondre à la voix** dans la feuille de la proposition : « garde », « annule », ou une autre
+      demande (« encore plus court ») qui retouche la proposition à son tour, le titre la rappelle.
+- Vu au simulateur Duo (harnais `OKIA_RETOUCHE=<passage>|dire:<phrase>`, `OKIA_REPONSE`) : Rhône →
+  Aar sur le paragraphe du curseur ; la diapositive « Capitales européennes » insérée au bon endroit ;
+  le déplacement à la fin ; « encore plus court » relancé.
+- **Pas fait** : tenir pour parler sur iPhone (on touche, un silence d'une seconde et demie finit) ;
+  le raccourci clavier ; la réponse lue à voix haute ; les entités du coffre comme vocabulaire ;
+  « la section précédente » ; les autres langues que fr/en/de passent au modèle telles quelles
+  (`libre`) quand un passage est visé. **Pas vu** : avec un vrai micro (le simulateur n'a pas servi
+  à dicter), le Mac ; « encore plus court » raccourcit peu un paragraphe déjà serré.
+
 ### 1 sexies. Piloter l'éditeur depuis Claude, Codex ou un autre assistant (MCP)
 
 Patrick, 13/11/2026 : « est-ce qu'on pourrait mettre à disposition des commandes MCP pour éditer le

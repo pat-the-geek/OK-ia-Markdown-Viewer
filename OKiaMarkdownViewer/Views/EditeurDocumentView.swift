@@ -2,6 +2,7 @@ import AppIntents
 import SwiftUI
 import UIKit
 import AudioToolbox
+import os
 import PhotosUI
 import UniformTypeIdentifiers
 
@@ -61,6 +62,8 @@ struct EditeurDocumentView: View {
     @State private var ecrireIAVoix = false
     /// Le Markdown rédigé, inséré à la fermeture de la feuille.
     @State private var aInserer: String?
+    /// 1.7 (1 quinquies) : la phrase dite à exécuter une fois la feuille fermée.
+    @State private var commandeDite: String?
     /// La liste des entités du document à insérer (option Analytic), et l'option qui manque.
     @State private var listeEntites = false
     /// 1.7 : la galerie des diagrammes Mermaid, et celui choisi, inséré une fois la feuille fermée.
@@ -284,6 +287,11 @@ struct EditeurDocumentView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                     guard texte.selectionner(h[0].precomposedStringWithCanonicalMapping) else { return }
                     if h[1] == "consigne" { executerConsigne() }
+                    else if h[1].hasPrefix("dire") {
+                        // OKIA_RETOUCHE=<passage>|dire:<phrase> (1 quinquies) : « dire* » garde la sélection.
+                        if !h[1].hasPrefix("dire*:"), let tv = texte.vue { tv.selectedRange = NSRange(location: tv.selectedRange.location, length: 0) }
+                        executerCommande(String(h[1].drop { $0 != ":" }.dropFirst()))
+                    }
                     else if h[1] == "couper" || h[1] == "notesProposees" { retoucherDiapositive(Retouche(rawValue: h[1])!) }
                     else if h[1] == "relire" {
                         if let tv = texte.vue { tv.selectedRange = NSRange(location: tv.selectedRange.location, length: 0) }
@@ -493,9 +501,12 @@ struct EditeurDocumentView: View {
         // « intelligents » s'appliquent au texte inséré (« | --- | » devenait « | — | »).
         .sheet(isPresented: $ecrireIA, onDismiss: {
             if let md = aInserer { aInserer = nil; texte.insererMarkdown(md) }
+            if let c = commandeDite { commandeDite = nil; executerCommande(c) }
         }) {
             EcrireIAView(contexte: { (session.nom) + "\n\n" + texte.passageDuCurseur() },
-                         document: session.url, aLaVoix: ecrireIAVoix) { md in
+                         document: session.url, aLaVoix: ecrireIAVoix,
+                         aSelection: texte.selection() != nil, diaporama: estDiaporama,
+                         commande: { commandeDite = $0 }) { md in
                 aInserer = md
             }
         }
@@ -1062,7 +1073,14 @@ struct EditeurDocumentView: View {
             erreurRetouche = tr("Sélectionnez d’abord le passage à retoucher.")
             return
         }
-        let (plage, passage) = sel
+        retoucher(r, plage: sel.0, passage: sel.1)
+    }
+
+    private func retoucher(_ r: Retouche, plage: NSRange, passage: String, instruction: String? = nil) {
+        guard !passage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            erreurRetouche = tr("Sélectionnez d’abord le passage à retoucher.")
+            return
+        }
         guard !passage.contains("⟦image") else {
             erreurRetouche = tr("La sélection contient une image : sélectionnez seulement du texte.")
             return
@@ -1078,10 +1096,49 @@ struct EditeurDocumentView: View {
         Task {
             if await AchatAnalytic.partage.accesSur() {
                 retouche = DemandeRetouche(plage: plage, texte: passage, genre: r, bloc: bloc, niveauTitre: niveau,
-                                           sepAvant: bords.avant, sepApres: bords.apres)
+                                           sepAvant: bords.avant, sepApres: bords.apres, instruction: instruction)
             } else {
                 optionRequise = true
             }
+        }
+    }
+
+    /// 1.7 (1 quinquies) — Une phrase dite (ou tapée) dans « Écrire avec Apple Intelligence » qui
+    /// n'est pas une insertion : une commande sur le passage qu'elle nomme, sinon sur la sélection,
+    /// sinon sur le paragraphe du curseur. La proposition s'affiche comme toute retouche.
+    private func executerCommande(_ phrase: String) {
+        guard let tv = texte.vue else { return }
+        let tout = tv.text ?? ""
+        let sel = tv.selectedRange
+        let nommee = CommandeVocale.cible(phrase)
+        func passage(_ c: CommandeVocale.Cible) -> (NSRange, String) {
+            let r = CommandeVocale.plage(c, selection: sel, dans: tout)
+            return (r, (tout as NSString).substring(with: r))
+        }
+        Logger(subsystem: "ch.ok-ia.markdownviewer", category: "voix")
+            .info("OKIA_VOIX \(String(describing: CommandeVocale.action(phrase, selection: sel.length > 0, diaporama: estDiaporama)), privacy: .public)")
+        switch CommandeVocale.action(phrase, selection: sel.length > 0, diaporama: estDiaporama) {
+        case .inserer:
+            return
+        case .deplacer(let debut):
+            guard let nouveau = CommandeVocale.deplacer(curseur: sel.location, debut: debut, dans: tout) else {
+                erreurRetouche = debut ? tr("Cette diapositive est déjà la première.") : tr("Cette diapositive est déjà la dernière.")
+                return
+            }
+            _ = texte.remplacerTout(attendu: tout, par: nouveau)
+        case .nouvelleDiapositive:
+            let d = MiseEnPageDiapositive.plageDiapositive(dans: tout, curseur: sel.location)
+            let contexte = session.nom + "\n\n" + (tout as NSString).substring(with: d)
+            retouche = DemandeRetouche(plage: NSRange(location: NSMaxRange(d), length: 0), texte: "",
+                                       genre: .nouvelleDiapositive, instruction: phrase, contexte: contexte)
+        case .retouche(let brut):
+            guard let r = Retouche(rawValue: brut) else { return }
+            if r == .notesProposees || r == .couper { retoucherDiapositive(r); return }
+            let (plage, texteVise) = passage(nommee ?? .selection)
+            retoucher(r, plage: plage, passage: texteVise)
+        case .libre:
+            let (plage, texteVise) = passage(nommee ?? .selection)
+            retoucher(.libre, plage: plage, passage: texteVise, instruction: phrase)
         }
     }
 
@@ -1286,6 +1343,11 @@ private struct EcrireIAView: View {
     let document: URL
     /// Ouverte par le micro : écoute dès l'ouverture, puis rédige et insère sans autre geste.
     var aLaVoix = false
+    /// 1.7 (1 quinquies) : un passage est sélectionné ; le document est un diaporama.
+    var aSelection = false
+    var diaporama = false
+    /// Une phrase qui n'est pas une insertion (« raccourcis ce paragraphe ») : l'éditeur l'exécute.
+    var commande: (String) -> Void = { _ in }
     var inserer: (String) -> Void
     @Environment(\.dismiss) private var fermer
     @State private var demande = ""
@@ -1327,7 +1389,7 @@ private struct EcrireIAView: View {
                         Label(tr("Téléchargement de la reconnaissance vocale…"), systemImage: "arrow.down.circle")
                             .font(.footnote).foregroundStyle(.secondary)
                     } else if dictee.ecoute {
-                        Text(tr("Parlez : dites ce qu’il faut insérer."))
+                        Text(tr("Parlez : ce qu’il faut écrire, ou ce qu’il faut faire du passage (« raccourcis ce paragraphe »)."))
                             .font(.footnote).foregroundStyle(.secondary)
                     }
                     if let e = dictee.erreur {
@@ -1408,6 +1470,12 @@ private struct EcrireIAView: View {
 
     private func rediger() async {
         guard !enCours, !demande.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        // « raccourcis ce paragraphe », « déplace cette diapositive à la fin » : pas une insertion.
+        if CommandeVocale.action(demande, selection: aSelection, diaporama: diaporama) != .inserer {
+            commande(demande)
+            fermer()
+            return
+        }
         enCours = true
         erreur = nil
         do {
@@ -1460,6 +1528,9 @@ struct DemandeRetouche: Identifiable {
     var sepApres = false
     /// La consigne `<!-- ia: … -->` à exécuter, et sa section.
     var consigne: ConsignesIA.Consigne?
+    /// 1.7 (1 quinquies) : la demande dite, et le contexte d'une diapositive neuve.
+    var instruction: String?
+    var contexte = ""
 }
 
 /// La feuille de la retouche ; le remplacement se fait à sa fermeture, l'éditeur au clavier (comme
@@ -1493,13 +1564,46 @@ private struct RetoucheView: View {
     @State private var proposition: InsertionIA.Proposition?
     @State private var erreur: String?
     @State private var essai = 0
+    /// 1.7 (1 quinquies) : « encore plus court » — la proposition retouchée à son tour.
+    @State private var reprise: (texte: String, genre: Retouche, instruction: String?, phrase: String)?
+    @StateObject private var dictee = DicteeAppareil()
+
+    private var titre: String {
+        if let r = reprise { return "« \(r.phrase) »" }
+        if let c = demande.consigne { return "« \(c.demande) »" }
+        if let i = demande.instruction { return "« \(i) »" }
+        return demande.genre.libelle
+    }
+
+    /// La réponse dite à une proposition : la garder, l'annuler, ou la retoucher encore.
+    private func repondre(_ phrase: String) {
+        switch CommandeVocale.reponse(phrase) {
+        case .garder:
+            if let p = proposition { accepter(p.texte) }
+            fermer()
+        case .annuler:
+            fermer()
+        case nil:
+            guard let p = proposition else { return }
+            let r: Retouche
+            if case .retouche(let brut) = CommandeVocale.action(phrase, selection: true, diaporama: false),
+               let x = Retouche(rawValue: brut), Retouche.menu.contains(x) {
+                r = x
+            } else {
+                r = .libre
+            }
+            reprise = (p.texte, r, r == .libre ? phrase : nil, phrase)
+            proposition = nil
+            essai += 1
+        }
+    }
 
     var body: some View {
         NavigationStack {
             Form {
                 if let p = proposition {
                     // Une consigne n'a rien de commun avec ce qu'elle fait écrire : pas de différences.
-                    let (avant, apres) = demande.genre == .consigne
+                    let (avant, apres) = [.consigne, .nouvelleDiapositive].contains(demande.genre)
                         ? (AttributedString(demande.texte), AttributedString(p.texte))
                         : DifferencesMots.marquer(demande.texte, p.texte)
                     Section(tr("Proposition")) {
@@ -1513,10 +1617,30 @@ private struct RetoucheView: View {
                                 .foregroundStyle(.orange)
                         }
                     }
-                    Section(tr("Avant")) {
-                        Text(avant)
+                    if !demande.texte.isEmpty {
+                        Section(tr("Avant")) {
+                            Text(avant)
+                        }
                     }
                     Section {
+                        if InsertionIA.disponible && !demande.genre.sansModele {
+                            Button {
+                                if dictee.ecoute { Task { await dictee.finir() } }
+                                else { Task { await dictee.demarrer(langue: LangueIA.code) } }
+                            } label: {
+                                Label(dictee.ecoute ? tr("Arrêter l’écoute") : tr("Répondre à la voix"),
+                                      systemImage: dictee.ecoute ? "stop.circle.fill" : "mic")
+                                    .symbolEffect(.pulse, isActive: dictee.ecoute)
+                            }
+                            .disabled(dictee.telechargement)
+                            if dictee.ecoute {
+                                Text(dictee.texte.isEmpty ? tr("« garde », « annule », « encore plus court »…") : "« \(dictee.texte) »")
+                                    .font(.footnote).foregroundStyle(.secondary)
+                            }
+                            if let e = dictee.erreur {
+                                Text(e).font(.footnote).foregroundStyle(.red)
+                            }
+                        }
                         if !demande.genre.sansModele {
                             Button { proposition = nil; essai += 1 } label: {
                                 Label(tr("Une autre proposition"), systemImage: "arrow.clockwise")
@@ -1536,14 +1660,14 @@ private struct RetoucheView: View {
                     }
                 }
             }
-            .navigationTitle(demande.consigne.map { "« \($0.demande) »" } ?? demande.genre.libelle)
+            .navigationTitle(titre)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
                     Button(tr("Annuler")) { fermer() }
                 }
                 ToolbarItem(placement: .confirmationAction) {
-                    Button(tr("Remplacer")) {
+                    Button(demande.texte.isEmpty ? tr("Insérer") : tr("Remplacer")) {
                         if let p = proposition { accepter(p.texte) }
                         fermer()
                     }
@@ -1560,13 +1684,29 @@ private struct RetoucheView: View {
                 }
                 #endif
                 do {
-                    proposition = try await InsertionIA.retoucher(demande.texte, demande.genre, bloc: demande.bloc,
-                                                                  niveauTitre: demande.niveauTitre,
-                                                                  bords: (demande.sepAvant, demande.sepApres),
-                                                                  consigne: demande.consigne)
+                    if let r = reprise {
+                        proposition = try await InsertionIA.retoucher(r.texte, r.genre, instruction: r.instruction)
+                    } else {
+                        proposition = try await InsertionIA.retoucher(demande.texte, demande.genre, bloc: demande.bloc,
+                                                                      niveauTitre: demande.niveauTitre,
+                                                                      bords: (demande.sepAvant, demande.sepApres),
+                                                                      consigne: demande.consigne,
+                                                                      instruction: demande.instruction,
+                                                                      contexte: demande.contexte)
+                    }
                 }
                 catch { erreur = error.localizedDescription }
             }
+            .onAppear { dictee.surFin = { repondre(dictee.texte) } }
+            #if DEBUG
+            // Harnais : OKIA_REPONSE=<phrase> répond une fois à la première proposition.
+            .onChange(of: proposition?.texte) { _, t in
+                if t != nil, reprise == nil, let r = ProcessInfo.processInfo.environment["OKIA_REPONSE"] {
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2) { repondre(r) }
+                }
+            }
+            #endif
+            .onDisappear { dictee.arreter() }
         }
         .presentationDetents([.medium, .large])
     }

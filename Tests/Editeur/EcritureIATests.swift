@@ -159,3 +159,61 @@ struct DiapositiveIATests {
         #expect(p == "Premier paragraphe assez long.\n\n---\n\nSecond paragraphe assez long.")
     }
 }
+
+/// 1.7 (1 quinquies) — Parler à l'IA : la phrase, sa cible, la réponse, les passages.
+struct CommandeVocaleTests {
+    @Test func lesPhrases() {
+        typealias A = CommandeVocale.Action
+        func a(_ p: String, sel: Bool = false, diapo: Bool = false) -> A { CommandeVocale.action(p, selection: sel, diaporama: diapo) }
+        #expect(a("raccourcis ce paragraphe") == .retouche("plusCourt"))
+        #expect(a("Fasse diesen Absatz kürzer zusammen") == .retouche("plusCourt"))
+        #expect(a("make this section more formal") == .retouche("plusFormel"))
+        #expect(a("mets ça en liste") == .retouche("enListe"))
+        #expect(a("mets en liste") == .inserer)
+        #expect(a("mets en liste", sel: true) == .retouche("enListe"))
+        #expect(a("Un tableau de 3 lignes et 4 colonnes", sel: true) == .inserer)
+        #expect(a("Un diagramme Mermaid qui représente un magic quadrant") == .inserer)
+        #expect(a("écris un paragraphe sur la météo de demain") == .inserer)
+        #expect(a("réécris ce paragraphe au passé") == .libre)
+        #expect(a("remplace Berne par Zurich dans ce paragraphe") == .libre)
+        #expect(a("explique cette formule") == .retouche("expliquerFormule"))
+        #expect(a("mets cette formule en mots", sel: true) == .retouche("expliquerFormule"))
+        #expect(a("déplace cette diapositive à la fin", diapo: true) == .deplacer(debut: false))
+        #expect(a("move this slide to the start", diapo: true) == .deplacer(debut: true))
+        #expect(a("écris une note de l'orateur pour cette diapositive", diapo: true) == .retouche("notesProposees"))
+        #expect(a("découpe cette diapo en deux", diapo: true) == .retouche("couper"))
+        #expect(a("ajoute une diapositive sur les chiffres de 2025 après celle-ci", diapo: true) == .nouvelleDiapositive)
+        #expect(a("fais de ce paragraphe une diapositive", diapo: true) == .retouche("enDiapositive"))
+        #expect(a("ajoute une diapositive sur les chiffres") == .inserer)
+        #expect(CommandeVocale.cible("raccourcis cette phrase") == .phrase)
+        #expect(CommandeVocale.cible("traduis toute la section en anglais") == .section)
+        #expect(CommandeVocale.cible("encore") == nil)
+        #expect(CommandeVocale.reponse("Garde !") == .garder)
+        #expect(CommandeVocale.reponse("ok") == .garder)
+        #expect(CommandeVocale.reponse("non, annule") == .annuler)
+        #expect(CommandeVocale.reponse("encore plus court") == nil)
+    }
+
+    @Test func lesPassages() {
+        let t = "# A\n\nUn. Deux trois.\nSuite.\n\n## B\n\nCorps B.\n\n### C\n\nCorps C.\n\n## D\n\nFin."
+        let ns = t as NSString
+        let c = ns.range(of: "trois").location
+        #expect(ns.substring(with: CommandeVocale.paragraphe(a: c, dans: t)) == "Un. Deux trois.\nSuite.")
+        #expect(ns.substring(with: CommandeVocale.phrase(a: c, dans: t)) == "Deux trois.")
+        #expect(ns.substring(with: CommandeVocale.section(a: ns.range(of: "Corps B").location, dans: t)) == "Corps B.\n\n### C\n\nCorps C.")
+        // Sur une ligne vide : le paragraphe d'avant.
+        #expect(ns.substring(with: CommandeVocale.paragraphe(a: ns.range(of: "Corps B.").location + 9, dans: t)) == "Corps B.")
+        #expect(ns.substring(with: CommandeVocale.plage(.selection, selection: NSRange(location: c, length: 5), dans: t)) == "trois")
+    }
+
+    @Test func deplacerUneDiapositive() {
+        let t = "# Titre\n\n---\n\n## Deux\n\n```\n---\n```\n\n---\n\n## Trois\n"
+        let ns = t as NSString
+        #expect(CommandeVocale.deplacer(curseur: ns.range(of: "Deux").location, debut: false, dans: t)
+                == "# Titre\n\n---\n\n## Trois\n\n---\n\n## Deux\n\n```\n---\n```\n")
+        #expect(CommandeVocale.deplacer(curseur: ns.range(of: "Trois").location, debut: true, dans: t)
+                == "## Trois\n\n---\n\n# Titre\n\n---\n\n## Deux\n\n```\n---\n```\n")
+        #expect(CommandeVocale.deplacer(curseur: ns.range(of: "Trois").location, debut: false, dans: t) == nil)
+        #expect(CommandeVocale.deplacer(curseur: 6, debut: false, dans: "\n# A\n\n---\n\n## B\n") == "\n## B\n\n---\n\n# A\n")
+    }
+}
