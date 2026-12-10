@@ -1395,6 +1395,28 @@ disque ; deux clients sur le même passage, un seul écrit et c'est lui qui sign
 **À faire avant la sortie** : le site (page MCP, confidentialité) dit « lecture seule » ; à
 réécrire, sur « publie ».
 
+**Avant la soumission de la 1.7** (Patrick, 10/12/2026) :
+- **refaire les captures d'écran App Store dans le style de fornews 1.9.1** (« Note dans la todo
+  list de refaire les capture d'écran dans le style du fornews 1.9.1 avant la soumission ») : celui de
+  `fornews.ai/captures/maquette-style-flit` — fond crème, Nunito, filet orange, un mot d'accent dans
+  l'accroche, dimensions d'origine (`1.9.1-appstore/legender_pcc.py`), et les images d'en-tête 21:9 et
+  de résultat de recherche 3:2 (`1.9.1-creatives/composer.py`). Fin du « on garde le jeu 1.4 » ;
+  montrer l'éditeur, l'Atelier, le Duo déplié ;
+- **des tests automatiques de bout en bout par MCP** (idée de Patrick : des données connues en
+  entrée → un document créé par MCP → analysé → on doit retrouver les données) : voir la proposition
+  du 10/12 — un script qui lance l'app au simulateur sur un coffre neuf (port 5297), joue les
+  scénarios et compare ; à lancer avant chaque soumission. **Fait le 10/12** : `scripts/tests-mcp.sh`
+  (`Tests/MCP/`), 17 essais en sept phases, 16 passent ; le plan de test de l'iMac marque 🤖 ce
+  qu'ils couvrent. Ils ont trouvé et fait corriger deux défauts (l'annulation et l'`etag` après un
+  texte finissant par des lignes vides ; « CERN » et les mots seuls perdus quand Wikidata est
+  accepté) ;
+- **le choix des fiches Wikidata par le contexte du document** (trouvé par l'aller-retour, à
+  corriger) : « Lugano » devient le lac (Q14418) au lieu de la ville (Q68), le « Comité international
+  de la Croix-Rouge » un bâtiment à Genève (Q29479487), « Henri Dunant » une fiche qui n'est pas une
+  personne (il disparaît). Les autres villes sont justes. Regarder `ContexteWikidata.choisir` et
+  `ChoixWikidata.candidats` ; l'essai `aller-retour` repassera au vert.
+
+
 **Deux chemins pour la même envie, au choix de l'utilisateur :**
 - **Parler à l'IA de l'appareil (1 quinquies)** : rien ne sort de l'appareil ; marche sur
   l'iPhone ; modèle plus petit.

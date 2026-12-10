@@ -1,0 +1,662 @@
+#!/usr/bin/env python3
+"""Tests de bout en bout de md Viewer par son serveur MCP, au simulateur.
+
+Des données connues en entrée → un document créé par MCP → l'app l'écrit, l'analyse, le découpe,
+le dessine → on vérifie qu'on retrouve les données (idée de Patrick, 10/12/2026). L'app tourne
+sur un coffre neuf, avec un jeton fabriqué pour l'occasion, sur le port 5297 (jamais 5287, celui du
+md Viewer de Patrick). Les réglages changent d'une phase à l'autre ; l'app est relancée entre deux.
+
+    python3 Tests/MCP/essais.py --app "build/sim/Build/Products/Debug-iphonesimulator/md Viewer.app"
+    python3 Tests/MCP/essais.py --seulement diagrammes   # un essai (ou une phase) par son nom
+
+Le plus simple : scripts/tests-mcp.sh (compile, puis lance ce fichier).
+Sortie : une ligne par essai, puis un rapport Markdown (build/tests-mcp/rapport.md). Code 1 si
+un essai échoue.
+"""
+import argparse
+import base64
+import json
+import os
+import re
+import secrets
+import socket
+import subprocess
+import sys
+import tempfile
+import threading
+import time
+import traceback
+import unicodedata
+from pathlib import Path
+
+ICI = Path(__file__).resolve().parent
+sys.path.insert(0, str(ICI))
+from client import ClientMCP, EchecOutil  # noqa: E402
+import donnees as D  # noqa: E402
+
+BUNDLE = "ch.ok-ia.markdownviewer"
+DUO = "5B08B2DC-6F35-4D82-AE58-5D1D5051A896"
+
+# Les réglages de chaque phase (UserDefaults de l'app) ; ce qui n'est pas dit vaut faux.
+REGLAGES = {
+    "okia.mcp.ajoutDocuments": True,
+    "okia.mcp.modificationDocuments": True,
+    "okia.analyseCoffre.assistant": True,
+    "okia.mcp.montrerAvant": False,
+    "okia.coffre.lectureSeule": False,
+    "okia.assistants.masquerCourriels": False,
+}
+# Des réglages texte, pour toutes les phases : le consentement Wikidata (sans lui, aucun lieu
+# n'est situé : rien ne part tant que l'utilisateur n'a pas dit oui).
+REGLAGES_TEXTE = {"okia.analytic.wikidata": "oui"}
+PHASES = {
+    "normal": {},
+    "editeur": {},
+    "diaporama": {},
+    "lecture-seule": {"okia.coffre.lectureSeule": True},
+    "masquage": {"okia.assistants.masquerCourriels": True},
+    "proposer-accepter": {"okia.mcp.montrerAvant": True},
+    "proposer-refuser": {"okia.mcp.montrerAvant": True},
+}
+# Les variables d'environnement propres à une phase.
+ENV_PHASE = {"proposer-accepter": {"OKIA_ESSAI_PROPOSITION": "accepter"},
+             "proposer-refuser": {"OKIA_ESSAI_PROPOSITION": "refuser"}}
+
+ESSAIS = []
+
+
+def essai(nom, titre, phase="normal", plan=()):
+    """Déclare un essai. `plan` : les lignes du plan de test qu'il couvre (pour le rapport)."""
+    def deco(f):
+        ESSAIS.append({"nom": nom, "titre": titre, "phase": phase, "plan": list(plan), "f": f})
+        return f
+    return deco
+
+
+class Echec(AssertionError):
+    pass
+
+
+def verifier(condition, message):
+    if not condition:
+        raise Echec(message)
+
+
+def plier(t):
+    t = unicodedata.normalize("NFD", t or "")
+    return "".join(c for c in t if unicodedata.category(c) != "Mn").lower()
+
+
+# ---------------------------------------------------------------------------------------------
+# Le contexte d'un passage : l'app lancée, le coffre, les clients.
+
+class Contexte:
+    def __init__(self, args, coffre, jeton):
+        self.args, self.coffre, self.jeton = args, Path(coffre), jeton
+        self.url = f"http://127.0.0.1:{args.port}/mcp"
+        self.notes = []          # remarques d'un essai (affichées même s'il passe)
+        self.partage = {}        # ce qu'un essai laisse à un autre (chemins de documents)
+
+    def client(self, nom="essais-mcp"):
+        return ClientMCP(self.url, self.jeton, nom=nom)
+
+    def fichier(self, chemin):
+        return (self.coffre / chemin).read_text(encoding="utf-8")
+
+    def corps(self, chemin):
+        """Le texte du fichier sans les blocs cachés de md Viewer (annotations, révisions)."""
+        t = self.fichier(chemin)
+        return re.split(r"\n?<!-- md-viewer-(?:annotations|revisions)", t)[0]
+
+    def revisions(self, chemin):
+        t = self.fichier(chemin)
+        m = re.search(r"<!-- md-viewer-revisions\n(.*?)\n-->", t, re.S)
+        if not m:
+            return []
+        return json.loads(m.group(1).replace("-\\u002d", "--"))["revisions"]
+
+    def attendre(self, condition, delai=20, pas=0.5):
+        fin = time.time() + delai
+        while time.time() < fin:
+            r = condition()
+            if r:
+                return r
+            time.sleep(pas)
+        return condition()
+
+
+# ---------------------------------------------------------------------------------------------
+# Phase « normal »
+
+@essai("aller-retour", "Des données en entrée, un document créé par MCP, analysé : on retrouve tout",
+       plan=["Créer", "Analyse : entités, lieux, dates"])
+def aller_retour(C):
+    c = C.client()
+    r = c.ok("mdviewer_create_document", {"title": D.VOYAGE_TITRE, "content": D.VOYAGE})
+    p = r["path"]; C.partage["voyage"] = p
+    verifier(r.get("created") is True, f"création : {r}")
+    # 1. Le texte : celui envoyé, à l'octet près, sur le disque et par mdviewer_get_document.
+    verifier(C.corps(p).strip() == D.VOYAGE.strip(), "le fichier écrit diffère du texte envoyé")
+    lu = c.ok("mdviewer_get_document", {"path": p})["content"]
+    verifier(D.VOYAGE.strip() in lu or lu.strip() == D.VOYAGE.strip(), "mdviewer_get_document ne rend pas le texte envoyé")
+    # 2. Le plan.
+    titres = [s["title"] for s in c.ok("mdviewer_get_outline", {"path": p})["sections"]]
+    verifier(titres == D.VOYAGE_ATTENDU["sections"], f"plan : {titres}")
+    # 3. La recherche : le mot témoin, unique, trouve ce document.
+    res = C.attendre(lambda: [x for x in c.ok("mdviewer_search", {"query": D.VOYAGE_ATTENDU["mot_temoin"]})["results"]
+                              if x["path"] == p])
+    verifier(res, "la recherche ne trouve pas le mot témoin")
+    # 4. Le tableau, par sa section.
+    budget = c.ok("mdviewer_get_document", {"path": p, "section": "Budget"})["content"]
+    for ville, montant in [("Genève", "1200"), ("Zurich", "800"), ("Lugano", "450")]:
+        verifier(re.search(rf"{ville}\s*\|\s*{montant}", budget), f"tableau : {ville} {montant} absent")
+    # 5. L'analyse du document.
+    a = c.ok("mdviewer_run_analysis", {"scope": "path", "path": p, "wait_seconds": 180}, delai=240)
+    verifier(a.get("job", {}).get("state") in ("terminée", "finished", "done") or a.get("state") == "à_jour", f"analyse : {a}")
+    # Les fiches Wikidata (coordonnées des lieux, genre des organisations) arrivent après l'analyse,
+    # en arrière-plan : on les attend jusqu'à 90 s.
+    A = D.VOYAGE_ATTENDU
+
+    def releve():
+        noms = [plier(e["name"]) for e in c.ok("mdviewer_list_entities", {"limit": 200})["entities"]]
+        def trouve(nom):
+            n = plier(nom)
+            return any(n == x or n in x or (len(x) > 3 and x in n) for x in noms)
+        lieux = c.ok("mdviewer_list_places", {"limit": 200})["places"]
+        # Bien situé : la bonne fiche Wikidata (la ville), et la position à 0,3° près.
+        bons = [nom for nom, lat, lon in A["lieux"]
+                if any(plier(l["name"]) == plier(nom) and p in l.get("paths", [])
+                       and l.get("qid") == A["qid_lieux"][nom]
+                       and abs(l["lat"] - lat) < 0.3 and abs(l["lon"] - lon) < 0.3 for l in lieux)]
+        faux = {l["name"]: l.get("qid") for l in lieux if l["name"] in A["qid_lieux"]
+                and l.get("qid") != A["qid_lieux"][l["name"]]}
+        if faux:
+            C.partage["fiches_fausses"] = faux
+        return ([n for n in A["personnes"] if trouve(n)], [n for n in A["organisations"] if trouve(n)], bons)
+
+    def assez():
+        r = releve()
+        S_ = A["seuils"]
+        return r if (len(r[0]) >= S_["personnes"] and len(r[1]) >= S_["organisations"] and len(r[2]) >= S_["lieux"]) else None
+    t0 = time.time()
+    personnes, orgs, bons = C.attendre(assez, delai=90, pas=3) or releve()
+    C.notes.append(f"personnes {len(personnes)}/{len(A['personnes'])}, organisations {len(orgs)}/{len(A['organisations'])}, "
+                   f"lieux situés {len(bons)}/{len(A['lieux'])} à 0,3° près, fiches en {time.time() - t0:.0f} s")
+    verifier(len(personnes) >= A["seuils"]["personnes"], f"personnes retrouvées : {personnes}")
+    verifier(len(orgs) >= A["seuils"]["organisations"], f"organisations retrouvées : {orgs}")
+    if C.partage.get("fiches_fausses"):
+        C.notes.append(f"mauvaise fiche Wikidata : {C.partage['fiches_fausses']}")
+    verifier(len(bons) >= A["seuils"]["lieux"], f"lieux retrouvés : {bons}")
+    # 6. Les dates : toutes, exactes.
+    dates = {e["date"] for e in c.ok("mdviewer_timeline", {"limit": 200})["events"] if e["path"] == p}
+    manque = [d for d in A["dates"] if d not in dates]
+    verifier(not manque, f"dates absentes de la frise : {manque} (vu : {sorted(dates)})")
+
+
+@essai("doublon", "Créer deux fois le même titre : « titre 2 », le premier intact", plan=["Créer deux fois"])
+def doublon(C):
+    c = C.client()
+    a = c.ok("mdviewer_create_document", {"title": "Titre en double", "content": "# Titre en double\n\nPremier.\n"})
+    b = c.ok("mdviewer_create_document", {"title": "Titre en double", "content": "# Titre en double\n\nSecond.\n"})
+    verifier(a["path"] != b["path"], "le second a écrasé le premier")
+    verifier(b["path"].endswith("Titre en double 2.md"), f"nom du second : {b['path']}")
+    verifier("Premier." in C.corps(a["path"]), "le premier a changé")
+
+
+@essai("modifier", "Modifier un passage : seul ce passage change, la révision est signée, le journal reste caché",
+       plan=["Modifier", "Révisions signées", "Journal invisible"])
+def modifier(C):
+    c = C.client("essais-modifier")
+    texte = "# Modifier\n\nPremier paragraphe.\n\nDeuxième paragraphe à raccourcir, beaucoup trop long.\n\nTroisième.\n"
+    p = c.ok("mdviewer_create_document", {"title": "Essai modifier", "content": texte})["path"]
+    r = c.ok("mdviewer_update_document", {"path": p, "old_text": "Deuxième paragraphe à raccourcir, beaucoup trop long.",
+                                           "new_text": "Deuxième, court.", "reason": "Raccourcir le deuxième"})
+    verifier(r.get("changed") is True, f"{r}")
+    verifier(C.corps(p) == texte.replace("Deuxième paragraphe à raccourcir, beaucoup trop long.", "Deuxième, court."),
+             "autre chose que le passage a changé")
+    rev = C.revisions(p)
+    verifier(rev and rev[-1].get("nom", "").startswith("essais-modifier"), f"révision non signée : {rev[-1:] }")
+    verifier(rev[-1].get("raison") == "Raccourcir le deuxième", f"raison : {rev[-1].get('raison')}")
+    lu = c.ok("mdviewer_get_document", {"path": p})["content"]
+    verifier("md-viewer-revisions" not in lu, "le journal des révisions apparaît dans mdviewer_get_document")
+    # Un etag périmé est refusé, rien n'est écrit.
+    avant = C.fichier(p)
+    c.refus("mdviewer_update_document", {"path": p, "content": "# Écrasé\n", "etag": "0" * 64})
+    verifier(C.fichier(p) == avant, "un etag périmé a écrit quand même")
+    # Un passage introuvable est refusé.
+    c.refus("mdviewer_update_document", {"path": p, "old_text": "n'existe pas", "new_text": "x"})
+
+
+@essai("annotations", "Un document annoté modifié par l'assistant : les annotations restent", plan=["Annotations gardées"])
+def annotations(C):
+    c = C.client()
+    p = c.ok("mdviewer_create_document", {"title": "Essai annoté", "content": "# Essai annoté\n\nFribourg est surligné.\n\nUne phrase à changer.\n"})["path"]
+    bloc = ('<!-- md-viewer-annotations\n{"version":1,"annotations":[{"couleur":"jaune","type":"surligne",'
+            '"date":818378686.2,"id":"0A0A0A0A-0000-4000-8000-000000000001","ancre":{"prefix":"","exact":"Fribourg","suffix":""}}],'
+            '"ecrit":818378686.3}\n-->\n')
+    with open(C.coffre / p, "a", encoding="utf-8") as f:
+        f.write("\n" + bloc)
+    vue = C.attendre(lambda: c.ok("mdviewer_list_annotations", {"path": p}).get("annotations"), delai=15)
+    c.ok("mdviewer_update_document", {"path": p, "old_text": "Une phrase à changer.", "new_text": "Une phrase changée."})
+    t = C.fichier(p)
+    verifier("Une phrase changée." in t, "la modification n'est pas écrite")
+    verifier('"exact":"Fribourg"' in t, "le bloc des annotations a disparu")
+    if vue:
+        apres = c.ok("mdviewer_list_annotations", {"path": p}).get("annotations")
+        verifier(apres, "mdviewer_list_annotations ne voit plus l'annotation")
+    else:
+        C.notes.append("annotation ajoutée sur le disque pas encore vue par mdviewer_list_annotations (seul le fichier est vérifié)")
+
+
+@essai("inserer", "Insérer du texte et un diagramme : à la bonne place, un Mermaid faux refusé",
+       plan=["Insérer", "Diagramme Mermaid"])
+def inserer(C):
+    c = C.client()
+    texte = "# Insérer\n\n## Mac\n\nLigne Mac.\n\n## iPad\n\nLigne iPad.\n"
+    p = c.ok("mdviewer_create_document", {"title": "Essai insérer", "content": texte})["path"]
+    c.ok("mdviewer_insert_markdown", {"path": p, "markdown": "Ligne ajoutée au Mac.", "after_section": "Mac"})
+    t = C.corps(p)
+    verifier(t.index("Ligne ajoutée au Mac.") < t.index("## iPad") and t.index("Ligne Mac.") < t.index("Ligne ajoutée au Mac."),
+             "le texte n'est pas à la fin de la section Mac")
+    c.ok("mdviewer_insert_mermaid", {"path": p, "code": "flowchart LR\n  A[Début] --> B[Fin]", "position": "end"})
+    verifier("```mermaid\nflowchart LR" in C.corps(p), "le diagramme n'est pas écrit")
+    avant = C.fichier(p)
+    c.refus("mdviewer_insert_mermaid", {"path": p, "code": "flowchart LR\n  A[Début --> ((B", "position": "end"})
+    verifier(C.fichier(p) == avant, "un Mermaid faux a écrit quelque chose")
+
+
+@essai("concurrence", "Trois assistants à la fois : rien ne se perd, chacun signe ses révisions",
+       plan=["Plusieurs assistants"])
+def concurrence(C):
+    clients = [C.client(f"essais-agent-{i}") for i in range(3)]
+    lignes = "\n\n".join(f"Ancre {i}." for i in range(15))
+    p = clients[0].ok("mdviewer_create_document", {"title": "Essai concurrence", "content": "# Concurrence\n\n" + lignes + "\n"})["path"]
+    erreurs = []
+
+    def agent(i, cl):
+        for k in range(5):
+            n = i * 5 + k
+            try:
+                cl.ok("mdviewer_update_document", {"path": p, "old_text": f"Ancre {n}.", "new_text": f"Ancre {n} — écrit par {i}."})
+            except Exception as e:  # noqa: BLE001
+                erreurs.append(str(e))
+    fils = [threading.Thread(target=agent, args=(i, cl)) for i, cl in enumerate(clients)]
+    [f.start() for f in fils]; [f.join() for f in fils]
+    verifier(not erreurs, f"écritures refusées : {erreurs[:2]}")
+    t = C.corps(p)
+    manque = [n for n in range(15) if f"Ancre {n} — écrit par {n // 5}." not in t]
+    verifier(not manque, f"écritures perdues : {manque}")
+    # Le même passage par deux : un seul passe.
+    res = []
+    def meme(cl):
+        e, _ = cl.appel("mdviewer_update_document", {"path": p, "old_text": "Ancre 0 — écrit par 0.", "new_text": f"Pris par {cl.nom}."})
+        res.append(e)
+    fils = [threading.Thread(target=meme, args=(cl,)) for cl in clients[:2]]
+    [f.start() for f in fils]; [f.join() for f in fils]
+    verifier(sorted(res) == [False, True], f"même passage : {res}")
+    signes = {r.get("nom", "").split(" ")[0] for r in C.revisions(p)}
+    verifier({f"essais-agent-{i}" for i in range(3)} <= signes, f"signatures : {signes}")
+
+
+@essai("deplacer", "Renommer et déplacer : le fichier suit, `..` et une cible existante sont refusés",
+       plan=["Renommer, déplacer"])
+def deplacer(C):
+    c = C.client()
+    p = c.ok("mdviewer_create_document", {"title": "Essai à déplacer", "content": "# À déplacer\n\nTexte.\n"})["path"]
+    r = c.ok("mdviewer_move_document", {"path": p, "new_name": "Essai déplacé", "folder": "Essais/Rangés"})
+    q = r["path"]
+    verifier(q == "Essais/Rangés/Essai déplacé.md", f"nouveau chemin : {q}")
+    verifier(not (C.coffre / p).exists() and (C.coffre / q).exists(), "le fichier n'a pas bougé")
+    c.ok("mdviewer_get_document", {"path": q})
+    c.refus("mdviewer_move_document", {"path": q, "folder": "../../etc"})
+    autre = c.ok("mdviewer_create_document", {"title": "Occupé", "content": "# Occupé\n"})["path"]
+    c.refus("mdviewer_move_document", {"path": q, "new_name": "Occupé", "folder": str(Path(autre).parent)})
+    verifier((C.coffre / q).exists(), "un déplacement refusé a bougé le fichier")
+
+
+@essai("images", "Images : SVG et PNG insérés avec leur texte, SVG piégés et faux PNG refusés", plan=["Illustration SVG"])
+def images(C):
+    c = C.client()
+    p = c.ok("mdviewer_create_document", {"title": "Essai images", "content": "# Images\n\n## Fin\n\nFin.\n"})["path"]
+    c.ok("mdviewer_insert_image", {"path": p, "alt": "Un rond blanc", "svg": D.SVG_SAIN, "caption": "Légende", "after_section": "Fin"})
+    t = C.fichier(p)
+    verifier(re.search(r"!\[Un rond blanc\]\[illustration-1\]", t), "l'image n'est pas posée")
+    verifier("[illustration-1]: data:image/svg+xml;base64," in t, "la définition SVG manque")
+    for nom, svg in D.SVG_PIEGES.items():
+        avant = C.fichier(p)
+        c.refus("mdviewer_insert_image", {"path": p, "alt": "piège", "svg": svg})
+        verifier(C.fichier(p) == avant, f"SVG piégé ({nom}) : le fichier a changé")
+    c.ok("mdviewer_insert_image", {"path": p, "alt": "Un pixel", "image_base64": base64.b64encode(D.png_un_pixel()).decode()})
+    verifier("[illustration-2]: data:image/png;base64," in C.fichier(p), "le PNG n'est pas écrit")
+    c.refus("mdviewer_insert_image", {"path": p, "alt": "faux", "image_base64": base64.b64encode(b"pas une image").decode()})
+    c.refus("mdviewer_insert_image", {"path": p, "svg": D.SVG_SAIN})  # sans texte de remplacement
+    # Un ajout à la fin passe avant les définitions d'images.
+    c.ok("mdviewer_insert_markdown", {"path": p, "markdown": "Dernier paragraphe.", "position": "end"})
+    t = C.corps(p)
+    verifier(t.index("Dernier paragraphe.") < t.index("[illustration-1]:"), "l'ajout est passé après les définitions d'images")
+
+
+def _valeurs(r):
+    return {v["label"]: v["value"] for v in r["values"]}
+
+
+@essai("diagrammes", "Diagrammes calculés : les totaux de md Viewer égaux à ceux calculés ici, CSV, JSON, Excel",
+       plan=["Diagramme calculé"])
+def diagrammes(C):
+    c = C.client()
+    lignes = D.ventes()
+    p = c.ok("mdviewer_create_document", {"title": "Essai diagrammes", "content": "# Ventes 2025\n\n## Par mois\n\nTexte.\n"})["path"]
+    mois = lambda iso, reg: iso[:7]
+    # CSV à la suisse : somme par mois.
+    r = c.ok("mdviewer_insert_chart", {"path": p, "data_path": "Données essais/ventes.csv", "x": "Date", "y": "Montant",
+                                        "group_by": "month", "title": "Ventes", "unit": "CHF", "after_section": "Par mois"})
+    attendu = D.totaux(lignes, mois)
+    verifier(_valeurs(r) == attendu, f"CSV, somme par mois : écart {_ecart(_valeurs(r), attendu)}")
+    verifier(r["rows_used"] == len(lignes) and r.get("rows_ignored") == 2, f"lignes : {r['rows_used']} lues, {r.get('rows_ignored')} ignorées")
+    t = C.corps(p)
+    verifier("```mermaid\nxychart-beta" in t and "*Données : ventes.csv" in t, "le diagramme ou sa source manque dans le fichier")
+    # Moyenne, nombre, minimum, maximum par région ; un filtre ; un camembert.
+    reg = lambda iso, r_: r_
+    # Groupée par région, la ligne « pas une date;Vaud;100 » se lit : seule « illisible » est écartée.
+    par_region = lignes + [("", "pas une date", "Vaud", 100.0, "100")]
+    for calcul in ("average", "count", "min", "max"):
+        r = c.ok("mdviewer_insert_chart", {"path": p, "data_path": "Données essais/ventes.csv", "x": "Région", "y": "Montant",
+                                            "aggregate": calcul, "position": "end"})
+        # « count » compte les lignes : celle dont le montant est illisible compte aussi.
+        attendu = D.totaux(par_region + ([("", "", "Berne", 0.0, "illisible")] if calcul == "count" else []), reg, calcul)
+        verifier(_valeurs(r) == attendu, f"{calcul} par région : écart {_ecart(_valeurs(r), attendu)}")
+    r = c.ok("mdviewer_insert_chart", {"path": p, "data_path": "Données essais/ventes.csv", "x": "Date", "y": "Montant",
+                                        "group_by": "quarter", "filter_column": "Région", "filter_value": "geneve", "position": "end"})
+    trimestre = lambda iso, r_: f"2025 T{(int(iso[5:7]) - 1) // 3 + 1}"
+    attendu = D.totaux(lignes, trimestre, filtre=lambda iso, r_: r_ == "Genève")
+    verifier(_valeurs(r) == attendu, f"filtre Genève par trimestre : écart {_ecart(_valeurs(r), attendu)}")
+    r = c.ok("mdviewer_insert_chart", {"path": p, "data_path": "Données essais/ventes.csv", "x": "Région", "y": "Montant",
+                                        "chart": "pie", "position": "end"})
+    verifier(_valeurs(r) == D.totaux(par_region, reg), "camembert par région")
+    verifier(r.get("rows_ignored") == 1, f"camembert : {r.get('rows_ignored')} lignes ignorées")
+    # Le même calcul depuis le JSON et depuis Excel (deuxième feuille).
+    r = c.ok("mdviewer_insert_chart", {"path": p, "data_path": "Données essais/ventes.json", "x": "date", "y": "montant",
+                                        "group_by": "month", "position": "end"})
+    verifier(_valeurs(r) == D.totaux(lignes, mois), "JSON, somme par mois")
+    r = c.ok("mdviewer_insert_chart", {"path": p, "data_path": "Données essais/ventes.xlsx", "sheet": "Ventes", "x": "Date",
+                                        "y": "Montant", "group_by": "month", "position": "end"})
+    verifier(_valeurs(r) == D.totaux(lignes, mois), f"Excel, somme par mois : écart {_ecart(_valeurs(r), D.totaux(lignes, mois))}")
+    # Les refus : une colonne absente (le message liste les colonnes), une feuille absente.
+    m = c.refus("mdviewer_insert_chart", {"path": p, "data_path": "Données essais/ventes.csv", "x": "Pays", "y": "Montant"})
+    verifier("Région" in m, f"le refus ne liste pas les colonnes : {m}")
+    c.refus("mdviewer_insert_chart", {"path": p, "data_path": "Données essais/ventes.xlsx", "sheet": "Absente", "x": "Date", "y": "Montant"})
+
+
+def _ecart(vu, attendu):
+    cles = sorted(set(vu) | set(attendu))
+    return [(k, vu.get(k), attendu.get(k)) for k in cles if vu.get(k) != attendu.get(k)][:3]
+
+
+@essai("supprimer", "Mettre à la Corbeille : refusé hors du Mac, le document reste", plan=["Supprimer"])
+def supprimer(C):
+    # Au simulateur iOS, seul le Mac met à la Corbeille (pas d'effacement sans Corbeille) : le refus
+    # est clair et le fichier reste. La Corbeille du Mac reste un essai à la main.
+    c = C.client()
+    p = c.ok("mdviewer_create_document", {"title": "Essai à supprimer", "content": "# À supprimer\n"})["path"]
+    m = c.refus("mdviewer_delete_document", {"path": p})
+    verifier("Corbeille" in m, f"message : {m}")
+    verifier((C.coffre / p).exists(), "le fichier a disparu sans Corbeille")
+    c.refus("mdviewer_delete_document", {"path": "../hors du coffre.md"})
+
+
+@essai("outils", "Le serveur annonce tous ses outils et ses autorisations", plan=["tools_available"])
+def outils(C):
+    c = C.client()
+    noms = c.outils()
+    info = c.ok("mdviewer_vault_info")
+    C.notes.append(f"{len(noms)} outils")
+    verifier(len(noms) >= 39, f"{len(noms)} outils seulement")
+    for o in ("mdviewer_insert_chart", "mdviewer_slide_insert", "mdviewer_editor_replace", "mdviewer_move_document"):
+        verifier(o in noms, f"{o} absent")
+    verifier(info.get("can_create_documents") is True and info.get("can_edit_documents") is True, f"autorisations : {info}")
+
+
+# ---------------------------------------------------------------------------------------------
+# Phase « editeur » : un document ouvert dans l'éditeur, écrit et annulé par les assistants.
+
+@essai("editeur", "L'éditeur ouvert : lire, remplacer, insérer, retirer, annuler ; l'éditeur égal au disque",
+       phase="editeur", plan=["Ouvrir dans l'éditeur", "Édition fine", "Annuler", "Écriture en direct"])
+def editeur(C):
+    a, b = C.client("essais-claude"), C.client("essais-codex")
+    texte = "# Éditeur\n\n## Une\n\nPremier paragraphe.\n\n## Deux\n\nUn mot à changer ici.\n\nÀ retirer.\n"
+    p = a.ok("mdviewer_create_document", {"title": "Essai éditeur", "content": texte})["path"]
+    a.ok("mdviewer_open_document", {"path": p})
+    etat = a.ok("mdviewer_editor_state")
+    verifier(etat.get("open") is True and etat.get("path") == p, f"éditeur : {etat}")
+    a.ok("mdviewer_editor_replace", {"target": "text", "old_text": "mot à changer", "new_text": "mot changé"})
+    a.ok("mdviewer_editor_insert", {"markdown": "Ajouté à la fin de Une.", "after_section": "Une"})
+    a.ok("mdviewer_editor_delete", {"target": "text", "old_text": "À retirer."})
+    sur_disque = lambda: C.corps(p)
+    lu = a.ok("mdviewer_editor_read", {})["text"]
+    verifier(lu.strip() == sur_disque().strip(), "l'éditeur et le disque diffèrent")
+    verifier("mot changé" in lu and "Ajouté à la fin de Une." in lu and "À retirer." not in lu, "une écriture manque")
+    sec = a.ok("mdviewer_editor_read", {"target": "section", "section": "Deux"})["text"]
+    verifier("mot changé" in sec and "Premier paragraphe" not in sec, f"section Deux : {sec!r}")
+    # Codex n'annule pas ce que Claude a écrit ; Claude, si, trois fois → le texte du départ.
+    b.refus("mdviewer_editor_undo", {})
+    for _ in range(3):
+        a.ok("mdviewer_editor_undo", {})
+    verifier(sur_disque().strip() == texte.strip(), "trois annulations ne rendent pas le texte de départ")
+    verifier(a.ok("mdviewer_editor_read", {})["text"].strip() == texte.strip(), "l'éditeur n'a pas suivi les annulations")
+    # Un autre document ne s'ouvre pas par-dessus.
+    q = a.ok("mdviewer_create_document", {"title": "Essai éditeur bis", "content": "# Bis\n"})["path"]
+    a.refus("mdviewer_open_document", {"path": q})
+    # Déplacer le document ouvert : refusé.
+    a.refus("mdviewer_move_document", {"path": p, "new_name": "Ailleurs"})
+
+
+# ---------------------------------------------------------------------------------------------
+# Phase « diaporama »
+
+@essai("diapositives", "Un diaporama écrit diapositive par diapositive, puis présenté", phase="diaporama",
+       plan=["Diapositives", "Présenter depuis"])
+def diapositives(C):
+    c = C.client()
+    p = c.ok("mdviewer_create_document", {"title": D.DIAPORAMA_TITRE, "content": D.DIAPORAMA})["path"]
+    def plan():
+        s = c.ok("mdviewer_get_slides", {"path": p})["slides"]
+        return [(x.get("title"), x["hidden"]) for x in s], s
+    titres, _ = plan()
+    verifier([t for t, _ in titres] == ["Un", "Deux", "Trois", "Quatre", "Cinq"], f"départ : {titres}")
+    c.ok("mdviewer_slide_insert", {"path": p, "after": 2, "markdown": "# Colonnes\n\nGauche.\n\n<!-- okia:colonne -->\n\nDroite.",
+                                    "notes": "Note des colonnes."})
+    c.ok("mdviewer_slide_move", {"path": p, "number": 3, "to": 1})
+    c.ok("mdviewer_slide_hide", {"path": p, "number": 4, "hidden": True})
+    c.ok("mdviewer_slide_delete", {"path": p, "number": 6})
+    c.ok("mdviewer_slide_update", {"path": p, "number": 2, "notes": "Note réécrite de la un."})
+    titres, s = plan()
+    verifier(titres == [("Colonnes", False), ("Un", False), ("Deux", False), ("Trois", True), ("Quatre", False)], f"après : {titres}")
+    notes = {x.get("title"): x.get("speaker_notes", "") for x in s}
+    verifier("Note des colonnes." in notes["Colonnes"] and "Note de la deux." in notes["Deux"]
+             and "Note réécrite de la un." in notes["Un"], f"notes : {notes}")
+    c.refus("mdviewer_slide_update", {"path": p, "number": 99, "markdown": "# X"})
+    c.refus("mdviewer_slide_insert", {"path": p, "after": 1, "markdown": "# A\n\n---\n\n# B"})
+    r = c.ok("mdviewer_present", {"path": p, "from": 2})
+    verifier(r.get("presenting") is True, f"présentation : {r}")
+
+
+# ---------------------------------------------------------------------------------------------
+# Phases de réglages
+
+@essai("lecture-seule", "Coffre en lecture seule : lire marche, toute écriture est refusée avec un message clair",
+       phase="lecture-seule", plan=["Lecture seule"])
+def lecture_seule(C):
+    c = C.client()
+    p = C.partage.get("voyage")
+    if p:
+        c.ok("mdviewer_get_document", {"path": p})
+    m = c.refus("mdviewer_create_document", {"title": "Interdit", "content": "# Interdit\n"})
+    verifier("lecture seule" in m.lower(), f"message : {m}")
+    if p:
+        avant = C.fichier(p)
+        c.refus("mdviewer_update_document", {"path": p, "old_text": "Mot témoin", "new_text": "x"})
+        c.refus("mdviewer_insert_markdown", {"path": p, "markdown": "x"})
+        verifier(C.fichier(p) == avant, "le fichier a changé en lecture seule")
+
+
+@essai("masquage", "Masquage des courriels : l'adresse n'est pas lue, un remplacement entier est refusé, un passage reste possible",
+       phase="masquage", plan=["Masquage"])
+def masquage(C):
+    c = C.client()
+    # Le document est déposé sur le disque (la création passe aussi par le masquage).
+    chemin = "Essais/Masquage.md"
+    (C.coffre / "Essais").mkdir(exist_ok=True)
+    (C.coffre / chemin).write_text("# Masquage\n\nÉcrire à jean.dupont@exemple.ch avant lundi.\n\nUne ligne.\n", encoding="utf-8")
+    lu = C.attendre(lambda: (lambda e_t: None if e_t[0] else json.loads(e_t[1]))(c.appel("mdviewer_get_document", {"path": chemin})))
+    verifier(lu, "le document déposé n'est pas vu")
+    verifier("jean.dupont@exemple.ch" not in lu["content"], "l'adresse est lue en clair")
+    c.refus("mdviewer_update_document", {"path": chemin, "content": "# Tout remplacé\n"})
+    c.ok("mdviewer_update_document", {"path": chemin, "old_text": "Une ligne.", "new_text": "Une ligne changée."})
+    t = C.fichier(chemin)
+    verifier("jean.dupont@exemple.ch" in t and "Une ligne changée." in t, "le vrai courriel a été remplacé par le masque")
+
+
+def _proposition(C, accepter):
+    c = C.client("essais-proposition")
+    p = c.ok("mdviewer_create_document", {"title": f"Essai proposition {'acceptée' if accepter else 'refusée'}",
+                                           "content": "# Proposition\n\nTexte.\n"})["path"]
+    c.ok("mdviewer_open_document", {"path": p})
+    verifier(c.ok("mdviewer_editor_state").get("shows_changes_before_applying") is True, "le réglage n'est pas annoncé")
+    e, t = c.appel("mdviewer_insert_markdown", {"path": p, "markdown": "Phrase proposée.", "position": "end"})
+    decision = c.ok("mdviewer_editor_state").get("last_decision")
+    if accepter:
+        verifier(not e and json.loads(t).get("user_decision") == "accepted", f"acceptée : {t[:200]}")
+        verifier("Phrase proposée." in C.corps(p), "acceptée mais pas écrite")
+    else:
+        verifier(e and "refusé" in t, f"refusée : {t[:200]}")
+        verifier("Phrase proposée." not in C.corps(p), "refusée mais écrite")
+    verifier(decision == ("accepted" if accepter else "refused"), f"last_decision : {decision}")
+
+
+@essai("proposer-accepter", "Montrer, puis appliquer : acceptée, la modification s'écrit", phase="proposer-accepter",
+       plan=["Montrer, puis appliquer"])
+def proposer_accepter(C):
+    _proposition(C, True)
+
+
+@essai("proposer-refuser", "Montrer, puis appliquer : refusée, rien ne s'écrit et l'assistant le sait",
+       phase="proposer-refuser", plan=["Montrer, puis appliquer"])
+def proposer_refuser(C):
+    _proposition(C, False)
+
+
+# ---------------------------------------------------------------------------------------------
+# Le simulateur
+
+def simctl(*a, env=None, check=True):
+    return subprocess.run(["xcrun", "simctl", *a], env=env, capture_output=True, text=True, check=check)
+
+
+def port_ouvert(port):
+    with socket.socket() as s:
+        s.settimeout(0.5)
+        return s.connect_ex(("127.0.0.1", port)) == 0
+
+
+def lancer(args, coffre, jeton, phase):
+    simctl("terminate", args.simulateur, BUNDLE, check=False)
+    for cle, defaut in REGLAGES.items():
+        v = PHASES[phase].get(cle, defaut)
+        simctl("spawn", args.simulateur, "defaults", "write", BUNDLE, cle, "-bool", "YES" if v else "NO")
+    for cle, v in REGLAGES_TEXTE.items():
+        simctl("spawn", args.simulateur, "defaults", "write", BUNDLE, cle, "-string", v)
+    env = dict(os.environ)
+    env.update({"SIMCTL_CHILD_OKIA_MCP": "1", "SIMCTL_CHILD_OKIA_MCP_PORT": str(args.port),
+                "SIMCTL_CHILD_OKIA_MCP_JETON": jeton, "SIMCTL_CHILD_OKIA_ACHAT": "achete",
+                "SIMCTL_CHILD_OKIA_COFFRE": str(coffre)})
+    for k, v in ENV_PHASE.get(phase, {}).items():
+        env["SIMCTL_CHILD_" + k] = v
+    time.sleep(1)
+    simctl("launch", "--terminate-running-process", args.simulateur, BUNDLE, env=env)
+    fin = time.time() + 60
+    while time.time() < fin and not port_ouvert(args.port):
+        time.sleep(0.5)
+    if not port_ouvert(args.port):
+        raise RuntimeError(f"le serveur MCP n'écoute pas sur le port {args.port}")
+    time.sleep(3)  # le coffre se lit
+
+
+def preparer_coffre(coffre):
+    d = coffre / "Données essais"
+    d.mkdir(parents=True)
+    lignes = D.ventes()
+    (d / "ventes.csv").write_text(D.ventes_csv(lignes), encoding="utf-8")
+    (d / "ventes.json").write_text(D.ventes_json(lignes), encoding="utf-8")
+    (d / "ventes.xlsx").write_bytes(D.ventes_xlsx(lignes))
+
+
+def main():
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("--simulateur", default=os.environ.get("TESTS_MCP_SIMULATEUR", DUO))
+    ap.add_argument("--app", help="le .app à installer d'abord (sinon celui déjà installé)")
+    ap.add_argument("--port", type=int, default=5297)
+    ap.add_argument("--seulement", help="un nom d'essai ou de phase")
+    ap.add_argument("--rapport", default="build/tests-mcp/rapport.md")
+    args = ap.parse_args()
+    if args.port == 5287:
+        sys.exit("Le port 5287 est celui du md Viewer de Patrick : jamais pour les tests.")
+
+    simctl("boot", args.simulateur, check=False)
+    if args.app:
+        simctl("install", args.simulateur, args.app)
+    coffre = Path(tempfile.mkdtemp(prefix="okia-tests-mcp-"))
+    preparer_coffre(coffre)
+    jeton = "mdv_essai_" + secrets.token_hex(16)
+    C = Contexte(args, coffre, jeton)
+    choisis = [e for e in ESSAIS if not args.seulement or args.seulement in (e["nom"], e["phase"])]
+    resultats, debut = [], time.time()
+    print(f"Coffre d'essai : {coffre}")
+    for phase in PHASES:
+        lot = [e for e in choisis if e["phase"] == phase]
+        if not lot:
+            continue
+        print(f"\n▸ Phase « {phase} »")
+        try:
+            lancer(args, coffre, jeton, phase)
+        except Exception as ex:  # noqa: BLE001
+            for e in lot:
+                resultats.append((e, False, f"lancement : {ex}", [], 0))
+                print(f"  ✗ {e['nom']} — lancement : {ex}")
+            continue
+        for e in lot:
+            C.notes = []
+            t0 = time.time()
+            try:
+                e["f"](C)
+                ok, detail = True, ""
+            except (Echec, EchecOutil) as ex:
+                ok, detail = False, str(ex)
+            except Exception as ex:  # noqa: BLE001
+                ok, detail = False, f"{type(ex).__name__} : {ex}\n{traceback.format_exc(limit=3)}"
+            duree = time.time() - t0
+            resultats.append((e, ok, detail, list(C.notes), duree))
+            extra = f" ({'; '.join(C.notes)})" if C.notes else ""
+            print(f"  {'✓' if ok else '✗'} {e['nom']} — {e['titre']}{extra} [{duree:.0f} s]")
+            if not ok:
+                print("      " + detail.replace("\n", "\n      "))
+    simctl("terminate", args.simulateur, BUNDLE, check=False)
+
+    echecs = [r for r in resultats if not r[1]]
+    rapport = Path(args.rapport)
+    rapport.parent.mkdir(parents=True, exist_ok=True)
+    lignes = [f"# Tests MCP de bout en bout — {time.strftime('%Y-%m-%d %H:%M')}", "",
+              f"{len(resultats) - len(echecs)} sur {len(resultats)} réussis, en {time.time() - debut:.0f} s.", "",
+              "| Essai | Phase | Résultat | Couvre | Remarques |", "|---|---|---|---|---|"]
+    for e, ok, detail, notes, _ in resultats:
+        lignes.append(f"| {e['titre']} | {e['phase']} | {'✓' if ok else '✗ ' + detail.splitlines()[0][:160].replace('|', '/')} "
+                      f"| {', '.join(e['plan'])} | {'; '.join(notes)} |")
+    rapport.write_text("\n".join(lignes) + "\n", encoding="utf-8")
+    print(f"\n{len(resultats) - len(echecs)}/{len(resultats)} réussis — rapport : {rapport}")
+    # Le coffre d'essai reste dans le dossier temporaire du système (macOS le vide de lui-même) :
+    # rien n'est effacé ici.
+    print(f"Coffre d'essai : {coffre}")
+    sys.exit(1 if echecs else 0)
+
+
+if __name__ == "__main__":
+    main()

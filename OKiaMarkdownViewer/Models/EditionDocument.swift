@@ -501,6 +501,16 @@ final class SessionEdition: ObservableObject {
             self.appliquerPlusTard = appliquer
             a.resume(returning: .enAttente)
         }
+        #if DEBUG
+        // Les tests automatiques (Tests/MCP) : OKIA_ESSAI_PROPOSITION=accepter ou refuser décide seul,
+        // un instant après l'affichage. Jamais dans une version publiée.
+        if let choix = ProcessInfo.processInfo.environment["OKIA_ESSAI_PROPOSITION"], choix != "attendre" {
+            Task { [weak self] in
+                try? await Task.sleep(for: .milliseconds(400))
+                self?.decider(choix == "accepter")
+            }
+        }
+        #endif
         let d = await withCheckedContinuation { attente = $0 }
         minuterie.cancel()
         return d

@@ -35,6 +35,14 @@ extension AnalyseCoffre {
     /// Les entités sans fiche ni réponse en cache, les plus présentes d'abord, avec leur langue et
     /// les documents qui les citent le plus (trois au plus : leur texte départage les homonymes).
     private var fichesAChercher: [(EntiteDocument, String, [String])] {
+        gardees + douteusesSansReponse.values.filter { d in
+            let c = CorrectionsEntites.partage.correction(d.0.nom)
+            return c?.sansFiche != true && c?.fiche == nil
+                && CacheEntites.partage.resolution(d.0.nom, type: d.0.type, langue: d.1) == nil
+        }.sorted { $0.2.count > $1.2.count }
+    }
+
+    private var gardees: [(EntiteDocument, String, [String])] {
         entites.compactMap { ec -> (EntiteDocument, String, [String])? in
             let e = ec.entite
             let c = CorrectionsEntites.partage.correction(e.nom)

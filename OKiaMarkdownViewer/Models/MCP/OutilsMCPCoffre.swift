@@ -581,10 +581,15 @@ enum OutilsMCPCoffre {
                 do { try complet.write(to: cible, atomically: true, encoding: .utf8) } catch {
                     resultat = .failure(Refus(message: "Le document n'a pas pu être écrit : \(error.localizedDescription)")); return
                 }
+                // Le texte tel qu'il se relira : les blocs cachés avalent les blancs qui les précèdent
+                // (« …\n\n\n » finit en « …\n »). Noter `texte` tel quel rendait l'annulation
+                // impossible (« le passage a changé depuis ») et l'`etag` rendu périmé, dès que le
+                // texte ne finissait pas par un seul saut de ligne (tests MCP du 10/12/2026).
+                let relu = complet == texte ? texte : AnnotationsIntegrees.sans(complet)
                 // Numéroté pendant que le fichier est tenu : l'ordre des numéros est celui des écritures.
-                ecrit(actuel, texte, OrdreEcritures.suivant())
-                resultat = .success(["path": c, "changed": true, "etag": HistoriqueEdition.empreinte(texte),
-                                     "chars": texte.count])
+                ecrit(actuel, relu, OrdreEcritures.suivant())
+                resultat = .success(["path": c, "changed": true, "etag": HistoriqueEdition.empreinte(relu),
+                                     "chars": relu.count])
             }
             if let erreur { return .failure(Refus(message: erreur.localizedDescription)) }
             return resultat

@@ -76,6 +76,11 @@ final class AnalyseCoffre: ObservableObject {
     var continuEnAttente: Task<Void, Never>?
     /// 1.6 : les fiches Wikidata des entités du coffre qui n'en ont pas (`FichesCoffre`).
     var fichesTache: Task<Void, Never>?
+    /// Les mots seuls mis de côté faute de fiche (`AnalyseEntites.douteuse`) et que Wikidata n'a pas
+    /// encore jugés : leur fiche se cherche aussi (`FichesCoffre`). Sans eux, « CERN » restait caché
+    /// pour toujours — seules les entités gardées voyaient leur fiche cherchée, et seule une fiche
+    /// le faisait garder (tests MCP du 10/12/2026). Nom → (entité, langue, documents).
+    var douteusesSansReponse: [String: (EntiteDocument, String, [String])] = [:]
     var fiches: ProgresFiches? {
         get { ProgresFichesCoffre.partage.valeur }
         set { if ProgresFichesCoffre.partage.valeur != newValue { ProgresFichesCoffre.partage.valeur = newValue } }
@@ -264,6 +269,8 @@ final class AnalyseCoffre: ObservableObject {
     /// citées (médias) sont laissées de côté : elles sont partout et ne disent rien du sujet.
     func rassembler() {
         var parNom: [String: EntiteCoffre] = [:]
+        var sansReponse: [String: (EntiteDocument, String, [String])] = [:]
+        defer { douteusesSansReponse = sansReponse }
         let wikidataAccepte = UserDefaults.standard.string(forKey: ConsentementWikidata.cle) == ConsentementWikidata.accepte.rawValue
         // Un même nom revient dans beaucoup de documents : sa correction et sa fiche se cherchent
         // une fois (chaque recherche replie le nom).
@@ -303,7 +310,15 @@ final class AnalyseCoffre: ObservableObject {
                 // Un nom à chiffres n'est pas une personne, même indexé avant la règle (1.6).
                 if c?.type == nil { e.type = EntiteDocument.genreVraisemblable(e.type, nom: e.nom) }
                 // Un mot seul que Wikidata n'a pas confirmé ne se montre pas (`AnalyseEntites.douteuse`).
-                if AnalyseEntites.douteuse(e, langue: doc.langue, wikidataAccepte: wikidataAccepte) { continue }
+                if AnalyseEntites.douteuse(e, langue: doc.langue, wikidataAccepte: wikidataAccepte) {
+                    // Pas encore de réponse de Wikidata : la chercher, pour la montrer si elle confirme.
+                    if CacheEntites.partage.resolution(e.nom, type: e.type, langue: doc.langue) == nil {
+                        var d = sansReponse[e.id] ?? (e, doc.langue, [])
+                        if d.2.count < 3 { d.2.append(AnalyseCoffre.idTrouve(doc.id)) }
+                        sansReponse[e.id] = d
+                    }
+                    continue
+                }
                 let p = Presence(document: doc.id, nom: doc.nom, date: doc.date, mentions: max(e.mentions, 1))
                 let id = e.id
                 if var deja = parNom[id] {
