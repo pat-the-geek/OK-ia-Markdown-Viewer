@@ -27,6 +27,8 @@ struct ReaderView: View {
     @State private var sharePayload: SharePayload?
     /// 1.6 : « Envoyer à un assistant », ce document seul.
     @State private var dossierAssistant: DemandeDossier?
+    /// « Enregistrer dans le coffre » : le chemin de la copie, pour le dire.
+    @State private var enregistreDansCoffre: String?
     /// 1.7 : le document ouvert dans l'éditeur.
     @State private var edition: MarkdownDocument?
     @State private var externalLink: ExternalLink?
@@ -600,6 +602,13 @@ struct ReaderView: View {
             ShareSheet(items: [payload.url], enregistrer: payload.enregistrer) { sharePayload = nil }
         }
         .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
+        .alert(tr("Enregistré dans le coffre"),
+               isPresented: Binding(get: { enregistreDansCoffre != nil }, set: { if !$0 { enregistreDansCoffre = nil } })) {
+            Button("OK", role: .cancel) { enregistreDansCoffre = nil }
+        } message: {
+            Text(tr("Une copie est dans « %@ ». L’original n’a pas bougé ; ce que vous annotez ou modifiez maintenant va dans le coffre.",
+                    enregistreDansCoffre ?? ""))
+        }
         .sheet(isPresented: $showSummary) {
             DocumentSummaryView(sourceTitle: title.isEmpty ? document.filename : title,
                                 sourceMarkdown: document.text)
@@ -1667,6 +1676,10 @@ struct ReaderView: View {
     }
 
     @ViewBuilder private var elementsPartage: some View {
+        if EditionDocument.enregistrableDansCoffre(document) {
+            Button { enregistrerDansCoffre() } label: { Label(tr("Enregistrer dans le coffre"), systemImage: "tray.and.arrow.down") }
+            Divider()
+        }
         Button { exportPDF() } label: { Label(tr("Exporter en PDF"), systemImage: "doc.richtext") }
         Button { exportWord() } label: { Label(tr("Exporter en Word (.docx)"), systemImage: "doc.text") }
         Button { exportEpub() } label: { Label(tr("Exporter en ePub"), systemImage: "book") }
@@ -1679,6 +1692,37 @@ struct ReaderView: View {
         }
         Divider()
         Button { envoyerAUnAssistant() } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
+    }
+
+    /// 1.7 : une copie du document dans le coffre, au mois en cours, puis cette copie dans le
+    /// lecteur : ce qu'on y annote ou modifie ensuite reste dans le coffre. L'original ne bouge pas.
+    /// Sur un appareil relié, le Mac la crée dans son coffre.
+    private func enregistrerDansCoffre() {
+        guard let source = document.sourceURL else { return }
+        let repli = document.text
+        let nom = document.filename
+        Task {
+            let texte = await Task.detached(priority: .userInitiated) {
+                EditionDocument.texteDuFichier(source, repli: repli)
+            }.value
+            if ModeCoffre.courant == .client {
+                let titre = (nom as NSString).deletingPathExtension
+                ClientMac.partage.creerDocument(titre: titre.isEmpty ? "document" : titre, texte: texte, store: store,
+                                                editer: false) { chemin in enregistreDansCoffre = chemin }
+                return
+            }
+            let resultat = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
+                Result { try EditionDocument.copierDansCoffre(texte: texte, nom: nom) }
+            }.value
+            switch resultat {
+            case .success(let u):
+                store.ouvrirHorsFil(url: u)
+                enregistreDansCoffre = u.pathComponents.suffix(4).joined(separator: "/")
+                await VaultStore.partage.rafraichirEnArrierePlan(forcee: true)
+            case .failure(let e):
+                store.errorMessage = e.localizedDescription
+            }
+        }
     }
 
     private func envoyerAUnAssistant() {

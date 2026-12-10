@@ -711,7 +711,10 @@ final class ClientMac: ObservableObject {
     /// pouvoir créer un fichier dans le coffre ») : le Mac le crée dans son coffre, au mois en cours ;
     /// sa copie arrive ici et s'ouvre dans l'éditeur. Le Mac injoignable : rien n'est créé.
     /// `texte` : celui d'un modèle (1.7) ; le Mac l'écrit tel quel.
-    func creerDocument(titre: String, texte: String? = nil, modele: String? = nil, store: DocumentStore) {
+    /// `editer` faux (« Enregistrer dans le coffre ») : la copie s'ouvre dans le lecteur, et `fait`
+    /// reçoit son chemin dans le coffre du Mac.
+    func creerDocument(titre: String, texte: String? = nil, modele: String? = nil, store: DocumentStore,
+                       editer: Bool = true, fait: (@MainActor (String) -> Void)? = nil) {
         Task {
             do {
                 var arguments: [String: Any] = ["title": titre]
@@ -731,8 +734,9 @@ final class ClientMac: ObservableObject {
                     throw Erreur.reponse("Réponse illisible du Mac.")
                 }
                 try await Task.detached(priority: .userInitiated) { try Self.ranger(r, dans: local) }.value
-                store.editionDemandee = local
+                if editer { store.editionDemandee = local }
                 store.ouvrirHorsFil(url: local)
+                fait?(String(id.dropFirst("coffre:".count)))
                 await synchroniser()
             } catch {
                 store.errorMessage = tr("Le Mac n’a pas pu créer le document : %@", error.localizedDescription)

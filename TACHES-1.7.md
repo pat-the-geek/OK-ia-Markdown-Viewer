@@ -302,6 +302,17 @@ voir TACHES-1.8.md.
   - « Dupliquer pour modifier » sur une carte du coffre (« nom copie.md » à côté, ouvert dans
     l'éditeur) ; « Modifier une copie » dans le lecteur pour un document non modifiable du coffre
     (l'exemple, un document hors coffre) : la copie va au mois en cours et s'ouvre dans l'éditeur ;
+  - **« Enregistrer dans le coffre »** (Patrick, 10/12/2026 : « il manque une option : enregistrer
+    dans le coffre, pour un document ouvert depuis une autre source ») : menu Partager du lecteur,
+    pour un document ouvert depuis Fichiers, une pièce jointe, un lien — pas un document du coffre,
+    ni la copie d'un document du Mac relié, ni un document analysé (lui a « Mettre dans le
+    coffre », qui le déplace). Le fichier tel quel (annotations comprises) est copié au mois en
+    cours (« nom 2.md » si le nom est pris), l'original ne bouge pas ; la copie s'ouvre dans le
+    lecteur, une alerte dit où elle est. Sur un appareil relié, le Mac la crée dans son coffre
+    (`mdviewer_app_new_document`). Essayé au simulateur depuis « Sur mon iPhone » : copie
+    identique, original en place, l'option disparaît sur la copie. **Pas essayé** : le Mac, un
+    appareil relié ; les images à chemin relatif ne suivent pas (le système ne donne accès qu'au
+    fichier ouvert).
   - conflit : « Comparer » en premier, une feuille avec les paragraphes « Seulement dans l'autre
     version » / « Seulement dans la vôtre » et les trois choix ;
   - **images venues d'ailleurs** : glisser-déposer depuis une autre app ou depuis l'aperçu (au point

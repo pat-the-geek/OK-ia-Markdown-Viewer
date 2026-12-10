@@ -231,6 +231,33 @@ enum EditionDocument {
         return try ecrireNouveau(texte, dans: dossier, base: base.isEmpty ? "document" : base)
     }
 
+    /// 1.7 : « Enregistrer dans le coffre » (Patrick, 10/12/2026 : « il manque une option :
+    /// enregistrer dans le coffre, pour un document ouvert depuis une autre source ») — un document
+    /// ouvert depuis Fichiers, une pièce jointe, un lien : une copie va dans le coffre, au mois en
+    /// cours ; l'original ne bouge pas. Pas un document déjà dans le coffre, ni la copie d'un
+    /// document du Mac relié, ni un document analysé (il a « Mettre dans le coffre », qui le déplace).
+    @MainActor
+    static func enregistrableDansCoffre(_ d: MarkdownDocument) -> Bool {
+        guard let u = d.sourceURL, !d.text.isEmpty, ClientMac.idDuCache(u) == nil else { return false }
+        if RangementDocuments.nomsDuDossier.values.contains(where: { u.pathComponents.contains($0) }) { return false }
+        if ModeCoffre.courant == .client { return true }
+        guard VaultStore.partage.hasFolder, let r = VaultStore.partage.resolveFolder() else { return false }
+        let racine = r.standardizedFileURL.resolvingSymlinksInPath().path
+        return !u.standardizedFileURL.resolvingSymlinksInPath().path.hasPrefix(racine + "/")
+    }
+
+    /// Le texte à enregistrer : le fichier tel quel, son bloc d'annotations compris (les surlignages
+    /// suivent la copie) ; illisible, le texte affiché.
+    nonisolated static func texteDuFichier(_ u: URL, repli: String) -> String {
+        let acces = u.startAccessingSecurityScopedResource()
+        defer { if acces { u.stopAccessingSecurityScopedResource() } }
+        var lu: Data?
+        var erreur: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: u, options: [], error: &erreur) { c in lu = try? Data(contentsOf: c) }
+        guard let lu, !lu.isEmpty else { return repli }
+        return MarkdownLoader.decode(lu)
+    }
+
     /// « Dupliquer pour modifier » : « nom copie.md » à côté de l'original, tel quel (son bloc
     /// d'annotations compris : la copie garde les surlignages).
     nonisolated static func dupliquer(_ u: URL, racine: URL?, suffixe: String) throws -> URL {
