@@ -21,6 +21,7 @@ enum RenduSVG {
     /// couleur de fond (lue sur son bord). Le recadrage des photos (`Cadrage`) rognait une
     /// infographie 16:9 et coupait son texte (« 000 000 » au lieu de « 1 000 000 », 29/11/2026).
     static func image(_ dataURL: String, largeur: Int = 1280) async -> UIImage? {
+        let dataURL = avecTaille(dataURL, largeur: largeur)
         guard let page = await pagePrete() else { return nil }
         liberation?.cancel()
         defer {
@@ -62,6 +63,43 @@ enum RenduSVG {
               let virgule = rendu.firstIndex(of: ","),
               let donnees = Data(base64Encoded: String(rendu[rendu.index(after: virgule)...])) else { return nil }
         return UIImage(data: donnees)
+    }
+
+    /// Un SVG sans taille à lui (`width="100%"`, ou sans hauteur) : WebKit le dessine dans la boîte
+    /// par défaut d'une image, 150 points de haut — 230 pixels de large pour l'illustration du plan
+    /// de test de la 1.7, une vignette floue sur la carte (10/12/2026). Il prend la taille de son
+    /// `viewBox`, agrandie jusqu'à `largeur`. Un SVG qui donne sa taille en pixels la garde.
+    nonisolated static func avecTaille(_ dataURL: String, largeur: Int) -> String {
+        guard let virgule = dataURL.firstIndex(of: ",") else { return dataURL }
+        let entete = dataURL[..<virgule].lowercased()
+        let corps = String(dataURL[dataURL.index(after: virgule)...])
+        guard entete.hasPrefix("data:image/svg"),
+              let code = entete.hasSuffix(";base64")
+                ? Data(base64Encoded: corps, options: .ignoreUnknownCharacters).flatMap({ String(data: $0, encoding: .utf8) })
+                : corps.removingPercentEncoding else { return dataURL }
+        let ns = code as NSString
+        let debut = ns.range(of: "<svg", options: .caseInsensitive)
+        guard debut.location != NSNotFound else { return dataURL }
+        let fin = ns.range(of: ">", range: NSRange(location: debut.location, length: ns.length - debut.location))
+        guard fin.location != NSNotFound else { return dataURL }
+        let plage = NSRange(location: debut.location, length: fin.location - debut.location)
+        var balise = ns.substring(with: plage)
+        func attribut(_ nom: String) -> String? {
+            guard let re = try? NSRegularExpression(pattern: #"\s"# + nom + #"\s*=\s*["']([^"']*)["']"#, options: .caseInsensitive),
+                  let m = re.firstMatch(in: balise, range: NSRange(location: 0, length: (balise as NSString).length)) else { return nil }
+            return (balise as NSString).substring(with: m.range(at: 1)).trimmingCharacters(in: .whitespaces)
+        }
+        let enPixels = { (v: String?) -> Bool in v.map { !$0.isEmpty && !$0.hasSuffix("%") } ?? false }
+        if enPixels(attribut("width")) && enPixels(attribut("height")) { return dataURL }
+        let vb = (attribut("viewBox") ?? "").split(whereSeparator: { $0 == " " || $0 == "," }).compactMap { Double($0) }
+        guard vb.count == 4, vb[2] > 0, vb[3] > 0 else { return dataURL }
+        let k = max(1, Double(largeur) / vb[2])
+        balise = balise.replacingOccurrences(of: #"\s(width|height)\s*=\s*["'][^"']*["']"#, with: "",
+                                             options: [.regularExpression, .caseInsensitive])
+        balise = String(balise.prefix(4)) + " width=\"\(Int((vb[2] * k).rounded()))\" height=\"\(Int((vb[3] * k).rounded()))\""
+            + String(balise.dropFirst(4))
+        let nouveau = ns.replacingCharacters(in: plage, with: balise)
+        return "data:image/svg+xml;base64," + Data(nouveau.utf8).base64EncodedString()
     }
 
     private static func pagePrete() async -> WKWebView? {

@@ -100,6 +100,21 @@ final class ApercusDocuments {
         }
     }
 
+    /// 1.7, appareil relié : des aperçus reçus du Mac. Une carte déjà dessinée gardait l'ancien —
+    /// ou le titre seul, quand le Mac n'avait pas encore fait le sien — jusqu'au lancement suivant
+    /// (Patrick, 10/12/2026 : « L'illustration n'apparaît pas dans la vignette »). Ceux qu'une carte
+    /// a déjà demandés sont relus dans la base, et leurs cartes se redessinent.
+    func renouveler(ids: [String]) {
+        let anciens = ids.compactMap { id in memoire["id:" + id].map { (id, $0.titre) } }
+        guard !anciens.isEmpty else { return }
+        for (id, _) in anciens { memoire["id:" + id] = nil }
+        Task {
+            for (id, titre) in anciens { _ = await apercu(id: id, nom: titre) }
+            NotificationCenter.default.post(name: .okiaApercuRenouvele, object: nil,
+                                            userInfo: ["cles": anciens.map { "id:" + $0.0 }])
+        }
+    }
+
     /// L'aperçu gardé en mémoire sous cette clé (un chemin, ou « id: » et l'identifiant du Mac).
     func enMemoire(_ cle: String) -> ApercuDocument? { memoire[cle] }
 
@@ -156,11 +171,14 @@ final class ApercusDocuments {
                 return Self.depuisLaBase(url, portee: portee, quelleQueSoitLaDate: true)
                     ?? ApercuDocument(image: nil, titre: url.deletingPathExtension().lastPathComponent, extrait: "", origine: nil)
             }
-            // Un appareil client ne lit pas le disque : sans aperçu reçu du Mac, celui que le cache de
-            // l'app a gardé de l'ancien mode, sinon le nom seul.
-            if client {
-                return Self.depuisAncienCache(url)
-                    ?? ApercuDocument(image: nil, titre: url.deletingPathExtension().lastPathComponent, extrait: "", origine: nil)
+            // Un appareil client ne lit pas le coffre sur le disque : sans aperçu reçu du Mac, celui
+            // que le cache de l'app a gardé de l'ancien mode. Un document qui n'est pas du coffre (ouvert
+            // depuis Fichiers, déjà sur l'appareil) se lit comme ailleurs : sa carte n'avait que son
+            // nom (Patrick, 10/12/2026, le comparatif fornews : « L'illustration n'apparaît pas dans la
+            // vignette »).
+            if client, let a = Self.depuisAncienCache(url) { return a }
+            if client, Self.duCoffreSurLeDisque(url) {
+                return ApercuDocument(image: nil, titre: url.deletingPathExtension().lastPathComponent, extrait: "", origine: nil)
             }
             let a = Self.calculer(url, portee: portee)
             if let i = a.image { await Cadrage.calculer(i, cle: cle) }
@@ -168,6 +186,15 @@ final class ApercusDocuments {
         }.value
         memoire[cle] = a
         return a
+    }
+
+    /// Appareil client : un fichier du coffre gardé sur l'appareil (celui d'avant le mode relié), ou
+    /// une copie des caches de l'app. Ceux-là ne se lisent pas pour une carte ; les autres, oui.
+    nonisolated private static func duCoffreSurLeDisque(_ url: URL) -> Bool {
+        let p = url.standardizedFileURL.resolvingSymlinksInPath().path
+        if p.contains("/Caches/CoffreDuMac/") { return true }
+        guard let r = RangementDocuments.racineCoffre()?.standardizedFileURL.resolvingSymlinksInPath().path else { return false }
+        return p.hasPrefix(r + "/")
     }
 
     /// 1.6, appareil client : l'aperçu gardé dans le cache de l'app (« Vignettes-2 ») tel quel, sans

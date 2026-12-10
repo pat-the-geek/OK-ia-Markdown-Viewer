@@ -409,6 +409,7 @@ final class ClientMac: ObservableObject {
                         forme: a["form"] as? Int ?? 1))
                 }
             }.value
+            ApercusDocuments.partage.renouveler(ids: apercus.compactMap { $0["id"] as? String })
         }
 
         // L'analyse des entités, faite par le Mac.
