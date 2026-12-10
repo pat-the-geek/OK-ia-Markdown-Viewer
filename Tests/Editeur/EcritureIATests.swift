@@ -124,3 +124,38 @@ struct EcritureIATests {
         #expect(Relecture.retrouver("rien de tel ici", dans: t) == nil)
     }
 }
+
+/// 1.7 (1 ter) — Une diapositive : ses notes, un paragraphe qui en devient une, la coupe en deux.
+struct DiapositiveIATests {
+    @Test func lesNotesDUneDiapositive() {
+        let d = "<!-- okia:masquee -->\n## Titre\n\n- a\n<!-- ia: une consigne -->\n\n<!--\nCe que je dis.\n-->"
+        let (c, n) = DiapositiveIA.separer(d)
+        #expect(n == "Ce que je dis.")
+        #expect(c == "<!-- okia:masquee -->\n## Titre\n\n- a\n<!-- ia: une consigne -->")
+        #expect(DiapositiveIA.avecNotes("## T", "un -- deux") == "## T\n\n<!--\nun — deux\n-->")
+        #expect(DiapositiveIA.avecNotes("## T", " ") == "## T")
+    }
+
+    @Test func unParagrapheDevientUneDiapositive() {
+        let t = "## Avant\n\nUn paragraphe.\n\nUn autre."
+        let ns = t as NSString
+        let b = DiapositiveIA.bords(ns.range(of: "Un paragraphe."), dans: t)
+        #expect(b.avant && b.apres)
+        let seul = "Intro\n\n---\n\nLe paragraphe."
+        let b2 = DiapositiveIA.bords((seul as NSString).range(of: "Le paragraphe."), dans: seul)
+        #expect(!b2.avant && !b2.apres)
+        #expect(DiapositiveIA.depuisParagraphe(titre: "« Le pont »", puces: ["- Début en mars", " "], paragraphe: "Le texte.",
+                                               avant: true, apres: false)
+                == "---\n\n## Le pont\n\n- Début en mars\n\n<!--\nLe texte.\n-->")
+    }
+
+    @Test func couperUneDiapositive() {
+        let d = "<!-- okia:masquee -->\n## Les villes\n\n- Genève\n- Paris\n- Rome\n- Berne\n\n<!--\nLa note.\n-->"
+        let r = DiapositiveIA.couper(d)
+        #expect(r == "<!-- okia:masquee -->\n## Les villes\n\n- Genève\n- Paris\n\n<!--\nLa note.\n-->\n\n---\n\n<!-- okia:masquee -->\n## Les villes (suite)\n\n- Rome\n- Berne")
+        // Un bloc de code n'est jamais coupé ; un seul bloc : rien à couper.
+        #expect(DiapositiveIA.couper("## T\n\n```\na\n\nb\n```") == nil)
+        let p = DiapositiveIA.couper("Premier paragraphe assez long.\n\nSecond paragraphe assez long.")
+        #expect(p == "Premier paragraphe assez long.\n\n---\n\nSecond paragraphe assez long.")
+    }
+}

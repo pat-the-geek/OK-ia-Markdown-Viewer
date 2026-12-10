@@ -901,9 +901,27 @@ sélection ») :
   `$$\sqrt{x^2 + y^2}$$` ; trois notes en une phrase ; un titre, un sous-titre et un chapeau ;
   l'incohérence « 3 mars / 3 mai » trouvée — avec **une fausse alerte** (« durée et coût »), que
   la feuille donne pour ce qu'elle est (« le modèle peut se tromper »).
-- **Pas fait** : « ce chiffre ne se trouve dans aucun document du coffre » ; la partie
-  « présentation » (paragraphe → diapositive, diapositive découpée, notes proposées) ; ces
-  commandes à la voix (1 quinquies). **Pas vu** : « Expliquer la formule » au simulateur, le Mac.
+- **Pas fait** : « ce chiffre ne se trouve dans aucun document du coffre » ; ces commandes à la
+  voix (1 quinquies). **Pas vu** : « Expliquer la formule » au simulateur, le Mac.
+
+**La partie présentation, faite le 10/12/2026** (menu « … › Diapositive », dans un diaporama) :
+
+- [x] **Paragraphe en diapositive** (option Analytic) : la sélection devient un titre et deux à cinq
+      puces tirés d'elle seule, et le paragraphe lui-même devient la note de l'orateur (ce qu'on
+      dit) ; un `---` est posé avant ou après quand il manque (`DiapositiveIA.bords`).
+- [x] **Découper cette diapositive** (pour tous : le code seul, sans modèle) : partagée à peu près
+      par moitié entre deux paragraphes ou deux puces, jamais dans un bloc de code ; le titre en
+      tête des deux, « … (suite) » sur la seconde ; les notes restent à la première, le repère
+      « masquée » sur les deux.
+- [x] **Proposer les notes de l'orateur** (option Analytic) : deux à quatre phrases dites, vérifiées
+      comme celles de la conversion (`noteVerifiee` : une phrase dont un nombre n'est pas sur la
+      diapositive est écartée) ; elles remplacent les notes qu'elle avait.
+- [x] **En diagramme** (retouche de la sélection, pour un document aussi) : une liste d'étapes en
+      diagramme de flux Mermaid, par le code de l'insertion (`flux`).
+- `DiapositiveIA` dans `EcritureIA.swift`, testé (3 tests de plus). Vu au simulateur Duo : la
+  coupe des « villes », des notes proposées, le paragraphe du chantier devenu une diapositive à
+  quatre puces avec sa note. **Pas vu** : « En diagramme » au simulateur ; les notes proposées
+  restent générales sur une diapositive courte (le modèle n'a que la diapositive).
 
 **Pour une présentation (option Analytic) :**
 

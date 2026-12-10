@@ -31,13 +31,14 @@ enum InsertionIA {
     }
 
     enum Erreur: LocalizedError {
-        case indisponible, vide, echec, tropLong
+        case indisponible, vide, echec, tropLong, rienACouper
         var errorDescription: String? {
             switch self {
             case .indisponible: tr("Apple Intelligence n’est pas disponible sur cet appareil.")
             case .vide: tr("Dites ce qu’il faut insérer.")
             case .echec: tr("Le texte n’a pas pu être rédigé. Reformulez la demande ou réessayez.")
             case .tropLong: tr("La sélection est trop longue pour le modèle de l’appareil : retouchez-la par parties.")
+            case .rienACouper: tr("Cette diapositive n’a qu’un bloc : il n’y a rien à découper.")
             }
         }
     }
@@ -581,11 +582,14 @@ enum Retouche: String, CaseIterable, Identifiable, Sendable {
     /// chapeau ; une formule dite en mots devient du KaTeX, et l'inverse ; une consigne
     /// `<!-- ia: … -->` écrite dans le document (pas dans le menu : elle a sa commande).
     case depuisNotes, titreEtChapeau, enFormule, expliquerFormule, consigne
+    /// 1.7 (1 ter, présentation) : une liste en diagramme ; un paragraphe en diapositive ; les notes
+    /// de l'orateur proposées ; une diapositive coupée en deux (par le code, sans modèle).
+    case enDiagramme, enDiapositive, notesProposees, couper
 
     var id: String { rawValue }
 
     /// Les retouches d'une sélection, dans les menus.
-    static var menu: [Retouche] { allCases.filter { $0 != .consigne } }
+    static var menu: [Retouche] { allCases.filter { ![.consigne, .enDiapositive, .notesProposees, .couper].contains($0) } }
 
     var libelle: String {
         switch self {
@@ -601,6 +605,10 @@ enum Retouche: String, CaseIterable, Identifiable, Sendable {
         case .enFormule: tr("En formule")
         case .expliquerFormule: tr("Expliquer la formule")
         case .consigne: tr("Consigne")
+        case .enDiagramme: tr("En diagramme")
+        case .enDiapositive: tr("Paragraphe en diapositive")
+        case .notesProposees: tr("Proposer les notes de l’orateur")
+        case .couper: tr("Découper cette diapositive")
         }
     }
 
@@ -618,11 +626,21 @@ enum Retouche: String, CaseIterable, Identifiable, Sendable {
         case .enFormule: "function"
         case .expliquerFormule: "text.bubble"
         case .consigne: "text.badge.checkmark"
+        case .enDiagramme: "point.3.connected.trianglepath.dotted"
+        case .enDiapositive: "rectangle.badge.plus"
+        case .notesProposees: "quote.bubble"
+        case .couper: "rectangle.split.2x1"
         }
     }
 
     /// Le résultat est un bloc (liste, tableau) : il prend ses propres lignes.
-    var estUnBloc: Bool { [.enListe, .enTableau, .depuisNotes, .titreEtChapeau, .consigne].contains(self) }
+    var estUnBloc: Bool {
+        [.enListe, .enTableau, .depuisNotes, .titreEtChapeau, .consigne, .enDiagramme, .enDiapositive,
+         .notesProposees, .couper].contains(self)
+    }
+
+    /// Fait par le code seul : ni Apple Intelligence ni l'option.
+    var sansModele: Bool { self == .couper }
 }
 
 extension InsertionIA {
@@ -638,9 +656,14 @@ extension InsertionIA {
     /// `bloc` : la formule est un paragraphe à elle seule (`$$…$$`). `consigne` : celle du
     /// document, exécutée sur sa section ; les chiffres sont alors vérifiés contre la section.
     static func retoucher(_ passage: String, _ r: Retouche, bloc: Bool = false, niveauTitre: Int = 1,
+                          bords: (avant: Bool, apres: Bool) = (false, false),
                           consigne: ConsignesIA.Consigne? = nil) async throws -> Proposition {
         let p = passage.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !p.isEmpty else { throw Erreur.vide }
+        if r == .couper {
+            guard let t = DiapositiveIA.couper(p) else { throw Erreur.rienACouper }
+            return Proposition(texte: t, chiffresNouveaux: [])
+        }
         guard p.count <= longueurMaxRetouche else { throw Erreur.tropLong }
         #if canImport(FoundationModels) && !os(tvOS)
         guard disponible else { throw Erreur.indisponible }
@@ -660,6 +683,14 @@ extension InsertionIA {
                 return await titre(p, niveau: niveauTitre)
             case .depuisNotes:
                 return await depuisNotes(p)
+            case .enDiagramme:
+                return await $langueDesDemandes.withValue(p) {
+                    await flux("A flowchart of these steps, in this order:\n" + p, "")?.markdown
+                }
+            case .enDiapositive:
+                return await enDiapositive(p, bords)
+            case .notesProposees:
+                return await notesProposees(p)
             default:
                 return await retouche(p, r)
             }
@@ -719,7 +750,8 @@ extension InsertionIA {
         case .plusFormel: "You rewrite a passage of a Markdown document in a more formal, professional register."
         case .plusSimple: "You rewrite a passage of a Markdown document with simpler words and shorter sentences, for everyone."
         case .enListe: "You turn a passage of a Markdown document into a Markdown bulleted list (\"- \"), one idea per item."
-        case .orthographe, .enTableau, .depuisNotes, .titreEtChapeau, .enFormule, .expliquerFormule, .consigne: "You correct the spelling, grammar and punctuation of a passage of a Markdown document. Change nothing else: same words, same order."
+        case .orthographe, .enTableau, .depuisNotes, .titreEtChapeau, .enFormule, .expliquerFormule, .consigne,
+             .enDiagramme, .enDiapositive, .notesProposees, .couper: "You correct the spelling, grammar and punctuation of a passage of a Markdown document. Change nothing else: same words, same order."
         }
         let garde = """
         Keep the Markdown formatting (links, bold, italics, code) as it is. Answer with the rewritten \
@@ -760,6 +792,50 @@ extension InsertionIA {
         }
         let t = brut?.trimmingCharacters(in: .whitespacesAndNewlines)
         return t?.isEmpty == false ? separateursRepares(t!) : nil
+    }
+
+    /// Un paragraphe en diapositive : un titre et des puces tirés de lui seul ; le paragraphe devient
+    /// ce que l'orateur dit.
+    private static func enDiapositive(_ p: String, _ bords: (avant: Bool, apres: Bool)) async -> String? {
+        let l = langue(p)
+        guard let d = await appel(60, {
+            let s = session("""
+            You turn a paragraph into one presentation slide: a short title and 2 to 5 short bullet \
+            points of at most 10 words each, using only what the paragraph says.
+            """)
+            return try await s.respond(to: "Paragraph:\n\(p)\n\nWrite the title and the points in \(l).",
+                                       generating: DiapositiveGeneree.self).content
+        }), !d.titre.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return DiapositiveIA.depuisParagraphe(titre: d.titre, puces: d.puces, paragraphe: p,
+                                              avant: bords.avant, apres: bords.apres)
+    }
+
+    /// Les notes de l'orateur d'une diapositive : ce qu'on dit en la montrant, deux à quatre
+    /// phrases, vérifiées comme celles de la conversion (une phrase dont un nombre n'est pas sur la
+    /// diapositive est écartée). Elles remplacent les notes qu'elle avait.
+    private static func notesProposees(_ p: String) async -> String? {
+        let (corps, _) = DiapositiveIA.separer(p)
+        guard !corps.isEmpty else { return nil }
+        let r = NLLanguageRecognizer()
+        r.processString(corps)
+        let code = r.dominantLanguage?.rawValue ?? LangueIA.code
+        let l = langue(corps)
+        let brut = await appel {
+            let s = session("""
+            You write the speaker notes for one presentation slide: what the presenter says while \
+            showing it, in two to four natural spoken sentences that explain the slide, not repeat it \
+            word for word. Use only what the slide says. Answer with the notes only: no heading, no \
+            list, no preamble.
+            """)
+            return try await s.respond(to: "Slide:\n\(corps)\n\nWrite the notes in \(l).",
+                                       options: GenerationOptions(maximumResponseTokens: 400)).content
+        }
+        guard let brut else { return nil }
+        let titre = corps.components(separatedBy: "\n").first { ConsignesIA.niveauDeTitre($0) > 0 } ?? ""
+        let (note, _) = ConvertisseurPresentation.noteVerifiee(brut, source: VerificationsPresentation.nombres(corps),
+                                                               langue: code, titreSection: titre)
+        guard !note.isEmpty else { return nil }
+        return DiapositiveIA.avecNotes(corps, note)
     }
 
     /// Une formule dite en mots, en LaTeX pour KaTeX.
@@ -862,6 +938,14 @@ extension InsertionIA {
 }
 
 #if canImport(FoundationModels) && !os(tvOS)
+@Generable
+struct DiapositiveGeneree {
+    @Guide(description: "A short slide title, without quotation marks.")
+    var titre: String
+    @Guide(description: "Two to five short bullet points, without bullet characters.", .count(2...5))
+    var puces: [String]
+}
+
 @Generable
 struct TitreGenere {
     @Guide(description: "A short title, without quotation marks.")

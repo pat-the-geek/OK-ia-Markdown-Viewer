@@ -284,6 +284,7 @@ struct EditeurDocumentView: View {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                     guard texte.selectionner(h[0].precomposedStringWithCanonicalMapping) else { return }
                     if h[1] == "consigne" { executerConsigne() }
+                    else if h[1] == "couper" || h[1] == "notesProposees" { retoucherDiapositive(Retouche(rawValue: h[1])!) }
                     else if h[1] == "relire" {
                         if let tv = texte.vue { tv.selectedRange = NSRange(location: tv.selectedRange.location, length: 0) }
                         relire()
@@ -742,6 +743,17 @@ struct EditeurDocumentView: View {
                         Button { ouvrirTexteSuivi() } label: {
                             Label(tr("Texte suivi…"), systemImage: "text.alignleft")
                         }
+                        Button { retoucherDiapositive(.couper) } label: {
+                            Label(Retouche.couper.libelle, systemImage: Retouche.couper.symbole)
+                        }
+                        if InsertionIA.disponible {
+                            Button { retoucherDiapositive(.notesProposees) } label: {
+                                Label(Retouche.notesProposees.libelle, systemImage: Retouche.notesProposees.symbole)
+                            }
+                            Button { retoucher(.enDiapositive) } label: {
+                                Label(Retouche.enDiapositive.libelle, systemImage: Retouche.enDiapositive.symbole)
+                            }
+                        }
                         Menu {
                             ForEach(MiseEnPageDiapositive.allCases) { m in
                                 Button { ajouterDiapositive(m) } label: { Label(m.libelle, systemImage: m.symbole) }
@@ -1062,13 +1074,23 @@ struct EditeurDocumentView: View {
         let tout = texte.vue?.text ?? ""
         let bloc = r == .enFormule && FormuleIA.estUnParagraphe(plage, dans: tout)
         let niveau = TitreIA.niveau(a: plage.location, dans: tout)
+        let bords = DiapositiveIA.bords(plage, dans: tout)
         Task {
             if await AchatAnalytic.partage.accesSur() {
-                retouche = DemandeRetouche(plage: plage, texte: passage, genre: r, bloc: bloc, niveauTitre: niveau)
+                retouche = DemandeRetouche(plage: plage, texte: passage, genre: r, bloc: bloc, niveauTitre: niveau,
+                                           sepAvant: bords.avant, sepApres: bords.apres)
             } else {
                 optionRequise = true
             }
         }
+    }
+
+    /// 1.7 (1 ter) — La diapositive du curseur, retouchée : ses notes proposées, ou coupée en deux
+    /// (par le code : pour tous).
+    private func retoucherDiapositive(_ r: Retouche) {
+        guard let d = texte.diapositiveDuCurseur(), !d.texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
+        let demande = DemandeRetouche(plage: d.plage, texte: d.texte, genre: r)
+        if r.sansModele { retouche = demande } else { avecOption { retouche = demande } }
     }
 
     /// 1.7 (1 ter) — La consigne `<!-- ia: … -->` du curseur (sinon la suivante, sinon la première),
@@ -1433,6 +1455,9 @@ struct DemandeRetouche: Identifiable {
     var bloc = false
     /// Le niveau du titre proposé (un cran sous la section).
     var niveauTitre = 1
+    /// Paragraphe en diapositive : un `---` à poser avant, après.
+    var sepAvant = false
+    var sepApres = false
     /// La consigne `<!-- ia: … -->` à exécuter, et sa section.
     var consigne: ConsignesIA.Consigne?
 }
@@ -1492,11 +1517,15 @@ private struct RetoucheView: View {
                         Text(avant)
                     }
                     Section {
-                        Button { proposition = nil; essai += 1 } label: {
-                            Label(tr("Une autre proposition"), systemImage: "arrow.clockwise")
+                        if !demande.genre.sansModele {
+                            Button { proposition = nil; essai += 1 } label: {
+                                Label(tr("Une autre proposition"), systemImage: "arrow.clockwise")
+                            }
                         }
                     } footer: {
-                        Text(tr("Rédigé par Apple Intelligence sur l’appareil. Relisez : le modèle peut se tromper."))
+                        if !demande.genre.sansModele {
+                            Text(tr("Rédigé par Apple Intelligence sur l’appareil. Relisez : le modèle peut se tromper."))
+                        }
                     }
                 } else if let erreur {
                     Text(erreur).foregroundStyle(.secondary)
@@ -1533,6 +1562,7 @@ private struct RetoucheView: View {
                 do {
                     proposition = try await InsertionIA.retoucher(demande.texte, demande.genre, bloc: demande.bloc,
                                                                   niveauTitre: demande.niveauTitre,
+                                                                  bords: (demande.sepAvant, demande.sepApres),
                                                                   consigne: demande.consigne)
                 }
                 catch { erreur = error.localizedDescription }

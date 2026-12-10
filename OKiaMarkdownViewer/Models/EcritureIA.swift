@@ -313,3 +313,129 @@ enum Relecture {
         return d < b.location ? ns.substring(with: NSRange(location: d, length: b.location - d)) : ""
     }
 }
+
+/// 1.7 (1 ter) — Écrire une présentation : une diapositive, ses notes, son découpage. Les notes de
+/// l'orateur sont les commentaires `<!-- … -->` de la diapositive, sauf les repères (`okia:…`) et
+/// les consignes (`ia: …`), comme dans `presentation.js`.
+enum DiapositiveIA {
+    private static let motifNote = try! NSRegularExpression(
+        pattern: #"<!--(?![ \t]*(?:okia|ia|IA|ai|AI)[ \t]*:)([\s\S]*?)-->"#)
+
+    /// Le texte montré et les notes d'une diapositive.
+    static func separer(_ diapo: String) -> (corps: String, notes: String) {
+        let ns = diapo as NSString
+        let code = ConsignesIA.plagesDeCode(diapo)
+        var notes: [String] = []
+        let m = NSMutableString(string: diapo)
+        for r in motifNote.matches(in: diapo, range: NSRange(location: 0, length: ns.length)).reversed()
+        where !code.contains(where: { NSLocationInRange(r.range.location, $0) }) {
+            notes.insert(ns.substring(with: r.range(at: 1)).trimmingCharacters(in: .whitespacesAndNewlines), at: 0)
+            m.replaceCharacters(in: r.range, with: "")
+        }
+        let corps = (m as String).replacingOccurrences(of: #"\n{3,}"#, with: "\n\n", options: .regularExpression)
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+        return (corps, notes.filter { !$0.isEmpty }.joined(separator: "\n\n"))
+    }
+
+    /// La diapositive et ses notes, en commentaire à la fin (`--` ne vit pas dans un commentaire).
+    static func avecNotes(_ corps: String, _ notes: String) -> String {
+        let c = corps.trimmingCharacters(in: .whitespacesAndNewlines)
+        let n = notes.trimmingCharacters(in: .whitespacesAndNewlines).replacingOccurrences(of: "--", with: "—")
+        guard !n.isEmpty else { return c }
+        return (c.isEmpty ? "" : c + "\n\n") + "<!--\n" + n + "\n-->"
+    }
+
+    /// Un paragraphe devenu diapositive : un titre, des puces ; le paragraphe lui-même devient ce
+    /// qu'on dit (la note). `avant` / `apres` : il faut un `---` de ce côté pour en faire une
+    /// diapositive à part.
+    static func depuisParagraphe(titre: String, puces: [String], paragraphe: String,
+                                 avant: Bool, apres: Bool) -> String {
+        let t = titre.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "#*\"«» "))
+        let p = puces.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).trimmingCharacters(in: CharacterSet(charactersIn: "-•* ")) }
+            .filter { !$0.isEmpty }
+        var corps = "## " + t
+        if !p.isEmpty { corps += "\n\n" + p.map { "- " + $0 }.joined(separator: "\n") }
+        var r = avecNotes(corps, paragraphe)
+        if avant { r = "---\n\n" + r }
+        if apres { r += "\n\n---" }
+        return r
+    }
+
+    /// Faut-il un `---` avant et après `plage` pour qu'elle devienne une diapositive à part ?
+    static func bords(_ plage: NSRange, dans texte: String) -> (avant: Bool, apres: Bool) {
+        let ns = texte as NSString
+        let avant = ns.substring(to: min(plage.location, ns.length)).trimmingCharacters(in: .whitespacesAndNewlines)
+        let apres = ns.substring(from: min(NSMaxRange(plage), ns.length)).trimmingCharacters(in: .whitespacesAndNewlines)
+        let derniere = avant.components(separatedBy: "\n").last?.trimmingCharacters(in: .whitespaces) ?? ""
+        let premiere = apres.components(separatedBy: "\n").first?.trimmingCharacters(in: .whitespaces) ?? ""
+        return (!avant.isEmpty && derniere != "---", !apres.isEmpty && premiere != "---")
+    }
+
+    /// Une diapositive trop chargée, coupée en deux par le code : le titre en tête des deux (« … (suite) »
+    /// sur la seconde), le contenu partagé à peu près par moitié — entre deux paragraphes ou deux
+    /// puces, jamais dans un bloc de code ni dans un tableau —, les notes restent à la première, les
+    /// repères (`okia:masquee`) sur les deux. Nil s'il n'y a qu'un bloc.
+    static func couper(_ diapo: String) -> String? {
+        let (corps, notes) = separer(diapo)
+        var lignes = corps.components(separatedBy: "\n")
+        // Les repères en tête (« <!-- okia:masquee --> »).
+        var reperes: [String] = []
+        while let l = lignes.first, l.trimmingCharacters(in: .whitespaces).hasPrefix("<!-- okia:") || l.trimmingCharacters(in: .whitespaces).isEmpty {
+            if !l.trimmingCharacters(in: .whitespaces).isEmpty { reperes.append(l) }
+            lignes.removeFirst()
+        }
+        var titre: String?
+        if let l = lignes.first, ConsignesIA.niveauDeTitre(l) > 0 {
+            titre = l
+            lignes.removeFirst()
+        }
+        // Les unités : paragraphes, blocs (code, tableau, citation), puces d'une liste.
+        struct Unite { var texte: String; var bloc: Int; var puce: Bool }
+        var unites: [Unite] = []
+        var bloc = 0, enCode = false, courant: [String] = [], puce = false
+        func finir() {
+            if !courant.isEmpty { unites.append(Unite(texte: courant.joined(separator: "\n"), bloc: bloc, puce: puce)) }
+            courant = []; puce = false
+        }
+        for l in lignes {
+            let t = l.trimmingCharacters(in: .whitespaces)
+            if t.hasPrefix("```") || t.hasPrefix("~~~") { enCode.toggle(); courant.append(l); continue }
+            if enCode { courant.append(l); continue }
+            if t.isEmpty { finir(); bloc += 1; continue }
+            let estPuce = l.range(of: #"^([-*+]|\d+[.)])[ \t]"#, options: .regularExpression) != nil
+            if estPuce { finir(); puce = true }
+            courant.append(l)
+        }
+        finir()
+        guard unites.count >= 2 else { return nil }
+        // La coupe la plus proche de la moitié du texte.
+        let longueurs = unites.map { $0.texte.count }
+        let total = longueurs.reduce(0, +)
+        var meilleur = 1, ecart = Int.max, cumul = 0
+        for k in 1..<unites.count {
+            cumul += longueurs[k - 1]
+            let e = abs(total - 2 * cumul)
+            if e < ecart { ecart = e; meilleur = k }
+        }
+        func assembler(_ u: ArraySlice<Unite>) -> String {
+            var r = "", precedent: Unite?
+            for x in u {
+                if let p = precedent { r += (p.puce && x.puce && p.bloc == x.bloc) ? "\n" : "\n\n" }
+                r += x.texte
+                precedent = x
+            }
+            return r
+        }
+        func diapositive(_ t: String?, _ contenu: String) -> String {
+            (reperes + [t].compactMap { $0 }).joined(separator: "\n") + (reperes.isEmpty && t == nil ? "" : "\n\n") + contenu
+        }
+        let suite = titre.map { l -> String in
+            let n = ConsignesIA.niveauDeTitre(l)
+            let texte = String(l.dropFirst(n)).trimmingCharacters(in: .whitespaces)
+            return String(repeating: "#", count: n) + " " + tr("%@ (suite)", texte)
+        }
+        let premiere = avecNotes(diapositive(titre, assembler(unites[..<meilleur])), notes)
+        let seconde = diapositive(suite, assembler(unites[meilleur...]))
+        return premiere + "\n\n---\n\n" + seconde
+    }
+}
