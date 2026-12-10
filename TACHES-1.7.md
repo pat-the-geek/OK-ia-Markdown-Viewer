@@ -1313,6 +1313,70 @@ outils `mdviewer_editor_*` et les `mdviewer_slide_*`. **Pas vu** : sur Mac.
 Vu au simulateur Duo : état vide, ouverture, `etag` égal à celui de `mdviewer_get_document`, refus
 d'un second document, un mot sélectionné lu avec sa section. 25 outils.
 
+**L'édition fine dans l'éditeur — faite le 10/12/2026** (`OutilsMCPEditionFine.swift`, 30 outils) :
+- `mdviewer_editor_read` : le texte de l'éditeur tel que l'utilisateur le voit (sélection, ligne du
+  curseur, section, ou tout par pages de 20 000 caractères), images en « ⟦image N⟧ », avec l'`etag` ;
+- `mdviewer_editor_replace` / `mdviewer_editor_delete` : sur la sélection, la ligne du curseur, une
+  section entière (titre compris) ou un passage cité (`old_text`), trouvés dans le texte de l'éditeur
+  après avoir enregistré la frappe ; écrits avec l'`etag` de ce texte — l'utilisateur tape entre-temps,
+  c'est refusé. Les marques d'images doivent rester dans `new_text` ; un retrait qui emporterait une
+  image est refusé ;
+- `mdviewer_editor_insert` : au curseur dans la ligne, après le bloc du curseur (par défaut), après la
+  sélection, au début, à la fin, après une section ou un passage ; vérifié comme
+  `mdviewer_insert_markdown` (Mermaid validé) ;
+- `mdviewer_editor_undo` : la dernière modification de cet assistant (tout outil d'écriture) depuis le
+  lancement (`EcrituresAssistants`, 30 au plus) : le texte d'avant si rien n'a bougé, sinon le passage
+  écrit retrouvé une seule fois avec 40 caractères de contexte — la frappe de l'utilisateur ailleurs
+  est gardée. Un autre assistant ne l'annule pas (l'utilisateur, si : révisions du document) ;
+- le curseur de l'utilisateur pris dans un passage réécrit va à la fin du nouveau texte.
+Vu au simulateur Duo : remplacement de la ligne du curseur, insertion après le bloc et au curseur,
+section remplacée, passage retiré, cinq annulations de suite → texte identique au départ ; un mot
+sélectionné lu puis remplacé ; une lettre tapée ailleurs gardée par l'annulation ; Claude Code refusé
+sur l'écriture de Codex ; l'éditeur égal au disque. **Pas vu** : sur Mac. La proposition et ⌘Z :
+faits ensuite (ci-dessous).
+
+**Le reste de l'Atelier — fait le 10/12/2026** (Patrick : « Ok termine le code », 39 outils) :
+- **les diapositives** (`OutilsMCPDiapositives.swift`) : `mdviewer_slide_insert`, `_update`, `_move`,
+  `_delete`, `_hide` écrivent un diaporama diapositive par diapositive, notes de l'orateur comprises,
+  par le plan de `presentation.js` (dans JavaScriptCore) — en-tête, définitions d'images et notes
+  restent avec leur diapositive ; un `---` dans le texte d'une diapositive est refusé.
+  `mdviewer_present` ouvre le document dans l'éditeur et lance le diaporama à la diapositive donnée
+  (`_debutsDuPlan`). Vu au simulateur : insertion en deux colonnes avec note, déplacement, masquage,
+  refus de la diapositive 99 ; présentation depuis la 4 ;
+- **renommer, déplacer** (`mdviewer_move_document`) : nouveau nom, autre dossier du coffre (ni `..`
+  ni `:`), refusé si le document est ouvert dans l'éditeur ou si la cible existe ; l'historique des
+  versions suit. Vu au simulateur ;
+- **une image** (`mdviewer_insert_image`) : SVG (≤ 500 Ko, sans script, `on…=`, `foreignObject`,
+  lien externe ni entité) ou PNG/JPEG en base64 (lu par ImageIO, réduit à 2000 px au-delà de 3 Mo),
+  avec un texte de remplacement obligatoire ; posée en `![alt][illustration-N]`, sa définition à la
+  fin du fichier. Vu : SVG sain inséré, SVG piégé et faux PNG refusés ;
+- **un diagramme tiré de données** (`mdviewer_insert_chart`, `OutilsMCPGraphiques.swift`) : CSV,
+  TSV, Excel, JSON du coffre ; l'assistant donne la spécification (x, y, sum/average/count/min/max,
+  regroupement par jour/mois/trimestre/année, barres/courbe/camembert, tri, limite, filtre), md
+  Viewer lit toutes les lignes et calcule — nombres à la suisse (« 1'200.50 »), à la française
+  (« 950,25 », « 1 100,00 »), dates ISO et « 14.01.2025 » — puis écrit le Mermaid validé et, dessous,
+  la source et le calcul (« somme de Montant par mois de Date (6 lignes, 1 ignorées) »). Les
+  valeurs calculées reviennent à l'assistant, pour qu'il les cite sans les inventer. Vu au
+  simulateur sur un CSV suisse ;
+- tout ajout « à la fin » passe **avant les définitions d'images** de la fin du fichier ;
+- **⌘Z de l'éditeur** défait une écriture d'assistant (l'annulation est inscrite à la reprise du
+  texte, « Écriture de l'assistant ») ; vu au simulateur (bouton ↶ du Duo) ;
+- **une écriture d'un appareil relié** arrive en direct dans l'éditeur ouvert sur le Mac
+  (`mdviewer_app_write_document`, comme une écriture d'assistant) — compilé, pas vu ;
+- **le PowerPoint en deux colonnes** : une diapositive à repère `<!-- okia:colonne -->` sort en deux
+  zones de texte côte à côte sous le titre (`blocksRight`) — compilé, pas vu dans PowerPoint ;
+- **tenir pour parler sur iPhone** (1 quinquies) : le micro de la feuille « Écrire avec l'IA »
+  écoute tant que le doigt est posé ; une touche brève garde l'ancien geste (fin au silence) ; iPad
+  et Mac gardent toucher pour commencer et finir, avec ⇧⌘D — compilé, pas essayé (le micro du
+  simulateur) ;
+- **« Montrer, puis appliquer »** (Réglages › Assistants (MCP), sous l'autorisation de modifier) :
+  dans un document ouvert dans l'éditeur, chaque écriture d'assistant s'affiche d'abord dans une
+  carte (ce qui part barré en rouge, ce qui arrive en vert, la raison) ; rien ne s'écrit avant
+  « Accepter ». L'assistant attend 50 s ; au-delà, il reçoit « pas encore écrit, ne pas renvoyer »
+  et la carte reste : acceptée plus tard, elle s'écrit. `mdviewer_editor_state` dit
+  `shows_changes_before_applying`, `proposal`, `last_decision`. Vu au simulateur : accepter,
+  refuser (l'assistant reçoit le refus), accepter après le délai.
+
 **Plusieurs assistants sur le même document — 10/12/2026** (Patrick : « Comment gères-tu les accès
 concurrents par 2 ou 3 agents simultanément sur un document ») :
 - pas de verrou : chaque écriture se fait dans un `NSFileCoordinator` en écriture, sur le texte

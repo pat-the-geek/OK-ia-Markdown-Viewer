@@ -419,6 +419,10 @@ enum OutilsAppareils {
         guard id.hasPrefix("coffre:") else { return MCP.erreurOutil("Seul un document du coffre s'écrit.") }
         guard let (url, racine) = await emplacement(id) else { return MCP.erreurOutil("Document inconnu.") }
         let auteur = AuteurEcriture.nom
+        // 1.7 (Atelier) : le document est ouvert dans l'éditeur du Mac — ce qui vient d'y être tapé
+        // s'enregistre d'abord, puis l'éditeur reprend le texte de l'appareil, en direct.
+        let ouverte = SessionEdition.ouverte(pour: url)
+        if let ouverte { await ouverte.enregistrer() }
         let r = await Task.detached(priority: .userInitiated) { () -> [String: Any] in
             let acces = racine.startAccessingSecurityScopedResource()
             defer { if acces { racine.stopAccessingSecurityScopedResource() } }
@@ -456,6 +460,9 @@ enum OutilsAppareils {
             }
             return resultat
         }.value
+        if let ouverte, r["written"] as? Bool == true {
+            ouverte.reprendreEcritureAssistant(AnnotationsIntegrees.sans(texte), numero: OrdreEcritures.suivant(), auteur: auteur)
+        }
         return MCP.contenuAppareil(r)
     }
 

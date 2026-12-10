@@ -505,6 +505,8 @@ struct PptxSlide {
     /// Les notes de l'orateur (1.5) : elles vont dans la page de notes de la diapositive, celle
     /// que l'import PowerPoint relit.
     var notes: String = ""
+    /// 1.7 — Deux colonnes (repère `<!-- okia:colonne -->`) : `blocks` à gauche, celles-ci à droite.
+    var droite: [OOXMLBlock]? = nil
 }
 
 /// Le thème « à vos couleurs » (1.6) dans le PowerPoint : fond, texte, accent et police dans le
@@ -676,77 +678,87 @@ enum PptxBuilder {
             """
         }
 
-        // Group contiguous text blocks; tables and images are standalone.
-        var items: [Item] = []
-        var textRun: [OOXMLBlock] = []
-        func flush() { if !textRun.isEmpty { items.append(.text(textRun)); textRun = [] } }
-        for b in slide.blocks {
-            switch b {
-            // Une formule seule, en bloc : une image, à sa taille (dans une ligne de texte, elle
-            // reste écrite : PowerPoint ne pose pas d'image dans un texte).
-            case .paragraph(let r) where r.count == 1 && r[0].formuleBloc && r[0].formule != nil:
-                flush(); items.append(.image(r[0].formule!))
-            case .heading, .paragraph, .quote, .list: textRun.append(b)
-            case .notes(let title, let notes):
-                if !title.isEmpty { textRun.append(.heading(level: 2, runs: title)) }
-                textRun.append(.list(ordered: true, items: notes.map(\.runs)))
-            case .table(let rows): flush(); items.append(.table(rows))
-            case .image(let img, _): flush(); items.append(.image(img))
+        // Une colonne de blocs posée à `gauche`, sur `largeur`.
+        func poser(_ blocs: [OOXMLBlock], gauche: Int, largeur: Int) {
+            // Group contiguous text blocks; tables and images are standalone.
+            var items: [Item] = []
+            var textRun: [OOXMLBlock] = []
+            func flush() { if !textRun.isEmpty { items.append(.text(textRun)); textRun = [] } }
+            for b in blocs {
+                switch b {
+                // Une formule seule, en bloc : une image, à sa taille (dans une ligne de texte, elle
+                // reste écrite : PowerPoint ne pose pas d'image dans un texte).
+                case .paragraph(let r) where r.count == 1 && r[0].formuleBloc && r[0].formule != nil:
+                    flush(); items.append(.image(r[0].formule!))
+                case .heading, .paragraph, .quote, .list: textRun.append(b)
+                case .notes(let title, let notes):
+                    if !title.isEmpty { textRun.append(.heading(level: 2, runs: title)) }
+                    textRun.append(.list(ordered: true, items: notes.map(\.runs)))
+                case .table(let rows): flush(); items.append(.table(rows))
+                case .image(let img, _): flush(); items.append(.image(img))
+                }
             }
-        }
-        flush()
+            flush()
 
-        // Natural heights, then scale to fit the content area.
-        func natural(_ it: Item) -> Int {
-            switch it {
-            case .text(let blocks):
-                var lines = 0
-                for b in blocks {
-                    switch b {
-                    case .list(_, let items): lines += items.count
-                    case .table: break
-                    case .image: break
-                    default: lines += 1
+            // Natural heights, then scale to fit the content area.
+            func natural(_ it: Item) -> Int {
+                switch it {
+                case .text(let blocks):
+                    var lines = 0
+                    for b in blocks {
+                        switch b {
+                        case .list(_, let items): lines += items.count
+                        case .table: break
+                        case .image: break
+                        default: lines += 1
+                        }
                     }
+                    return max(1, lines) * 430000 + 120000
+                case .table(let rows): return rows.count * 430000 + 80000
+                case .image(let img):
+                    if img.formule { return Int(Double(EMU.px(img.heightPx)) * echelleFormule) }
+                    let ar = Double(img.widthPx) / Double(max(img.heightPx, 1))
+                    return Int(Double(largeur) / max(ar, 0.1))
                 }
-                return max(1, lines) * 430000 + 120000
-            case .table(let rows): return rows.count * 430000 + 80000
-            case .image(let img):
-                if img.formule { return Int(Double(EMU.px(img.heightPx)) * echelleFormule) }
-                let ar = Double(img.widthPx) / Double(max(img.heightPx, 1))
-                return Int(Double(contentW) / max(ar, 0.1))
+            }
+            let gap = 160000
+            let naturals = items.map(natural)
+            let totalNat = naturals.reduce(0, +) + gap * max(0, items.count - 1)
+            let scale = totalNat > contentH ? Double(contentH) / Double(totalNat) : 1.0
+
+            var y = contentTop
+            for (idx, it) in items.enumerated() {
+                let h = max(200000, Int(Double(naturals[idx]) * scale))
+                switch it {
+                case .text(let blocks):
+                    shapes += textBoxXML(blocks, id: nextId(), x: gauche, y: y, w: largeur, h: h)
+                case .table(let rows):
+                    shapes += tableXML(rows, id: nextId(), x: gauche, y: y, w: largeur, h: h)
+                case .image(let img):
+                    let ar = Double(img.widthPx) / Double(max(img.heightPx, 1))
+                    var w = Int(Double(h) * ar)
+                    var hh = h
+                    if img.formule {
+                        // Jamais plus grande que sa taille (le texte d'une diapositive), ni étirée.
+                        hh = min(h, Int(Double(EMU.px(img.heightPx)) * echelleFormule))
+                        w = Int(Double(hh) * ar)
+                    }
+                    if w > largeur { w = largeur; hh = Int(Double(largeur) / max(ar, 0.1)) }
+                    let x = gauche + (largeur - w) / 2
+                    let name = "image\(slideIndex)_\(images.count + 1).\(img.isPNG ? "png" : "jpeg")"
+                    let rid = "rIdImg\(images.count + 1)"
+                    images.append((name, img))
+                    shapes += pictureXML(rid: rid, id: nextId(), x: x, y: y, w: w, h: hh)
+                }
+                y += h + gap
             }
         }
-        let gap = 160000
-        let naturals = items.map(natural)
-        let totalNat = naturals.reduce(0, +) + gap * max(0, items.count - 1)
-        let scale = totalNat > contentH ? Double(contentH) / Double(totalNat) : 1.0
-
-        var y = contentTop
-        for (idx, it) in items.enumerated() {
-            let h = max(200000, Int(Double(naturals[idx]) * scale))
-            switch it {
-            case .text(let blocks):
-                shapes += textBoxXML(blocks, id: nextId(), x: marginX, y: y, w: contentW, h: h)
-            case .table(let rows):
-                shapes += tableXML(rows, id: nextId(), x: marginX, y: y, w: contentW, h: h)
-            case .image(let img):
-                let ar = Double(img.widthPx) / Double(max(img.heightPx, 1))
-                var w = Int(Double(h) * ar)
-                var hh = h
-                if img.formule {
-                    // Jamais plus grande que sa taille (le texte d'une diapositive), ni étirée.
-                    hh = min(h, Int(Double(EMU.px(img.heightPx)) * echelleFormule))
-                    w = Int(Double(hh) * ar)
-                }
-                if w > contentW { w = contentW; hh = Int(Double(contentW) / max(ar, 0.1)) }
-                let x = marginX + (contentW - w) / 2
-                let name = "image\(slideIndex)_\(images.count + 1).\(img.isPNG ? "png" : "jpeg")"
-                let rid = "rIdImg\(images.count + 1)"
-                images.append((name, img))
-                shapes += pictureXML(rid: rid, id: nextId(), x: x, y: y, w: w, h: hh)
-            }
-            y += h + gap
+        if let droite = slide.droite {
+            let ecart = 300000, demi = (contentW - ecart) / 2
+            poser(slide.blocks, gauche: marginX, largeur: demi)
+            poser(droite, gauche: marginX + demi + ecart, largeur: demi)
+        } else {
+            poser(slide.blocks, gauche: marginX, largeur: contentW)
         }
 
         return """
@@ -1238,11 +1250,12 @@ enum OOXMLExportBridge {
         let marque = (model["theme"] as? String) == "marque" && AchatAnalytic.partage.acces
             ? ThemeMarque.actuel?.pptx : nil
         let rawSlides = (model["slides"] as? [[String: Any]]) ?? []
-        let allBlocks = rawSlides.flatMap { ($0["blocks"] as? [[String: Any]]) ?? [] }
+        let allBlocks = rawSlides.flatMap { (($0["blocks"] as? [[String: Any]]) ?? []) + (($0["blocksRight"] as? [[String: Any]]) ?? []) }
         download(imageURLs(in: allBlocks)) { imgs in
             let slides = rawSlides.map { s -> PptxSlide in
                 let blocks = ((s["blocks"] as? [[String: Any]]) ?? []).compactMap { block($0, imgs) }
-                return PptxSlide(title: runs(s["title"]), blocks: blocks, notes: (s["notes"] as? String) ?? "")
+                let droite = (s["blocksRight"] as? [[String: Any]]).map { $0.compactMap { block($0, imgs) } }
+                return PptxSlide(title: runs(s["title"]), blocks: blocks, notes: (s["notes"] as? String) ?? "", droite: droite)
             }
             completion(PptxBuilder.build(slides: slides, transition: model["transition"] as? String, marque: marque))
         }

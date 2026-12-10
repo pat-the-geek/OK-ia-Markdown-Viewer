@@ -42,14 +42,27 @@ enum OutilsMCPCoffre {
         md Viewer — le coffre de documents Markdown de l'utilisateur, sur ce Mac. Lire est toujours permis. \
         Écrire seulement si l'utilisateur l'autorise dans md Viewer (voir mdviewer_vault_info) et le \
         demande : mdviewer_create_document ajoute un document (`can_create_documents`) ; \
-        mdviewer_update_document le modifie et mdviewer_delete_document le met à la Corbeille \
+        mdviewer_update_document le modifie, mdviewer_move_document le renomme ou le déplace et \
+        mdviewer_delete_document le met à la Corbeille \
         (`can_edit_documents`). Préférer old_text / new_text à un remplacement entier. Pour ajouter \
         à un document existant : mdviewer_insert_markdown (du texte) et mdviewer_insert_mermaid (un \
         diagramme, validé par Mermaid avant d'entrer), à la fin d'une section, après un passage, ou en \
         fin de document ; construire un long document section par section. Pour que l'utilisateur voie \
         le document se construire : mdviewer_open_document l'ouvre dans l'éditeur de md Viewer, où \
         chaque écriture arrive en direct ; mdviewer_editor_state dit ce qui y est ouvert, la sélection \
-        et le paragraphe du curseur (« ici », « ce paragraphe », « la sélection »).
+        et le paragraphe du curseur (« ici », « ce paragraphe », « la sélection »). Dans le document \
+        ouvert : mdviewer_editor_read le lit tel que l'utilisateur le voit, mdviewer_editor_replace, \
+        mdviewer_editor_insert et mdviewer_editor_delete y écrivent sur la sélection, au curseur, dans \
+        une section ou sur un passage cité, et mdviewer_editor_undo annule la dernière modification \
+        de l'assistant. Un diaporama (diapositives séparées par ---) : mdviewer_get_slides le lit, \
+        mdviewer_slide_insert, _update, _move, _delete et _hide l'écrivent diapositive par diapositive \
+        (notes de l'orateur comprises), mdviewer_present le lance depuis une diapositive. Une image : \
+        mdviewer_insert_image (SVG ou PNG/JPEG, avec un texte de remplacement). Un diagramme tiré d'un \
+        fichier de données du coffre (CSV, Excel, JSON) : mdviewer_insert_chart — md Viewer calcule, \
+        l'assistant ne fournit jamais les chiffres. Si l'utilisateur veut voir chaque modification \
+        avant qu'elle s'écrive (`shows_changes_before_applying` dans mdviewer_editor_state), une \
+        écriture dans le document ouvert attend sa décision : acceptée, elle revient avec \
+        `user_decision` ; refusée ou encore en attente, elle revient en erreur, qui dit laquelle.
 
         Commencer par mdviewer_vault_info, puis mdviewer_search ou mdviewer_list_documents. Lire un long \
         document par sections : mdviewer_get_outline, puis mdviewer_get_document avec `section`.
@@ -194,7 +207,7 @@ enum OutilsMCPCoffre {
                   proprietes: ["name": .texte("Le nom de l'entité."),
                                "qid": .texte("Ou son identifiant Wikidata (Q…).")]),
 
-    ] + outilsInsertion + outilsEditeur
+    ] + outilsInsertion + outilsEditeur + outilsEditionFine + outilsDiapositives + outilsFichiers + outilsImages + outilsGraphiques
 
     /// Exécute un outil ; rend le résultat MCP et le document lu (pour le journal).
     static func executer(_ nom: String, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
@@ -238,6 +251,16 @@ enum OutilsMCPCoffre {
         case "mdviewer_insert_mermaid": return await insererMermaid(vault, a)
         case "mdviewer_editor_state": return (etatEditeur(), nil)
         case "mdviewer_open_document": return await ouvrirDansEditeur(vault, a)
+        case "mdviewer_editor_read": return (lireEditeur(a), nil)
+        case "mdviewer_editor_replace": return await remplacerDansEditeur(vault, a, retirer: false)
+        case "mdviewer_editor_delete": return await remplacerDansEditeur(vault, a, retirer: true)
+        case "mdviewer_editor_insert": return await insererDansEditeur(vault, a)
+        case "mdviewer_editor_undo": return await annulerAssistant(vault, a)
+        case let n where nomsDiapositives.contains(n): return await ecrireDiapositive(n, vault, a)
+        case "mdviewer_present": return await presenter(vault, a)
+        case "mdviewer_move_document": return await deplacerDocument(vault, a)
+        case "mdviewer_insert_image": return await insererImage(vault, a)
+        case "mdviewer_insert_chart": return await insererGraphique(vault, a)
         case "mdviewer_list_annotations":
             // Un seul document demandé, et trouvé : il entre au journal.
             let chemin = a["path"]?.texteOuNil
@@ -302,8 +325,8 @@ enum OutilsMCPCoffre {
     /// le Mac lui-même, on écrit comme d'habitude.
     static let cleLectureSeule = "okia.coffre.lectureSeule"
     /// Les outils des assistants qui écrivent dans le coffre (le journal des opérations les garde).
-    static let ecrivent: Set<String> = ["mdviewer_create_document", "mdviewer_update_document", "mdviewer_delete_document",
-                                        "mdviewer_insert_markdown", "mdviewer_insert_mermaid"]
+    static let ecrivent: Set<String> = Set(["mdviewer_create_document", "mdviewer_update_document", "mdviewer_delete_document",
+                                        "mdviewer_insert_markdown", "mdviewer_insert_mermaid"]).union(nomsEditionFine).union(nomsDiapositives).union(["mdviewer_move_document", "mdviewer_insert_image", "mdviewer_insert_chart"])
     static var lectureSeule: Bool { UserDefaults.standard.bool(forKey: cleLectureSeule) }
     static let refusLectureSeule = "Le coffre est en lecture seule : son propriétaire l'a réglé ainsi dans md Viewer, sur le Mac (Réglages › Base locale du coffre › « Coffre en lecture seule »). Rien n'a été écrit."
 
@@ -365,6 +388,11 @@ enum OutilsMCPCoffre {
 
     /// L'interrupteur « Autoriser un assistant à modifier et supprimer des documents », coupé par défaut.
     static let cleModificationDocuments = "okia.mcp.modificationDocuments"
+    /// 1.7 (1 sexies) — « Montrer, puis appliquer » : une écriture dans un document ouvert dans
+    /// l'éditeur attend que l'utilisateur l'accepte.
+    static let cleMontrerAvant = "okia.mcp.montrerAvant"
+    static var montrerAvant: Bool { UserDefaults.standard.bool(forKey: cleMontrerAvant) }
+
     static var modificationAutorisee: Bool { UserDefaults.standard.bool(forKey: cleModificationDocuments) && !lectureSeule }
 
     static let refusModification = "md Viewer n'autorise pas un assistant à modifier ni supprimer des documents. L'utilisateur l'active dans md Viewer : Réglages › Assistants (MCP) › « Autoriser un assistant à modifier et supprimer des documents »."
@@ -449,6 +477,7 @@ enum OutilsMCPCoffre {
     /// le document a changé depuis sa lecture. Le texte d'avant va dans l'historique des versions,
     /// les annotations de l'utilisateur restent. Rend `path`, `changed`, `etag`, `chars`.
     static func ecrireDocument(racine: URL, chemin c: String, etag: String?, revision: RevisionsDocument.Nouvelle,
+                                       annulable: Bool = true, proposer: Bool = true,
                                        transformer: @escaping @Sendable (String) -> Result<String, Refus>) async -> Result<[String: Any], Refus> {
         let auteur = AuteurEcriture.nom
         // 1.7 (Atelier) — le document est ouvert dans l'éditeur : ce qui vient d'y être tapé
@@ -456,10 +485,60 @@ enum OutilsMCPCoffre {
         // écrit, en direct, le passage touché en vue.
         let ouverte = SessionEdition.ouverte(pour: racine.appendingPathComponent(c))
         if let ouverte { await ouverte.enregistrer() }
+
+        // 1.7 (1 sexies) — « Montrer, puis appliquer » : l'éditeur montre la modification, et
+        // rien ne s'écrit avant que l'utilisateur l'accepte.
+        if proposer, annulable, montrerAvant, let ouverte {
+            if ouverte.proposition != nil {
+                return .failure(Refus(message: "Une autre proposition attend déjà la décision de l'utilisateur dans l'éditeur : rien n'a été écrit. Réessayer quand il aura choisi (mdviewer_editor_state, `proposal`)."))
+            }
+            let lu = await Task.detached(priority: .userInitiated) { () -> Result<(String, String), Refus> in
+                let acces = racine.startAccessingSecurityScopedResource()
+                defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+                guard let octets = try? Data(contentsOf: racine.appendingPathComponent(c)) else {
+                    return .failure(Refus(message: "Le document n'a pas pu être lu."))
+                }
+                let actuel = AnnotationsIntegrees.sans(MarkdownLoader.decode(octets))
+                if let etag, HistoriqueEdition.empreinte(actuel) != etag {
+                    return .failure(Refus(message: "Le document a changé depuis sa lecture (etag différent) : rien n'a été écrit. Le relire avec mdviewer_get_document."))
+                }
+                return transformer(actuel).map { (actuel, $0) }
+            }.value
+            switch lu {
+            case .failure(let e): return .failure(e)
+            case .success(let (actuel, propose)) where actuel != propose:
+                let (retire, ajoute) = EcrituresAssistants.passages(avant: actuel, apres: propose)
+                let p = SessionEdition.PropositionAssistant(auteur: auteur, raison: revision.raison, retire: retire, ajoute: ajoute)
+                let etagLu = HistoriqueEdition.empreinte(actuel)
+                let appliquer: () async -> Result<[String: Any], Refus> = {
+                    await ecrireDocument(racine: racine, chemin: c, etag: etagLu, revision: revision, annulable: annulable,
+                                         proposer: false, transformer: transformer)
+                }
+                switch await ouverte.proposer(p, delai: .seconds(50), appliquer: { if case .success = await appliquer() { return true } else { return false } }) {
+                case .acceptee:
+                    var r = await appliquer()
+                    if case .success(var d) = r { d["user_decision"] = "accepted"; r = .success(d) }
+                    return r
+                case .refusee:
+                    return .failure(Refus(message: "L'utilisateur a refusé cette modification dans l'éditeur : rien n'a été écrit. Lui demander ce qu'il souhaite plutôt que de réessayer la même."))
+                case .enAttente:
+                    return .failure(Refus(message: "Pas encore écrit : md Viewer montre chaque modification avant de l'appliquer, et l'utilisateur n'a pas encore choisi. La proposition reste affichée dans l'éditeur ; s'il l'accepte, elle s'écrira d'elle-même. NE PAS la renvoyer. mdviewer_editor_state dira sa décision (`last_decision` : accepted ou refused)."))
+                }
+            case .success:
+                break
+            }
+        }
         let ecrit = await Task.detached(priority: .userInitiated) { () -> (Result<[String: Any], Refus>, (String, Int)?) in
             var texteEcrit: (String, Int)?
             let r = ecrireSurDisque(racine: racine, chemin: c, etag: etag, revision: revision, auteur: auteur,
-                                    transformer: transformer) { texteEcrit = ($0, $1) }
+                                    transformer: transformer) { avant, texte, numero in
+                texteEcrit = (texte, numero)
+                // 1.7 : de quoi annuler l'écriture (`mdviewer_editor_undo`), sauf une annulation.
+                if annulable {
+                    EcrituresAssistants.noter(cle: racine.appendingPathComponent(c).cheminSansDisque, auteur: auteur,
+                                              avant: avant, apres: texte)
+                }
+            }
             return (r, texteEcrit)
         }.value
         // Deux assistants presque ensemble : les fichiers s'écrivent dans l'ordre (coordination),
@@ -472,7 +551,7 @@ enum OutilsMCPCoffre {
 
     nonisolated private static func ecrireSurDisque(racine: URL, chemin c: String, etag: String?, revision: RevisionsDocument.Nouvelle,
                                                     auteur: String?, transformer: (String) -> Result<String, Refus>,
-                                                    ecrit: (String, Int) -> Void) -> Result<[String: Any], Refus> {
+                                                    ecrit: (String, String, Int) -> Void) -> Result<[String: Any], Refus> {
         do {
             let acces = racine.startAccessingSecurityScopedResource()
             defer { if acces { racine.stopAccessingSecurityScopedResource() } }
@@ -503,7 +582,7 @@ enum OutilsMCPCoffre {
                     resultat = .failure(Refus(message: "Le document n'a pas pu être écrit : \(error.localizedDescription)")); return
                 }
                 // Numéroté pendant que le fichier est tenu : l'ordre des numéros est celui des écritures.
-                ecrit(texte, OrdreEcritures.suivant())
+                ecrit(actuel, texte, OrdreEcritures.suivant())
                 resultat = .success(["path": c, "changed": true, "etag": HistoriqueEdition.empreinte(texte),
                                      "chars": texte.count])
             }

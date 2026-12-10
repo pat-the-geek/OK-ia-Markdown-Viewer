@@ -447,4 +447,12 @@ describe('Plan des diapositives', () => {
     assert.equal(r.split('Note un').length - 1, 2);
     assert.equal(reecrire(md, []), null);
   });
+
+  test('où commence chaque diapositive (mdviewer_present)', () => {
+    const debuts = Array.from(P.ctx.OKIA_PRESENT._debutsDuPlan(md));
+    assert.equal(debuts.length, 3);
+    assert.ok(md.slice(debuts[0]).startsWith('# Un'));
+    assert.ok(md.slice(debuts[1]).startsWith('<!-- okia:masquee -->'));
+    assert.ok(md.slice(debuts[2]).startsWith('# Trois'));
+  });
 });

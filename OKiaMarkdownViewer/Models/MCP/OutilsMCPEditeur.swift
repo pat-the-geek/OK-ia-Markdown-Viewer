@@ -54,6 +54,10 @@ extension OutilsMCPCoffre {
         }()
         d["etag"] = HistoriqueEdition.empreinte(s.complet)
         d["chars"] = s.complet.count
+        // 1.7 : « Montrer, puis appliquer ».
+        if montrerAvant { d["shows_changes_before_applying"] = true }
+        if let p = s.proposition { d["proposal"] = ["from": p.auteur ?? "", "waiting_for_user": true] }
+        if let decision = s.derniereDecision { d["last_decision"] = decision }
 
         // La sélection et le curseur, dans le texte de l'éditeur (images repliées).
         let corps = s.corps

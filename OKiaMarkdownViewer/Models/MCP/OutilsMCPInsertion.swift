@@ -177,10 +177,28 @@ extension OutilsMCPCoffre {
     /// Le texte avec le bloc inséré à l'emplacement demandé, et le numéro de la ligne où il
     /// commence ; ou le refus. Le reste du texte n'est pas touché, à part les lignes vides
     /// autour du bloc.
+    /// Où commence le bloc des définitions de référence de la fin du texte (lignes « [x]: … » et
+    /// lignes vides entre elles) ; la fin du texte s'il n'y en a pas.
+    nonisolated static func debutDesDefinitions(_ corps: String) -> String.Index {
+        let re = try! NSRegularExpression(pattern: #"^ {0,3}\[[^\]\n]+\]:[ \t]*\S"#)
+        var i = corps.endIndex, debut = corps.endIndex, definitions = 0
+        while i > corps.startIndex {
+            let debutLigne = corps[..<i].lastIndex(of: "\n").map { corps.index(after: $0) } ?? corps.startIndex
+            let ligne = String(corps[debutLigne..<i])
+            if ligne.trimmingCharacters(in: .whitespaces).isEmpty {
+            } else if re.firstMatch(in: ligne, range: NSRange(ligne.startIndex..., in: ligne)) != nil {
+                definitions += 1; debut = debutLigne
+            } else { break }
+            if debutLigne == corps.startIndex { break }
+            i = corps.index(before: debutLigne)
+        }
+        return definitions > 0 ? debut : corps.endIndex
+    }
+
     nonisolated static func placer(_ bloc: String, dans texte: String, ou: Emplacement) -> Result<(texte: String, ligne: Int), Refus> {
         let corps = OutilsMCPCoffre.separerEntete(texte).corps
         let entete = String(texte.prefix(texte.count - corps.count))
-        let point: String.Index
+        var point: String.Index
         if let s = ou.apresSection {
             let t = OutilsMCPCoffre.titres(corps)
             func plier(_ x: String) -> String { x.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
@@ -213,6 +231,10 @@ extension OutilsMCPCoffre {
         } else {
             point = corps.endIndex
         }
+        // Les définitions d'images de la fin (« [illustration-1]: data:… », celles des imports)
+        // restent la fin : ce qui s'ajoute au bout du texte passe avant elles.
+        let finDuTexte = debutDesDefinitions(corps)
+        if point > finDuTexte { point = finDuTexte }
         let avant = String(corps[..<point]).replacingOccurrences(of: #"[ \t\r\n]+$"#, with: "", options: .regularExpression)
         let apres = String(corps[point...]).replacingOccurrences(of: #"^[\r\n]+"#, with: "", options: .regularExpression)
         let propre = bloc.trimmingCharacters(in: .newlines)

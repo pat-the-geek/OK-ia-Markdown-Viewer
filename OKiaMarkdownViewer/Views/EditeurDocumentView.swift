@@ -248,6 +248,15 @@ struct EditeurDocumentView: View {
                     }
                 }
                 .animation(.easeInOut(duration: 0.25), value: bandeauAssistant)
+                .overlay(alignment: .bottom) {
+                    if let p = session.proposition {
+                        CartePropositionAssistant(proposition: p) { session.decider($0) }
+                            .padding(12)
+                            .frame(maxWidth: 640)
+                            .transition(.move(edge: .bottom).combined(with: .opacity))
+                    }
+                }
+                .animation(.easeInOut(duration: 0.25), value: session.proposition)
                 .task(id: session.ecritureAssistant?.revision) {
                     guard let e = session.ecritureAssistant, Date().timeIntervalSince(e.date) < 5 else { return }
                     bandeauAssistant = e.auteur.map { tr("%@ écrit dans ce document", SessionEdition.nomCourt($0)) } ?? tr("Un assistant écrit dans ce document")
@@ -390,6 +399,18 @@ struct EditeurDocumentView: View {
         .fullScreenCover(item: $diaporama, onDismiss: { session.reprendreApresDiaporama() }) { d in
             PresentationView(document: d.document, memoireHeritee: [:], langueSource: nil,
                              traduire: false, positionDepart: d.position)
+        }
+        // 1.7 (1 sexies) — Un assistant lance le diaporama (`mdviewer_present`), depuis une diapositive.
+        .onReceive(session.$diaporamaDemande.compactMap { $0 }) { position in
+            session.diaporamaDemande = nil
+            Task {
+                await session.enregistrer()
+                guard session.etat != .conflit, diaporama == nil else { return }
+                texte.vue?.resignFirstResponder()
+                diaporama = DiaporamaDepuisEditeur(
+                    document: MarkdownDocument(filename: session.nom, text: session.complet, sourceURL: session.url),
+                    position: position)
+            }
         }
         .onChange(of: laptopMode && sonClavier, initial: true) { _, oui in texte.sonDeFrappe = oui }
         // L'iPhone passe d'une vue à l'autre : celle qui arrive se place où l'on était dans l'autre.
@@ -1377,6 +1398,10 @@ private struct EcrireIAView: View {
     @State private var erreur: String?
     @FocusState private var focus: Bool
     @StateObject private var dictee = DicteeAppareil()
+    /// Tenir pour parler (iPhone) : quand le doigt s'est posé, et l'écoute en route.
+    @State private var appuiMicro: Date?
+    @State private var dejaEnEcoute = false
+    @State private var demarrage: Task<Void, Never>?
     @State private var pcc = false
     private let pccDisponible = OptionPCC.disponible
 
@@ -1396,16 +1421,52 @@ private struct EcrireIAView: View {
                             .lineLimit(2...6)
                             .focused($focus)
                             .disabled(enCours || dictee.ecoute)
-                        Button {
-                            if dictee.ecoute { Task { await dictee.finir() } } else { ecouter() }
-                        } label: {
+                        if UIDevice.current.userInterfaceIdiom == .phone {
+                            // 1.7 (1 quinquies) — Sur iPhone, tenir pour parler : l'écoute commence
+                            // quand le doigt se pose et finit quand il se lève. Une touche brève
+                            // garde l'ancien geste : l'écoute s'arrête au silence, ou d'une touche.
                             Image(systemName: dictee.ecoute ? "stop.circle.fill" : "mic")
                                 .font(.title3)
+                                .foregroundStyle(micActif ? Color.accentColor : .secondary)
                                 .symbolEffect(.pulse, isActive: dictee.ecoute)
+                                .scaleEffect(appuiMicro != nil ? 1.3 : 1)
+                                .animation(.snappy, value: appuiMicro != nil)
+                                .frame(minWidth: 44, minHeight: 44)
+                                .contentShape(Rectangle())
+                                .gesture(DragGesture(minimumDistance: 0)
+                                    .onChanged { _ in
+                                        guard micActif, appuiMicro == nil else { return }
+                                        appuiMicro = Date()
+                                        if !dictee.ecoute { ecouter() } else { dejaEnEcoute = true }
+                                    }
+                                    .onEnded { _ in
+                                        guard let debut = appuiMicro else { return }
+                                        appuiMicro = nil
+                                        if dejaEnEcoute { dejaEnEcoute = false; Task { await dictee.finir() }; return }
+                                        guard Date().timeIntervalSince(debut) > 0.4 else { return }
+                                        let demarrage = self.demarrage
+                                        Task { await demarrage?.value; await dictee.finir() }
+                                    })
+                                .accessibilityElement()
+                                .accessibilityAddTraits(.isButton)
+                                .accessibilityLabel(dictee.ecoute ? tr("Arrêter l’écoute") : tr("Dicter la demande"))
+                                .accessibilityHint(tr("Tenir pour parler, lever le doigt pour finir."))
+                                .accessibilityAction {
+                                    if dictee.ecoute { Task { await dictee.finir() } } else if micActif { ecouter() }
+                                }
+                        } else {
+                            Button {
+                                if dictee.ecoute { Task { await dictee.finir() } } else { ecouter() }
+                            } label: {
+                                Image(systemName: dictee.ecoute ? "stop.circle.fill" : "mic")
+                                    .font(.title3)
+                                    .symbolEffect(.pulse, isActive: dictee.ecoute)
+                            }
+                            .buttonStyle(.borderless)
+                            .disabled(!micActif)
+                            .keyboardShortcut("d", modifiers: [.command, .shift])
+                            .accessibilityLabel(dictee.ecoute ? tr("Arrêter l’écoute") : tr("Dicter la demande"))
                         }
-                        .buttonStyle(.borderless)
-                        .disabled(enCours || dictee.telechargement || !InsertionIA.disponible)
-                        .accessibilityLabel(dictee.ecoute ? tr("Arrêter l’écoute") : tr("Dicter la demande"))
                     }
                     if dictee.telechargement {
                         Label(tr("Téléchargement de la reconnaissance vocale…"), systemImage: "arrow.down.circle")
@@ -1485,9 +1546,11 @@ private struct EcrireIAView: View {
         .interactiveDismissDisabled(enCours)
     }
 
+    private var micActif: Bool { !enCours && !dictee.telechargement && InsertionIA.disponible }
+
     private func ecouter() {
         focus = false
-        Task { await dictee.demarrer(langue: LangueIA.code) }
+        demarrage = Task { await dictee.demarrer(langue: LangueIA.code) }
     }
 
     private func rediger() async {
@@ -2713,14 +2776,38 @@ struct EditeurTexte: UIViewRepresentable {
             context.coordinator.revision = session.revision
             let selection = tv.selectedRange, defilement = tv.contentOffset
             let avant = (tv.text as NSString).length
+            // 1.7 (Atelier) : le passage d'avant une écriture d'assistant, pour que ⌘Z la défasse.
+            var annulation: (plage: NSRange, avant: String, ecrit: String)?
+            if let e = session.ecritureAssistant, e.revision == session.revision {
+                let ancien = tv.text as NSString, nouveau = session.corps as NSString
+                let ancienne = NSRange(location: e.plage.location, length: e.plage.length - (nouveau.length - ancien.length))
+                if ancienne.length >= 0, NSMaxRange(ancienne) <= ancien.length, NSMaxRange(e.plage) <= nouveau.length {
+                    annulation = (e.plage, ancien.substring(with: ancienne), nouveau.substring(with: e.plage))
+                }
+            }
             tv.text = session.corps
+            if let annulation {
+                let coordinateur = context.coordinator
+                tv.undoManager?.registerUndo(withTarget: tv) { cible in
+                    let ns = cible.text as NSString
+                    guard NSMaxRange(annulation.plage) <= ns.length, ns.substring(with: annulation.plage) == annulation.ecrit,
+                          let debut = cible.position(from: cible.beginningOfDocument, offset: annulation.plage.location),
+                          let fin = cible.position(from: debut, offset: annulation.plage.length),
+                          let r = cible.textRange(from: debut, to: fin) else { return }
+                    cible.replace(r, withText: annulation.avant)
+                    MainActor.assumeIsolated { coordinateur.apresChangement(cible) }
+                }
+                tv.undoManager?.setActionName(tr("Écriture de l’assistant"))
+            }
             Surligneur.colorer(tv.textStorage, dans: NSRange(location: 0, length: tv.textStorage.length))
             tv.typingAttributes = Surligneur.base
-            // Le curseur reste où l'utilisateur l'avait, décalé si le texte a changé avant lui.
+            // Le curseur reste où l'utilisateur l'avait, décalé si le texte a changé avant lui ; dans
+            // le passage que l'assistant vient de réécrire, il va à la fin du nouveau texte.
             let n = (tv.text as NSString).length
             var place = selection.location
             if let e = session.ecritureAssistant, e.revision == session.revision, place >= e.plage.location {
-                place = max(e.plage.location, place + n - avant)
+                let ancienneFin = NSMaxRange(e.plage) - (n - avant)
+                place = place >= ancienneFin ? place + n - avant : NSMaxRange(e.plage)
             }
             tv.selectedRange = NSRange(location: min(max(0, place), n), length: 0)
             // 1.7 (Atelier) : l'assistant vient d'écrire — le passage touché en vue, éclairé un
@@ -3222,5 +3309,63 @@ private struct JourOuNuit: ViewModifier {
 
     func body(content: Content) -> some View {
         content.environment(\.colorScheme, schema ?? autour)
+    }
+}
+
+
+/// 1.7 (1 sexies) — « Montrer, puis appliquer » : la modification qu'un assistant propose, ce qui
+/// part barré en rouge, ce qui arrive en vert ; rien ne s'écrit avant « Accepter ».
+struct CartePropositionAssistant: View {
+    let proposition: SessionEdition.PropositionAssistant
+    let decider: (Bool) -> Void
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Label(proposition.auteur.map { tr("%@ propose une modification", SessionEdition.nomCourt($0)) }
+                  ?? tr("Un assistant propose une modification"), systemImage: "sparkles")
+                .font(.subheadline.weight(.semibold))
+            if let r = proposition.raison, !r.isEmpty {
+                Text(r).font(.footnote).foregroundStyle(.secondary)
+            }
+            // Court, la carte reste petite ; long, il défile.
+            ViewThatFits(in: .vertical) {
+                differences
+                ScrollView { differences }
+            }
+            .frame(maxHeight: 220)
+            HStack {
+                Button(role: .destructive) { decider(false) } label: { Text(tr("Refuser")).frame(maxWidth: .infinity) }
+                    .buttonStyle(.bordered)
+                Button { decider(true) } label: { Text(tr("Accepter")).frame(maxWidth: .infinity) }
+                    .buttonStyle(.borderedProminent)
+                    .tint(Color(red: 0xE8 / 255, green: 0x97 / 255, blue: 0x2E / 255))
+            }
+        }
+        .padding(14)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(Color(red: 0xE8 / 255, green: 0x97 / 255, blue: 0x2E / 255), lineWidth: 1))
+        .shadow(color: .black.opacity(0.12), radius: 12, y: 4)
+    }
+
+    private var differences: some View {
+                VStack(alignment: .leading, spacing: 6) {
+                    if !proposition.retire.isEmpty {
+                        Text(proposition.retire)
+                            .strikethrough()
+                            .foregroundStyle(.red)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(6)
+                            .background(Color.red.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                    }
+                    if !proposition.ajoute.isEmpty {
+                        Text(proposition.ajoute)
+                            .foregroundStyle(.green)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(6)
+                            .background(Color.green.opacity(0.08), in: RoundedRectangle(cornerRadius: 6))
+                    }
+                }
+                .font(.system(.footnote, design: .monospaced))
+                .textSelection(.enabled)
     }
 }

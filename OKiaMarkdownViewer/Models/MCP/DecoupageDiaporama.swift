@@ -40,6 +40,21 @@ enum DecoupageDiaporama {
         }
     }
 
+    /// 1.7 (1 sexies) — Une fonction de `OKIA_PRESENT` appelée avec `arguments` (chaînes, nombres,
+    /// tableaux, dictionnaires), son résultat en objets Foundation ; nil si elle échoue ou rend null.
+    /// Les diapositives écrites par un assistant passent par le plan même du diaporama.
+    nonisolated static func appeler(_ nom: String, _ arguments: [Any]) -> Any? {
+        file.sync {
+            if contexte == nil { contexte = charger() }
+            guard let c = contexte,
+                  let f = c.objectForKeyedSubscript("OKIA_PRESENT")?.objectForKeyedSubscript(nom),
+                  !f.isUndefined, let r = f.call(withArguments: arguments) else { return nil }
+            if c.exception != nil { c.exception = nil; return nil }
+            if r.isNull || r.isUndefined { return nil }
+            return r.toObject()
+        }
+    }
+
     nonisolated private static func charger() -> JSContext? {
         guard let url = Bundle.main.url(forResource: "presentation", withExtension: "js", subdirectory: "Web")
                 ?? Bundle.main.url(forResource: "presentation", withExtension: "js"),

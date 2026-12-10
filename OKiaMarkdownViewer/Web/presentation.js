@@ -1216,10 +1216,28 @@
     // chacune, comme l'import les a lues.
     var noteCourante = '';
     function lireModele() {
+      // 1.7 — Deux colonnes : ce qui suit le repère `<!-- okia:colonne -->` part dans la colonne de
+      // droite du PowerPoint (`blocksRight`), le reste à gauche, sous le titre.
+      var repere = null;
+      for (var n = tmp.firstChild; n; n = n.nextSibling) {
+        if (n.nodeType === 8 && COLONNE.test(n.data)) { repere = n; break; }
+      }
+      var droite = null;
+      if (repere) {
+        droite = document.createElement('div');
+        droite.className = tmp.className;
+        droite.style.cssText = tmp.style.cssText;
+        while (repere.nextSibling) droite.appendChild(repere.nextSibling);
+        tmp.removeChild(repere);
+        document.body.appendChild(droite);
+      }
       return window.OKIA.exportModel(tmp).then(function (blocks) {
         var title = [];
         if (blocks.length && blocks[0].t === 'heading') { title = blocks[0].runs; blocks = blocks.slice(1); }
-        out.push({ title: title, blocks: blocks, notes: noteCourante });
+        if (!droite) { out.push({ title: title, blocks: blocks, notes: noteCourante }); return; }
+        return window.OKIA.exportModel(droite).then(function (blocksRight) {
+          out.push({ title: title, blocks: blocks, blocksRight: blocksRight, notes: noteCourante });
+        }).then(function () { droite.remove(); }, function (e) { droite.remove(); throw e; });
       });
     }
 
@@ -2014,6 +2032,18 @@
   // Le plan pour l'hôte : titre et état masqué de chaque diapositive du fichier, dans l'ordre.
   function plan() { return planDuTexte(mdSource); }
 
+  // 1.7 (1 sexies) — Où commence chaque diapositive du plan dans le fichier (en unités UTF-16) :
+  // un assistant lance le diaporama depuis la diapositive n (`mdviewer_present`).
+  function debutsDuPlan(md) {
+    var lignes = String(md || '').split('\n'), p = plagesDuPlan(lignes), departs = [], pos = 0;
+    for (var i = 0; i <= lignes.length; i++) { departs.push(pos); if (i < lignes.length) pos += lignes[i].length + 1; }
+    return p.diapos.map(function (z) {
+      var i = z[0];
+      while (i < z[1] && !lignes[i].trim()) i++;
+      return departs[i];
+    });
+  }
+
   function planDuTexte(md) {
     var lignes = md.split('\n'), p = plagesDuPlan(lignes);
     return p.diapos.map(function (z) {
@@ -2094,7 +2124,7 @@
                           ecrireNote: ecrireNote, permettreNotes: permettreNotes,
                           plan: plan, appliquerPlan: appliquerPlan, permettrePlan: permettrePlan,
                           courante: function () { return current; },
-                          _avecNote: avecNote, _planDuTexte: planDuTexte, _texteDuPlan: texteDuPlan,
+                          _avecNote: avecNote, _planDuTexte: planDuTexte, _texteDuPlan: texteDuPlan, _debutsDuPlan: debutsDuPlan,
                           permettrePresentateur: permettrePresentateur,
                           collectSlide: collectSlide, collectAllSlides: collectAllSlides,
                           collectSlideExtras: collectSlideExtras,

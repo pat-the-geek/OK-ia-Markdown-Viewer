@@ -15,6 +15,7 @@ struct ServeurMCPView: View {
     /// 1.7 : un assistant peut modifier un document ou le mettre à la Corbeille.
     @AppStorage(OutilsMCPCoffre.cleModificationDocuments) private var assistantModifie = false
     @AppStorage(OutilsMCPCoffre.cleLectureSeule) private var lectureSeule = false
+    @AppStorage(OutilsMCPCoffre.cleMontrerAvant) private var montrerAvant = false
     /// 1.6 : les assistants aussi par Tailscale, depuis une autre machine.
     @AppStorage(ServeurMCPCoffre.cleTailscale) private var parTailscale = false
     /// Les lignes à copier : pour ce Mac, ou pour une autre machine (l'adresse Tailscale).
@@ -136,11 +137,15 @@ struct ServeurMCPView: View {
                 Section {
                     Toggle(tr("Autoriser un assistant à modifier et supprimer des documents"), isOn: $assistantModifie)
                         .disabled(lectureSeule)
+                    // 1.7 (1 sexies) — Montrer, puis appliquer.
+                    Toggle(tr("Montrer chaque modification avant de l’appliquer"), isOn: $montrerAvant)
+                        .disabled(lectureSeule || !assistantModifie)
                 } footer: {
                     if lectureSeule {
                         Text(tr("Le coffre est en lecture seule (Réglages › Base locale du coffre) : aucun assistant n’y écrit."))
                     } else {
-                        Text(tr("Un assistant peut alors modifier un document du coffre ou le mettre à la Corbeille, quand vous le lui demandez. Le texte d’avant chaque modification reste dans l’historique des versions, vos annotations restent, et un document supprimé se remet depuis la Corbeille."))
+                        Text(tr("Un assistant peut alors modifier un document du coffre ou le mettre à la Corbeille, quand vous le lui demandez. Le texte d’avant chaque modification reste dans l’historique des versions, vos annotations restent, et un document supprimé se remet depuis la Corbeille.")
+                             + (montrerAvant ? "\n\n" + tr("Dans un document ouvert dans l’éditeur, chaque modification d’un assistant s’affiche d’abord : rien ne s’écrit avant que vous l’acceptiez.") : ""))
                     }
                 }
 

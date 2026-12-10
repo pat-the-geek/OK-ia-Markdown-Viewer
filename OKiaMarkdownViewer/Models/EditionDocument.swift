@@ -464,6 +464,65 @@ final class SessionEdition: ObservableObject {
         let date: Date
     }
     @Published private(set) var ecritureAssistant: EcritureAssistant?
+    /// 1.7 (1 sexies) — Le diaporama demandé par un assistant (`mdviewer_present`) : la place, dans
+    /// le fichier, de la diapositive de départ. L'éditeur le lance et remet nil.
+    @Published var diaporamaDemande: Int?
+
+    /// 1.7 (1 sexies) — « Montrer, puis appliquer » : une écriture d'assistant proposée, que
+    /// l'utilisateur accepte ou refuse dans l'éditeur avant que rien ne s'écrive.
+    struct PropositionAssistant: Identifiable, Equatable {
+        let id = UUID()
+        let auteur: String?
+        let raison: String?
+        /// Le passage d'avant et celui d'après (lignes entières), pour le montrer.
+        let retire: String
+        let ajoute: String
+        static func == (a: Self, b: Self) -> Bool { a.id == b.id }
+    }
+    enum DecisionProposition { case acceptee, refusee, enAttente }
+    @Published private(set) var proposition: PropositionAssistant?
+    /// Ce que l'utilisateur a décidé de la dernière proposition (pour `mdviewer_editor_state`).
+    private(set) var derniereDecision: String?
+    private var attente: CheckedContinuation<DecisionProposition, Never>?
+    /// Une proposition restée affichée après le temps d'attente de l'assistant : l'accepter
+    /// l'écrit quand même.
+    private var appliquerPlusTard: (() async -> Bool)?
+
+    /// Montre la proposition et attend la décision de l'utilisateur, `delai` au plus ; au-delà,
+    /// elle reste affichée (`enAttente`) et `appliquer` l'écrira si elle est acceptée.
+    func proposer(_ p: PropositionAssistant, delai: Duration, appliquer: @escaping () async -> Bool) async -> DecisionProposition {
+        proposition = p
+        derniereDecision = "pending"
+        // Tenue fermement : même si l'éditeur se ferme, l'assistant reçoit une réponse.
+        let minuterie = Task {
+            try? await Task.sleep(for: delai)
+            guard !Task.isCancelled, self.proposition?.id == p.id, let a = self.attente else { return }
+            self.attente = nil
+            self.appliquerPlusTard = appliquer
+            a.resume(returning: .enAttente)
+        }
+        let d = await withCheckedContinuation { attente = $0 }
+        minuterie.cancel()
+        return d
+    }
+
+    /// L'utilisateur a choisi, dans l'éditeur.
+    func decider(_ accepte: Bool) {
+        guard proposition != nil else { return }
+        proposition = nil
+        derniereDecision = accepte ? "accepted" : "refused"
+        if let a = attente {
+            attente = nil
+            a.resume(returning: accepte ? .acceptee : .refusee)
+        } else if let appliquer = appliquerPlusTard {
+            appliquerPlusTard = nil
+            if accepte {
+                Task { [weak self] in
+                    if await !appliquer() { self?.derniereDecision = "accepted_but_failed" }
+                }
+            }
+        }
+    }
     /// Le numéro (`OrdreEcritures`) de la dernière écriture d'assistant vue par cet éditeur.
     private var dernierNumeroAssistant = 0
 
