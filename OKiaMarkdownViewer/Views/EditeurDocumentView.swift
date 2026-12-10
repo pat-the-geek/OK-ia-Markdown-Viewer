@@ -87,6 +87,11 @@ struct EditeurDocumentView: View {
     /// ouvert depuis l'éditeur, et la place du curseur dans le fichier, d'où il part.
     @State private var estDiaporama = false
     @State private var diaporama: DiaporamaDepuisEditeur?
+    /// L'éditeur d'une diapositive, ouvert sur celle du curseur.
+    @State private var diapositiveEnCours: DiapositiveAEditer?
+    @State private var erreurDiapositive = false
+    /// Le texte suivi : toute la présentation, le dit et le montré.
+    @State private var texteSuiviOuvert: TexteAEditer?
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("okia.readerTheme") private var readerTheme = ReaderTheme.okia.rawValue
     @AppStorage("okia.fontScale") private var fontScale: Double = 1.0
@@ -278,7 +283,7 @@ struct EditeurDocumentView: View {
                     if texte.selectionner(h[0]) { retoucher(r) }
                 }
             }
-            // OKIA_DIAPO=<passage>|<mise en page…, ou presenter> (1.7, 1 bis) : le curseur sur le
+            // OKIA_DIAPO=<passage>|<mise en page…, presenter ou modifier> (1.7, 1 bis) : le curseur sur le
             // passage, puis les mises en page dans l'ordre, ou le diaporama depuis là.
             if let h = ProcessInfo.processInfo.environment["OKIA_DIAPO"]?.components(separatedBy: "|"), h.count == 2 {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
@@ -288,6 +293,8 @@ struct EditeurDocumentView: View {
                     }
                     texte.vue?.selectedRange.length = 0
                     if h[1] == "presenter" { presenterDepuisLeCurseur(); return }
+                    if h[1] == "modifier" { modifierDiapositive(); return }
+                    if h[1] == "suivi" { ouvrirTexteSuivi(); return }
                     for m in h[1].split(separator: ",").compactMap({ MiseEnPageDiapositive(rawValue: String($0)) }) {
                         texte.insererDiapositive(m)
                     }
@@ -324,6 +331,23 @@ struct EditeurDocumentView: View {
         }
         // 1.7 (1 bis) : le diaporama, depuis la diapositive du curseur ; au retour, l'éditeur
         // reprend ce qu'il a pu écrire (notes, plan).
+        .sheet(item: $diapositiveEnCours) { d in
+            EditeurDiapositiveView(depart: d.texte, entete: session.entete,
+                                   deplier: { session.deplier($0) }) { nouveau in
+                if !texte.remplacerDiapositive(d.plage, attendu: d.texte, par: nouveau) { erreurDiapositive = true }
+            }
+        }
+        .sheet(item: $texteSuiviOuvert) { t in
+            TexteSuiviView(depart: t.texte, entete: session.entete,
+                           deplier: { session.deplier($0) }) { nouveau in
+                if !texte.remplacerTout(attendu: t.texte, par: nouveau) { erreurDiapositive = true }
+            }
+        }
+        .alert(tr("Diapositive non modifiée"), isPresented: $erreurDiapositive) {
+            Button(tr("OK"), role: .cancel) {}
+        } message: {
+            Text(tr("Le texte a changé pendant que vous modifiiez la diapositive."))
+        }
         .fullScreenCover(item: $diaporama, onDismiss: { session.reprendreApresDiaporama() }) { d in
             PresentationView(document: d.document, memoireHeritee: [:], langueSource: nil,
                              traduire: false, positionDepart: d.position)
@@ -528,6 +552,23 @@ struct EditeurDocumentView: View {
         }
     }
 
+    /// 1.7 (1 bis) — L'éditeur d'une diapositive, sur celle du curseur.
+    private func modifierDiapositive() {
+        guard let d = texte.diapositiveDuCurseur() else { return }
+        texte.vue?.resignFirstResponder()
+        diapositiveEnCours = DiapositiveAEditer(plage: d.plage, texte: d.texte)
+    }
+
+    /// 1.7 (1 bis) — Le texte suivi, sur tout le document. Dans l'option Analytic (le partage des
+    /// idées reprises d'iA Presenter, décidé le 25/11/2026).
+    private func ouvrirTexteSuivi() {
+        avecOption {
+            guard let t = texte.vue?.text else { return }
+            texte.vue?.resignFirstResponder()
+            texteSuiviOuvert = TexteAEditer(texte: t)
+        }
+    }
+
     /// 1.7 (1 bis) — Une mise en page prête, après la diapositive du curseur. La grande image se
     /// choisit ensuite dans Photos.
     private func ajouterDiapositive(_ m: MiseEnPageDiapositive) {
@@ -674,6 +715,12 @@ struct EditeurDocumentView: View {
                             Label(tr("Présenter depuis cette diapositive"), systemImage: "play.rectangle")
                         }
                         .disabled(session.etat == .conflit)
+                        Button { modifierDiapositive() } label: {
+                            Label(tr("Modifier cette diapositive…"), systemImage: "rectangle.and.pencil.and.ellipsis")
+                        }
+                        Button { ouvrirTexteSuivi() } label: {
+                            Label(tr("Texte suivi…"), systemImage: "text.alignleft")
+                        }
                         Menu {
                             ForEach(MiseEnPageDiapositive.allCases) { m in
                                 Button { ajouterDiapositive(m) } label: { Label(m.libelle, systemImage: m.symbole) }
@@ -1655,6 +1702,19 @@ private struct DescriptionImageView: View {
 
 // MARK: - Comparer, pendant un conflit
 
+/// 1.7 (1 bis) — La diapositive ouverte dans son éditeur : sa place et son texte dans l'éditeur.
+private struct DiapositiveAEditer: Identifiable {
+    let id = UUID()
+    let plage: NSRange
+    let texte: String
+}
+
+/// 1.7 (1 bis) — Le texte de l'éditeur ouvert dans le texte suivi.
+private struct TexteAEditer: Identifiable {
+    let id = UUID()
+    let texte: String
+}
+
 /// 1.7 (1 bis) — Le diaporama ouvert depuis l'éditeur : le document enregistré, et la place du
 /// curseur dans le fichier (`presentation.js` en tire la diapositive).
 private struct DiaporamaDepuisEditeur: Identifiable {
@@ -1898,6 +1958,48 @@ final class ControleurTexte: ObservableObject {
         if !tv.isFirstResponder { tv.becomeFirstResponder() }
         remplacer(tv, NSRange(location: i.position, length: 0), par: i.texte, selection: selection)
         tv.scrollRangeToVisible(selection)
+    }
+
+    /// 1.7 (1 bis) — La diapositive du curseur : sa plage et son texte.
+    func diapositiveDuCurseur() -> (plage: NSRange, texte: String)? {
+        guard let tv = vue else { return nil }
+        let r = MiseEnPageDiapositive.plageDiapositive(dans: tv.text, curseur: tv.selectedRange.location)
+        return (r, (tv.text as NSString).substring(with: r))
+    }
+
+    /// 1.7 (1 bis) — Remplace la diapositive `plage` (si elle n'a pas changé entre-temps) par
+    /// `nouveau`, d'un seul geste annulable ; le curseur se pose à son début.
+    @discardableResult
+    func remplacerDiapositive(_ plage: NSRange, attendu: String, par nouveau: String) -> Bool {
+        guard let tv = vue else { return false }
+        let ns = tv.text as NSString
+        guard NSMaxRange(plage) <= ns.length, ns.substring(with: plage) == attendu else { return false }
+        if !tv.isFirstResponder { tv.becomeFirstResponder() }
+        remplacer(tv, plage, par: nouveau, selection: NSRange(location: plage.location, length: 0))
+        tv.scrollRangeToVisible(NSRange(location: plage.location, length: 0))
+        return true
+    }
+
+    /// 1.7 (1 bis) — Remplace tout le texte (s'il n'a pas changé entre-temps), d'un seul geste
+    /// annulable : seules les diapositives changées bougent, le reste du texte est identique.
+    @discardableResult
+    func remplacerTout(attendu: String, par nouveau: String) -> Bool {
+        guard let tv = vue, tv.text == attendu else { return false }
+        // Le plus petit passage qui change : la sélection et le défilement restent où ils étaient.
+        let a = attendu as NSString, b = nouveau as NSString
+        var debut = 0
+        while debut < a.length, debut < b.length, a.character(at: debut) == b.character(at: debut) { debut += 1 }
+        var fa = a.length, fb = b.length
+        while fa > debut, fb > debut, a.character(at: fa - 1) == b.character(at: fb - 1) { fa -= 1; fb -= 1 }
+        // Jamais au milieu d'une paire de substitution (un émoji).
+        if debut > 0, UTF16.isLeadSurrogate(a.character(at: debut - 1)) { debut -= 1 }
+        if fa < a.length, UTF16.isTrailSurrogate(a.character(at: fa)) { fa += 1; fb += 1 }
+        let plage = NSRange(location: debut, length: fa - debut)
+        if !tv.isFirstResponder { tv.becomeFirstResponder() }
+        remplacer(tv, plage, par: b.substring(with: NSRange(location: debut, length: fb - debut)),
+                  selection: NSRange(location: debut, length: 0))
+        tv.scrollRangeToVisible(NSRange(location: debut, length: 0))
+        return true
     }
 
     /// Le curseur, dans le texte de la vue (unités UTF-16).

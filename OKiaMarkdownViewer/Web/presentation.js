@@ -1920,6 +1920,53 @@
     return lignes.slice(0, p[0]).concat(seg.split('\n'), lignes.slice(p[1])).join('\n');
   }
 
+  // 1.7 (1 bis) — L'éditeur d'une diapositive : son texte et ses notes de l'orateur à part, lus
+  // comme le diaporama les lit ; puis la diapositive recomposée, la note à sa place habituelle
+  // (`avecNote`). Les marques internes (diapositive masquée…) restent dans le texte.
+  function diapositiveSeule(md) {
+    md = String(md || '');
+    // Un commentaire dans un bloc de code reste du code (comme pour `sansNotes`), pas une note.
+    var horsCode = md.replace(/^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?^[ \t]*\1[^\n]*$/gm, '');
+    return { corps: sansNotes(md).replace(/\n{3,}/g, '\n\n').trim(), notes: notesDe(horsCode) };
+  }
+  function recomposer(corps, notes) {
+    var md = String(corps || '').trim();
+    if (!md && !propre(notes)) return '';
+    if (!md) return '<!--\n' + propre(notes) + '\n-->';
+    // Le découpage d'`avecNote` écarte les masquées : la marque s'ôte le temps d'écrire la note,
+    // puis revient en tête, où le plan des diapositives la pose.
+    var masquee = MASQUEE.test(md);
+    if (masquee) md = md.replace(MASQUEE, '').trim();
+    var r = avecNote(md, 0, notes || '');
+    r = (r == null ? md : r).trim();
+    return masquee ? '<!-- okia:masquee -->\n' + r : r;
+  }
+
+  // 1.7 (1 bis) — Le texte suivi : chaque diapositive du fichier, masquées comprises, découpée
+  // comme le plan la découpe, son texte (ce qui est montré) et ses notes (ce qui est dit) à part ;
+  // puis le fichier réécrit, chaque diapositive changée recomposée à sa place — les autres, les
+  // lignes vides du bord, l'en-tête et les définitions de la fin restent tels quels.
+  function texteSuivi(md) {
+    var lignes = String(md || '').split('\n');
+    return plagesDuPlan(lignes).diapos.map(function (z) {
+      var d = diapositiveSeule(lignes.slice(z[0], z[1]).join('\n'));
+      d.masquee = MASQUEE.test(d.corps);
+      return d;
+    });
+  }
+  function deTexteSuivi(md, elements) {
+    var lignes = String(md || '').split('\n'), diapos = plagesDuPlan(lignes).diapos;
+    if (!elements || elements.length !== diapos.length) return null;
+    for (var i = diapos.length - 1; i >= 0; i--) {
+      var z = diapos[i], avant = lignes.slice(z[0], z[1]).join('\n'), e = elements[i] || {};
+      var d = diapositiveSeule(avant);
+      if ((e.corps || '').trim() === d.corps && propre(e.notes) === propre(d.notes)) continue;
+      var seg = avant.match(/^\s*/)[0] + recomposer(e.corps, e.notes) + avant.match(/\s*$/)[0];
+      Array.prototype.splice.apply(lignes, [z[0], z[1] - z[0]].concat(seg.split('\n')));
+    }
+    return lignes.join('\n');
+  }
+
   // Écrire la note de la diapositive affichée `index` : rend le fichier entier à enregistrer, ou
   // null si la diapositive ne se retrouve pas dans le fichier. Le diaporama garde la note (la
   // colonne du présentateur, l'export PowerPoint) sans se reconstruire.
@@ -2057,7 +2104,7 @@
                           toggleOverview: toggleOverview, exportModel: buildExportModel,
                           permettreAnalytic: permettreAnalytic, setMarque: setMarque, titres: titres,
                           preparerCapture: preparerCapture, finirCapture: finirCapture,
-                          dureeEstimee: dureeEstimee, decoupage: decoupage, rangDe: rangDe, allerA: allerA,
+                          dureeEstimee: dureeEstimee, decoupage: decoupage, rangDe: rangDe, allerA: allerA, diapositiveSeule: diapositiveSeule, recomposer: recomposer, texteSuivi: texteSuivi, deTexteSuivi: deTexteSuivi,
                           cadreTelecommande: cadreTelecommande, finirCadreTelecommande: finirCadreTelecommande };
   post('presentReady', {});
 })();

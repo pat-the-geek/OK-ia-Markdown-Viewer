@@ -500,6 +500,10 @@ final class SessionEdition: ObservableObject {
     /// Le texte tel qu'il s'écrit.
     var complet: String { (entete ?? "") + TexteEditable.deplier(corps, images) }
 
+    /// 1.7 (1 bis) — Un passage du texte de l'éditeur, ses images dépliées (l'aperçu d'une
+    /// diapositive).
+    func deplier(_ passage: String) -> String { TexteEditable.deplier(passage, images) }
+
     /// 1.7 (1 bis) — Une place du texte de l'éditeur (`corps`, images repliées) dans le fichier
     /// entier, en unités UTF-16 : ce que lit `presentation.js` (`rangDe`).
     func positionDansFichier(_ dansCorps: Int) -> Int {

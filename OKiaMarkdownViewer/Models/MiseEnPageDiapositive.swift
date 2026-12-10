@@ -64,6 +64,32 @@ enum MiseEnPageDiapositive: String, CaseIterable, Identifiable {
         }
     }
 
+    /// 1.7 (1 bis) — La diapositive du curseur dans `texte` (le corps de l'éditeur) : entre les
+    /// séparateurs `---` qui l'entourent, hors des blocs de code, sans les lignes vides du bord.
+    /// Une diapositive vide rend une plage vide, où son texte s'écrira.
+    static func plageDiapositive(dans texte: String, curseur: Int) -> NSRange {
+        let ns = texte as NSString
+        let c = min(max(0, curseur), ns.length)
+        let ligneCurseur = ns.lineRange(for: NSRange(location: c, length: 0))
+        var debut = 0, fin = ns.length, dansCode = false
+        ns.enumerateSubstrings(in: NSRange(location: 0, length: ns.length), options: .byLines) { ligne, r, englobe, stop in
+            let l = (ligne ?? "").trimmingCharacters(in: .whitespaces)
+            if l.hasPrefix("```") || l.hasPrefix("~~~") { dansCode.toggle(); return }
+            guard !dansCode, l.range(of: #"^-{3,}$"#, options: .regularExpression) != nil else { return }
+            // Le curseur sur un séparateur : la diapositive qui le suit.
+            if r.location <= ligneCurseur.location { debut = NSMaxRange(englobe) } else { fin = r.location; stop.pointee = true }
+        }
+        var r = NSRange(location: debut, length: max(0, fin - debut))
+        let blancs = CharacterSet.whitespacesAndNewlines
+        while r.length > 0, let u = UnicodeScalar(ns.character(at: r.location)), blancs.contains(u) {
+            r.location += 1; r.length -= 1
+        }
+        while r.length > 0, let u = UnicodeScalar(ns.character(at: NSMaxRange(r) - 1)), blancs.contains(u) {
+            r.length -= 1
+        }
+        return r
+    }
+
     /// Où poser une diapositive neuve dans `texte` (le corps de l'éditeur) : juste avant le
     /// séparateur `---` qui termine la diapositive du curseur — hors d'un bloc de code, comme le
     /// découpe le diaporama — ou à la fin. Rend la place et le texte à y insérer, et le décalage,

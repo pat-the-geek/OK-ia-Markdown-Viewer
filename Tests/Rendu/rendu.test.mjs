@@ -411,6 +411,37 @@ describe('Plan des diapositives', () => {
     assert.equal(rangDe('# Seule', 3), 0);
   });
 
+  test('l’éditeur d’une diapositive : texte et notes à part, puis recomposés', () => {
+    const { diapositiveSeule: seule, recomposer } = P.ctx.OKIA_PRESENT;
+    const d = seule('<!-- okia:masquee -->\n# Titre\n\nTexte\n\n<!--\nMa note\n-->\n\n[img1]: data:x');
+    assert.equal(d.notes, 'Ma note');
+    assert.equal(d.corps, '<!-- okia:masquee -->\n# Titre\n\nTexte\n\n[img1]: data:x');
+    assert.equal(recomposer(d.corps, 'Autre -- note'),
+      '<!-- okia:masquee -->\n# Titre\n\nTexte\n\n<!--\nAutre — note\n-->\n\n[img1]: data:x');
+    assert.equal(recomposer('# T', ''), '# T');
+    assert.equal(recomposer('', 'Seule'), '<!--\nSeule\n-->');
+    assert.equal(seule('```\n<!-- code -->\n```').notes, '', 'un commentaire dans du code n’est pas une note');
+  });
+
+  test('le texte suivi : dit et montré, puis le fichier réécrit', () => {
+    const { texteSuivi, deTexteSuivi } = P.ctx.OKIA_PRESENT;
+    const t = JSON.parse(JSON.stringify(texteSuivi(md)));
+    assert.equal(t.length, 3);
+    assert.equal(t[0].notes, 'Note un');
+    assert.equal(t[1].masquee, true);
+    assert.equal(deTexteSuivi(md, t), md, 'rien de changé : le fichier tel quel');
+    // Une phrase dite devient montrée : elle sort du commentaire et entre dans la diapositive.
+    t[0].corps += '\n\nNote un'; t[0].notes = '';
+    const r = deTexteSuivi(md, t);
+    assert.ok(r.includes('Texte ![a][img1]\n\nNote un\n\n---'), r);
+    assert.ok(!r.includes('<!--\nNote un'));
+    assert.ok(r.startsWith('---\ntitle: Essai\n---\n'));
+    assert.ok(r.trimEnd().endsWith('[img1]: data:image/png;base64,AAAA'));
+    t[2].notes = 'Dit à la fin';
+    assert.ok(deTexteSuivi(md, t).includes('# Trois\n\n```\n---\n```\n\n<!--\nDit à la fin\n-->'));
+    assert.equal(deTexteSuivi(md, t.slice(1)), null, 'un plan qui ne correspond plus : rien');
+  });
+
   test('dupliquer', () => {
     const r = reecrire(md, [{ source: 0, masquee: false }, { source: 0, masquee: false }, { source: 1, masquee: true }, { source: 2, masquee: false }]);
     assert.equal(r.split('Note un').length - 1, 2);

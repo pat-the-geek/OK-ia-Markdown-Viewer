@@ -35,3 +35,18 @@ private func poser(_ md: String, dans texte: String, apres passage: String) -> S
     #expect(MiseEnPageDiapositive.citation.markdown.texte.hasPrefix("> "))
     #expect(MiseEnPageDiapositive.grandeImage.markdown.aSelectionner == nil)
 }
+
+@Test func laDiapositiveDuCurseur() {
+    let t = "# Un\n\nTexte\n\n---\n\n## Deux\n\n```\n---\n```\n\n---\n\n# Trois\n"
+    func plage(_ p: String, decalage: Int = 0) -> String {
+        let c = (t as NSString).range(of: p).location + decalage
+        return (t as NSString).substring(with: MiseEnPageDiapositive.plageDiapositive(dans: t, curseur: c))
+    }
+    #expect(plage("Texte") == "# Un\n\nTexte")
+    #expect(plage("## Deux") == "## Deux\n\n```\n---\n```", "un --- de code ne coupe pas")
+    #expect(plage("# Trois") == "# Trois")
+    #expect(plage("---\n\n## Deux") == "## Deux\n\n```\n---\n```", "sur le séparateur : celle qui suit")
+    let vide = "# A\n\n---\n\n---\n\n# B"
+    let r = MiseEnPageDiapositive.plageDiapositive(dans: vide, curseur: 9)
+    #expect(r.length == 0)
+}

@@ -704,10 +704,20 @@ commentaire. L'éditeur de présentations est une autre façon de regarder le m�
     annotations suivent, le diaporama repart du nouveau fichier. Pour tous, quand le fichier peut
     s'écrire (écrire un document est pour tous). 15 langues. 4 tests (`rendu.test.mjs`), vu au
     simulateur (Duo) : réordonné, masqué, ajouté, note restée avec sa diapositive.
-- **Une diapositive** :
-  - à gauche, son Markdown, et seulement le sien ;
-  - à droite, son aperçu en 16:9, avec le thème, la marque et la transition du diaporama ;
-  - dessous, ses notes de l'orateur (le champ d'aujourd'hui).
+- ~~**Une diapositive**~~ (fait le 10/12/2026) :
+  - ~~à gauche, son Markdown, et seulement le sien~~ ;
+  - ~~à droite, son aperçu en 16:9, avec le thème, la marque et la transition du diaporama~~ ;
+  - ~~dessous, ses notes de l'orateur (le champ d'aujourd'hui)~~.
+  - **Fait** : « … » › Diapositive › « Modifier cette diapositive… » ouvre une feuille
+    (`EditeurDiapositiveView`) sur la diapositive du curseur (`plageDiapositive`, qui saute les
+    blocs de code) : son texte, son aperçu 16:9 (la page du diaporama en mode aperçu, avec l'en-tête
+    du document et la marque ; suit la frappe ; montrée même masquée), ses notes à part. Le découpage
+    texte / notes et la recomposition sont ceux de `presentation.js` (`diapositiveSeule`,
+    `recomposer` : la note revient en commentaire à sa place, le repère « masquée » reste en tête).
+    « Terminé » remplace la diapositive d'un seul geste annulable, si elle n'a pas changé entre-temps.
+    Côte à côte à partir de 700 points de large (iPad, Mac, Duo ouvert), l'un sous l'autre sinon.
+    Pour tous. Tests : `rendu.test.mjs`, `laDiapositiveDuCurseur`. Vu au simulateur Duo (harnais
+    `OKIA_DIAPO=…|modifier` et `OKIA_DIAPO_ESSAI`) : « Berne » ajoutée, la note réécrite.
 - ~~**Des mises en page prêtes**~~ (fait le 10/12/2026), posées comme du Markdown ordinaire :
   - titre seul, titre et liste, image pleine page, deux colonnes, citation, chiffre clé, carte,
     diagramme ;
@@ -749,6 +759,16 @@ fait les 7 ». La septième, les formules, est au point 16, pour tous) :
   diapositive. **Le fichier ne change pas** : diapositives séparées par `---`, notes en commentaire
   `<!-- -->`. Pas de syntaxe à la iA (tabulation pour montrer, `//` pour l'auteur) : nos fichiers
   doivent rester lisibles partout.
+  **Fait le 10/12/2026** (option Analytic) : « … » › Diapositive › « Texte suivi… »
+  (`TexteSuiviView`) : chaque diapositive, masquées comprises, son texte en retrait, en code et en
+  couleur, ses notes en grand dessous ; « Montrer » fait passer la sélection du dit au montré,
+  « Dire » l'inverse ; l'aperçu 16:9 suit le champ qui a le focus. `texteSuivi` / `deTexteSuivi`
+  (`presentation.js`, même découpage que le plan) réécrivent seulement les diapositives changées,
+  en gardant l'en-tête, les lignes du bord et les définitions de la fin ; si le découpage a changé
+  entre-temps, rien n'est écrit. Un seul geste annulable dans l'éditeur. Test : `rendu.test.mjs`.
+  Vu au simulateur Duo (harnais `OKIA_DIAPO=…|suivi`, `OKIA_SUIVI_ESSAI`) : la note « Suisse »
+  passée dans sa diapositive, le reste du fichier identique. **Pas vu** : les boutons Montrer / Dire
+  avec une vraie sélection au doigt (le simulateur ne sélectionne pas de façon fiable).
 - **La durée estimée.** Pour chaque diapositive et pour le total, tirée du nombre de mots des notes
   (environ 130 mots par minute, à régler), affichée dans le plan des diapositives et au lancement
   (« environ 12 min »). Une diapositive sans notes compte un temps fixe. Quand une répétition existe
