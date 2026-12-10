@@ -1285,6 +1285,49 @@ plan et ensuite code-le ») :
   en bout entre le Mac et un appareil (il faut le build des deux côtés), un document en lecture
   seule au simulateur.
 
+**L'éditeur ouvert suit l'Atelier, en direct — fait le 10/12/2026** (Patrick : « Continue le
+code ») : quand un assistant écrit par MCP (`mdviewer_update_document`, `mdviewer_insert_markdown`,
+`mdviewer_insert_mermaid`) dans le document ouvert dans l'éditeur, ce qui vient d'y être tapé
+s'enregistre d'abord (l'`etag` de l'assistant le voit), puis l'éditeur reprend le texte écrit
+(`SessionEdition.ouverte`, `reprendreEcritureAssistant`, dans `OutilsMCPCoffre.ecrireDocument`) :
+- le passage touché défile en vue et s'éclaire en orange 1,6 s (`EditeurTexte.montrer`) ; l'aperçu
+  suit ;
+- le curseur de l'utilisateur reste où il était, décalé si le texte a changé avant lui ;
+- le bandeau « Claude écrit dans ce document » (nom court du client : Claude, Claude Code, Codex,
+  VS Code, GitHub Copilot ; « Un assistant » sinon), 4 s, 15 langues ;
+- une frappe pendant l'écriture même : l'enregistrement suivant tombe sur le conflit habituel.
+Vu au simulateur Duo (serveur de test, port 5297) : ajout après une section, retouche d'un passage,
+ajout en tête, deux lettres tapées juste avant l'écriture gardées. **Pas fait** : l'écriture d'un
+appareil relié (`mdviewer_app_write_document`) dans un document ouvert sur le Mac ; les autres
+outils `mdviewer_editor_*` et les `mdviewer_slide_*`. **Pas vu** : sur Mac.
+
+**`mdviewer_editor_state` et `mdviewer_open_document` — faits le 10/12/2026**
+(`OutilsMCPEditeur.swift`) :
+- `mdviewer_editor_state` (lecture) : le document ouvert dans l'éditeur, son chemin, son titre,
+  `state` (saved, modified, saving, conflict, error), son `etag` (le même que
+  `mdviewer_get_document`), la sélection de l'utilisateur, la section et le paragraphe du curseur ;
+  un document hors du coffre est signalé ;
+- `mdviewer_open_document` (Atelier allumé) : ouvre un document du coffre dans l'éditeur ; déjà
+  ouvert → son état ; un autre ouvert → refusé, l'utilisateur ferme d'abord ;
+- la présentation du serveur (`instructions`) les cite.
+Vu au simulateur Duo : état vide, ouverture, `etag` égal à celui de `mdviewer_get_document`, refus
+d'un second document, un mot sélectionné lu avec sa section. 25 outils.
+
+**Plusieurs assistants sur le même document — 10/12/2026** (Patrick : « Comment gères-tu les accès
+concurrents par 2 ou 3 agents simultanément sur un document ») :
+- pas de verrou : chaque écriture se fait dans un `NSFileCoordinator` en écriture, sur le texte
+  relu à cet instant. Des passages différents passent tous ; le même `old_text` : le premier passe,
+  le second est refusé (« ne se trouve pas ») ; un remplacement entier exige l'`etag` ;
+- l'éditeur ouvert : les retours d'écriture pouvaient revenir dans le désordre et ramener un texte
+  plus ancien. Chaque écriture prend un numéro pendant que le fichier est tenu (`OrdreEcritures`) ;
+  l'éditeur écarte une reprise plus ancienne que la dernière vue ;
+- la signature : le serveur reconnaissait l'assistant à son User-Agent (sinon le dernier branché),
+  deux clients pareils se confondaient. Il donne maintenant un `Mcp-Session-Id` à chaque
+  `initialize` et signe les révisions par session ; sans elle, le User-Agent comme avant.
+Vu au simulateur Duo : trois clients × 6 insertions, 5 fois, l'éditeur toujours sur le texte du
+disque ; deux clients sur le même passage, un seul écrit et c'est lui qui signe ; 50 révisions sur
+50 bien signées. Le désordre lui-même n'a pas été reproduit (fenêtre trop étroite).
+
 **À faire avant la sortie** : le site (page MCP, confidentialité) dit « lecture seule » ; à
 réécrire, sur « publie ».
 

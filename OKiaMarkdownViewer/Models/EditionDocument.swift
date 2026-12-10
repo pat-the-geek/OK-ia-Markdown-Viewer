@@ -453,6 +453,76 @@ final class SessionEdition: ObservableObject {
     /// Quelques secondes après la dernière frappe.
     static let delaiEnregistrement: Duration = .seconds(2)
 
+    // MARK: L'Atelier (1.7, 1 sexies)
+
+    /// Une écriture de l'assistant reprise dans l'éditeur : qui, quand, et le passage touché dans
+    /// `corps` (unités UTF-16, images repliées), pour le montrer.
+    struct EcritureAssistant: Equatable {
+        let auteur: String?
+        let plage: NSRange
+        let revision: Int
+        let date: Date
+    }
+    @Published private(set) var ecritureAssistant: EcritureAssistant?
+    /// Le numéro (`OrdreEcritures`) de la dernière écriture d'assistant vue par cet éditeur.
+    private var dernierNumeroAssistant = 0
+
+    /// Les éditeurs ouverts : une écriture de l'assistant par MCP trouve le sien.
+    private static let ouvertes = NSHashTable<SessionEdition>.weakObjects()
+
+    /// Tous les éditeurs ouverts (une fenêtre chacun sur Mac).
+    static var toutes: [SessionEdition] { ouvertes.allObjects }
+
+    /// La vue de texte de l'éditeur : la sélection et le curseur, pour `mdviewer_editor_state`.
+    weak var vueTexte: UITextView?
+
+    static func ouverte(pour u: URL) -> SessionEdition? {
+        let p = u.cheminSansDisque
+        return ouvertes.allObjects.first { $0.url.cheminSansDisque == p }
+    }
+
+    /// L'assistant vient d'écrire ce fichier (`texte`, sans le bloc des annotations ; `numero`, son
+    /// rang parmi les écritures). L'éditeur le reprend s'il n'a rien de neuf et si aucune écriture
+    /// plus récente n'est déjà passée ; sinon (une frappe pendant l'écriture), l'enregistrement
+    /// suivant tombera sur le conflit habituel, où l'on choisit.
+    func reprendreEcritureAssistant(_ texte: String, numero: Int, auteur: String?) {
+        // Une écriture plus récente est déjà passée (ou a été vue pendant une frappe) : celle-ci est
+        // dépassée, la reprendre ramènerait l'éditeur en arrière.
+        guard numero > dernierNumeroAssistant else { return }
+        dernierNumeroAssistant = numero
+        guard etat == .aJour, texte != dernierConnu else { return }
+        let avant = corps
+        recharger(texte)
+        ecritureAssistant = EcritureAssistant(auteur: auteur, plage: Self.ecart(avant, corps), revision: revision, date: Date())
+    }
+
+    /// Le nom de l'assistant pour le bandeau : sans la version que le journal garde
+    /// (« claude-code 2.1 » → « Claude Code », « codex-mcp-client 0.5 » → « Codex »).
+    nonisolated static func nomCourt(_ auteur: String) -> String {
+        var mots = auteur.split(separator: " ").map(String.init)
+        if mots.count > 1, let d = mots.last?.first, d.isNumber || d == "v" && mots.last!.dropFirst().first?.isNumber == true {
+            mots.removeLast()
+        }
+        let nom = mots.joined(separator: " ")
+        let p = nom.lowercased().replacingOccurrences(of: "-", with: " ")
+        if p.contains("codex") { return "Codex" }
+        if p.contains("claude code") { return "Claude Code" }
+        if p.hasPrefix("claude") { return "Claude" }
+        if p.contains("visual studio code") || p == "vscode" { return "VS Code" }
+        if p.contains("copilot") { return "GitHub Copilot" }
+        return nom
+    }
+
+    /// Le passage de `apres` qui diffère de `avant` : entre le début commun et la fin commune.
+    nonisolated static func ecart(_ avant: String, _ apres: String) -> NSRange {
+        let a = Array(avant.utf16), b = Array(apres.utf16)
+        var debut = 0
+        while debut < a.count, debut < b.count, a[debut] == b[debut] { debut += 1 }
+        var fin = 0
+        while fin < a.count - debut, fin < b.count - debut, a[a.count - 1 - fin] == b[b.count - 1 - fin] { fin += 1 }
+        return NSRange(location: debut, length: max(0, b.count - debut - fin))
+    }
+
     init(document d: MarkdownDocument) {
         url = d.sourceURL!
         nom = d.filename
@@ -464,6 +534,7 @@ final class SessionEdition: ObservableObject {
         texteOuverture = d.text
         cleAnnotations = IdentiteDocument(d).cle
         apercu = d
+        Self.ouvertes.add(self)
         // L'historique garde le texte tel qu'il était à l'ouverture.
         let u = url, texte = d.text
         Task.detached(priority: .utility) { HistoriqueEdition.garder(texte, pour: u, sorte: .ouverture) }

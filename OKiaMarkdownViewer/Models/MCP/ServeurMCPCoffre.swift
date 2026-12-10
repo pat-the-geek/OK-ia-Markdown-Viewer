@@ -76,6 +76,11 @@ final class ServeurMCPCoffre: ObservableObject {
         var agent: String?
     }
     @Published private(set) var clientsAssistants: [ClientAssistant] = []
+    /// 1.7 (Atelier) — la session MCP de chaque assistant (`Mcp-Session-Id`, donnée à son
+    /// `initialize`) : son nom et sa version. Deux clients au même User-Agent (deux Claude Code, deux
+    /// ponts `mcp-remote`) ne se confondent plus dans les révisions. Un client qui ne la renvoie pas
+    /// retombe sur le User-Agent.
+    private var sessionsAssistants: [String: (nom: String, version: String?, debut: Date)] = [:]
     /// Un assistant est connecté s'il a fait une requête dans les cinq minutes : il ne parle que
     /// quand on lui pose une question.
     static let delaiAssistantConnecte: TimeInterval = 300
@@ -292,8 +297,9 @@ final class ServeurMCPCoffre: ObservableObject {
 
     /// Le nom de qui écrit : l'appareil relié, ou l'assistant reconnu à son User-Agent (sinon le
     /// dernier branché), avec sa version.
-    private func auteurEcriture(_ qui: Porteur?, agent: String?) -> String {
+    private func auteurEcriture(_ qui: Porteur?, agent: String?, session: String?) -> String {
         if case .appareil(let a)? = qui { return a.nom }
+        if let session, let s = sessionsAssistants[session] { return s.version.map { s.nom + " " + $0 } ?? s.nom }
         let c = agent.flatMap { a in clientsAssistants.first { $0.agent == a } } ?? clientsAssistants.first
         guard let c else { return tr("Un assistant") }
         return c.version.map { c.nom + " " + $0 } ?? c.nom
@@ -382,10 +388,22 @@ final class ServeurMCPCoffre: ObservableObject {
             return
         }
         // 1.6 (build 238) : les clients du jeton des assistants, avec leur version.
+        var enPlus: [String: String] = [:]
         if case .assistant? = qui {
             var info: [String: MCP.Valeur]?
             if requete.methode == "initialize", case .objet(let o)? = requete.parametres["clientInfo"] { info = o }
             noterAssistant(initialise: info, agent: http.entetes["user-agent"])
+            if let info, let nom = info["name"]?.texteOuNil, !nom.isEmpty {
+                let titre = info["title"]?.texteOuNil
+                let id = UUID().uuidString.lowercased()
+                if sessionsAssistants.count >= 64,
+                   let vieille = sessionsAssistants.min(by: { $0.value.debut < $1.value.debut })?.key {
+                    sessionsAssistants[vieille] = nil
+                }
+                sessionsAssistants[id] = (String((titre?.isEmpty == false ? titre! : nom).prefix(60)),
+                                          info["version"]?.texteOuNil.map { String($0.prefix(30)) }, Date())
+                enPlus["Mcp-Session-Id"] = id
+            }
         }
         let reponse: MCP.Reponse
         switch requete.methode {
@@ -433,7 +451,7 @@ final class ServeurMCPCoffre: ObservableObject {
             }
             // 1.7 : qui écrit — l'appareil relié, ou l'assistant tel qu'il s'est présenté. Il suit la
             // version gardée dans l'historique, et le journal des opérations.
-            let auteur = auteurEcriture(qui, agent: http.entetes["user-agent"])
+            let auteur = auteurEcriture(qui, agent: http.entetes["user-agent"], session: http.entetes["mcp-session-id"])
             let (resultat, document) = await AuteurEcriture.$nom.withValue(auteur) {
                 pourAppareil
                     ? await OutilsAppareils.executer(nom, arguments)
@@ -497,7 +515,7 @@ final class ServeurMCPCoffre: ObservableObject {
         default:
             reponse = .echec(requete.id, MCP.Code.methodeInconnue, "Méthode inconnue : \(requete.methode)")
         }
-        await repondre(conn, 200, reponse.serialiser())
+        await repondre(conn, 200, reponse.serialiser(), entetes: enPlus)
     }
 
     static var versionApp: String {
@@ -532,12 +550,13 @@ final class ServeurMCPCoffre: ObservableObject {
         }
     }
 
-    private func repondre(_ conn: NWConnection, _ statut: Int, _ corps: Data) async {
+    private func repondre(_ conn: NWConnection, _ statut: Int, _ corps: Data, entetes enPlus: [String: String] = [:]) async {
         let libelle = [200: "OK", 202: "Accepted", 400: "Bad Request", 403: "Forbidden",
                        404: "Not Found", 405: "Method Not Allowed"][statut] ?? "OK"
         var entetes = "HTTP/1.1 \(statut) \(libelle)\r\n"
         entetes += "Content-Type: application/json; charset=utf-8\r\n"
         entetes += "Content-Length: \(corps.count)\r\n"
+        for (cle, valeur) in enPlus { entetes += "\(cle): \(valeur)\r\n" }
         entetes += "Connection: close\r\n\r\n"
         var paquet = Data(entetes.utf8)
         paquet.append(corps)

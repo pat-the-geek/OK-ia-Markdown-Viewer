@@ -78,6 +78,8 @@ struct EditeurDocumentView: View {
     }
     @State private var diagrammeChoisi: String?
     @State private var optionRequise = false
+    /// 1.7 (Atelier) : « Claude écrit dans ce document », quelques secondes après chaque écriture.
+    @State private var bandeauAssistant: String?
     /// « Retoucher la sélection » (option Analytic) : la proposition, avant / après.
     @State private var retouche: DemandeRetouche?
     @State private var erreurRetouche: String?
@@ -233,6 +235,26 @@ struct EditeurDocumentView: View {
                         .allowsHitTesting(false)
                 }
                 .frame(width: g.size.width, height: g.size.height, alignment: .topLeading)
+                .overlay(alignment: .top) {
+                    if let bandeauAssistant {
+                        Label(bandeauAssistant, systemImage: "sparkles")
+                            .font(.footnote.weight(.semibold))
+                            .padding(.horizontal, 12).padding(.vertical, 6)
+                            .background(.regularMaterial, in: Capsule())
+                            .overlay(Capsule().strokeBorder(Color(red: 0xE8 / 255, green: 0x97 / 255, blue: 0x2E / 255), lineWidth: 1))
+                            .padding(.top, 8)
+                            .transition(.move(edge: .top).combined(with: .opacity))
+                            .allowsHitTesting(false)
+                    }
+                }
+                .animation(.easeInOut(duration: 0.25), value: bandeauAssistant)
+                .task(id: session.ecritureAssistant?.revision) {
+                    guard let e = session.ecritureAssistant, Date().timeIntervalSince(e.date) < 5 else { return }
+                    bandeauAssistant = e.auteur.map { tr("%@ écrit dans ce document", SessionEdition.nomCourt($0)) } ?? tr("Un assistant écrit dans ce document")
+                    try? await Task.sleep(for: .seconds(4))
+                    guard !Task.isCancelled else { return }
+                    bandeauAssistant = nil
+                }
                 // Entre les deux parties (la charnière du Duo) : leur jour ou nuit s'ils sont d'accord.
                 .background {
                     Color(uiColor: .systemBackground).ignoresSafeArea()
@@ -2656,6 +2678,7 @@ struct EditeurTexte: UIViewRepresentable {
         tv.typingAttributes = Surligneur.base
         controleur.vue = tv
         controleur.synchro.texte = tv
+        session.vueTexte = tv
         controleur.surChangement = { [weak tv, weak coordinator = context.coordinator] in
             guard let tv else { return }
             coordinator?.apresChangement(tv)
@@ -2688,9 +2711,43 @@ struct EditeurTexte: UIViewRepresentable {
         // Le texte vient d'ailleurs (« Prendre l'autre ») : on le relit.
         if context.coordinator.revision != session.revision {
             context.coordinator.revision = session.revision
+            let selection = tv.selectedRange, defilement = tv.contentOffset
+            let avant = (tv.text as NSString).length
             tv.text = session.corps
             Surligneur.colorer(tv.textStorage, dans: NSRange(location: 0, length: tv.textStorage.length))
             tv.typingAttributes = Surligneur.base
+            // Le curseur reste où l'utilisateur l'avait, décalé si le texte a changé avant lui.
+            let n = (tv.text as NSString).length
+            var place = selection.location
+            if let e = session.ecritureAssistant, e.revision == session.revision, place >= e.plage.location {
+                place = max(e.plage.location, place + n - avant)
+            }
+            tv.selectedRange = NSRange(location: min(max(0, place), n), length: 0)
+            // 1.7 (Atelier) : l'assistant vient d'écrire — le passage touché en vue, éclairé un
+            // instant ; sinon, on reste où l'on était.
+            if let e = session.ecritureAssistant, e.revision == session.revision {
+                Self.montrer(e.plage, dans: tv)
+            } else {
+                tv.setContentOffset(defilement, animated: false)
+            }
+        }
+    }
+
+    /// Fait défiler jusqu'au passage écrit par l'assistant et l'éclaire en orange, puis l'éclairage
+    /// s'efface ; le curseur de l'utilisateur ne bouge pas. Un passage vide (un retrait) : sa place
+    /// seulement.
+    static func montrer(_ plage: NSRange, dans tv: UITextView) {
+        let n = tv.textStorage.length
+        let p = NSRange(location: min(plage.location, n), length: min(plage.length, n - min(plage.location, n)))
+        DispatchQueue.main.async { tv.scrollRangeToVisible(p) }
+        guard p.length > 0 else { return }
+        let orange = UIColor(red: 0xE8 / 255, green: 0x97 / 255, blue: 0x2E / 255, alpha: 0.3)
+        tv.textStorage.addAttribute(.backgroundColor, value: orange, range: p)
+        let texte = tv.text
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak tv] in
+            guard let tv, tv.text == texte else { return }
+            // Recoloré, pas seulement effacé : les blocs de code gardent leur fond.
+            Surligneur.colorer(tv.textStorage, dans: (tv.text as NSString).paragraphRange(for: p))
         }
     }
 

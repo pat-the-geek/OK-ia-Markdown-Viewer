@@ -23,6 +23,18 @@ import Foundation
 /// Le texte d'avant chaque modification est gardé dans l'historique des versions de md Viewer ; les
 /// annotations restent ; un remplacement entier exige l'`etag` lu (le document n'a pas changé
 /// depuis) et ne peut pas effacer les images intégrées ; rien n'est effacé pour de bon.
+/// L'ordre des écritures des assistants, tous documents confondus : un numéro pris pendant que le
+/// fichier est tenu par la coordination.
+enum OrdreEcritures {
+    nonisolated(unsafe) private static var dernier = 0
+    private static let verrou = NSLock()
+    nonisolated static func suivant() -> Int {
+        verrou.lock(); defer { verrou.unlock() }
+        dernier += 1
+        return dernier
+    }
+}
+
 @MainActor
 enum OutilsMCPCoffre {
 
@@ -34,7 +46,10 @@ enum OutilsMCPCoffre {
         (`can_edit_documents`). Préférer old_text / new_text à un remplacement entier. Pour ajouter \
         à un document existant : mdviewer_insert_markdown (du texte) et mdviewer_insert_mermaid (un \
         diagramme, validé par Mermaid avant d'entrer), à la fin d'une section, après un passage, ou en \
-        fin de document ; construire un long document section par section.
+        fin de document ; construire un long document section par section. Pour que l'utilisateur voie \
+        le document se construire : mdviewer_open_document l'ouvre dans l'éditeur de md Viewer, où \
+        chaque écriture arrive en direct ; mdviewer_editor_state dit ce qui y est ouvert, la sélection \
+        et le paragraphe du curseur (« ici », « ce paragraphe », « la sélection »).
 
         Commencer par mdviewer_vault_info, puis mdviewer_search ou mdviewer_list_documents. Lire un long \
         document par sections : mdviewer_get_outline, puis mdviewer_get_document avec `section`.
@@ -179,7 +194,7 @@ enum OutilsMCPCoffre {
                   proprietes: ["name": .texte("Le nom de l'entité."),
                                "qid": .texte("Ou son identifiant Wikidata (Q…).")]),
 
-    ] + outilsInsertion
+    ] + outilsInsertion + outilsEditeur
 
     /// Exécute un outil ; rend le résultat MCP et le document lu (pour le journal).
     static func executer(_ nom: String, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
@@ -221,6 +236,8 @@ enum OutilsMCPCoffre {
         case "mdviewer_delete_document": return await supprimerDocument(vault, a)
         case "mdviewer_insert_markdown": return await insererMarkdown(vault, a)
         case "mdviewer_insert_mermaid": return await insererMermaid(vault, a)
+        case "mdviewer_editor_state": return (etatEditeur(), nil)
+        case "mdviewer_open_document": return await ouvrirDansEditeur(vault, a)
         case "mdviewer_list_annotations":
             // Un seul document demandé, et trouvé : il entre au journal.
             let chemin = a["path"]?.texteOuNil
@@ -434,7 +451,29 @@ enum OutilsMCPCoffre {
     static func ecrireDocument(racine: URL, chemin c: String, etag: String?, revision: RevisionsDocument.Nouvelle,
                                        transformer: @escaping @Sendable (String) -> Result<String, Refus>) async -> Result<[String: Any], Refus> {
         let auteur = AuteurEcriture.nom
-        return await Task.detached(priority: .userInitiated) { () -> Result<[String: Any], Refus> in
+        // 1.7 (Atelier) — le document est ouvert dans l'éditeur : ce qui vient d'y être tapé
+        // s'enregistre d'abord (l'`etag` de l'assistant le voit), puis l'éditeur reprend le texte
+        // écrit, en direct, le passage touché en vue.
+        let ouverte = SessionEdition.ouverte(pour: racine.appendingPathComponent(c))
+        if let ouverte { await ouverte.enregistrer() }
+        let ecrit = await Task.detached(priority: .userInitiated) { () -> (Result<[String: Any], Refus>, (String, Int)?) in
+            var texteEcrit: (String, Int)?
+            let r = ecrireSurDisque(racine: racine, chemin: c, etag: etag, revision: revision, auteur: auteur,
+                                    transformer: transformer) { texteEcrit = ($0, $1) }
+            return (r, texteEcrit)
+        }.value
+        // Deux assistants presque ensemble : les fichiers s'écrivent dans l'ordre (coordination),
+        // mais leurs retours peuvent revenir dans le désordre ; le numéro d'ordre écarte le plus ancien.
+        if let ouverte, let (texte, numero) = ecrit.1 {
+            ouverte.reprendreEcritureAssistant(texte, numero: numero, auteur: auteur)
+        }
+        return ecrit.0
+    }
+
+    nonisolated private static func ecrireSurDisque(racine: URL, chemin c: String, etag: String?, revision: RevisionsDocument.Nouvelle,
+                                                    auteur: String?, transformer: (String) -> Result<String, Refus>,
+                                                    ecrit: (String, Int) -> Void) -> Result<[String: Any], Refus> {
+        do {
             let acces = racine.startAccessingSecurityScopedResource()
             defer { if acces { racine.stopAccessingSecurityScopedResource() } }
             let url = racine.appendingPathComponent(c)
@@ -463,12 +502,14 @@ enum OutilsMCPCoffre {
                 do { try complet.write(to: cible, atomically: true, encoding: .utf8) } catch {
                     resultat = .failure(Refus(message: "Le document n'a pas pu être écrit : \(error.localizedDescription)")); return
                 }
+                // Numéroté pendant que le fichier est tenu : l'ordre des numéros est celui des écritures.
+                ecrit(texte, OrdreEcritures.suivant())
                 resultat = .success(["path": c, "changed": true, "etag": HistoriqueEdition.empreinte(texte),
                                      "chars": texte.count])
             }
             if let erreur { return .failure(Refus(message: erreur.localizedDescription)) }
             return resultat
-        }.value
+        }
     }
 
     private static func supprimerDocument(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
