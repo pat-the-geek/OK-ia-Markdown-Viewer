@@ -23,7 +23,8 @@ extension OutilsMCPCoffre {
                                "after_section": .texte("Insérer à la fin de cette section (titre ou numéro)."),
                                "after_text": .texte("Ou après le paragraphe qui contient ce passage exact."),
                                "position": .texte("Ou start (sous le titre du document) ou end (par défaut)."),
-                               "etag": .texte("Facultatif : l'`etag` rendu par mdviewer_get_document ; refusé si le document a changé depuis.")],
+                               "etag": .texte("Facultatif : l'`etag` rendu par mdviewer_get_document ; refusé si le document a changé depuis."),
+                               "reason": .texte(raisonDescription)],
                   requis: ["path", "markdown"], ecrit: true, idempotent: false),
         MCP.Outil("mdviewer_insert_mermaid", "Insérer un diagramme Mermaid dans un document",
                   "Insère un diagramme Mermaid écrit par l'assistant (organigramme, séquence, Gantt, frise, carte mentale, xychart, pie, quadrantChart, sankey…) dans un document du coffre, en bloc ```mermaid, si md Viewer l'autorise (can_edit_documents dans mdviewer_vault_info). Le code est validé par Mermaid avant d'entrer, avec les réparations du lecteur de md Viewer (étiquettes de xychart sans guillemets, noms accentués d'un sankey). En cas d'erreur, rien n'est écrit et l'outil rend le message de Mermaid : corriger et renvoyer. Où : comme mdviewer_insert_markdown (`after_section`, `after_text`, `position`). Les chiffres d'un diagramme doivent venir d'une source que l'assistant cite. Rend le nouvel `etag`.",
@@ -33,7 +34,8 @@ extension OutilsMCPCoffre {
                                "after_section": .texte("Insérer à la fin de cette section (titre ou numéro)."),
                                "after_text": .texte("Ou après le paragraphe qui contient ce passage exact."),
                                "position": .texte("Ou start (sous le titre du document) ou end (par défaut)."),
-                               "etag": .texte("Facultatif : l'`etag` rendu par mdviewer_get_document.")],
+                               "etag": .texte("Facultatif : l'`etag` rendu par mdviewer_get_document."),
+                               "reason": .texte(raisonDescription)],
                   requis: ["path", "code"], ecrit: true, idempotent: false),
     ]
 
@@ -114,7 +116,9 @@ extension OutilsMCPCoffre {
         let etag = a["etag"]?.texteOuNil.flatMap { $0.isEmpty ? nil : $0 }
         let ajout = bloc
         let plafond = tailleMaxAjout
-        let r2 = await ecrireDocument(racine: racine, chemin: c, etag: etag) { actuel in
+        let revision = RevisionsDocument.Nouvelle(qui: .assistant, nom: AuteurEcriture.nom, geste: .ajout,
+                                                  raison: a["reason"]?.texteOuNil, passages: true)
+        let r2 = await ecrireDocument(racine: racine, chemin: c, etag: etag, revision: revision) { actuel in
             guard actuel.utf8.count + ajout.utf8.count <= plafond else {
                 return .failure(Refus(message: "Le document dépasserait 5 Mo : rien n'a été inséré."))
             }

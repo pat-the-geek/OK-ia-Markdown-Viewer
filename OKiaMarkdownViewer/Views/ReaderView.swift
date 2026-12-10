@@ -152,6 +152,9 @@ struct ReaderView: View {
     /// 1.6 : l'écoute du document (`LecteurVocal`).
     @StateObject private var ecoute = LecteurVocal()
     @State private var detailsChangements = false
+    /// 1.7 : les révisions inscrites dans le fichier (`RevisionsDocument`), et leur liste.
+    @State private var revisionsDoc: (journal: RevisionsDocument.Journal, date: Date?)?
+    @State private var afficheRevisions = false
     /// La langue du document, devinée dès le rendu. Elle sert à griser la langue d'arrivée
     /// qui n'aurait rien à traduire, et à annoncer d'où l'on part.
     @State private var langueDetectee: String?
@@ -595,6 +598,16 @@ struct ReaderView: View {
         }
         // 1.6 : le petit lecteur de l'écoute, en bas, tant qu'elle n'est pas arrêtée.
         .overlay(alignment: .bottom) { barreEcoute }
+        // 1.7 : les révisions du fichier, pour le bouton « Révisions ».
+        .task(id: document.id) { await chargerRevisions() }
+        .sheet(isPresented: $afficheRevisions) {
+            if let r = revisionsDoc, let url = document.sourceURL {
+                RevisionsView(url: url, journal: r.journal, actuel: document.text, dateFichier: r.date) { texte in
+                    if let texte { store.document = MarkdownDocument(filename: document.filename, text: texte, sourceURL: url) }
+                    else { revisionsDoc = nil }
+                }
+            }
+        }
         // 1.6 : à l'ouverture, ce document comparé à la version lue la dernière fois (option Analytic).
         .task(id: document.id) {
             // Un autre document : l'écoute du précédent s'arrête (sa position est gardée).
@@ -1422,6 +1435,7 @@ struct ReaderView: View {
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
                 boutonModifier
+                boutonRevisions
                 boutonPartage
                 boutonOuvrir
             }
@@ -1436,7 +1450,8 @@ struct ReaderView: View {
     /// Ce que la barre peut laisser au titre : maison et commandes en prennent environ 920 points
     /// (820 avant le bouton d’écoute, 870 avant « Modifier », 1.7). Sur iPad tenu droit, un titre trop large faisait tomber le
     /// groupe du bouton Aa — et avec lui la taille du texte et le livre (Patrick).
-    private var largeurTitre: CGFloat { min(360, max(0, tailleEcran.width - 920)) }
+    /// « Révisions » (1.7), quand le document en a, en prend 50 de plus.
+    private var largeurTitre: CGFloat { min(360, max(0, tailleEcran.width - 920 - (revisionsDoc != nil ? 50 : 0))) }
 
     // MARK: Les commandes
 
@@ -1585,6 +1600,25 @@ struct ReaderView: View {
         }
         .teinteBarre()
         .accessibilityLabel(tr("Annoter"))
+    }
+
+    /// 1.7 : les révisions du document, quand il en a.
+    private var boutonRevisions: AnyView { AnyView(boutonRevisionsContenu) }
+    @ViewBuilder private var boutonRevisionsContenu: some View {
+        if revisionsDoc != nil {
+            Button { afficheRevisions = true } label: { Label(tr("Révisions"), systemImage: "clock.arrow.circlepath") }
+                .teinteBarre()
+                .accessibilityLabel(tr("Révisions"))
+        }
+    }
+
+    private func chargerRevisions() async {
+        revisionsDoc = nil
+        guard EditionDocument.modifiable(document), let u = document.sourceURL else { return }
+        let racine = VaultStore.partage.resolveFolder()
+        let lu = await Task.detached(priority: .utility) { RevisionsFichier.lire(u, racine: racine) }.value
+        guard !Task.isCancelled, let j = lu.journal, !j.revisions.isEmpty else { return }
+        revisionsDoc = (j, lu.date)
     }
 
     /// 1.7 : écrire le document — pour tous, dans un fichier Markdown où l'app peut écrire.
@@ -1858,6 +1892,9 @@ struct ReaderView: View {
                 Button { modifier() } label: { Label(tr("Modifier"), systemImage: "square.and.pencil") }
             } else if EditionDocument.copiable(document) {
                 Button { modifierUneCopie() } label: { Label(tr("Modifier une copie"), systemImage: "square.and.pencil") }
+            }
+            if revisionsDoc != nil {
+                Button { afficheRevisions = true } label: { Label(tr("Révisions"), systemImage: "clock.arrow.circlepath") }
             }
             // 1.6 : l'écoute du document.
             Button { if ecoute.etat == .arret { ecouter() } else { ecoute.arreter() } } label: {

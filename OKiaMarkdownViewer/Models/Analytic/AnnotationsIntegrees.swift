@@ -29,7 +29,10 @@ enum AnnotationsIntegrees {
     private static let expression = try? NSRegularExpression(pattern: motif)
 
     /// Le texte sans son bloc, et le bloc (nil s'il n'y en a pas, ou s'il ne se lit pas).
+    /// 1.7 : sans le journal des révisions non plus (`RevisionsDocument`) — ce qu'on lit d'un document
+    /// n'en contient aucun des deux blocs.
     static func separer(_ texte: String) -> (texte: String, bloc: Bloc?) {
+        let texte = RevisionsDocument.sans(texte)
         guard texte.contains(entete), let re = expression else { return (texte, nil) }
         let tout = NSRange(texte.startIndex..., in: texte)
         var bloc: Bloc?
@@ -77,10 +80,30 @@ enum AnnotationsIntegrees {
 
     /// `texte` — un fichier entier que l'app réécrit (une note de l'orateur, une diapositive
     /// masquée), donc sans bloc — avec le bloc que le fichier a déjà, pour ne pas le perdre.
-    static func reporter(_ texte: String, depuis url: URL) -> String {
-        guard let d = try? Data(contentsOf: url), let actuel = String(data: d, encoding: .utf8),
-              let b = brut(actuel) else { return texte }
-        return joindre(sans(texte), b)
+    /// 1.7 : et son journal des révisions, où `revision` s'inscrit (`RevisionsDocument.noter`).
+    static func reporter(_ texte: String, depuis url: URL, revision: RevisionsDocument.Nouvelle? = nil) -> String {
+        guard let d = try? Data(contentsOf: url), let actuel = String(data: d, encoding: .utf8) else { return texte }
+        let reste = sans(texte)
+        var journal = RevisionsDocument.brut(actuel)
+        if let revision {
+            let ancien = RevisionsDocument.lire(actuel)
+            let date = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date
+            if let j = RevisionsDocument.noter(revision, dans: ancien, avant: sans(actuel), apres: reste, dateFichier: date) {
+                journal = RevisionsDocument.texteDuBloc(j) ?? journal
+            }
+        }
+        let b = brut(actuel)
+        guard journal != nil || b != nil else { return texte }
+        var r = reste
+        if let journal { r = joindre(r, journal) }
+        if let b { r = joindre(r, b) }
+        return r
+    }
+
+    /// `reste` (sans bloc) suivi du journal des révisions qu'a `texte`, s'il en a un.
+    private static func avecRevisions(_ reste: String, de texte: String) -> String {
+        guard let j = RevisionsDocument.brut(texte) else { return reste }
+        return joindre(reste, j)
     }
 
     /// 1.6, le Mac fournisseur : le bloc qu'un appareil relié envoie, relu (un bloc qui ne se lit
@@ -94,7 +117,7 @@ enum AnnotationsIntegrees {
 
     /// `texte` avec ce bloc à la place du sien ; sans annotations, le texte seul.
     static func remplacer(_ texte: String, par bloc: Bloc) -> String? {
-        let reste = sans(texte)
+        let reste = avecRevisions(sans(texte), de: texte)
         if bloc.annotations.isEmpty { return reste }
         guard let b = texteDuBloc(bloc) else { return nil }
         return joindre(reste, b)
@@ -133,9 +156,10 @@ enum AnnotationsIntegrees {
                 // Un fichier qui ne se lit pas en UTF-8 garde son encodage : on n'y touche pas.
                 guard let donnees = try? Data(contentsOf: cible), let texte = String(data: donnees, encoding: .utf8),
                       IdentiteDocument.cle(fichier: u, octets: donnees) == cle else { return }
-                let (reste, ancien) = separer(texte)
+                let (sansBlocs, ancien) = separer(texte)
                 if ancien == nil && annotations.isEmpty { return }
                 if let ancien, ancien.annotations == nouveau.annotations { return }
+                let reste = avecRevisions(sansBlocs, de: texte)
                 let ecrit = annotations.isEmpty ? reste : joindre(reste, texteBloc)
                 try? ecrit.write(to: cible, atomically: true, encoding: .utf8)
             }

@@ -436,7 +436,9 @@ enum OutilsAppareils {
                         HistoriqueEdition.garderSiEcart(actuel, pour: url, sorte: .appareil, auteur: auteur)
                     }
                 }
-                let avecBloc = AnnotationsIntegrees.reporter(texte, depuis: cible)
+                // 1.7 : une séance d'écriture de l'appareil, dans les révisions du document.
+                let revision = RevisionsDocument.Nouvelle(qui: .appareil, nom: auteur, geste: .ecriture)
+                let avecBloc = AnnotationsIntegrees.reporter(texte, depuis: cible, revision: revision)
                 do { try avecBloc.write(to: cible, atomically: true, encoding: .utf8) } catch { resultat["reason"] = "write"; return }
                 resultat["written"] = true
             }

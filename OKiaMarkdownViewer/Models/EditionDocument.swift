@@ -441,6 +441,9 @@ final class SessionEdition: ObservableObject {
     /// 1.7 : le texte du fichier à l'ouverture de l'éditeur — « Annuler les modifications depuis
     /// l'ouverture » y revient.
     let texteOuverture: String
+    /// 1.7 : la séance d'écriture — une seule révision du document, qui s'allonge à chaque
+    /// enregistrement (`RevisionsDocument`).
+    private let seance = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(10)).lowercased()
     /// Quand une version a été gardée pour la dernière fois dans l'historique (`HistoriqueEdition`).
     private var derniereVersion = Date()
     private var minuterie: Task<Void, Never>?
@@ -595,8 +598,16 @@ final class SessionEdition: ObservableObject {
     private func ecrire(_ texte: String, attendu: String?) async {
         let u = url
         let racine = VaultStore.partage.resolveFolder()
+        // 1.7 : la séance, dans les révisions du document — sauf la copie d'un document du Mac : le
+        // Mac l'inscrit lui-même, au nom de cet appareil.
+        var revision: RevisionsDocument.Nouvelle?
+        if ClientMac.idDuCache(u) == nil {
+            let e = RevisionsDocument.ecart(texteOuverture, texte)
+            revision = RevisionsDocument.Nouvelle(qui: .vous, nom: Self.typeAppareil, geste: .ecriture, seance: seance,
+                                                  ajouteesSeance: e?.ajoutees ?? 0, retireesSeance: e?.retirees ?? 0)
+        }
         let resultat: Result<String?, Error> = await Task.detached(priority: .userInitiated) {
-            Self.ecrireSurDisque(texte, dans: u, racine: racine, attendu: attendu)
+            Self.ecrireSurDisque(texte, dans: u, racine: racine, attendu: attendu, revision: revision)
         }.value
         switch resultat {
         case .failure(let e):
@@ -633,7 +644,17 @@ final class SessionEdition: ObservableObject {
 
     /// Écrit `texte` à la place du fichier, son bloc d'annotations gardé — sauf si le fichier ne
     /// contient plus `attendu` : rend alors le texte qu'il contient (le conflit). nil : écrit.
-    nonisolated private static func ecrireSurDisque(_ texte: String, dans u: URL, racine: URL?, attendu: String?) -> Result<String?, Error> {
+    /// 1.7 : « vous », dans les révisions — le type d'appareil, jamais son nom.
+    static var typeAppareil: String {
+        #if targetEnvironment(macCatalyst)
+        "Mac"
+        #else
+        UIDevice.current.userInterfaceIdiom == .pad ? "iPad" : "iPhone"
+        #endif
+    }
+
+    nonisolated private static func ecrireSurDisque(_ texte: String, dans u: URL, racine: URL?, attendu: String?,
+                                                    revision: RevisionsDocument.Nouvelle? = nil) -> Result<String?, Error> {
         let fichier = u.startAccessingSecurityScopedResource()
         let coffre = racine.flatMap { r in
             u.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
@@ -652,7 +673,7 @@ final class SessionEdition: ObservableObject {
                     return
                 }
             }
-            let avecBloc = AnnotationsIntegrees.reporter(texte, depuis: cible)
+            let avecBloc = AnnotationsIntegrees.reporter(texte, depuis: cible, revision: revision)
             do { try avecBloc.write(to: cible, atomically: true, encoding: .utf8) } catch { resultat = .failure(error) }
         }
         if let erreur { return .failure(erreur) }

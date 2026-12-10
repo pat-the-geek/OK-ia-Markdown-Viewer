@@ -1219,6 +1219,56 @@ annotations gardées, journal « Texte inséré » / « Diagramme inséré » en
   introuvable, passage en quatre exemplaires, `etag` périmé. Document relu dans le lecteur : les
   diagrammes se dessinent. **Pas essayé** : sur le Mac (iMac), où vit le vrai serveur.
 
+**Les révisions du document, dans le fichier** (Patrick, 10/12/2026 : « Est-ce qu'on pourrait
+intégrer dans une zone cachée du document toutes les informations ? », puis « une fois qu'on est sur
+le document, on pourrait voir toutes les révisions, date, heure et qui les a faites », « écris le
+plan et ensuite code-le ») :
+- **Le journal caché** : un commentaire HTML en fin de fichier, `<!-- md-viewer-revisions … -->`,
+  juste avant celui des annotations et sur le même modèle (`RevisionsDocument`). Invisible au rendu,
+  gardé par tout éditeur Markdown, retiré du texte dès la lecture (`AnnotationsIntegrees.separer`,
+  donc ni le lecteur, ni l'éditeur, ni l'analyse, ni la recherche, ni les assistants par MCP, ni les
+  exports ne le voient), hors de l'empreinte du document (les annotations gardent leur clé). Chaque
+  écriture de l'app le reporte (`AnnotationsIntegrees.reporter`), comme le bloc des annotations.
+- **Une révision** : quand (début et fin d'une séance), qui (`assistant` avec son nom tel qu'il se
+  présente, `vous` avec le type d'appareil — iPhone, iPad, Mac —, `appareil` relié avec le nom
+  donné en le reliant, `externe`), le geste (retouche, ajout, remplacement entier, écriture,
+  annulation), la section touchée (le titre au-dessus du changement), le nombre de lignes ajoutées
+  et retirées, et pour un assistant le passage d'avant et celui d'après (2 000 caractères chacun au
+  plus, jamais une image `data:`) avec sa raison (`reason`, nouveau paramètre facultatif de
+  `mdviewer_update_document`, `_insert_markdown`, `_insert_mermaid`). Jamais un nom de personne.
+- **Les séances** : dans l'éditeur, une révision par séance (de l'ouverture de l'éditeur à sa
+  fermeture : la même ligne s'allonge, son compte de lignes est l'écart depuis l'ouverture), pas une
+  par enregistrement ; un appareil relié, une révision tant qu'il écrit à moins de 30 minutes
+  d'intervalle (sans compte de lignes). Un assistant : une révision par écriture.
+- **Hors de md Viewer** : chaque révision garde l'empreinte du texte qu'elle laisse. À l'écriture
+  suivante, si le texte ne correspond plus, une révision « Modifié hors de md Viewer » (date du
+  fichier) est ajoutée d'abord ; à l'affichage, la même différence se montre sans rien écrire.
+  Ouvrir un document n'écrit jamais dans le fichier.
+- **La taille** : 50 révisions au plus, les plus anciennes s'en vont ; les versions complètes
+  restent dans l'historique des versions de l'appareil (`HistoriqueEdition`), inchangé.
+- **La liste « Révisions »** : un bouton dans la barre du lecteur (document modifiable avec au
+  moins une révision). Groupées par jour : heure, qui, geste et section, raison, +n −m. Toucher une
+  révision montre le passage d'avant et celui d'après.
+- **Annuler ce changement** : pour une révision qui garde ses deux passages, le passage d'après
+  (présent une seule fois) redevient celui d'avant ; sinon refusé proprement (« le passage a changé
+  depuis »). L'annulation est elle-même une révision.
+- **Confidentialité** : le bloc ne sort jamais par un export ni un partage du texte (il est retiré à
+  la lecture) ; un passage retiré par un assistant n'est pas gardé dans le journal (« passage
+  retiré » seulement) ; « Effacer les révisions » dans la liste. Seul le fichier lui-même, copié
+  tel quel, l'emporte.
+- **Pas dans ce premier jet** : le changement surligné dans le texte du lecteur, « Comparer avec
+  maintenant », un outil MCP qui lit les révisions, la fusion de deux journaux écrits sur deux
+  appareils (le fichier le plus récent l'emporte, comme aujourd'hui).
+- **Fait le 10/12/2026** : `RevisionsDocument` (bloc, écart ligne à ligne, séances, empreinte,
+  annulation ; 11 tests dans `TestsEditeur`), branché sur l'éditeur, les outils d'écriture MCP et
+  les écritures d'un appareil relié ; `RevisionsView` (liste, détail, annuler, effacer) dans le
+  lecteur, à côté de « Modifier » ; 33 textes en 15 langues. Essayé au simulateur (Duo) contre le
+  serveur de test : trois écritures de Claude Code inscrites avec raison et section, le passage
+  retiré non gardé, le tableau ajouté annulé depuis la liste (le reste du document intact,
+  l'annulation inscrite « Vous, sur iPhone »). **Pas essayé** : une séance de l'éditeur au
+  simulateur (couverte par les tests), un appareil relié, une modification faite dans Obsidian puis
+  une écriture de md Viewer, « Effacer les révisions », le Mac.
+
 **À faire avant la sortie** : le site (page MCP, confidentialité) dit « lecture seule » ; à
 réécrire, sur « publie ».
 

@@ -161,12 +161,13 @@ enum OutilsMCPCoffre {
                                "content": .texte("Le document entier, en Markdown (5 Mo au plus).")],
                   requis: ["title", "content"], ecrit: true, idempotent: false),
         MCP.Outil("mdviewer_update_document", "Modifier un document du coffre",
-                  "Modifie un document du coffre, à la demande de l'utilisateur, si md Viewer l'autorise (can_edit_documents dans mdviewer_vault_info). À préférer : `old_text` et `new_text` — un passage exact, présent une seule fois dans le document, remplacé par `new_text` (vide : le passage est retiré). Sinon `content`, le document ENTIER, en-tête YAML compris, avec l'`etag` rendu par mdviewer_get_document : refusé si le document a changé depuis, ou si des images intégrées disparaîtraient (mdviewer_get_document les montre en « [image : texte] » : ne jamais les réécrire ainsi). Le texte d'avant est gardé dans l'historique des versions de md Viewer ; les annotations de l'utilisateur restent. Rend le nouvel `etag`.",
+                  "Modifie un document du coffre, à la demande de l'utilisateur, si md Viewer l'autorise (can_edit_documents dans mdviewer_vault_info). À préférer : `old_text` et `new_text` — un passage exact, présent une seule fois dans le document, remplacé par `new_text` (vide : le passage est retiré). Sinon `content`, le document ENTIER, en-tête YAML compris, avec l'`etag` rendu par mdviewer_get_document : refusé si le document a changé depuis, ou si des images intégrées disparaîtraient (mdviewer_get_document les montre en « [image : texte] » : ne jamais les réécrire ainsi). Le texte d'avant est gardé dans l'historique des versions de md Viewer ; les annotations de l'utilisateur restent ; la modification s'inscrit dans les révisions du document, avec `reason`. Rend le nouvel `etag`.",
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
                                "old_text": .texte("Le passage à remplacer, exact (présent une seule fois)."),
                                "new_text": .texte("Ce qui le remplace (vide : le retirer)."),
                                "content": .texte("Ou le document entier, en-tête YAML compris (5 Mo au plus)."),
-                               "etag": .texte("L'`etag` rendu par mdviewer_get_document : obligatoire avec `content`, facultatif avec `old_text`.")],
+                               "etag": .texte("L'`etag` rendu par mdviewer_get_document : obligatoire avec `content`, facultatif avec `old_text`."),
+                               "reason": .texte(raisonDescription)],
                   requis: ["path"], ecrit: true, idempotent: false),
         MCP.Outil("mdviewer_delete_document", "Mettre un document à la Corbeille",
                   "Met un document du coffre à la Corbeille du Mac, seulement quand l'utilisateur le demande et si md Viewer l'autorise (can_edit_documents dans mdviewer_vault_info). L'utilisateur peut le remettre depuis la Corbeille ; rien n'est effacé pour de bon. Avec `etag`, refusé si le document a changé depuis sa lecture.",
@@ -351,6 +352,9 @@ enum OutilsMCPCoffre {
 
     static let refusModification = "md Viewer n'autorise pas un assistant à modifier ni supprimer des documents. L'utilisateur l'active dans md Viewer : Réglages › Assistants (MCP) › « Autoriser un assistant à modifier et supprimer des documents »."
 
+    /// 1.7 : le paramètre `reason` des outils d'écriture.
+    static let raisonDescription = "Facultatif : pourquoi, en une phrase, dans la langue de l'utilisateur (« ajout des tests du build 281 »). md Viewer la montre dans les révisions du document."
+
     /// Un refus de l'écriture, rendu tel quel à l'assistant.
     struct Refus: Error { let message: String }
 
@@ -392,7 +396,9 @@ enum OutilsMCPCoffre {
         } else {
             return (MCP.erreurOutil("Rien à modifier : donner `old_text` et `new_text`, ou `content` avec `etag`."), nil)
         }
-        let r2 = await ecrireDocument(racine: racine, chemin: c, etag: etag) { actuel in
+        let revision = RevisionsDocument.Nouvelle(qui: .assistant, nom: AuteurEcriture.nom, geste: ancien != nil ? .retouche : .remplacement,
+                                                  raison: a["reason"]?.texteOuNil, passages: true)
+        let r2 = await ecrireDocument(racine: racine, chemin: c, etag: etag, revision: revision) { actuel in
             if let ancien, let nouveau {
                 let n = actuel.components(separatedBy: ancien).count - 1
                 guard n == 1 else {
@@ -425,7 +431,7 @@ enum OutilsMCPCoffre {
     /// actuel (sans le bloc des annotations) et rend le nouveau, ou un refus. Avec `etag`, refusé si
     /// le document a changé depuis sa lecture. Le texte d'avant va dans l'historique des versions,
     /// les annotations de l'utilisateur restent. Rend `path`, `changed`, `etag`, `chars`.
-    static func ecrireDocument(racine: URL, chemin c: String, etag: String?,
+    static func ecrireDocument(racine: URL, chemin c: String, etag: String?, revision: RevisionsDocument.Nouvelle,
                                        transformer: @escaping @Sendable (String) -> Result<String, Refus>) async -> Result<[String: Any], Refus> {
         let auteur = AuteurEcriture.nom
         return await Task.detached(priority: .userInitiated) { () -> Result<[String: Any], Refus> in
@@ -452,7 +458,8 @@ enum OutilsMCPCoffre {
                 }
                 // Le texte d'avant, dans l'historique des versions : l'utilisateur y revient.
                 HistoriqueEdition.garder(actuel, pour: url, sorte: .assistant, auteur: auteur)
-                let complet = AnnotationsIntegrees.reporter(texte, depuis: cible)
+                // 1.7 : la modification s'inscrit dans les révisions du document.
+                let complet = AnnotationsIntegrees.reporter(texte, depuis: cible, revision: revision)
                 do { try complet.write(to: cible, atomically: true, encoding: .utf8) } catch {
                     resultat = .failure(Refus(message: "Le document n'a pas pu être écrit : \(error.localizedDescription)")); return
                 }
