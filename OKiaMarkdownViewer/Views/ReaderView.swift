@@ -1415,15 +1415,32 @@ struct ReaderView: View {
             // Sur le Duo, jamais de menu « … » : sa colonne a la hauteur de toutes les commandes,
             // à portée d'un seul toucher (Patrick — pas de sous-sous-menu pour traduire).
             ToolbarItemGroup(placement: .primaryAction) {
-                boutonIntelligence
+                if DocumentSummarizer.isAvailable { boutonIntelligence }
                 boutonApparence
                 menuPlus
             }
+        } else if tailleHorizontale == .compact {
+            // Le Duo replié : sa colonne ne tient plus toutes les commandes depuis « Modifier »
+            // (1.7). Le système rangeait alors le reste dans son propre « … », et la recherche
+            // avec, en laissant sa bulle vide en bas (Patrick, capture du 10/12/2026, build 282) :
+            // les commandes moins courantes vont dans un « … » à nous, la loupe reste en bas.
+            ToolbarItemGroup(placement: .primaryAction) {
+                boutonEcoute
+                if DocumentSummarizer.isAvailable { boutonIntelligence }
+            }
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            ToolbarItemGroup(placement: .primaryAction) {
+                boutonApparence
+                boutonSommaire
+                boutonEntites
+            }
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            ToolbarItemGroup(placement: .primaryAction) { menuDuo }
         } else {
             ToolbarItemGroup(placement: .primaryAction) {
                 if hasSlides { boutonDiaporama }
                 boutonEcoute
-                boutonIntelligence
+                if DocumentSummarizer.isAvailable { boutonIntelligence }
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
@@ -1435,8 +1452,10 @@ struct ReaderView: View {
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
-                boutonModifier
-                boutonRevisions
+                // La condition hors de l'AnyView : un AnyView vide reste dans la barre en bulle
+                // vide, que le menu de débordement ne peut pas prendre (Duo replié, build 282).
+                if EditionDocument.modifiable(document) || EditionDocument.copiable(document) { boutonModifier }
+                if revisionsDoc != nil { boutonRevisions }
                 boutonPartage
                 boutonOuvrir
             }
@@ -1881,6 +1900,43 @@ struct ReaderView: View {
     }
 
     /// iPhone tenu droit : ce qui ne tient pas dans la barre.
+    /// Le « … » du Duo replié : ce que sa colonne n'a pas la place de montrer.
+    private var menuDuo: AnyView { AnyView(menuDuoContenu) }
+    private var menuDuoContenu: some View {
+        Menu {
+            if EditionDocument.modifiable(document) {
+                Button { modifier() } label: { Label(tr("Modifier"), systemImage: "square.and.pencil") }
+            } else if EditionDocument.copiable(document) {
+                Button { modifierUneCopie() } label: { Label(tr("Modifier une copie"), systemImage: "square.and.pencil") }
+            }
+            if hasSlides {
+                Button { presenting = true } label: { Label(tr("Diaporama"), systemImage: "play.rectangle") }
+            }
+            Button { annoter() } label: { Label(tr("Annoter"), systemImage: "pencil.tip.crop.circle") }
+            if let source = langueDetectee {
+                Menu {
+                    elementsTraduction(source)
+                } label: {
+                    Label(tr("Traduire"), systemImage: "character.book.closed")
+                }
+            }
+            if revisionsDoc != nil {
+                Button { afficheRevisions = true } label: { Label(tr("Révisions"), systemImage: "clock.arrow.circlepath") }
+            }
+            Divider()
+            Menu { elementsPartage } label: { Label(tr("Partager"), systemImage: "square.and.arrow.up") }
+            Button(action: onOpen) { Label(tr("Ouvrir un fichier"), systemImage: "folder") }
+            ElementsNouveauDocument(store: store)
+            Button { ImportEnCours.demander(pour: store) } label: {
+                Label(tr("Importer un document…"), systemImage: "square.and.arrow.down.on.square")
+            }
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .teinteBarre()
+        .accessibilityLabel(tr("Plus"))
+    }
+
     private var menuPlus: AnyView { AnyView(menuPlusContenu) }
     private var menuPlusContenu: some View {
         Menu {
