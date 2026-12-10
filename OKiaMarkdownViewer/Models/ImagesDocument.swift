@@ -37,10 +37,16 @@ enum ImagesLocales {
     /// principal : lit des fichiers.
     nonisolated static func integrer(_ document: String, source: URL, racine: URL?) -> String? {
         guard document.contains("![") || document.range(of: "<img", options: .caseInsensitive) != nil else { return nil }
+        let coffre = racine.flatMap { r in
+            source.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
+        }
+        defer { coffre?.stopAccessingSecurityScopedResource() }
         // Les longues images `data:` mises de côté d'abord : sur une photo intégrée de deux millions
         // de caractères, l'expression régulière d'ICU renonce — et toutes les images du document
         // avec elle.
-        let (texte, donnees) = document.contains("⟦image ") ? (document, [:]) : TexteEditable.replier(document)
+        let (replie, donnees) = document.contains("⟦image ") ? (document, [:]) : TexteEditable.replier(document)
+        // Les images d'Obsidian (`![[photo.png]]`) deviennent des liens Markdown vers leur fichier.
+        let texte = CoffreObsidian.convertirInclusions(replie, document: source, coffre: coffre)
         let ns = texte as NSString
         let tout = NSRange(location: 0, length: ns.length)
         var plages: [NSRange] = []
@@ -54,11 +60,6 @@ enum ImagesLocales {
         guard !plages.isEmpty else { return nil }
 
         let dossier = source.deletingLastPathComponent()
-        let coffre = racine.flatMap { r in
-            source.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
-        }
-        defer { coffre?.stopAccessingSecurityScopedResource() }
-
         var sortie = ""
         var depuis = 0
         var change = false
@@ -172,20 +173,11 @@ struct ImageChoisie: Identifiable, Sendable {
 
     /// Le chemin relatif d'un fichier depuis le dossier d'un document, prêt pour un lien Markdown.
     nonisolated static func cheminRelatif(de cible: URL, depuis dossier: URL) -> String {
-        let a = dossier.standardizedFileURL.resolvingSymlinksInPath().pathComponents
-        let b = cible.standardizedFileURL.resolvingSymlinksInPath().pathComponents
-        var commun = 0
-        while commun < min(a.count, b.count), a[commun] == b[commun] { commun += 1 }
-        let parties = Array(repeating: "..", count: a.count - commun) + b[commun...]
-        return parties.map(encoder).joined(separator: "/")
+        CoffreObsidian.cheminRelatif(de: cible, depuis: dossier)
     }
 
     /// Une partie de chemin sans espace ni parenthèse : le lien Markdown ne se coupe pas.
-    nonisolated static func encoder(_ partie: String) -> String {
-        var permis = CharacterSet.urlPathAllowed
-        permis.remove(charactersIn: "()/ ")
-        return partie.addingPercentEncoding(withAllowedCharacters: permis) ?? partie
-    }
+    nonisolated static func encoder(_ partie: String) -> String { CoffreObsidian.encoder(partie) }
 
     /// Copie l'image dans `images/` à côté du document ; rend le chemin relatif à mettre dans le
     /// lien. Hors du fil principal : le coffre peut être sur un partage.
@@ -194,7 +186,10 @@ struct ImageChoisie: Identifiable, Sendable {
             document.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
         }
         defer { coffre?.stopAccessingSecurityScopedResource() }
-        let dossier = document.deletingLastPathComponent().appendingPathComponent("images", isDirectory: true)
+        // Dans un coffre Obsidian, le dossier des pièces jointes de ses réglages ; sinon `images/`.
+        let piecesJointes = CoffreObsidian.racine(de: document, borne: coffre)
+            .flatMap { CoffreObsidian.dossierPiecesJointes(pour: document, obsidian: $0) }
+        let dossier = piecesJointes ?? document.deletingLastPathComponent().appendingPathComponent("images", isDirectory: true)
         try FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
         let base = nom.replacingOccurrences(of: "[/:\\\\]", with: "-", options: .regularExpression)
         var cible = dossier.appendingPathComponent(base + "." + ext, isDirectory: false)
@@ -208,6 +203,7 @@ struct ImageChoisie: Identifiable, Sendable {
             do { try octets.write(to: c, options: .atomic) } catch { ecriture = error }
         }
         if let e = erreur ?? ecriture { throw e }
+        if piecesJointes != nil { return cheminRelatif(de: cible, depuis: document.deletingLastPathComponent()) }
         return "images/" + encoder(cible.lastPathComponent)
     }
 

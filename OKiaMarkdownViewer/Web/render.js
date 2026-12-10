@@ -83,6 +83,11 @@
       ko: '지도를 불러오는 중…', 'zh-Hans': '正在加载地图…', 'pt-BR': 'Carregando o mapa…',
       nl: 'Kaart wordt geladen…', ru: 'Загрузка карты…', uk: 'Завантаження мапи…',
       tr: 'Harita yükleniyor…', vi: 'Đang tải bản đồ…', hi: 'नक्शा लोड हो रहा है…' },
+    'Image introuvable': { en: 'Image not found', de: 'Bild nicht gefunden', es: 'Imagen no encontrada',
+      it: 'Immagine non trovata', ja: '画像が見つかりません', ko: '이미지를 찾을 수 없음', 'zh-Hans': '找不到图片',
+      'pt-BR': 'Imagem não encontrada', nl: 'Afbeelding niet gevonden', ru: 'Изображение не найдено',
+      uk: 'Зображення не знайдено', tr: 'Görsel bulunamadı', vi: 'Không tìm thấy hình ảnh',
+      hi: 'छवि नहीं मिली' },
     'Plein écran': { en: 'Full screen', de: 'Vollbild', es: 'Pantalla completa', it: 'Schermo intero',
       ja: '全画面表示', ko: '전체 화면', 'zh-Hans': '全屏', 'pt-BR': 'Tela cheia', nl: 'Volledig scherm',
       ru: 'Во весь экран', uk: 'На весь екран', tr: 'Tam ekran', vi: 'Toàn màn hình', hi: 'पूर्ण स्क्रीन' },
@@ -588,7 +593,29 @@
   /* =========================================================================
      4. WIKI-LINKS  [[Name]] / [[Name|Alias]]
      ========================================================================= */
+  // 1.7 — Une image incluse à la manière d'Obsidian, `![[photo.png|300]]` (ce qu'Obsidian écrit quand
+  // on colle une image), devient `![photo|300](photo.png)`. L'app a déjà remplacé par leur fichier
+  // celles qu'elle a trouvées dans le coffre ; celles qui restent sont introuvables : retirées à la
+  // lecture, montrées dans l'aperçu de l'éditeur. Une note incluse (`![[note]]`) reste un lien vers
+  // elle, sans le « ! » qu'on lisait devant.
+  var IMAGE_EXT_RE = /\.(png|jpe?g|gif|webp|svg|heic|heif|avif|bmp|tiff?)$/i;
+  function transformObsidianEmbeds(md) {
+    if (md.indexOf('![[') === -1) return md;
+    return md.replace(/!\[\[([^\]|\n]+?)(?:\|([^\]\n]*))?\]\]/g, function (tout, name, option) {
+      var cible = name.trim().split('#')[0];
+      if (!IMAGE_EXT_RE.test(cible)) return tout.slice(1);
+      var o = (option || '').trim();
+      var nom = cible.split('/').pop().replace(/\.[^.]+$/, '');
+      var legende = /^\d+(\s*x\s*\d+)?$/.test(o) ? nom + '|' + o.replace(/\s+/g, '') : (o || nom);
+      // Une cible déjà encodée (`Pi%C3%A8ces`) ne l'est pas deux fois.
+      var brut = cible; try { brut = decodeURI(cible); } catch (e) {}
+      var lien = encodeURI(brut).replace(/\(/g, '%28').replace(/\)/g, '%29');
+      return '![' + legende.replace(/[\[\]]/g, '') + '](' + lien + ')';
+    });
+  }
+
   function transformWikiLinks(md) {
+    md = transformObsidianEmbeds(md);
     return md.replace(/\[\[([^\]|]+)(?:\|([^\]]+))?\]\]/g, function (_, name, alias) {
       var label = (alias || name).trim();
       return '<span class="wiki-link" data-wiki="' + escapeHtml(name.trim()) + '">' +
@@ -634,6 +661,18 @@
       ? img.parentNode : img;
     var host = unite.parentNode;
     if (!host) return;
+    // 1.7 — Dans l'aperçu de l'éditeur, un chemin faux se voit : un cadre qui le montre, au lieu
+    // d'une image qui disparaît sans bruit (relevé du 10/12/2026). À la lecture, rien ne change.
+    if (window.okiaEdition) {
+      var adresse = img.getAttribute('src') || '';
+      try { adresse = decodeURI(adresse); } catch (e) {}
+      if (/^data:/i.test(adresse)) adresse = adresse.slice(0, 30) + '…';
+      var cadre = document.createElement('span');
+      cadre.className = 'okia-image-introuvable';
+      cadre.textContent = TXT('Image introuvable') + (LANG === 'fr' ? ' : ' : ': ') + adresse;
+      host.replaceChild(cadre, unite);
+      return;
+    }
     // `![](…)` alone on its line becomes a <p> holding just the image: drop the paragraph
     // and its caption, so no empty gap is left behind.
     if (host.tagName === 'P' && host.textContent.trim() === '' &&
@@ -646,12 +685,25 @@
     }
   }
 
+  // 1.7 — La largeur à la manière d'Obsidian, dans le texte de remplacement : `![légende|300](…)`,
+  // `![|300x200](…)` (et `![[photo.png|300]]`, ramené à cette forme). Le texte de remplacement garde
+  // la légende seule ; l'image ne dépasse jamais la page.
+  function poserLargeur(img) {
+    var m = /^(.*?)\s*\|\s*(\d+)(?:\s*x\s*(\d+))?\s*$/.exec(img.getAttribute('alt') || '');
+    if (!m) return;
+    img.setAttribute('alt', m[1]);
+    img.style.width = m[2] + 'px';
+    img.style.height = m[3] ? m[3] + 'px' : 'auto';
+    if (m[3]) img.style.objectFit = 'contain';
+  }
+
   function watchImages(container) {
     var imgs = container.querySelectorAll('img');
     for (var i = 0; i < imgs.length; i++) {
       var img = imgs[i];
       if (img.getAttribute('data-okia-watched') === '1') continue;
       img.setAttribute('data-okia-watched', '1');
+      poserLargeur(img);
       img.addEventListener('error', function () { dropBrokenImage(this); });
       // A cached failure can land before the listener is attached: `complete` with no
       // intrinsic width means the fetch already finished and produced nothing.

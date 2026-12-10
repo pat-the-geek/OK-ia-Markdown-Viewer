@@ -505,6 +505,11 @@ html.okia-livre .okia-g-attente .okia-g-donnees { opacity: 1; }
 }
 
 img { max-width: 100%; height: auto; border-radius: 8px; display: block; margin: 1em auto; }
+/* 1.7 — Dans l'aperçu de l'éditeur, une image au chemin faux : son chemin, dans un cadre. */
+.okia-image-introuvable {
+  display: block; margin: 1em 0; padding: .8em 1em; border: 1.5px dashed var(--accent-line);
+  border-radius: 8px; color: var(--muted); font-size: .85em; overflow-wrap: anywhere;
+}
 /* Un <svg> écrit en clair dans le document — une réponse d'IA — garde sa largeur : avec
    width="1600", il débordait de la page (vu le 2 novembre 2026). On le borne comme une image,
    seulement s'il a un viewBox (sans lui, le réduire couperait le dessin au lieu de l'échelonner).

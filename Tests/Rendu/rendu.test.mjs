@@ -340,6 +340,29 @@ describe('Images envoyées à part par l’app', () => {
   });
 });
 
+describe('Images à la manière d’Obsidian', () => {
+  test('![[photo.png]] devient une image, plus « !photo.png »', () => {
+    const t = R.transformWikiLinks('Avant ![[photo.png]] après');
+    assert.equal(t, 'Avant ![photo](photo.png) après');
+    assert.ok(!html('![[photo.png]]').includes('wiki-link'));
+  });
+
+  test('largeur, légende, chemin avec espaces et parenthèses', () => {
+    assert.equal(R.transformWikiLinks('![[a/Ma photo (1).jpg|300]]'), '![Ma photo (1)|300](a/Ma%20photo%20%281%29.jpg)');
+    assert.equal(R.transformWikiLinks('![[p.webp|300 x 200]]'), '![p|300x200](p.webp)');
+    assert.equal(R.transformWikiLinks('![[p.png|Le lac]]'), '![Le lac](p.png)');
+    assert.match(html('![[p.png|300]]'), /<img[^>]*src="p\.png"[^>]*alt="p\|300"|<img[^>]*alt="p\|300"[^>]*src="p\.png"/);
+  });
+
+  test('une note incluse reste un lien wiki, sans le « ! »', () => {
+    assert.equal(R.transformWikiLinks('![[Ma note]]'),
+                 '<span class="wiki-link" data-wiki="Ma note">Ma note</span>');
+  });
+  test('une cible déjà encodée ne l’est pas deux fois', () => {
+    assert.match(R.transformWikiLinks('![[Pi%C3%A8ces jointes/a.png]]'), /\]\(Pi%C3%A8ces%20jointes\/a\.png\)/);
+  });
+});
+
 // 1.7 (1 bis) — Le plan des diapositives : presentation.js réécrit le fichier, l'app l'enregistre.
 describe('Plan des diapositives', () => {
   const P = charger('fr');
