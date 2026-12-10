@@ -1107,6 +1107,15 @@ tous.
 
 ### 1 sexies. Piloter l'éditeur depuis Claude, Codex ou un autre assistant (MCP)
 
+**Le nom : « Atelier »** (Patrick, 10/12/2026 : « Atelier, c'est quelque chose qui va très bien. On
+va l'utiliser. »). Même mot en français et en anglais. Il couvre tout ce qu'un assistant écrit dans
+le coffre par MCP : retoucher un passage (`mdviewer_update_document`), insérer un bloc
+(`mdviewer_insert_markdown`, `mdviewer_insert_mermaid`), créer, mettre à la Corbeille ; demain,
+construire un document bloc par bloc. La séance « Construire avec Claude » devient « une séance à
+l'Atelier ». Accroche : « Votre assistant travaille dans vos documents, un passage à la fois. Vous
+gardez la main. » À décrire dans la documentation du site (Patrick : « quelque chose de très
+original »).
+
 Patrick, 13/11/2026 : « est-ce qu'on pourrait mettre à disposition des commandes MCP pour éditer le
 document et on utiliserait claude ou codex pour passer les commandes en vocal ». Oui : le serveur
 MCP du coffre (TACHES-1.6.md, B et B bis) gagne des commandes qui agissent sur **le document ouvert
