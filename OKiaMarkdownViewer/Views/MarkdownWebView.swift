@@ -48,6 +48,8 @@ struct MarkdownWebView: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         config.userContentController = controller
         config.defaultWebpagePreferences.allowsContentJavaScript = true
+        // 1.7 : les images locales du document, lues à la demande (`ImagesServies`).
+        config.setURLSchemeHandler(ServeurImages(), forURLScheme: ImagesServies.schema)
 
         let webView = VueWebLecteur(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
@@ -268,7 +270,8 @@ struct MarkdownWebView: UIViewRepresentable {
                 }
             case "imageTapped":
                 if let dict = message.body as? [String: Any], let src = dict["src"] as? String {
-                    parent.tappedImage = TappedImage(src: src)
+                    // Le zoom a sa propre page, sans le schéma des images servies.
+                    parent.tappedImage = TappedImage(src: ImagesServies.enData(src))
                 }
             case "carteTapped":
                 if let d = message.body as? [String: Any], let cfg = d["cfg"] as? String {

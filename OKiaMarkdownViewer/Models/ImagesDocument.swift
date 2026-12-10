@@ -12,8 +12,9 @@ import UniformTypeIdentifiers
 //   c'est ce que font déjà les imports Word et PDF.
 
 /// Les images d'un document rangées à côté de lui : la page de rendu ne lit que ses propres
-/// fichiers, une image `images/photo.jpg` y était cassée — et retirée sans bruit. On la lui passe
-/// en `data:`, le temps du rendu ; le fichier, lui, garde son lien.
+/// fichiers, une image `images/photo.jpg` y était cassée — et retirée sans bruit. On lui donne une
+/// adresse servie à la demande (`ImagesServies`, 1.7), le temps du rendu ; le fichier, lui, garde
+/// son lien.
 enum ImagesLocales {
     /// Une image plus lourde ne s'affiche pas (elle restait cassée avant la 1.7 de toute façon).
     static let tailleMax = 25 * 1024 * 1024
@@ -33,8 +34,8 @@ enum ImagesLocales {
         return true
     }
 
-    /// Le texte à rendre, ses images locales en `data:` ; nil s'il n'y a rien à changer. Hors du fil
-    /// principal : lit des fichiers.
+    /// Le texte à rendre, ses images locales en adresses servies (`ImagesServies`) — un SVG en
+    /// `data:` ; nil s'il n'y a rien à changer. Hors du fil principal : lit des dossiers.
     nonisolated static func integrer(_ document: String, source: URL, racine: URL?) -> String? {
         guard document.contains("![") || document.range(of: "<img", options: .caseInsensitive) != nil else { return nil }
         let coffre = racine.flatMap { r in
@@ -66,7 +67,11 @@ enum ImagesLocales {
         for r in plages.sorted(by: { $0.location < $1.location }) where r.location >= depuis {
             var a = ns.substring(with: r)
             if a.hasPrefix("<") { a = String(a.dropFirst().dropLast()) }
-            guard let u = fichier(a, dossier: dossier), let data = adresseData(u) else { continue }
+            // Un SVG reste en `data:` : l'export Word et PowerPoint le dessine dans un canevas, qu'une
+            // image venue d'un autre schéma salirait.
+            guard let u = fichier(a, dossier: dossier),
+                  let data = u.pathExtension.lowercased() == "svg" ? adresseData(u) : ImagesServies.adresse(u, coffre: coffre)
+            else { continue }
             sortie += ns.substring(with: NSRange(location: depuis, length: r.location - depuis))
             sortie += data
             depuis = r.location + r.length
@@ -95,11 +100,11 @@ enum ImagesLocales {
         return dossier.appendingPathComponent(chemin).standardizedFileURL
     }
 
-    /// Les images déjà lues, par chemin et date de modification : l'aperçu de l'éditeur se rend à
-    /// chaque pause de la frappe.
+    /// Les SVG déjà lus, par chemin et date de modification : l'aperçu de l'éditeur se rend à
+    /// chaque pause de la frappe. Les autres images ne passent plus par ici (`ImagesServies`).
     nonisolated(unsafe) private static let cache: NSCache<NSString, NSString> = {
         let c = NSCache<NSString, NSString>()
-        c.totalCostLimit = 120 * 1024 * 1024
+        c.totalCostLimit = 16 * 1024 * 1024
         return c
     }()
 

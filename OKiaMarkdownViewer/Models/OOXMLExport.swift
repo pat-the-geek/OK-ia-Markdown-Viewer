@@ -1110,6 +1110,10 @@ enum OOXMLExportBridge {
         }
         if let src = d["src"] as? String {
             if src.hasPrefix("data:") { return imageDeDonnees(src) }
+            // 1.7 : une image locale du document, servie à la page (`ImagesServies`).
+            if src.hasPrefix(ImagesServies.schema + ":"), let u = URL(string: src), let lu = ImagesServies.lire(u) {
+                return imageOffice(lu.data)
+            }
             return downloaded[src]
         }
         return nil
