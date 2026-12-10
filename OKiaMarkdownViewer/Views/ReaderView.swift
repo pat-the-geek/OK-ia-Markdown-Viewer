@@ -309,7 +309,12 @@ struct ReaderView: View {
     /// Le lecteur, sous la barre d'outils du système : le titre, la maison, les commandes en
     /// groupes de Liquid Glass — l'allure d'une app iOS ou macOS, sur le modèle de fornews, et
     /// non plus celle d'une page web. Le document défile sous la barre, que le système voile.
-    private var lecteur: some View {
+    // Coupé en quatre tronçons effacés en AnyView (pile, présentations, feuilles, réactions) :
+    // d'un seul tenant, ses quelque 80 modificateurs donnaient un type emboîté sur 80 niveaux, que le
+    // runtime Swift décode récursivement au premier affichage. Avec la barre d'outils, ça a fait
+    // déborder la pile du fil principal (1 Mo sur iPhone) au build 277 (Patrick, 10/12/2026) ;
+    // à 768 Ko, le seul type de `lecteur` y suffisait encore.
+    private var lecteurPile: some View {
         NavigationStack {
         ZStack(alignment: .top) {
             MarkdownWebView(document: document, tapped: $tapped, tappedImage: $tappedImage,
@@ -397,6 +402,10 @@ struct ReaderView: View {
             if !actif { searchText = ""; web.clearSearch() }
         }
         }
+    }
+
+    private var lecteurPresentations: some View {
+        AnyView(lecteurPile)
         .fullScreenCover(item: $tapped) { diagram in
             DiagramZoomView(diagram: diagram)
         }
@@ -565,6 +574,10 @@ struct ReaderView: View {
             }
         }
         #endif
+    }
+
+    private var lecteurFeuilles: some View {
+        AnyView(lecteurPresentations)
         .sheet(isPresented: $showTOC) {
             TableOfContentsView(items: web.toc) { item in web.scrollToHeading(item.id) }
         }
@@ -635,6 +648,10 @@ struct ReaderView: View {
             SafariView(url: link.url).ignoresSafeArea()
         }
 #endif
+    }
+
+    private var lecteur: some View {
+        AnyView(lecteurFeuilles)
         // Reset transient UI when the document changes.
         .onChange(of: document.id) { _, _ in
             isSearching = false; searchText = ""; web.clearSearch(); showTOC = false
@@ -1428,7 +1445,13 @@ struct ReaderView: View {
     /// Apple Intelligence — résumé, discussion et conversion sous un seul glyphe. Le menu entier
     /// disparaît quand le modèle de l'appareil n'est pas disponible : ni entrée grisée, ni
     /// feuille qui ne ferait qu'échouer.
-    @ViewBuilder private var boutonIntelligence: some View {
+    // Effacés en AnyView : le type de `barreOutils` emboîte toutes ses branches (menu « … »,
+    // Partager deux fois, Traduire…), et le runtime Swift le décode récursivement au premier
+    // affichage du lecteur. Au build 277, une ligne de plus au menu Partager a fait déborder la pile
+    // du fil principal (1 Mo sur iPhone, 8 au simulateur et sur Mac) : SIGSEGV à l'ouverture de
+    // chaque document sur le Duo de Patrick (10/12/2026). Chaque morceau est maintenant décodé à part.
+    private var boutonIntelligence: AnyView { AnyView(boutonIntelligenceContenu) }
+    @ViewBuilder private var boutonIntelligenceContenu: some View {
         if DocumentSummarizer.isAvailable {
             Menu {
                 Button { ouvrir(.resume) } label: {
@@ -1549,7 +1572,8 @@ struct ReaderView: View {
     }
 
     /// 1.7 : écrire le document — pour tous, dans un fichier Markdown où l'app peut écrire.
-    @ViewBuilder private var boutonModifier: some View {
+    private var boutonModifier: AnyView { AnyView(boutonModifierContenu) }
+    @ViewBuilder private var boutonModifierContenu: some View {
         if EditionDocument.modifiable(document) {
             Button { modifier() } label: { Label(tr("Modifier"), systemImage: "square.and.pencil") }
                 .teinteBarre()
@@ -1669,13 +1693,15 @@ struct ReaderView: View {
 
     /// Partager — un menu, d'un seul toucher. Le dialogue d'avant ne s'affichait pas sur iPad ni
     /// sur le Duo (Patrick) : sans ancre, sa bulle n'avait nulle part où se poser.
-    private var boutonPartage: some View {
+    private var boutonPartage: AnyView { AnyView(boutonPartageContenu) }
+    private var boutonPartageContenu: some View {
         Menu { elementsPartage } label: { Label(tr("Partager"), systemImage: "square.and.arrow.up") }
             .teinteBarre()
             .accessibilityLabel(tr("Partager"))
     }
 
-    @ViewBuilder private var elementsPartage: some View {
+    private var elementsPartage: AnyView { AnyView(elementsPartageContenu) }
+    @ViewBuilder private var elementsPartageContenu: some View {
         if EditionDocument.enregistrableDansCoffre(document) {
             Button { enregistrerDansCoffre() } label: { Label(tr("Enregistrer dans le coffre"), systemImage: "tray.and.arrow.down") }
             Divider()
@@ -1759,7 +1785,8 @@ struct ReaderView: View {
 
     /// Traduire — le geste ponctuel, à côté du réglage qui, lui, traduit tout seul. Il n'apparaît
     /// que si l'appareil sait traduire ET que la langue du document est connue.
-    @ViewBuilder private var menuTraduction: some View {
+    private var menuTraduction: AnyView { AnyView(menuTraductionContenu) }
+    @ViewBuilder private var menuTraductionContenu: some View {
         if let source = langueDetectee {
             Menu {
                 elementsTraduction(source)
@@ -1801,7 +1828,8 @@ struct ReaderView: View {
     }
 
     /// iPhone tenu droit : ce qui ne tient pas dans la barre.
-    private var menuPlus: some View {
+    private var menuPlus: AnyView { AnyView(menuPlusContenu) }
+    private var menuPlusContenu: some View {
         Menu {
             if hasSlides {
                 Button { presenting = true } label: { Label(tr("Diaporama"), systemImage: "play.rectangle") }
