@@ -63,7 +63,8 @@ enum OutilsAppareils {
                   "Pour les appareils reliés : le texte de l'éditeur de l'appareil, à la place de celui d'un document du coffre du Mac, son bloc d'annotations gardé (1.7). Si le fichier a changé depuis la version que l'appareil connaissait (`base`), le texte qu'il remplace est d'abord gardé dans l'historique des versions du Mac. Jamais pour un assistant.",
                   proprietes: ["id": .texte("L'identifiant du document (« coffre:… »)."),
                                "base": .texte("L'empreinte SHA-256 du texte, sans annotations, de la version du Mac que l'appareil connaissait."),
-                               "text": .texte("Le texte, sans le bloc d'annotations.")],
+                               "text": .texte("Le texte, sans le bloc d'annotations."),
+                               "undo": .texte("Facultatif : l'identifiant de la révision que ce texte annule (« Annuler ce changement » sur l'appareil).")],
                   requis: ["id", "text"], ecrit: true),
         MCP.Outil("mdviewer_app_rename_by_title", "Nommer un document d'après son titre",
                   "Pour les appareils reliés : un document du coffre du Mac encore nommé « Sans titre » (ou « Untitled ») prend le nom de son titre, comme à la fermeture de l'éditeur du Mac (1.7). Rend son nouvel identifiant. Jamais pour un assistant.",
@@ -124,7 +125,7 @@ enum OutilsAppareils {
             guard let id = a["id"]?.texteOuNil, let texte = a["text"]?.texteOuNil else {
                 return (MCP.erreurOutil("Paramètres « id » et « text » requis."), nil)
             }
-            return (await ecrireDocument(id, base: a["base"]?.texteOuNil, texte: texte), id)
+            return (await ecrireDocument(id, base: a["base"]?.texteOuNil, texte: texte, annule: a["undo"]?.texteOuNil), id)
         case "mdviewer_app_rename_by_title":
             guard let id = a["id"]?.texteOuNil else { return (MCP.erreurOutil("Paramètre « id » manquant."), nil) }
             return (await renommerSelonTitre(id), id)
@@ -414,7 +415,7 @@ enum OutilsAppareils {
     /// bloc d'annotations gardé, comme l'éditeur du Mac (`SessionEdition`). Le dernier qui écrit
     /// l'emporte ; si le fichier avait changé depuis la version que l'appareil connaissait (`base`),
     /// le texte remplacé est gardé dans l'historique des versions du Mac : rien ne se perd.
-    private static func ecrireDocument(_ id: String, base: String?, texte: String) async -> Data {
+    private static func ecrireDocument(_ id: String, base: String?, texte: String, annule: String? = nil) async -> Data {
         guard id.hasPrefix("coffre:") else { return MCP.erreurOutil("Seul un document du coffre s'écrit.") }
         guard let (url, racine) = await emplacement(id) else { return MCP.erreurOutil("Document inconnu.") }
         let auteur = AuteurEcriture.nom
@@ -426,7 +427,11 @@ enum OutilsAppareils {
             NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &erreur) { cible in
                 if let octets = try? Data(contentsOf: cible) {
                     let actuel = AnnotationsIntegrees.sans(MarkdownLoader.decode(octets))
-                    if actuel == texte { resultat["written"] = true; return }
+                    if actuel == texte {
+                        resultat["written"] = true
+                        if let j = RevisionsDocument.brut(MarkdownLoader.decode(octets)) { resultat["revisions"] = j }
+                        return
+                    }
                     if let base, HistoriqueEdition.empreinte(actuel) != base {
                         HistoriqueEdition.garder(actuel, pour: url, sorte: .remplacee, auteur: auteur)
                         resultat["replaced"] = true
@@ -436,11 +441,14 @@ enum OutilsAppareils {
                         HistoriqueEdition.garderSiEcart(actuel, pour: url, sorte: .appareil, auteur: auteur)
                     }
                 }
-                // 1.7 : une séance d'écriture de l'appareil, dans les révisions du document.
-                let revision = RevisionsDocument.Nouvelle(qui: .appareil, nom: auteur, geste: .ecriture)
+                // 1.7 : une séance d'écriture de l'appareil (ou son annulation d'un changement), dans
+                // les révisions du document ; le journal repart à l'appareil, pour sa copie.
+                let revision = annule.map { RevisionsDocument.Nouvelle(qui: .appareil, nom: auteur, geste: .annulation, annule: $0) }
+                    ?? RevisionsDocument.Nouvelle(qui: .appareil, nom: auteur, geste: .ecriture)
                 let avecBloc = AnnotationsIntegrees.reporter(texte, depuis: cible, revision: revision)
                 do { try avecBloc.write(to: cible, atomically: true, encoding: .utf8) } catch { resultat["reason"] = "write"; return }
                 resultat["written"] = true
+                if let j = RevisionsDocument.brut(avecBloc) { resultat["revisions"] = j }
             }
             if resultat["written"] as? Bool == true,
                let m = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date {

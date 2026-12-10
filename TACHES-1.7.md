@@ -1268,6 +1268,22 @@ plan et ensuite code-le ») :
   l'annulation inscrite « Vous, sur iPhone »). **Pas essayé** : une séance de l'éditeur au
   simulateur (couverte par les tests), un appareil relié, une modification faite dans Obsidian puis
   une écriture de md Viewer, « Effacer les révisions », le Mac.
+- **L'appareil relié et la simple lecture, le 10/12/2026** (Patrick : « ajouter dans l'application
+  cliente ou l'application qui lit la visualisation du journal des modifications ») :
+  - l'appareil client recevait bien le journal avec le fichier, mais ne voyait jamais ses propres
+    révisions : le Mac les inscrit chez lui, et la copie d'ici, datée comme celle du Mac, n'était
+    pas relue. `mdviewer_app_write_document` rend désormais le journal (`revisions`), que l'appareil
+    relit et réécrit dans sa copie (`AnnotationsIntegrees.avecJournalRecu`, un bloc illisible ne
+    remplace rien) ;
+  - « Annuler ce changement » sur l'appareil part au Mac avec l'identifiant de la révision
+    (`undo`) : le Mac l'inscrit « Changement annulé » au nom de l'appareil, plus « Écriture » ;
+  - un texte écrit ici et pas encore parti n'est pas donné pour « Modifié hors de md Viewer » ;
+  - tout document lu depuis un fichier montre ses révisions, même quand l'app ne peut pas l'écrire
+    (pièce jointe, fichier d'une autre app, document analysé) : en lecture seule, sans « Annuler »
+    ni « Effacer ».
+  Un test de plus (le bloc rendu par le Mac se relit, annulation comprise). **Pas essayé** : de bout
+  en bout entre le Mac et un appareil (il faut le build des deux côtés), un document en lecture
+  seule au simulateur.
 
 **À faire avant la sortie** : le site (page MCP, confidentialité) dit « lecture seule » ; à
 réécrire, sur « publie ».

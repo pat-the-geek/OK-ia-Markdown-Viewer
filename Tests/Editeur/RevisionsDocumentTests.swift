@@ -125,3 +125,19 @@ private func assistant(_ geste: RevisionsDocument.Geste = .retouche, raison: Str
     #expect(fin.revisions.count == RevisionsDocument.maximum)
     #expect(fin.revisions.last?.apres == "ligne 59")
 }
+
+/// Un appareil relié reçoit du Mac le bloc seul (`brut`) : il se relit tel quel, une annulation
+/// faite sur l'appareil comprise ; un bloc abîmé ne se lit pas.
+@Test func leBlocRecuDuMacSeRelit() throws {
+    let apres = plan + "\n| Build | OK |\n"
+    let j1 = try #require(RevisionsDocument.noter(assistant(.ajout), dans: nil, avant: plan, apres: apres))
+    let annule = try #require(j1.revisions.first?.id)
+    let j2 = try #require(RevisionsDocument.noter(
+        RevisionsDocument.Nouvelle(qui: .appareil, nom: "iPhone de test", geste: .annulation, annule: annule),
+        dans: j1, avant: apres, apres: plan))
+    let bloc = try #require(RevisionsDocument.brut(plan + "\n" + (RevisionsDocument.texteDuBloc(j2) ?? "") + "\n"))
+    let relu = try #require(RevisionsDocument.lire("x\n\n" + bloc + "\n"))
+    #expect(relu == j2)
+    #expect(relu.revisions.last?.geste == .annulation && relu.revisions.last?.annule == annule)
+    #expect(RevisionsDocument.lire("x\n\n" + bloc.replacingOccurrences(of: "\"revisions\"", with: "\"r\"") + "\n") == nil)
+}

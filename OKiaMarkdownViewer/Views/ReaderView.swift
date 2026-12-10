@@ -602,7 +602,8 @@ struct ReaderView: View {
         .task(id: document.id) { await chargerRevisions() }
         .sheet(isPresented: $afficheRevisions) {
             if let r = revisionsDoc, let url = document.sourceURL {
-                RevisionsView(url: url, journal: r.journal, actuel: document.text, dateFichier: r.date) { texte in
+                RevisionsView(url: url, journal: r.journal, actuel: document.text, dateFichier: r.date,
+                              lectureSeule: !EditionDocument.modifiable(document)) { texte in
                     if let texte { store.document = MarkdownDocument(filename: document.filename, text: texte, sourceURL: url) }
                     else { revisionsDoc = nil }
                 }
@@ -1614,7 +1615,9 @@ struct ReaderView: View {
 
     private func chargerRevisions() async {
         revisionsDoc = nil
-        guard EditionDocument.modifiable(document), let u = document.sourceURL else { return }
+        // Tout document lu depuis un fichier : un document que l'app n'écrit pas montre aussi ses
+        // révisions, en lecture seule (Patrick, 10/12/2026 : aussi dans l'app qui ne fait que lire).
+        guard let u = document.sourceURL, u.isFileURL else { return }
         let racine = VaultStore.partage.resolveFolder()
         let lu = await Task.detached(priority: .utility) { RevisionsFichier.lire(u, racine: racine) }.value
         guard !Task.isCancelled, let j = lu.journal, !j.revisions.isEmpty else { return }

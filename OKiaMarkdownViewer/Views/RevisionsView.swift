@@ -64,7 +64,7 @@ enum RevisionsFichier {
         switch resultat {
         case .failure(let e): return .failure(e)
         case .success(let (avant, apres)):
-            if client { ClientMac.partage.envoyerTexte(fichier: u, avant: avant, texte: apres) }
+            if client { ClientMac.partage.envoyerTexte(fichier: u, avant: avant, texte: apres, annule: r.id) }
             return .success(apres)
         }
     }
@@ -110,6 +110,9 @@ struct RevisionsView: View {
     /// hors de md Viewer depuis la dernière révision.
     let actuel: String
     let dateFichier: Date?
+    /// Un document que l'app ne peut pas écrire (pièce jointe, fichier d'une autre app, document
+    /// analysé) : les révisions se lisent, sans « Annuler » ni « Effacer ».
+    var lectureSeule = false
     /// Le fichier a changé (une annulation : son nouveau texte ; un effacement : nil).
     var change: (String?) -> Void
 
@@ -134,6 +137,8 @@ struct RevisionsView: View {
 
     private var horsApp: Bool {
         guard let derniere = journal.revisions.last else { return false }
+        // Une copie du Mac écrite ici, pas encore partie : le Mac l'inscrira à son arrivée.
+        if let id = ClientMac.idDuCache(url), ClientMac.texteEnAttente(id) { return false }
         return derniere.empreinte != RevisionsDocument.empreinte(actuel)
     }
 
@@ -164,7 +169,7 @@ struct RevisionsView: View {
                         }
                     }
                 }
-                if !client {
+                if !client && !lectureSeule {
                     Section {
                         Button(role: .destructive) { confirmerEffacer = true } label: {
                             Label(tr("Effacer les révisions"), systemImage: "trash")
@@ -177,7 +182,7 @@ struct RevisionsView: View {
             .navigationTitle(tr("Révisions"))
             .navigationBarTitleDisplayMode(.inline)
             .navigationDestination(for: RevisionsDocument.Revision.self) { r in
-                DetailRevisionView(revision: r, url: url) { texte in
+                DetailRevisionView(revision: r, url: url, lectureSeule: lectureSeule) { texte in
                     change(texte)
                     fermer()
                 }
@@ -294,6 +299,7 @@ struct RevisionsView: View {
 private struct DetailRevisionView: View {
     let revision: RevisionsDocument.Revision
     let url: URL
+    var lectureSeule = false
     var annule: (String) -> Void
 
     @State private var confirmer = false
@@ -321,7 +327,7 @@ private struct DetailRevisionView: View {
             } else if revision.qui == .assistant {
                 Section { Text(tr("Passage trop long pour être gardé dans les révisions ; l’historique des versions du Mac garde le texte d’avant.")) }
             }
-            if revision.annulable {
+            if revision.annulable && !lectureSeule {
                 Section {
                     Button { confirmer = true } label: {
                         Label(tr("Annuler ce changement"), systemImage: "arrow.uturn.backward")

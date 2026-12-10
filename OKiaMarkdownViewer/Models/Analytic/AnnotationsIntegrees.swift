@@ -106,6 +106,16 @@ enum AnnotationsIntegrees {
         return joindre(reste, j)
     }
 
+    /// 1.7, un appareil relié : sa copie avec le journal des révisions que le Mac a rendu, relu et
+    /// réécrit (un bloc qui ne se lit pas ne remplace rien). Nil : rien à changer.
+    static func avecJournalRecu(_ texte: String, bloc: String) -> String? {
+        guard let j = RevisionsDocument.lire("x\n\n" + bloc.trimmingCharacters(in: .whitespacesAndNewlines) + "\n"),
+              let journal = RevisionsDocument.texteDuBloc(j), RevisionsDocument.brut(texte) != journal else { return nil }
+        var r = joindre(sans(texte), journal)
+        if let b = brut(texte) { r = joindre(r, b) }
+        return r
+    }
+
     /// 1.6, le Mac fournisseur : le bloc qu'un appareil relié envoie, relu (un bloc qui ne se lit
     /// pas n'est pas écrit) et réécrit par l'app elle-même — rien d'autre n'entre dans le fichier.
     /// Nil : ce n'est pas un bloc d'annotations.

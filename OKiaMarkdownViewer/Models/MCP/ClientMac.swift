@@ -759,19 +759,30 @@ final class ClientMac: ObservableObject {
     nonisolated private static let cleDates = "okia.client.datesDocuments"
     /// `base` : l'empreinte du texte de la dernière version que le Mac a reçue de cet appareil (ou
     /// qu'il lui a donnée).
-    private struct TexteAEnvoyer: Codable { var base: String; var texte: String }
+    /// `annule` (1.7) : la révision que ce texte annule, pour que le Mac l'inscrive comme telle.
+    private struct TexteAEnvoyer: Codable { var base: String; var texte: String; var annule: String? }
     private var envoiTextes = false
     private var envoiTextesARefaire = false
 
     /// Un document du Mac écrit dans l'éditeur de cet appareil (sa copie en cache) : le texte part au
     /// Mac, qui l'écrit dans son fichier. Le Mac injoignable, il attend la synchronisation suivante ;
     /// le dernier texte d'un document l'emporte. `avant` : le texte que l'éditeur croyait sur le disque.
-    func envoyerTexte(fichier: URL, avant: String, texte: String) {
+    func envoyerTexte(fichier: URL, avant: String, texte: String, annule: String? = nil) {
         guard let id = Self.idDuCache(fichier), id.hasPrefix("coffre:") else { return }
         var attente = Self.textesEnAttente()
-        attente[id] = TexteAEnvoyer(base: attente[id]?.base ?? HistoriqueEdition.empreinte(avant), texte: texte)
+        attente[id] = TexteAEnvoyer(base: attente[id]?.base ?? HistoriqueEdition.empreinte(avant), texte: texte, annule: annule)
         Self.garderTextes(attente)
         Task { await envoyerTextesEnAttente() }
+    }
+
+    /// La copie d'ici prend le journal des révisions du Mac ; son texte et ses annotations restent.
+    nonisolated private static func reporterJournal(_ bloc: String, dans local: URL) {
+        var erreur: NSError?
+        NSFileCoordinator().coordinate(writingItemAt: local, options: .forReplacing, error: &erreur) { cible in
+            guard let d = try? Data(contentsOf: cible), let texte = String(data: d, encoding: .utf8),
+                  let nouveau = AnnotationsIntegrees.avecJournalRecu(texte, bloc: bloc) else { return }
+            try? nouveau.write(to: cible, atomically: true, encoding: .utf8)
+        }
     }
 
     /// Un texte écrit ici attend-il de partir au Mac ? Sa copie en cache est alors la plus récente.
@@ -799,20 +810,34 @@ final class ClientMac: ObservableObject {
             for (id, t) in Self.textesEnAttente() {
                 let r: [String: Any]
                 do {
-                    r = try await appeler("mdviewer_app_write_document", ["id": id, "base": t.base, "text": t.texte], delai: 60)
+                    var p = ["id": id, "base": t.base, "text": t.texte]
+                    if let a = t.annule { p["undo"] = a }
+                    r = try await appeler("mdviewer_app_write_document", p, delai: 60)
                 } catch Erreur.reponse(let m) where m.contains("inconnu") {
                     var attente = Self.textesEnAttente(); attente[id] = nil; Self.garderTextes(attente)
                     continue
                 } catch { return }
                 var attente = Self.textesEnAttente()
-                if r["written"] as? Bool == true {
+                let ecrit = r["written"] as? Bool == true
+                var dateMac: Double?
+                if ecrit {
                     if attente[id]?.texte == t.texte { attente[id] = nil }
                     else { attente[id]?.base = HistoriqueEdition.empreinte(t.texte) }
-                    if let m = r["modified"] as? Double, attente[id] == nil, let local = Self.cheminCache(id) {
-                        try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: m)], ofItemAtPath: local.path)
-                    }
+                    if attente[id] == nil { dateMac = r["modified"] as? Double }
                 }
                 Self.garderTextes(attente)
+                // 1.7 : le journal des révisions que le Mac vient d'écrire, dans la copie d'ici (sinon
+                // elle, datée comme le Mac, ne montrerait jamais les révisions de l'appareil) ; puis
+                // la date du Mac.
+                let journal = ecrit ? r["revisions"] as? String : nil
+                if journal != nil || dateMac != nil, let local = Self.cheminCache(id) {
+                    await Task.detached(priority: .utility) {
+                        if let journal { Self.reporterJournal(journal, dans: local) }
+                        if let dateMac {
+                            try? FileManager.default.setAttributes([.modificationDate: Date(timeIntervalSince1970: dateMac)], ofItemAtPath: local.path)
+                        }
+                    }.value
+                }
                 #if DEBUG
                 print("[client] texte de", id, ":", r)
                 #endif
