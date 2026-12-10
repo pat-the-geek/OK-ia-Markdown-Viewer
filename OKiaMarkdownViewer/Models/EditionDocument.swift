@@ -242,8 +242,10 @@ enum EditionDocument {
         if RangementDocuments.nomsDuDossier.values.contains(where: { u.pathComponents.contains($0) }) { return false }
         if ModeCoffre.courant == .client { return true }
         guard VaultStore.partage.hasFolder, let r = VaultStore.partage.resolveFolder() else { return false }
-        let racine = r.standardizedFileURL.resolvingSymlinksInPath().path
-        return !u.standardizedFileURL.resolvingSymlinksInPath().path.hasPrefix(racine + "/")
+        // Sans toucher au disque : calculé à chaque affichage du lecteur, et `standardizedFileURL`
+        // ou `resolvingSymlinksInPath` sur un coffre en réseau bloquaient l'ouverture d'un document
+        // (Patrick, 10/12/2026, build 277 ; même piège qu'au build 209).
+        return !u.cheminSansDisque.hasPrefix(r.cheminSansDisque + "/")
     }
 
     /// Le texte à enregistrer : le fichier tel quel, son bloc d'annotations compris (les surlignages
@@ -516,14 +518,13 @@ final class SessionEdition: ObservableObject {
     /// ouvert seul ne donne accès qu'à lui-même) : une image peut y être copiée et liée.
     var dansLeCoffre: Bool {
         guard let r = VaultStore.partage.resolveFolder() else { return false }
-        return url.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/")
+        return url.cheminSansDisque.hasPrefix(r.cheminSansDisque + "/")
     }
 
     /// Un fichier du coffre, à lier tel quel plutôt que copié.
     func dansLeCoffre(_ fichier: URL) -> Bool {
         guard let r = VaultStore.partage.resolveFolder() else { return false }
-        let chemin = fichier.standardizedFileURL.resolvingSymlinksInPath().path
-        return chemin.hasPrefix(r.standardizedFileURL.resolvingSymlinksInPath().path + "/")
+        return fichier.cheminSansDisque.hasPrefix(r.cheminSansDisque + "/")
     }
 
     /// Le texte de la vue a changé.
