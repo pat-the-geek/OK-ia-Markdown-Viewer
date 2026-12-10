@@ -577,8 +577,15 @@ enum OptionPCC {
 /// active : elle ne vaut que pour l'insertion (décision du 8/12/2026).
 enum Retouche: String, CaseIterable, Identifiable, Sendable {
     case plusCourt, plusClair, plusFormel, plusSimple, enListe, enTableau, orthographe
+    /// 1.7 (1 ter) : quelques puces deviennent un paragraphe ; un titre, un sous-titre et un
+    /// chapeau ; une formule dite en mots devient du KaTeX, et l'inverse ; une consigne
+    /// `<!-- ia: … -->` écrite dans le document (pas dans le menu : elle a sa commande).
+    case depuisNotes, titreEtChapeau, enFormule, expliquerFormule, consigne
 
     var id: String { rawValue }
+
+    /// Les retouches d'une sélection, dans les menus.
+    static var menu: [Retouche] { allCases.filter { $0 != .consigne } }
 
     var libelle: String {
         switch self {
@@ -589,6 +596,11 @@ enum Retouche: String, CaseIterable, Identifiable, Sendable {
         case .enListe: tr("En liste")
         case .enTableau: tr("En tableau")
         case .orthographe: tr("Corriger l’orthographe")
+        case .depuisNotes: tr("Rédiger depuis des notes")
+        case .titreEtChapeau: tr("Proposer un titre et un chapeau")
+        case .enFormule: tr("En formule")
+        case .expliquerFormule: tr("Expliquer la formule")
+        case .consigne: tr("Consigne")
         }
     }
 
@@ -601,11 +613,16 @@ enum Retouche: String, CaseIterable, Identifiable, Sendable {
         case .enListe: "list.bullet"
         case .enTableau: "tablecells"
         case .orthographe: "textformat.abc"
+        case .depuisNotes: "text.justify.leading"
+        case .titreEtChapeau: "textformat.size"
+        case .enFormule: "function"
+        case .expliquerFormule: "text.bubble"
+        case .consigne: "text.badge.checkmark"
         }
     }
 
     /// Le résultat est un bloc (liste, tableau) : il prend ses propres lignes.
-    var estUnBloc: Bool { self == .enListe || self == .enTableau }
+    var estUnBloc: Bool { [.enListe, .enTableau, .depuisNotes, .titreEtChapeau, .consigne].contains(self) }
 }
 
 extension InsertionIA {
@@ -618,16 +635,40 @@ extension InsertionIA {
     /// Au-delà, le passage et sa réécriture ne tiennent plus dans la fenêtre du modèle.
     static let longueurMaxRetouche = 3000
 
-    static func retoucher(_ passage: String, _ r: Retouche) async throws -> Proposition {
+    /// `bloc` : la formule est un paragraphe à elle seule (`$$…$$`). `consigne` : celle du
+    /// document, exécutée sur sa section ; les chiffres sont alors vérifiés contre la section.
+    static func retoucher(_ passage: String, _ r: Retouche, bloc: Bool = false, niveauTitre: Int = 1,
+                          consigne: ConsignesIA.Consigne? = nil) async throws -> Proposition {
         let p = passage.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !p.isEmpty else { throw Erreur.vide }
         guard p.count <= longueurMaxRetouche else { throw Erreur.tropLong }
         #if canImport(FoundationModels) && !os(tvOS)
         guard disponible else { throw Erreur.indisponible }
         // Explicitement sur l'appareil, quel que soit l'appelant.
-        let t = await $nuage.withValue(false) { await retouche(p, r) }
+        let t: String? = await $nuage.withValue(false) {
+            switch r {
+            case .consigne:
+                guard let consigne else { return nil }
+                return await executer(consigne)
+            case .enFormule:
+                guard let f = await formule(p) else { return nil }
+                return FormuleIA.envelopper(f, bloc: bloc)
+            case .expliquerFormule:
+                guard let e = await explication(p) else { return nil }
+                return FormuleIA.avecExplication(passage, e)
+            case .titreEtChapeau:
+                return await titre(p, niveau: niveauTitre)
+            case .depuisNotes:
+                return await depuisNotes(p)
+            default:
+                return await retouche(p, r)
+            }
+        }
         guard let t, !t.isEmpty else { throw Erreur.echec }
-        return Proposition(texte: t, chiffresNouveaux: chiffresAbsents(de: t, dans: p))
+        // Une formule n'a pas de chiffres « inventés » : « au carré » devient « ^2 ».
+        let source = r == .consigne ? (consigne?.section ?? p) : p
+        let nouveaux = r == .enFormule ? [] : chiffresAbsents(de: t, dans: source)
+        return Proposition(texte: t, chiffresNouveaux: nouveaux)
         #else
         throw Erreur.indisponible
         #endif
@@ -678,7 +719,7 @@ extension InsertionIA {
         case .plusFormel: "You rewrite a passage of a Markdown document in a more formal, professional register."
         case .plusSimple: "You rewrite a passage of a Markdown document with simpler words and shorter sentences, for everyone."
         case .enListe: "You turn a passage of a Markdown document into a Markdown bulleted list (\"- \"), one idea per item."
-        case .orthographe, .enTableau: "You correct the spelling, grammar and punctuation of a passage of a Markdown document. Change nothing else: same words, same order."
+        case .orthographe, .enTableau, .depuisNotes, .titreEtChapeau, .enFormule, .expliquerFormule, .consigne: "You correct the spelling, grammar and punctuation of a passage of a Markdown document. Change nothing else: same words, same order."
         }
         let garde = """
         Keep the Markdown formatting (links, bold, italics, code) as it is. Answer with the rewritten \
@@ -702,5 +743,146 @@ extension InsertionIA {
         }
         return separateursRepares(t)
     }
+
+    /// Des notes en un paragraphe. La consigne générale (« the rewritten passage ») laissait la liste
+    /// telle quelle : essayé avec `fm` le 10/12/2026.
+    private static func depuisNotes(_ p: String) async -> String? {
+        let l = langue(p)
+        let brut = await appel {
+            let s = session("""
+            You write prose from an author's notes. Turn the notes into one paragraph of full \
+            sentences: no list, no bullet, no heading. Use every note, in order. Add nothing that is \
+            not in the notes: no fact, no example, no opinion, no conclusion. Answer with the \
+            paragraph only.
+            """)
+            return try await s.respond(to: "Notes:\n\(p)\n\nWrite the paragraph in \(l).",
+                                       options: GenerationOptions(maximumResponseTokens: min(1500, max(300, p.count * 2)))).content
+        }
+        let t = brut?.trimmingCharacters(in: .whitespacesAndNewlines)
+        return t?.isEmpty == false ? separateursRepares(t!) : nil
+    }
+
+    /// Une formule dite en mots, en LaTeX pour KaTeX.
+    private static func formule(_ p: String) async -> String? {
+        let brut = await appel(60) {
+            let s = session("""
+            You turn a mathematical formula said in words (in any language) into LaTeX for KaTeX. \
+            Answer with the LaTeX only, on one line: no dollar signs, no code block, no comment. \
+            Examples: "la racine carrée de x au carré plus y au carré" -> \\sqrt{x^2 + y^2}; \
+            "la somme de i égale 1 à n de i" -> \\sum_{i=1}^{n} i.
+            """)
+            return try await s.respond(to: p, options: GenerationOptions(sampling: .greedy, maximumResponseTokens: 300)).content
+        }
+        guard let brut else { return nil }
+        let f = FormuleIA.nettoyer(brut)
+        return f.isEmpty ? nil : f
+    }
+
+    /// Une formule expliquée en une phrase, dans la langue de l'app.
+    private static func explication(_ p: String) async -> String? {
+        let l = AppLanguage.nomAnglais(LangueIA.code)
+        let brut = await appel(60) {
+            let s = session("""
+            You explain a mathematical formula (LaTeX) in one plain sentence, for someone reading a \
+            document. Say what it computes; no LaTeX, no preamble. Write in \(l).
+            """)
+            return try await s.respond(to: p, options: GenerationOptions(maximumResponseTokens: 200)).content
+        }
+        let t = brut?.trimmingCharacters(in: .whitespacesAndNewlines)
+            .trimmingCharacters(in: CharacterSet(charactersIn: "\"«»"))
+        return t?.isEmpty == false ? t : nil
+    }
+
+    /// Un titre, un sous-titre et un chapeau, tirés du passage seul.
+    private static func titre(_ p: String, niveau: Int) async -> String? {
+        let l = langue(p)
+        guard let g = await appel(60, {
+            let s = session("""
+            You propose a title, a subtitle and a standfirst (a two-sentence summary placed under \
+            the title) for a passage of a Markdown document. Use only what the passage says.
+            """)
+            return try await s.respond(to: "Passage:\n\(p)\n\nWrite them in \(l).",
+                                       generating: TitreGenere.self).content
+        }) else { return nil }
+        guard !g.titre.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return TitreIA.poser(sur: p, titre: g.titre, sousTitre: g.sousTitre, chapeau: g.chapeau, niveau: niveau)
+    }
+
+    /// Ce que demande une consigne du document, rédigé d'après sa section seule.
+    private static func executer(_ c: ConsignesIA.Consigne) async -> String? {
+        let section = String(c.section.prefix(longueurMaxRetouche))
+        let l = langue(section.isEmpty ? c.demande : section)
+        let brut = await appel {
+            let s = session("""
+            You carry out an instruction its author left in a Markdown document, using only the \
+            section it is in. Answer with the Markdown to put in place of the instruction only: no \
+            preamble, no comment, no closing question, no heading unless asked. Never add a fact, a \
+            number, a name or a date that is not in the section. No code block and no diagram.
+            """)
+            return try await s.respond(to: "Instruction: \(c.demande)\n\nSection:\n\(section)\n\nWrite in \(l).",
+                                       options: GenerationOptions(maximumResponseTokens: 900)).content
+        }
+        guard var t = brut?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
+        if t.hasPrefix("```"), t.hasSuffix("```") {
+            t = t.components(separatedBy: "\n").dropFirst().dropLast().joined(separator: "\n")
+        }
+        return separateursRepares(t)
+    }
+
+    /// Les incohérences d'un passage (deux dates, deux chiffres pour un même fait), chacune avec
+    /// les mots exacts où elle se voit ; celles dont les mots ne sont pas dans le passage sont
+    /// écartées. Rien (nil) si le modèle n'a pas répondu.
+    static func incoherences(_ passage: String) async -> [(extrait: String, explication: String)]? {
+        let p = String(passage.prefix(longueurMaxRetouche))
+        guard disponible else { return nil }
+        guard p.count > 40 else { return [] }
+        let l = AppLanguage.nomAnglais(LangueIA.code)
+        let g = await $nuage.withValue(false) {
+            await appel(90) {
+                let s = session("""
+                You proofread a passage of a document for inconsistencies only: two different dates, \
+                numbers or names given for the same fact, or a statement contradicted later. Report \
+                only a real contradiction between two places of the passage, naming both values; do \
+                not report a missing detail, style or spelling. Report nothing if there is none.
+                """)
+                return try await s.respond(to: "Passage:\n\(p)\n\nWrite each explanation in \(l).",
+                                           generating: IncoherencesGenerees.self).content
+            }
+        }
+        guard let g else { return nil }
+        let r: [(extrait: String, explication: String)] = g.incoherences.compactMap { i in
+            guard let plage = Relecture.retrouver(i.extrait, dans: p) else { return nil }
+            return ((p as NSString).substring(with: plage), i.explication)
+        }
+        Logger(subsystem: "ch.ok-ia.markdownviewer", category: "insertion").info(
+            "OKIA_RELECTURE incohérences : \(g.incoherences.count) proposées, \(r.count) retrouvées")
+        return r
+    }
     #endif
 }
+
+#if canImport(FoundationModels) && !os(tvOS)
+@Generable
+struct TitreGenere {
+    @Guide(description: "A short title, without quotation marks.")
+    var titre: String
+    @Guide(description: "A subtitle of one line.")
+    var sousTitre: String
+    @Guide(description: "A standfirst of one or two sentences.")
+    var chapeau: String
+}
+
+@Generable
+struct IncoherenceGeneree {
+    @Guide(description: "The exact words of the passage where the inconsistency shows, copied as they are.")
+    var extrait: String
+    @Guide(description: "One sentence saying what does not match.")
+    var explication: String
+}
+
+@Generable
+struct IncoherencesGenerees {
+    @Guide(description: "The inconsistencies found; empty if there are none.")
+    var incoherences: [IncoherenceGeneree]
+}
+#endif

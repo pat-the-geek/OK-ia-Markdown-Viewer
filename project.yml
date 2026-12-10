@@ -283,6 +283,7 @@ targets:
       - path: OKiaMarkdownViewer/Models/HautDocument.swift
       - path: OKiaMarkdownViewer/Models/CoffreObsidian.swift
       - path: OKiaMarkdownViewer/Models/MiseEnPageDiapositive.swift
+      - path: OKiaMarkdownViewer/Models/EcritureIA.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ch.ok-ia.markdownviewer.tests-editeur

@@ -876,6 +876,35 @@ Oui, à trois règles, celles de la conversion en présentation et des imports :
   i » devient `$\sqrt{x^2 + y^2}$`, `$\sum_{i=1}^{n} i$`. Aussi à la voix (1 quinquies), et
   dans l'autre sens : « expliquer cette formule » en une phrase. Voir le point 16.
 
+**Fait le 10/12/2026** (option Analytic, dans le menu « … » de l'éditeur, à côté de « Retoucher la
+sélection ») :
+
+- [x] **Rédiger depuis des notes**, **Proposer un titre et un chapeau**, **En formule**,
+      **Expliquer la formule** : quatre retouches de plus d'une sélection (`Retouche`), avec la
+      même feuille avant / après et la même vérification des chiffres. Le titre prend le niveau de
+      la section (un cran sous le titre qui précède) ; la formule s'écrit `$$…$$` quand elle est
+      seule sur sa ligne, `$…$` sinon ; son explication suit dans la ligne, ou dessous pour un bloc.
+- [x] **Les consignes dans le texte** : « Exécuter la consigne « ia: » » prend celle du curseur
+      (sinon la suivante, sinon la première), la rédige d'après sa seule section ; « Remplacer » met
+      le texte à la place du commentaire. Les chiffres sont vérifiés contre la section.
+- [x] **Relire…** (la sélection, sinon tout le document) : phrases de plus de 35 mots, mot de six
+      lettres repris à moins de 12 mots dans le même paragraphe, mot doublé (« que que ») — trouvés
+      par le code, hors code, liens, titres, tableaux et en-tête ; puis les **incohérences**
+      (deux dates, deux chiffres pour un même fait), cherchées par le modèle sur la sélection ou la
+      section du curseur, chacune retrouvée dans le texte. Un appui sélectionne le passage.
+- Ce que le code fait autour du modèle est dans `EcritureIA.swift` (consignes et leur section,
+  formules, titres, relecture), testé (`EcritureIATests`, 5 tests). Consignes essayées avec `fm`
+  (le modèle de l'appareil du Mac) : la consigne générale laissait des notes en liste, elles ont
+  la leur.
+- Vu au simulateur Duo (harnais `OKIA_RETOUCHE=<passage>|consigne|relire|depuisNotes|…`) : la
+  consigne « résumer la section en deux phrases » ; la racine carrée devenue
+  `$$\sqrt{x^2 + y^2}$$` ; trois notes en une phrase ; un titre, un sous-titre et un chapeau ;
+  l'incohérence « 3 mars / 3 mai » trouvée — avec **une fausse alerte** (« durée et coût »), que
+  la feuille donne pour ce qu'elle est (« le modèle peut se tromper »).
+- **Pas fait** : « ce chiffre ne se trouve dans aucun document du coffre » ; la partie
+  « présentation » (paragraphe → diapositive, diapositive découpée, notes proposées) ; ces
+  commandes à la voix (1 quinquies). **Pas vu** : « Expliquer la formule » au simulateur, le Mac.
+
 **Pour une présentation (option Analytic) :**
 
 - un paragraphe devient une diapositive ;

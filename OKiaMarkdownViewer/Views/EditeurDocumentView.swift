@@ -78,6 +78,8 @@ struct EditeurDocumentView: View {
     /// « Retoucher la sélection » (option Analytic) : la proposition, avant / après.
     @State private var retouche: DemandeRetouche?
     @State private var erreurRetouche: String?
+    /// 1.7 (1 ter) — « Relire… » : les remarques ; un appui sélectionne le passage.
+    @State private var relecture: DemandeRelecture?
     /// Les différences entre ma version et l'autre, pendant un conflit.
     @State private var comparaison: ComparaisonConflit?
     /// 1.7 : l'historique des versions, et le retour au texte de l'ouverture.
@@ -277,10 +279,16 @@ struct EditeurDocumentView: View {
             texte.surCarte = { Task { await carteDesLieux() } }
             #if DEBUG
             // Harnais : OKIA_RETOUCHE=<passage>|<retouche> sélectionne le passage et le retouche.
-            if let h = ProcessInfo.processInfo.environment["OKIA_RETOUCHE"]?.components(separatedBy: "|"),
-               h.count == 2, let r = Retouche(rawValue: h[1]) {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) {
-                    if texte.selectionner(h[0]) { retoucher(r) }
+            // Aussi <passage>|consigne (le curseur sur le passage, puis la consigne) et <passage>|relire.
+            if let h = ProcessInfo.processInfo.environment["OKIA_RETOUCHE"]?.components(separatedBy: "|"), h.count == 2 {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    guard texte.selectionner(h[0].precomposedStringWithCanonicalMapping) else { return }
+                    if h[1] == "consigne" { executerConsigne() }
+                    else if h[1] == "relire" {
+                        if let tv = texte.vue { tv.selectedRange = NSRange(location: tv.selectedRange.location, length: 0) }
+                        relire()
+                    }
+                    else if let r = Retouche(rawValue: h[1]) { retoucher(r) }
                 }
             }
             // OKIA_DIAPO=<passage>|<mise en page…, presenter ou modifier> (1.7, 1 bis) : le curseur sur le
@@ -503,6 +511,12 @@ struct EditeurDocumentView: View {
                 erreurRetouche = tr("Le passage a changé pendant la retouche : rien n’est remplacé.")
             }
         })
+        .sheet(item: $relecture) { d in
+            RelectureView(demande: d) { plage in
+                relecture = nil
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { texte.selectionnerPlage(plage) }
+            }
+        }
         .interactiveDismissDisabled()
     }
 
@@ -702,11 +716,18 @@ struct EditeurDocumentView: View {
                 }
                 if InsertionIA.disponible {
                     Menu {
-                        ForEach(Retouche.allCases) { r in
+                        ForEach(Retouche.menu) { r in
                             Button { retoucher(r) } label: { Label(r.libelle, systemImage: r.symbole) }
                         }
                     } label: {
                         Label(tr("Retoucher la sélection"), systemImage: "wand.and.stars")
+                    }
+                    // 1.7 (1 ter) : les consignes écrites dans le document, et la relecture.
+                    Button { executerConsigne() } label: {
+                        Label(tr("Exécuter la consigne « ia: »"), systemImage: Retouche.consigne.symbole)
+                    }
+                    Button { relire() } label: {
+                        Label(tr("Relire…"), systemImage: "checkmark.bubble")
                     }
                 }
                 if estDiaporama {
@@ -1038,13 +1059,39 @@ struct EditeurDocumentView: View {
             erreurRetouche = InsertionIA.Erreur.tropLong.errorDescription
             return
         }
+        let tout = texte.vue?.text ?? ""
+        let bloc = r == .enFormule && FormuleIA.estUnParagraphe(plage, dans: tout)
+        let niveau = TitreIA.niveau(a: plage.location, dans: tout)
         Task {
             if await AchatAnalytic.partage.accesSur() {
-                retouche = DemandeRetouche(plage: plage, texte: passage, genre: r)
+                retouche = DemandeRetouche(plage: plage, texte: passage, genre: r, bloc: bloc, niveauTitre: niveau)
             } else {
                 optionRequise = true
             }
         }
+    }
+
+    /// 1.7 (1 ter) — La consigne `<!-- ia: … -->` du curseur (sinon la suivante, sinon la première),
+    /// rédigée d'après sa section ; acceptée, le texte prend la place du commentaire.
+    private func executerConsigne() {
+        guard let tv = texte.vue,
+              let c = ConsignesIA.trouver(dans: tv.text, curseur: tv.selectedRange.location) else {
+            erreurRetouche = tr("Aucune consigne dans le document. Écrivez par exemple : <!-- ia: résumer la section en trois phrases -->")
+            return
+        }
+        let brut = (tv.text as NSString).substring(with: c.plage)
+        avecOption { retouche = DemandeRetouche(plage: c.plage, texte: brut, genre: .consigne, consigne: c) }
+    }
+
+    /// 1.7 (1 ter) — La relecture : de la sélection, sinon de tout le document.
+    private func relire() {
+        guard let tv = texte.vue else { return }
+        let sel = texte.selection()
+        let t = sel?.1 ?? tv.text ?? ""
+        let decalage = sel?.0.location ?? 0
+        // Pour le modèle (les incohérences) : la sélection, sinon la section du curseur.
+        let pourModele = sel?.1 ?? ConsignesIA.section(de: tv.selectedRange, dans: tv.text)
+        avecOption { relecture = DemandeRelecture(texte: t, decalage: decalage, pourModele: pourModele) }
     }
 
     /// L'image de la ligne du curseur : son contenu, et un libellé proposé.
@@ -1382,6 +1429,12 @@ struct DemandeRetouche: Identifiable {
     let plage: NSRange
     let texte: String
     let genre: Retouche
+    /// Une formule seule sur sa ligne : `$$…$$`.
+    var bloc = false
+    /// Le niveau du titre proposé (un cran sous la section).
+    var niveauTitre = 1
+    /// La consigne `<!-- ia: … -->` à exécuter, et sa section.
+    var consigne: ConsignesIA.Consigne?
 }
 
 /// La feuille de la retouche ; le remplacement se fait à sa fermeture, l'éditeur au clavier (comme
@@ -1420,7 +1473,10 @@ private struct RetoucheView: View {
         NavigationStack {
             Form {
                 if let p = proposition {
-                    let (avant, apres) = DifferencesMots.marquer(demande.texte, p.texte)
+                    // Une consigne n'a rien de commun avec ce qu'elle fait écrire : pas de différences.
+                    let (avant, apres) = demande.genre == .consigne
+                        ? (AttributedString(demande.texte), AttributedString(p.texte))
+                        : DifferencesMots.marquer(demande.texte, p.texte)
                     Section(tr("Proposition")) {
                         Text(apres).textSelection(.enabled)
                     }
@@ -1451,7 +1507,7 @@ private struct RetoucheView: View {
                     }
                 }
             }
-            .navigationTitle(demande.genre.libelle)
+            .navigationTitle(demande.consigne.map { "« \($0.demande) »" } ?? demande.genre.libelle)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) {
@@ -1474,7 +1530,11 @@ private struct RetoucheView: View {
                     return
                 }
                 #endif
-                do { proposition = try await InsertionIA.retoucher(demande.texte, demande.genre) }
+                do {
+                    proposition = try await InsertionIA.retoucher(demande.texte, demande.genre, bloc: demande.bloc,
+                                                                  niveauTitre: demande.niveauTitre,
+                                                                  consigne: demande.consigne)
+                }
                 catch { erreur = error.localizedDescription }
             }
         }
@@ -2016,6 +2076,14 @@ final class ControleurTexte: ObservableObject {
         return true
     }
     #endif
+
+    /// 1.7 (1 ter) — Sélectionne `plage` (une remarque de la relecture) et la montre.
+    func selectionnerPlage(_ plage: NSRange) {
+        guard let tv = vue, NSMaxRange(plage) <= (tv.text as NSString).length else { return }
+        tv.becomeFirstResponder()
+        tv.selectedRange = plage
+        tv.scrollRangeToVisible(plage)
+    }
 
     /// La sélection et son texte ; rien si elle est vide.
     func selection() -> (NSRange, String)? {
@@ -2570,7 +2638,7 @@ struct EditeurTexte: UIViewRepresentable {
             }
             if range.length > 0, InsertionIA.disponible {
                 ajouts.append(UIMenu(title: tr("Retoucher"), image: UIImage(systemName: "wand.and.stars"),
-                                     children: Retouche.allCases.map { r in
+                                     children: Retouche.menu.map { r in
                     UIAction(title: r.libelle, image: UIImage(systemName: r.symbole)) { _ in controleur.surRetoucher?(r) }
                 }))
             }
