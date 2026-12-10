@@ -162,7 +162,7 @@ struct ServeurMCPView: View {
                     // Une ligne JSON collée dans le Terminal n'y fait rien (Patrick, 29/11/2026) :
                     // où va chaque ligne est dit en toutes lettres.
                     Text(tr("Copiez la ligne de votre assistant : elle porte l’adresse et le jeton. ChatGPT, qui demande une adresse publique sur Internet, ne peut pas se brancher sur ce Mac.")
-                         + "\n\n" + tr("Claude Code et Codex : une commande à coller dans le Terminal. Codex lit le jeton dans la variable MDVIEWER_TOKEN : ajoutez la ligne « export » à votre fichier ~/.zshrc pour la garder. Claude Desktop : le contenu de son fichier de configuration (Réglages › Développeur › Modifier la configuration), Node.js installé. VS Code : le contenu du fichier .vscode/mcp.json du projet."))
+                         + "\n\n" + tr("Claude Code et Codex : une commande à coller dans le Terminal. Celle de Codex écrit l’adresse et le jeton dans ~/.codex/config.toml, que lisent l’app Codex et la commande codex ; ouvrez ensuite une nouvelle conversation. Claude Desktop : le contenu de son fichier de configuration (Réglages › Développeur › Modifier la configuration), Node.js installé. VS Code : le contenu du fichier .vscode/mcp.json du projet."))
                 }
 
                 if !coffreExplique {
@@ -232,10 +232,15 @@ struct ServeurMCPView: View {
         "claude mcp add --scope user --transport http md-viewer \(adresse) --header \"Authorization: Bearer \(serveur.jeton)\""
     }
 
-    /// Deux commandes liées par `&&` : dans zsh, `#` n'ouvre pas un commentaire tapé à la main, et
-    /// la ligne d'avant passait « # export … » à Codex comme arguments.
+    /// Le jeton écrit en en-tête dans ~/.codex/config.toml, que lisent l'app Codex et la commande
+    /// `codex`. L'ancienne commande (`--bearer-token-env-var` + `export` dans ~/.zshrc) échouait au
+    /// démarrage dans l'app Codex ouverte depuis le Dock, qui ne lit pas ~/.zshrc (Patrick,
+    /// 10/12/2026) ; `codex mcp add` n'a pas d'option d'en-tête. `codex mcp remove` retire d'abord une
+    /// entrée existante (une table TOML en double casserait la configuration) ; sans la commande
+    /// `codex` (l'app seule), il échoue en silence. Le jeton (base64url) et l'adresse ne portent ni
+    /// `%`, ni guillemet, ni apostrophe : ils vont tels quels dans le format de `printf`.
     private var commandeCodex: String {
-        "export MDVIEWER_TOKEN=\(serveur.jeton) && codex mcp add md-viewer --url \(adresse) --bearer-token-env-var MDVIEWER_TOKEN"
+        "mkdir -p ~/.codex && { codex mcp remove md-viewer >/dev/null 2>&1; printf '\\n[mcp_servers.md-viewer]\\nurl = \"\(adresse)\"\\nhttp_headers = { \"Authorization\" = \"Bearer \(serveur.jeton)\" }\\n' >> ~/.codex/config.toml; }"
     }
 
     /// Depuis une autre machine, `mcp-remote` refuse une adresse en http qui n'est pas locale sans
