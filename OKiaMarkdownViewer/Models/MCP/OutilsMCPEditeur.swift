@@ -42,6 +42,8 @@ extension OutilsMCPCoffre {
             d["outside_vault"] = true
             d["note"] = "Ce document n'est pas dans le coffre : les outils d'écriture ne l'atteignent pas."
         }
+        // L'Atelier d'un Mac client : le coffre est ailleurs.
+        if atelierSeul, let mac = ClientMac.partage.lien?.nomMac { d["vault_on"] = mac }
         d["title"] = EditionDocument.premierTitre(s.complet) ?? (s.nom as NSString).deletingPathExtension
         d["state"] = {
             switch s.etat {
@@ -86,6 +88,13 @@ extension OutilsMCPCoffre {
 
     /// Le chemin d'un fichier depuis la racine du coffre, s'il y est.
     static func cheminDansCoffre(_ u: URL) -> String? {
+        // 1.7 — l'Atelier d'un Mac client : l'éditeur tient la copie en cache d'un document du Mac
+        // qui garde le coffre ; son chemin est celui du document là-bas.
+        if atelierSeul {
+            guard let id = ClientMac.idDuCache(u), id.hasPrefix("coffre:") else { return nil }
+            let c = String(id.dropFirst("coffre:".count))
+            return c.hasPrefix("/") ? String(c.dropFirst()) : c
+        }
         guard let r = VaultStore.partage.resolveFolder() else { return nil }
         let racine = r.cheminSansDisque + "/", p = u.cheminSansDisque
         guard p.hasPrefix(racine) else { return nil }
@@ -97,6 +106,7 @@ extension OutilsMCPCoffre {
     static func ouvrirDansEditeur(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
         guard modificationAutorisee else { return (MCP.erreurOutil(lectureSeule ? refusLectureSeule : refusModification), nil) }
         let brut = a["path"]?.texteOuNil ?? ""
+        if atelierSeul { return await ouvrirDocumentDuMac(brut) }
         guard let r = resoudre(vault, brut), r.downloaded, let racine = await vault.racineHorsFil() else {
             return (introuvable(vault, brut), nil)
         }
@@ -127,5 +137,45 @@ extension OutilsMCPCoffre {
         }
         return (MCP.contenu(["open": false, "path": c,
                              "note": "md Viewer ouvre le document, mais l'éditeur ne s'est pas encore montré (document en lecture seule, ou fenêtre en arrière-plan). Vérifier avec mdviewer_editor_state."]), c)
+    }
+
+    // MARK: - L'Atelier d'un Mac client (1.7)
+
+    /// Ouvre dans l'éditeur d'ici un document du Mac qui garde le coffre : sa copie en cache, mise à
+    /// jour par le Mac (`ClientMac.ouvrir`). Mêmes règles que sur le Mac : un seul éditeur à la fois.
+    private static func ouvrirDocumentDuMac(_ brut: String) async -> (Data, String?) {
+        let client = ClientMac.partage
+        guard client.actif else {
+            return (MCP.erreurOutil("Ce Mac n'est relié à aucun Mac qui garde un coffre : rien n'a été ouvert."), nil)
+        }
+        guard let id = client.idPourChemin(brut), let u = ClientMac.cheminCache(id) else {
+            return (MCP.erreurOutil("« \(brut) » n'est pas dans le coffre de « \(client.lien?.nomMac ?? "Mac") » (ou la liste de ses documents n'est pas encore arrivée). Rien n'a été ouvert."), nil)
+        }
+        let c = cheminDansCoffre(u) ?? brut
+        if let s = SessionEdition.ouverte(pour: u) {
+            var d = decrire(s)
+            d["note"] = "Déjà ouvert dans l'éditeur."
+            return (MCP.contenu(d), c)
+        }
+        if let autre = SessionEdition.toutes.first {
+            let nom = cheminDansCoffre(autre.url) ?? autre.nom
+            return (MCP.erreurOutil("« \(nom) » est ouvert dans l'éditeur : l'utilisateur le ferme (Terminé) avant d'en ouvrir un autre. Rien n'a été ouvert."), nil)
+        }
+        guard let store = DocumentStore.actif ?? DocumentStore.principal else {
+            return (MCP.erreurOutil("md Viewer n'a pas de fenêtre ouverte : l'utilisateur en ouvre une."), nil)
+        }
+        store.editionDemandee = u
+        client.ouvrir(id, chercher: nil, store: store)
+        // Le document vient du Mac s'il a changé : quelques secondes de plus.
+        for _ in 0..<60 {
+            try? await Task.sleep(for: .milliseconds(250))
+            if let s = SessionEdition.ouverte(pour: u) {
+                var d = decrire(s)
+                d["note"] = "Ouvert dans l'éditeur de ce Mac. Chaque écriture (mdviewer_editor_replace, mdviewer_editor_insert, mdviewer_editor_delete) s'y verra en direct, puis partira au Mac qui garde le coffre."
+                return (MCP.contenu(d), c)
+            }
+        }
+        return (MCP.contenu(["open": false, "path": c,
+                             "note": "md Viewer ouvre le document, mais l'éditeur ne s'est pas encore montré (le Mac qui garde le coffre tarde, ou la fenêtre est en arrière-plan). Vérifier avec mdviewer_editor_state."]), c)
     }
 }

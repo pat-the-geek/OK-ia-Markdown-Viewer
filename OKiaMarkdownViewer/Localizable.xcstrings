@@ -137532,6 +137532,766 @@
           }
         }
       }
+    },
+    "Ouvrir l’Atelier aux assistants": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ouvrir l’Atelier aux assistants"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Open the Atelier to assistants"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atelier für Assistenten öffnen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir el Atelier a los asistentes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apri l’Atelier agli assistenti"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスタントにアトリエを開く"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어시스턴트에게 아틀리에 열기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "向助手开放工作室"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Abrir o Atelier aos assistentes"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atelier openen voor assistenten"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Открыть Ателье для ассистентов"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Відкрити Ательє для асистентів"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atölyeyi asistanlara aç"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mở Xưởng cho trợ lý"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहायकों के लिए एटेलियर खोलें"
+          }
+        }
+      }
+    },
+    "Atelier de ce Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atelier de ce Mac"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This Mac’s Atelier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atelier dieses Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atelier de este Mac"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atelier di questo Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacのアトリエ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac의 아틀리에"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Mac 的工作室"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atelier deste Mac"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Atelier van deze Mac"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ателье этого Mac"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ательє цього Mac"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Mac’in Atölyesi"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xưởng của máy Mac này"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस Mac का एटेलियर"
+          }
+        }
+      }
+    },
+    "Un assistant de ce Mac (Claude, Codex, Copilot) écrit dans le document ouvert dans l’éditeur, là où vous regardez : remplacer la sélection, réécrire un paragraphe, insérer, défaire. Le texte part ensuite au Mac qui garde le coffre, signé du nom de l’assistant. L’Atelier n’offre que l’édition : pour chercher ou lire le coffre, l’assistant se branche aussi sur le Mac qui le garde.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un assistant de ce Mac (Claude, Codex, Copilot) écrit dans le document ouvert dans l’éditeur, là où vous regardez : remplacer la sélection, réécrire un paragraphe, insérer, défaire. Le texte part ensuite au Mac qui garde le coffre, signé du nom de l’assistant. L’Atelier n’offre que l’édition : pour chercher ou lire le coffre, l’assistant se branche aussi sur le Mac qui le garde."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An assistant on this Mac (Claude, Codex, Copilot) writes in the document open in the editor, where you are looking: replace the selection, rewrite a paragraph, insert, undo. The text then goes to the Mac that keeps the vault, signed with the assistant’s name. The Atelier offers editing only: to search or read the vault, the assistant also connects to the Mac that keeps it."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein Assistent auf diesem Mac (Claude, Codex, Copilot) schreibt in das im Editor geöffnete Dokument, dort, wo Sie hinschauen: Auswahl ersetzen, einen Absatz umschreiben, einfügen, rückgängig machen. Der Text geht dann an den Mac, der die Ablage verwahrt, signiert mit dem Namen des Assistenten. Das Atelier bietet nur das Bearbeiten: Zum Suchen oder Lesen in der Ablage verbindet sich der Assistent zusätzlich mit dem Mac, der sie verwahrt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un asistente de este Mac (Claude, Codex, Copilot) escribe en el documento abierto en el editor, donde usted mira: reemplazar la selección, reescribir un párrafo, insertar, deshacer. El texto pasa luego al Mac que guarda el archivo, firmado con el nombre del asistente. El Atelier solo ofrece la edición: para buscar o leer el archivo, el asistente se conecta también al Mac que lo guarda."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un assistente di questo Mac (Claude, Codex, Copilot) scrive nel documento aperto nell’editor, dove stai guardando: sostituire la selezione, riscrivere un paragrafo, inserire, annullare. Il testo passa poi al Mac che custodisce l’archivio, firmato con il nome dell’assistente. L’Atelier offre solo la modifica: per cercare o leggere l’archivio, l’assistente si collega anche al Mac che lo custodisce."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このMacのアシスタント（Claude、Codex、Copilot）が、エディタで開いている書類のあなたが見ている場所に書き込みます。選択範囲の置き換え、段落の書き直し、挿入、取り消し。テキストはその後、保管庫を持つMacへ、アシスタントの名前付きで送られます。アトリエは編集のみです。保管庫を検索・閲覧するには、アシスタントを保管庫を持つMacにも接続してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 Mac의 어시스턴트(Claude, Codex, Copilot)가 편집기에 열린 문서의 사용자가 보고 있는 곳에 씁니다. 선택 영역 바꾸기, 문단 다시 쓰기, 삽입, 실행 취소. 텍스트는 그다음 보관함을 가진 Mac으로 어시스턴트 이름과 함께 전송됩니다. 아틀리에는 편집만 제공합니다. 보관함을 검색하거나 읽으려면 어시스턴트를 보관함을 가진 Mac에도 연결하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此 Mac 上的助手（Claude、Codex、Copilot）在编辑器中打开的文稿里、您正在看的位置写入：替换所选内容、改写段落、插入、撤销。文本随后发送到保存资料库的 Mac，并署上助手的名字。工作室只提供编辑：要搜索或阅读资料库，助手还需连接到保存它的 Mac。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um assistente deste Mac (Claude, Codex, Copilot) escreve no documento aberto no editor, onde você está olhando: substituir a seleção, reescrever um parágrafo, inserir, desfazer. O texto segue então para o Mac que guarda o cofre, assinado com o nome do assistente. O Atelier oferece apenas a edição: para buscar ou ler o cofre, o assistente também se conecta ao Mac que o guarda."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een assistent op deze Mac (Claude, Codex, Copilot) schrijft in het document dat in de editor openstaat, daar waar u kijkt: de selectie vervangen, een alinea herschrijven, invoegen, ongedaan maken. De tekst gaat daarna naar de Mac die de kluis bewaart, ondertekend met de naam van de assistent. Het Atelier biedt alleen bewerken: om in de kluis te zoeken of te lezen, verbindt de assistent zich ook met de Mac die hem bewaart."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ассистент на этом Mac (Claude, Codex, Copilot) пишет в документе, открытом в редакторе, там, куда вы смотрите: заменить выделение, переписать абзац, вставить, отменить. Затем текст уходит на Mac, где хранится хранилище, с подписью ассистента. Ателье даёт только редактирование: чтобы искать и читать хранилище, ассистент подключается и к Mac, где оно хранится."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Асистент на цьому Mac (Claude, Codex, Copilot) пише в документі, відкритому в редакторі, там, куди ви дивитеся: замінити виділене, переписати абзац, вставити, скасувати. Потім текст іде на Mac, де зберігається сховище, з підписом асистента. Ательє дає лише редагування: щоб шукати й читати сховище, асистент під’єднується ще й до Mac, де воно зберігається."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu Mac’teki bir asistan (Claude, Codex, Copilot), düzenleyicide açık olan belgeye, baktığınız yere yazar: seçimi değiştirmek, bir paragrafı yeniden yazmak, eklemek, geri almak. Metin ardından kasayı tutan Mac’e, asistanın adıyla imzalanmış olarak gider. Atölye yalnızca düzenleme sunar: kasada aramak veya okumak için asistan, kasayı tutan Mac’e de bağlanır."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trợ lý trên máy Mac này (Claude, Codex, Copilot) viết vào tài liệu đang mở trong trình soạn thảo, ngay chỗ bạn đang nhìn: thay vùng chọn, viết lại một đoạn, chèn, hoàn tác. Văn bản sau đó được gửi tới máy Mac giữ kho, ký tên trợ lý. Xưởng chỉ cung cấp việc soạn thảo: để tìm kiếm hay đọc kho, trợ lý kết nối thêm với máy Mac giữ kho."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "इस Mac का सहायक (Claude, Codex, Copilot) एडिटर में खुले दस्तावेज़ में, जहाँ आप देख रहे हैं, लिखता है: चयन बदलना, अनुच्छेद दोबारा लिखना, जोड़ना, पूर्ववत करना। फिर टेक्स्ट सहायक के नाम के साथ उस Mac पर जाता है जो वॉल्ट रखता है। एटेलियर केवल संपादन देता है: वॉल्ट खोजने या पढ़ने के लिए सहायक उस Mac से भी जुड़ता है जो उसे रखता है।"
+          }
+        }
+      }
+    },
+    "Les assistants peuvent écrire": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les assistants peuvent écrire"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistants can write"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistenten dürfen schreiben"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los asistentes pueden escribir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Gli assistenti possono scrivere"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスタントによる書き込み"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어시스턴트 쓰기 허용"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "助手可以写入"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os assistentes podem escrever"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Assistenten mogen schrijven"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ассистенты могут писать"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Асистенти можуть писати"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asistanlar yazabilir"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trợ lý được phép viết"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहायक लिख सकते हैं"
+          }
+        }
+      }
+    },
+    "C’est le Mac qui garde le coffre qui le décide : Réglages › Assistants (MCP) › « Autoriser un assistant à modifier et supprimer des documents », sur ce Mac-là. Un coffre en lecture seule n’accepte aucune écriture.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "C’est le Mac qui garde le coffre qui le décide : Réglages › Assistants (MCP) › « Autoriser un assistant à modifier et supprimer des documents », sur ce Mac-là. Un coffre en lecture seule n’accepte aucune écriture."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Mac that keeps the vault decides: Settings › Assistants (MCP) › “Allow an assistant to edit and delete documents”, on that Mac. A read-only vault accepts no writing."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das entscheidet der Mac, der die Ablage verwahrt: Einstellungen › Assistenten (MCP) › „Einem Assistenten erlauben, Dokumente zu ändern und zu löschen“, auf jenem Mac. Eine schreibgeschützte Ablage nimmt nichts an."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo decide el Mac que guarda el archivo: Ajustes › Asistentes (MCP) › «Permitir que un asistente modifique y elimine documentos», en ese Mac. Un archivo de solo lectura no acepta ninguna escritura."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo decide il Mac che custodisce l’archivio: Impostazioni › Assistenti (MCP) › «Consenti a un assistente di modificare ed eliminare documenti», su quel Mac. Un archivio in sola lettura non accetta alcuna scrittura."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "決めるのは保管庫を持つMacです：そのMacの 設定 › アシスタント（MCP）›「アシスタントに書類の変更と削除を許可」。読み出し専用の保管庫は書き込みを一切受け付けません。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함을 가진 Mac이 결정합니다: 그 Mac의 설정 › 어시스턴트(MCP) › ‘어시스턴트가 문서를 수정하고 삭제하도록 허용’. 읽기 전용 보관함은 어떤 쓰기도 받지 않습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由保存资料库的 Mac 决定：在那台 Mac 上的“设置 › 助手（MCP）›‘允许助手修改和删除文稿’”。只读资料库不接受任何写入。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quem decide é o Mac que guarda o cofre: Ajustes › Assistentes (MCP) › “Permitir que um assistente modifique e exclua documentos”, naquele Mac. Um cofre somente leitura não aceita nenhuma escrita."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dat beslist de Mac die de kluis bewaart: Instellingen › Assistenten (MCP) › ‘Een assistent toestaan documenten te wijzigen en te verwijderen’, op die Mac. Een alleen-lezen kluis aanvaardt geen enkele schrijfactie."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Это решает Mac, где хранится хранилище: Настройки › Ассистенты (MCP) › «Разрешить ассистенту изменять и удалять документы» на том Mac. Хранилище только для чтения не принимает записей."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Це вирішує Mac, де зберігається сховище: Налаштування › Асистенти (MCP) › «Дозволити асистенту змінювати й видаляти документи» на тому Mac. Сховище лише для читання не приймає жодного запису."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buna kasayı tutan Mac karar verir: o Mac’te Ayarlar › Asistanlar (MCP) › “Bir asistanın belgeleri değiştirmesine ve silmesine izin ver”. Salt okunur bir kasa hiçbir yazmayı kabul etmez."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy Mac giữ kho quyết định điều này: Cài đặt › Trợ lý (MCP) › “Cho phép trợ lý sửa và xoá tài liệu”, trên máy Mac đó. Kho chỉ đọc không nhận bất kỳ thao tác ghi nào."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह वॉल्ट रखने वाला Mac तय करता है: उस Mac पर सेटिंग्स › सहायक (MCP) › “सहायक को दस्तावेज़ बदलने और हटाने दें”। केवल-पढ़ने वाला वॉल्ट कोई लेखन स्वीकार नहीं करता।"
+          }
+        }
+      }
+    },
+    "Brancher un assistant sur l’Atelier": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Brancher un assistant sur l’Atelier"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Connect an assistant to the Atelier"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Einen Assistenten mit dem Atelier verbinden"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar un asistente al Atelier"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Collega un assistente all’Atelier"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスタントをアトリエに接続"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어시스턴트를 아틀리에에 연결"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "将助手连接到工作室"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conectar um assistente ao Atelier"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een assistent met het Atelier verbinden"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подключить ассистента к Ателье"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Під’єднати асистента до Ательє"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir asistanı Atölyeye bağla"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kết nối trợ lý với Xưởng"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहायक को एटेलियर से जोड़ें"
+          }
+        }
+      }
+    },
+    "Copiez la ligne de votre assistant : elle porte l’adresse et le jeton de l’Atelier de ce Mac, sous le nom « md-viewer-atelier ». Claude Code et Codex : une commande à coller dans le Terminal. Claude Desktop : le contenu de son fichier de configuration. VS Code : le fichier .vscode/mcp.json du projet.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copiez la ligne de votre assistant : elle porte l’adresse et le jeton de l’Atelier de ce Mac, sous le nom « md-viewer-atelier ». Claude Code et Codex : une commande à coller dans le Terminal. Claude Desktop : le contenu de son fichier de configuration. VS Code : le fichier .vscode/mcp.json du projet."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copy your assistant’s line: it carries the address and token of this Mac’s Atelier, under the name “md-viewer-atelier”. Claude Code and Codex: a command to paste into Terminal. Claude Desktop: the content of its configuration file. VS Code: the project’s .vscode/mcp.json file."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopieren Sie die Zeile Ihres Assistenten: Sie enthält Adresse und Token des Ateliers dieses Mac, unter dem Namen „md-viewer-atelier“. Claude Code und Codex: ein Befehl für das Terminal. Claude Desktop: der Inhalt seiner Konfigurationsdatei. VS Code: die Datei .vscode/mcp.json des Projekts."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copie la línea de su asistente: lleva la dirección y el token del Atelier de este Mac, con el nombre «md-viewer-atelier». Claude Code y Codex: un comando para pegar en Terminal. Claude Desktop: el contenido de su archivo de configuración. VS Code: el archivo .vscode/mcp.json del proyecto."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copia la riga del tuo assistente: contiene l’indirizzo e il token dell’Atelier di questo Mac, con il nome «md-viewer-atelier». Claude Code e Codex: un comando da incollare nel Terminale. Claude Desktop: il contenuto del suo file di configurazione. VS Code: il file .vscode/mcp.json del progetto."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "お使いのアシスタントの行をコピーしてください。このMacのアトリエのアドレスとトークンが「md-viewer-atelier」という名前で入っています。Claude Code と Codex：ターミナルに貼り付けるコマンド。Claude Desktop：設定ファイルの内容。VS Code：プロジェクトの .vscode/mcp.json ファイル。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "사용하는 어시스턴트의 줄을 복사하세요. 이 Mac 아틀리에의 주소와 토큰이 ‘md-viewer-atelier’라는 이름으로 들어 있습니다. Claude Code와 Codex: 터미널에 붙여 넣을 명령. Claude Desktop: 설정 파일의 내용. VS Code: 프로젝트의 .vscode/mcp.json 파일."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "复制您的助手对应的那一行：其中包含此 Mac 工作室的地址和令牌，名称为“md-viewer-atelier”。Claude Code 和 Codex：粘贴到“终端”的命令。Claude Desktop：其配置文件的内容。VS Code：项目的 .vscode/mcp.json 文件。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Copie a linha do seu assistente: ela traz o endereço e o token do Atelier deste Mac, com o nome “md-viewer-atelier”. Claude Code e Codex: um comando para colar no Terminal. Claude Desktop: o conteúdo do arquivo de configuração. VS Code: o arquivo .vscode/mcp.json do projeto."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kopieer de regel van uw assistent: die bevat het adres en het token van het Atelier van deze Mac, onder de naam ‘md-viewer-atelier’. Claude Code en Codex: een opdracht om in Terminal te plakken. Claude Desktop: de inhoud van het configuratiebestand. VS Code: het bestand .vscode/mcp.json van het project."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопируйте строку вашего ассистента: в ней адрес и токен Ателье этого Mac под именем «md-viewer-atelier». Claude Code и Codex: команда для Терминала. Claude Desktop: содержимое его файла конфигурации. VS Code: файл .vscode/mcp.json проекта."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Скопіюйте рядок вашого асистента: у ньому адреса й токен Ательє цього Mac під назвою «md-viewer-atelier». Claude Code і Codex: команда для Термінала. Claude Desktop: вміст його файлу конфігурації. VS Code: файл .vscode/mcp.json проєкту."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asistanınızın satırını kopyalayın: bu Mac’in Atölyesinin adresini ve belirtecini “md-viewer-atelier” adıyla taşır. Claude Code ve Codex: Terminal’e yapıştırılacak bir komut. Claude Desktop: yapılandırma dosyasının içeriği. VS Code: projenin .vscode/mcp.json dosyası."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sao chép dòng của trợ lý bạn dùng: dòng này chứa địa chỉ và mã thông báo của Xưởng trên máy Mac này, với tên “md-viewer-atelier”. Claude Code và Codex: lệnh để dán vào Terminal. Claude Desktop: nội dung tệp cấu hình. VS Code: tệp .vscode/mcp.json của dự án."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अपने सहायक की पंक्ति कॉपी करें: इसमें इस Mac के एटेलियर का पता और टोकन “md-viewer-atelier” नाम से है। Claude Code और Codex: टर्मिनल में चिपकाने का आदेश। Claude Desktop: उसकी कॉन्फ़िगरेशन फ़ाइल की सामग्री। VS Code: प्रोजेक्ट की .vscode/mcp.json फ़ाइल।"
+          }
+        }
+      }
+    },
+    "Le Coffre, sur l’autre Mac": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Coffre, sur l’autre Mac"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Vault, on the other Mac"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Ablage, auf dem anderen Mac"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El archivo, en el otro Mac"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "L’archivio, sull’altro Mac"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保管庫（もう一台のMac）"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함, 다른 Mac에"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资料库，在另一台 Mac 上"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Cofre, no outro Mac"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De kluis, op de andere Mac"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хранилище — на другом Mac"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сховище — на іншому Mac"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kasa, diğer Mac’te"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kho, trên máy Mac kia"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वॉल्ट, दूसरे Mac पर"
+          }
+        }
+      }
     }
   }
 }

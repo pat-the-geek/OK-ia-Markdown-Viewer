@@ -37,6 +37,8 @@ import donnees as D  # noqa: E402
 
 BUNDLE = "ch.ok-ia.markdownviewer"
 DUO = "5B08B2DC-6F35-4D82-AE58-5D1D5051A896"
+# Le second simulateur, client du premier, pour l'Atelier d'un Mac client (1.7).
+CLIENT = "B9D26BD0-3231-478D-8086-15F8BCCBCC42"  # iPad Pro 13 pouces
 
 # Les réglages de chaque phase (UserDefaults de l'app) ; ce qui n'est pas dit vaut faux.
 REGLAGES = {
@@ -58,6 +60,8 @@ PHASES = {
     "masquage": {"okia.assistants.masquerCourriels": True},
     "proposer-accepter": {"okia.mcp.montrerAvant": True},
     "proposer-refuser": {"okia.mcp.montrerAvant": True},
+    "atelier-client": {},
+    "sans-modification": {"okia.mcp.modificationDocuments": False},
 }
 # Les variables d'environnement propres à une phase.
 ENV_PHASE = {"proposer-accepter": {"OKIA_ESSAI_PROPOSITION": "accepter"},
@@ -101,6 +105,9 @@ class Contexte:
         self.url = f"http://127.0.0.1:{args.port}/mcp"
         self.notes = []          # remarques d'un essai (affichées même s'il passe)
         self.partage = {}        # ce qu'un essai laisse à un autre (chemins de documents)
+
+    # Le jeton d'un appareil relié d'essai (« Essai »), connu du Mac du coffre à chaque phase.
+    appareil = "mdva_essai_" + secrets.token_hex(16)
 
     def client(self, nom="essais-mcp"):
         return ClientMCP(self.url, self.jeton, nom=nom)
@@ -566,6 +573,94 @@ def editeur(C):
 
 
 # ---------------------------------------------------------------------------------------------
+# Phase « atelier-client » (1.7) : deux simulateurs — le premier garde le coffre, le second est son
+# client et n'ouvre que l'Atelier (Patrick, 11/12/2026 : le serveur dans une armoire, on écrit sur
+# le MacBook ; « si un mac est client, il ne peut avoir que le mcp atelier »).
+
+ATELIER = {"mdviewer_editor_state", "mdviewer_open_document", "mdviewer_editor_read", "mdviewer_editor_replace",
+           "mdviewer_editor_insert", "mdviewer_editor_delete", "mdviewer_editor_undo"}
+
+
+def lancer_client(C, jeton):
+    """Le second simulateur, client du premier (port + 1 pour son Atelier)."""
+    sim, port = C.args.client, C.args.port + 1
+    simctl("boot", sim, check=False)
+    if C.args.app:
+        simctl("install", sim, C.args.app)
+    simctl("terminate", sim, BUNDLE, check=False)
+    for cle, v in {"okia.mcp.actif": True, "okia.mcp.montrerAvant": False,
+                   # Le réglage d'ici ne compte pas : c'est le Mac du coffre qui décide.
+                   "okia.mcp.modificationDocuments": False}.items():
+        simctl("spawn", sim, "defaults", "write", BUNDLE, cle, "-bool", "YES" if v else "NO")
+    simctl("spawn", sim, "defaults", "write", BUNDLE, "okia.coffre.mode", "-string", "client")
+    env = dict(os.environ)
+    env.update({"SIMCTL_CHILD_OKIA_MCP": "1", "SIMCTL_CHILD_OKIA_MCP_PORT": str(port),
+                "SIMCTL_CHILD_OKIA_MCP_JETON": jeton, "SIMCTL_CHILD_OKIA_ACHAT": "achete",
+                "SIMCTL_CHILD_OKIA_CLIENT_LIEN": f"127.0.0.1:{C.args.port}",
+                "SIMCTL_CHILD_OKIA_CLIENT_JETON": Contexte.appareil})
+    time.sleep(1)
+    simctl("launch", "--terminate-running-process", sim, BUNDLE, env=env)
+    fin = time.time() + 60
+    while time.time() < fin and not port_ouvert(port):
+        time.sleep(0.5)
+    if not port_ouvert(port):
+        raise Echec(f"l'Atelier du client n'écoute pas sur le port {port}")
+    return ClientMCP(f"http://127.0.0.1:{port}/mcp", jeton, nom="Claude")
+
+
+@essai("atelier-client", "Un Mac client n'a que l'Atelier : l'assistant écrit dans l'éditeur du client, le texte arrive au coffre signé de son nom",
+       phase="atelier-client", plan=["Atelier d'un Mac client"])
+def atelier_client(C):
+    c = C.client()
+    texte = "# Atelier du client\n\nUn mot à changer ici.\n\nLa fin.\n"
+    p = c.ok("mdviewer_create_document", {"title": "Essai Atelier client", "content": texte})["path"]
+    a = lancer_client(C, "mdv_atelier_" + secrets.token_hex(12))
+    try:
+        info = a.init["result"]["serverInfo"]
+        verifier("Atelier" in info.get("title", ""), f"le client ne s'annonce pas comme l'Atelier : {info}")
+        outils = set(a.outils())
+        verifier(outils == ATELIER, f"outils du client : {sorted(outils)}")
+        a.refus("mdviewer_search", {"query": "Atelier"})
+        verifier(a.rpc("resources/list")["result"].get("resources") == [], "le client montre des ressources du coffre")
+        # Le document du coffre, ouvert dans l'éditeur du client (sa liste arrive à la première synchronisation).
+        def ouvert():
+            e, t = a.appel("mdviewer_open_document", {"path": p})
+            return not e and json.loads(t).get("open") is True
+        verifier(C.attendre(ouvert, delai=90, pas=3), "le document du coffre ne s'ouvre pas dans l'éditeur du client")
+        etat = a.ok("mdviewer_editor_state")
+        verifier(etat.get("path") == p and etat.get("vault_on"), f"état de l'éditeur du client : {etat}")
+        a.ok("mdviewer_editor_replace", {"target": "text", "old_text": "mot à changer", "new_text": "mot changé par l'Atelier",
+                                         "reason": "essai de l'Atelier"})
+        verifier(C.attendre(lambda: "mot changé par l'Atelier" in C.corps(p), delai=30),
+                 "l'écriture de l'Atelier n'est pas arrivée dans le fichier du coffre")
+        revs = C.revisions(p)
+        noms = [r.get("nom", "") for r in revs]
+        verifier(any(n.startswith("Claude") and "(Essai)" in n for n in noms), f"révisions du coffre : {noms}")
+        verifier(any(r.get("raison") == "essai de l'Atelier" or r.get("reason") == "essai de l'Atelier" for r in revs),
+                 "la raison de l'assistant n'est pas dans la révision")
+        a.ok("mdviewer_editor_undo", {})
+        verifier(C.attendre(lambda: C.corps(p).strip() == texte.strip(), delai=30), "l'annulation n'est pas arrivée au coffre")
+        C.notes.append(f"signé « {next(n for n in noms if n.startswith('Claude'))} »")
+    finally:
+        simctl("terminate", C.args.client, BUNDLE, check=False)
+
+
+@essai("assistant-par-appareil", "Un assistant qui passe par un appareil relié suit les règles des assistants du Mac du coffre",
+       phase="sans-modification", plan=["Atelier d'un Mac client"])
+def assistant_par_appareil(C):
+    c = C.client()
+    p = c.ok("mdviewer_create_document", {"title": "Essai règles Atelier", "content": "# Règles\n\nAvant.\n"})["path"]
+    appareil = ClientMCP(C.url, Contexte.appareil, nom="Essai")
+    ident = "coffre:" + p
+    refus = appareil.refus("mdviewer_app_write_document", {"id": ident, "text": "# Règles\n\nPar un assistant.\n", "assistant": "Claude"})
+    verifier("assistants" in refus, f"refus inattendu : {refus[:200]}")
+    verifier("Par un assistant." not in C.corps(p), "le texte de l'assistant est arrivé malgré la règle")
+    # L'appareil lui-même (l'utilisateur qui tape) écrit toujours.
+    appareil.ok("mdviewer_app_write_document", {"id": ident, "text": "# Règles\n\nPar l'utilisateur.\n"})
+    verifier("Par l'utilisateur." in C.corps(p), "l'écriture de l'appareil n'est pas arrivée")
+
+
+# ---------------------------------------------------------------------------------------------
 # Phase « diaporama »
 
 @essai("diapositives", "Un diaporama écrit diapositive par diapositive, puis présenté", phase="diaporama",
@@ -683,7 +778,7 @@ def lancer(args, coffre, jeton, phase):
     env = dict(os.environ)
     env.update({"SIMCTL_CHILD_OKIA_MCP": "1", "SIMCTL_CHILD_OKIA_MCP_PORT": str(args.port),
                 "SIMCTL_CHILD_OKIA_MCP_JETON": jeton, "SIMCTL_CHILD_OKIA_ACHAT": "achete",
-                "SIMCTL_CHILD_OKIA_COFFRE": str(coffre)})
+                "SIMCTL_CHILD_OKIA_COFFRE": str(coffre), "SIMCTL_CHILD_OKIA_APPAREIL_JETON": Contexte.appareil})
     for k, v in ENV_PHASE.get(phase, {}).items():
         env["SIMCTL_CHILD_" + k] = v
     time.sleep(1)
@@ -710,6 +805,8 @@ def main():
     ap.add_argument("--simulateur", default=os.environ.get("TESTS_MCP_SIMULATEUR", DUO))
     ap.add_argument("--app", help="le .app à installer d'abord (sinon celui déjà installé)")
     ap.add_argument("--port", type=int, default=5297)
+    ap.add_argument("--client", default=os.environ.get("TESTS_MCP_CLIENT", CLIENT),
+                    help="le second simulateur, client du premier (l'Atelier d'un Mac client)")
     ap.add_argument("--seulement", help="un nom d'essai ou de phase")
     ap.add_argument("--rapport", default="build/tests-mcp/rapport.md")
     ap.add_argument("--plan", action="store_true",

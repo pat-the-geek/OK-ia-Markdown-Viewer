@@ -42,13 +42,54 @@ struct ServeurMCPView: View {
     /// (Patrick, 8/12/2026 : « Renvoyer vers l'iMac »).
     private var formClient: some View {
         Form {
+            // 1.7 (Patrick, 11/12/2026) — deux modes : le Coffre, sur le Mac qui le garde ; l'Atelier,
+            // sur l'appareil où l'on écrit. Un Mac client n'a que l'Atelier.
+            Section {
+                Toggle(tr("Ouvrir l’Atelier aux assistants"), isOn: $ouvert)
+                    .onChange(of: ouvert) { _, _ in serveur.appliquerReglage() }
+                if ouvert {
+                    LabeledContent(tr("État")) {
+                        Text(serveur.actif ? tr("En service") : (serveur.erreur ?? tr("Démarrage…")))
+                            .foregroundStyle(serveur.actif ? .green : .secondary)
+                    }
+                }
+                Toggle(tr("Montrer chaque modification avant de l’appliquer"), isOn: $montrerAvant)
+                    .disabled(!ouvert)
+            } header: {
+                Text(tr("Atelier de ce Mac"))
+            } footer: {
+                Text(tr("Un assistant de ce Mac (Claude, Codex, Copilot) écrit dans le document ouvert dans l’éditeur, là où vous regardez : remplacer la sélection, réécrire un paragraphe, insérer, défaire. Le texte part ensuite au Mac qui garde le coffre, signé du nom de l’assistant. L’Atelier n’offre que l’édition : pour chercher ou lire le coffre, l’assistant se branche aussi sur le Mac qui le garde."))
+            }
+
+            if ouvert {
+                Section {
+                    LabeledContent(tr("Les assistants peuvent écrire")) {
+                        Text(OutilsMCPCoffre.modificationAutorisee ? tr("Oui") : tr("Non"))
+                            .foregroundStyle(OutilsMCPCoffre.modificationAutorisee ? .green : .secondary)
+                    }
+                } footer: {
+                    Text(tr("C’est le Mac qui garde le coffre qui le décide : Réglages › Assistants (MCP) › « Autoriser un assistant à modifier et supprimer des documents », sur ce Mac-là. Un coffre en lecture seule n’accepte aucune écriture."))
+                }
+
+                Section {
+                    ligneCopiable("Claude Code", commandeClaude, monospace: true)
+                    ligneCopiable("Codex", commandeCodex, monospace: true)
+                    ligneCopiable("Claude Desktop", configurationClaudeDesktop, monospace: true)
+                    ligneCopiable("VS Code", configurationVSCode, monospace: true)
+                } header: {
+                    Text(tr("Brancher un assistant sur l’Atelier"))
+                } footer: {
+                    Text(tr("Copiez la ligne de votre assistant : elle porte l’adresse et le jeton de l’Atelier de ce Mac, sous le nom « md-viewer-atelier ». Claude Code et Codex : une commande à coller dans le Terminal. Claude Desktop : le contenu de son fichier de configuration. VS Code : le fichier .vscode/mcp.json du projet."))
+                }
+            }
+
             Section {
                 if let lien = client.lien {
                     LabeledContent(tr("Mac fournisseur"), value: lien.nomMac)
                     ligneCopiable(tr("Adresse Tailscale"), "http://\(lien.hote.contains(":") ? "[" + lien.hote + "]" : lien.hote):\(ServeurMCPCoffre.port)/mcp")
                 }
             } header: {
-                Text(tr("Ce Mac lit le coffre d’un autre Mac"))
+                Text(tr("Le Coffre, sur l’autre Mac"))
             } footer: {
                 Text(tr("Pour qu’un assistant de ce Mac lise le coffre, branchez-le directement sur le Mac fournisseur : ouvrez-y le coffre aux assistants, avec « Aussi par Tailscale », et copiez-y la ligne de votre assistant, choix « Autre machine ». Elle porte l’adresse et le jeton du Mac fournisseur."))
             }
@@ -233,8 +274,12 @@ struct ServeurMCPView: View {
         autreMachine && parTailscale ? (serveur.urlTailscale ?? serveur.url) : serveur.url
     }
 
+    /// 1.7 : sur un Mac client, l'Atelier s'appelle « md-viewer-atelier » chez l'assistant — il vit à
+    /// côté du « md-viewer » du Mac qui garde le coffre.
+    private var nomServeur: String { ModeCoffre.courant == .client ? "md-viewer-atelier" : "md-viewer" }
+
     private var commandeClaude: String {
-        "claude mcp add --scope user --transport http md-viewer \(adresse) --header \"Authorization: Bearer \(serveur.jeton)\""
+        "claude mcp add --scope user --transport http \(nomServeur) \(adresse) --header \"Authorization: Bearer \(serveur.jeton)\""
     }
 
     /// Le jeton écrit en en-tête dans ~/.codex/config.toml, que lisent l'app Codex et la commande
@@ -245,7 +290,7 @@ struct ServeurMCPView: View {
     /// `codex` (l'app seule), il échoue en silence. Le jeton (base64url) et l'adresse ne portent ni
     /// `%`, ni guillemet, ni apostrophe : ils vont tels quels dans le format de `printf`.
     private var commandeCodex: String {
-        "mkdir -p ~/.codex && { codex mcp remove md-viewer >/dev/null 2>&1; printf '\\n[mcp_servers.md-viewer]\\nurl = \"\(adresse)\"\\nhttp_headers = { \"Authorization\" = \"Bearer \(serveur.jeton)\" }\\n' >> ~/.codex/config.toml; }"
+        "mkdir -p ~/.codex && { codex mcp remove \(nomServeur) >/dev/null 2>&1; printf '\\n[mcp_servers.\(nomServeur)]\\nurl = \"\(adresse)\"\\nhttp_headers = { \"Authorization\" = \"Bearer \(serveur.jeton)\" }\\n' >> ~/.codex/config.toml; }"
     }
 
     /// Depuis une autre machine, `mcp-remote` refuse une adresse en http qui n'est pas locale sans
@@ -255,14 +300,14 @@ struct ServeurMCPView: View {
     /// les arguments.
     private var configurationClaudeDesktop: String {
         """
-        {"mcpServers": {"md-viewer": {"command": "npx", "args": ["-y", "mcp-remote", "\(adresse)",\(autreMachine && parTailscale ? " \"--allow-http\"," : "") "--header", "Authorization:${MDVIEWER_AUTH}"], "env": {"MDVIEWER_AUTH": "Bearer \(serveur.jeton)"}}}}
+        {"mcpServers": {"\(nomServeur)": {"command": "npx", "args": ["-y", "mcp-remote", "\(adresse)",\(autreMachine && parTailscale ? " \"--allow-http\"," : "") "--header", "Authorization:${MDVIEWER_AUTH}"], "env": {"MDVIEWER_AUTH": "Bearer \(serveur.jeton)"}}}}
         """
     }
 
     /// VS Code range ses serveurs sous `servers`, pas `mcpServers`.
     private var configurationVSCode: String {
         """
-        {"servers": {"md-viewer": {"type": "http", "url": "\(adresse)", "headers": {"Authorization": "Bearer \(serveur.jeton)"}}}}
+        {"servers": {"\(nomServeur)": {"type": "http", "url": "\(adresse)", "headers": {"Authorization": "Bearer \(serveur.jeton)"}}}}
         """
     }
 

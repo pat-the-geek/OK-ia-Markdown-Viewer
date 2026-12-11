@@ -83,6 +83,28 @@ enum OutilsMCPCoffre {
         `scope: pending`.
         """
 
+    // MARK: - Deux modes : le Coffre et l'Atelier (1.7)
+
+    /// L'Atelier : les outils qui travaillent sur le document ouvert dans l'éditeur de CET appareil.
+    /// Un Mac client (son coffre est sur un autre Mac, souvent rangé dans une armoire) n'ouvre que
+    /// lui (Patrick, 11/12/2026 : « si un mac est client, il ne peut avoir que le mcp atelier ») :
+    /// l'assistant écrit là où l'utilisateur regarde, et le texte part au Mac qui garde le coffre.
+    /// Le Coffre (chercher, lire, analyser, créer, déplacer…) reste sur ce Mac-là.
+    static let nomsAtelier: Set<String> = ["mdviewer_editor_state", "mdviewer_open_document", "mdviewer_editor_read",
+                                           "mdviewer_editor_replace", "mdviewer_editor_insert", "mdviewer_editor_delete",
+                                           "mdviewer_editor_undo"]
+    static var atelierSeul: Bool { ModeCoffre.courant == .client }
+    /// Les outils offerts aux assistants : tous, ou l'Atelier seul sur un Mac client.
+    static var catalogueActif: [MCP.Outil] { atelierSeul ? catalogue.filter { nomsAtelier.contains($0.nom) } : catalogue }
+
+    static let presentationAtelier = """
+    md Viewer — l'Atelier de cet appareil. Ce Mac lit le coffre d'un autre Mac : ici, seuls les outils de l'éditeur.
+
+    mdviewer_editor_state dit quel document est ouvert dans l'éditeur, la sélection de l'utilisateur et le paragraphe de son curseur ; mdviewer_editor_read lit le texte ; mdviewer_editor_replace, mdviewer_editor_insert et mdviewer_editor_delete écrivent là où l'utilisateur regarde ; mdviewer_editor_undo défait la dernière écriture de l'assistant. mdviewer_open_document ouvre un document du coffre dans l'éditeur.
+
+    Chaque écriture se voit en direct dans l'éditeur, puis part au Mac qui garde le coffre, signée du nom de l'assistant. Pour chercher, lire d'autres documents ou les entités, utiliser le serveur md Viewer de ce Mac-là (le Coffre).
+    """
+
     static let catalogue: [MCP.Outil] = [
         MCP.Outil("mdviewer_vault_info", "Le coffre",
                   "Le coffre : son nom, le nombre de documents, la dernière lecture, l'état de la recherche et de l'analyse des entités."),
@@ -327,7 +349,11 @@ enum OutilsMCPCoffre {
     /// Les outils des assistants qui écrivent dans le coffre (le journal des opérations les garde).
     static let ecrivent: Set<String> = Set(["mdviewer_create_document", "mdviewer_update_document", "mdviewer_delete_document",
                                         "mdviewer_insert_markdown", "mdviewer_insert_mermaid"]).union(nomsEditionFine).union(nomsDiapositives).union(["mdviewer_move_document", "mdviewer_insert_image", "mdviewer_insert_chart"])
-    static var lectureSeule: Bool { UserDefaults.standard.bool(forKey: cleLectureSeule) }
+    /// Sur un Mac client (l'Atelier seul), la lecture seule est celle du Mac qui garde le coffre.
+    static var lectureSeule: Bool {
+        ModeCoffre.courant == .client ? UserDefaults.standard.bool(forKey: ClientMac.cleMacLectureSeule)
+                                      : UserDefaults.standard.bool(forKey: cleLectureSeule)
+    }
     static let refusLectureSeule = "Le coffre est en lecture seule : son propriétaire l'a réglé ainsi dans md Viewer, sur le Mac (Réglages › Base locale du coffre › « Coffre en lecture seule »). Rien n'a été écrit."
 
     /// 5 Mo : un document illustré, pas un dépôt de fichiers.
@@ -393,7 +419,13 @@ enum OutilsMCPCoffre {
     static let cleMontrerAvant = "okia.mcp.montrerAvant"
     static var montrerAvant: Bool { UserDefaults.standard.bool(forKey: cleMontrerAvant) }
 
-    static var modificationAutorisee: Bool { UserDefaults.standard.bool(forKey: cleModificationDocuments) && !lectureSeule }
+    /// Sur un Mac client (l'Atelier seul), c'est le Mac qui garde le coffre qui le permet ou non :
+    /// son réglage arrive à chaque synchronisation (`ClientMac.cleAssistantsEcrivent`).
+    static var modificationAutorisee: Bool {
+        let permis = ModeCoffre.courant == .client ? UserDefaults.standard.bool(forKey: ClientMac.cleAssistantsEcrivent)
+                                                   : UserDefaults.standard.bool(forKey: cleModificationDocuments)
+        return permis && !lectureSeule
+    }
 
     static let refusModification = "md Viewer n'autorise pas un assistant à modifier ni supprimer des documents. L'utilisateur l'active dans md Viewer : Réglages › Assistants (MCP) › « Autoriser un assistant à modifier et supprimer des documents »."
 
@@ -528,11 +560,11 @@ enum OutilsMCPCoffre {
                 break
             }
         }
-        let ecrit = await Task.detached(priority: .userInitiated) { () -> (Result<[String: Any], Refus>, (String, Int)?) in
-            var texteEcrit: (String, Int)?
+        let ecrit = await Task.detached(priority: .userInitiated) { () -> (Result<[String: Any], Refus>, (String, Int, String)?) in
+            var texteEcrit: (String, Int, String)?
             let r = ecrireSurDisque(racine: racine, chemin: c, etag: etag, revision: revision, auteur: auteur,
                                     transformer: transformer) { avant, texte, numero in
-                texteEcrit = (texte, numero)
+                texteEcrit = (texte, numero, avant)
                 // 1.7 : de quoi annuler l'écriture (`mdviewer_editor_undo`), sauf une annulation.
                 if annulable {
                     EcrituresAssistants.noter(cle: racine.appendingPathComponent(c).cheminSansDisque, auteur: auteur,
@@ -543,8 +575,14 @@ enum OutilsMCPCoffre {
         }.value
         // Deux assistants presque ensemble : les fichiers s'écrivent dans l'ordre (coordination),
         // mais leurs retours peuvent revenir dans le désordre ; le numéro d'ordre écarte le plus ancien.
-        if let ouverte, let (texte, numero) = ecrit.1 {
+        if let ouverte, let (texte, numero, _) = ecrit.1 {
             ouverte.reprendreEcritureAssistant(texte, numero: numero, auteur: auteur)
+        }
+        // 1.7 — l'Atelier d'un Mac client : il a écrit la copie en cache du document ; le texte part
+        // au Mac qui garde le coffre, qui l'inscrit dans ses révisions au nom de l'assistant.
+        let fichier = racine.appendingPathComponent(c)
+        if atelierSeul, let (texte, _, avant) = ecrit.1, ClientMac.idDuCache(fichier) != nil {
+            ClientMac.partage.envoyerTexte(fichier: fichier, avant: avant, texte: texte, assistant: auteur, raison: revision.raison)
         }
         return ecrit.0
     }

@@ -1425,6 +1425,19 @@ réécrire, sur « publie ».
   doublon, et les deux signatures. Sauté (ni vert ni rouge) tant que `codex login` n'est pas fait
   sur le Mac des tests. **Passé le 11/12** (19/19, Codex signe « Codex »). Un passage raté le même
   matin (Henri Dunant manquant, Wikidata à 91 s) n'a pas été reproduit, cache vide ou plein.
+- **L'Atelier d'un Mac client** (Patrick, 11/12/2026 : « le serveur dans une armoire », on écrit sur le
+  MacBook ; « si un mac est client, il ne peut avoir que le mcp atelier », « il doit s'annoncer comme
+  atelier avec fonction d'édition uniquement »). Deux modes : le **Coffre** sur le Mac qui le garde,
+  l'**Atelier** sur l'appareil où l'on écrit. Fait pour le 290 : un Mac client ouvre l'Atelier seul
+  (7 outils de l'éditeur, « md Viewer — Atelier (édition seule) », ni ressources ni invites, jamais
+  par Tailscale) ; l'assistant écrit dans l'éditeur du client, le texte part au Mac du coffre, qui
+  l'inscrit au nom de « Claude (MacBook…) » avec passages, section et raison ; les règles des
+  assistants sont celles du Mac du coffre (annoncées, et revérifiées par lui). Réglages : « Atelier
+  de ce Mac », lignes sous le nom `md-viewer-atelier`. Essais `atelier-client` (deux simulateurs)
+  et `assistant-par-appareil`. Reste : une annulation de l'assistant arrive au Mac comme une
+  retouche, pas comme une « annulation ».
+- **à comprendre** : l'aller-retour rate parfois (2 fois le 11/12, toujours en premier essai d'un
+  passage complet) — Henri Dunant manque et les fiches Wikidata dépassent 90 s.
 
 
 **Deux chemins pour la même envie, au choix de l'utilisateur :**

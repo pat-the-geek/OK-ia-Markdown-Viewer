@@ -52,6 +52,10 @@ final class ClientMac: ObservableObject {
     /// Un lien lu dans un code QR, en attente de l'accord de l'utilisateur.
     @Published var propose: (lien: Lien, jeton: String)?
 
+    /// 1.7 (l'Atelier d'un Mac client) : ce que le Mac qui garde le coffre permet à ses assistants,
+    /// reçu à chaque synchronisation. L'Atelier d'ici s'y tient (`OutilsMCPCoffre.modificationAutorisee`).
+    nonisolated static let cleAssistantsEcrivent = "okia.client.mac.assistantsEcrivent"
+    nonisolated static let cleMacLectureSeule = "okia.client.mac.lectureSeule"
     private static let cleLien = "okia.client.lien"
     private static let cleEtat = "okia.client.etat"
     private static let cleMajLe = "okia.client.majLe"
@@ -65,6 +69,23 @@ final class ClientMac: ObservableObject {
         }
         let maj = UserDefaults.standard.double(forKey: Self.cleMajLe)
         if maj > 0 { majSurLeMac = Date(timeIntervalSince1970: maj) }
+        #if DEBUG
+        // Tests MCP (1.7, l'Atelier d'un client) : OKIA_CLIENT_LIEN=hôte:port et OKIA_CLIENT_JETON=mdva_…
+        // relient ce simulateur au md Viewer d'un autre simulateur, en client.
+        let env = ProcessInfo.processInfo.environment
+        if let l = env["OKIA_CLIENT_LIEN"], let j = env["OKIA_CLIENT_JETON"], j.hasPrefix("mdva_"),
+           let i = l.lastIndex(of: ":"), let port = Int(l[l.index(after: i)...]) {
+            let essai = Lien(hote: String(l[..<i]), port: port, nomMac: "Mac d'essai")
+            Self.ecrireJeton(j)
+            if lien != essai {
+                lien = essai
+                if let d = try? JSONEncoder().encode(essai) { UserDefaults.standard.set(d, forKey: Self.cleLien) }
+                UserDefaults.standard.removeObject(forKey: Self.cleEtat)
+                UserDefaults.standard.removeObject(forKey: Self.cleMajLe)
+            }
+            UserDefaults.standard.set(ModeCoffre.client.rawValue, forKey: ModeCoffre.cle)
+        }
+        #endif
     }
 
     /// Client d'un Mac : l'option Analytic seulement (Patrick, 30/11/2026 : « le mode client
@@ -262,6 +283,9 @@ final class ClientMac: ObservableObject {
             noterVersionMac(r["app_version"] as? String)
             let lectureSeule = r["read_only"] as? Bool ?? false
             if lectureSeule != macLectureSeule { macLectureSeule = lectureSeule }
+            UserDefaults.standard.set(lectureSeule, forKey: Self.cleMacLectureSeule)
+            // Un Mac d'avant le 290 ne le dit pas : ses assistants n'écrivent pas d'ici.
+            UserDefaults.standard.set(r["assistants_edit"] as? Bool ?? false, forKey: Self.cleAssistantsEcrivent)
             if nouvelEtat == "unavailable" {
                 etat = .coffreIndisponible
                 await envoyerAnnotationsEnAttente()
@@ -472,6 +496,20 @@ final class ClientMac: ObservableObject {
     }
     private var parNom: [String: [String]] = [:]
     private var parNomCompte = -1
+
+    /// 1.7 (l'Atelier) : le document du Mac d'après son chemin dans le coffre (sans casse ni accents),
+    /// parmi ceux que la base connaît.
+    func idPourChemin(_ chemin: String) -> String? {
+        func plier(_ t: String) -> String {
+            t.trimmingCharacters(in: CharacterSet(charactersIn: "/ ")).folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+        }
+        let voulu = plier(chemin)
+        guard !voulu.isEmpty else { return nil }
+        let ids = RechercheCoffre.partage.documents.keys.filter { $0.hasPrefix("coffre:") }
+        func cheminDe(_ id: String) -> String { plier(String(id.dropFirst("coffre:".count))) }
+        return ids.first { cheminDe($0) == voulu }
+            ?? ids.filter { cheminDe($0).hasSuffix("/" + voulu) || cheminDe($0).hasSuffix(voulu) }.min { $0.count < $1.count }
+    }
 
     /// L'identifiant d'un document du Mac, d'après son fichier en cache ; nil hors du cache.
     nonisolated static func idDuCache(_ url: URL) -> String? {
@@ -761,17 +799,19 @@ final class ClientMac: ObservableObject {
     /// `base` : l'empreinte du texte de la dernière version que le Mac a reçue de cet appareil (ou
     /// qu'il lui a donnée).
     /// `annule` (1.7) : la révision que ce texte annule, pour que le Mac l'inscrive comme telle.
-    private struct TexteAEnvoyer: Codable { var base: String; var texte: String; var annule: String? }
+    /// `assistant` : le texte vient d'un assistant de l'Atelier d'ici (1.7) — le Mac le signe à son nom.
+    private struct TexteAEnvoyer: Codable { var base: String; var texte: String; var annule: String?; var assistant: String?; var raison: String? }
     private var envoiTextes = false
     private var envoiTextesARefaire = false
 
     /// Un document du Mac écrit dans l'éditeur de cet appareil (sa copie en cache) : le texte part au
     /// Mac, qui l'écrit dans son fichier. Le Mac injoignable, il attend la synchronisation suivante ;
     /// le dernier texte d'un document l'emporte. `avant` : le texte que l'éditeur croyait sur le disque.
-    func envoyerTexte(fichier: URL, avant: String, texte: String, annule: String? = nil) {
+    func envoyerTexte(fichier: URL, avant: String, texte: String, annule: String? = nil, assistant: String? = nil, raison: String? = nil) {
         guard let id = Self.idDuCache(fichier), id.hasPrefix("coffre:") else { return }
         var attente = Self.textesEnAttente()
-        attente[id] = TexteAEnvoyer(base: attente[id]?.base ?? HistoriqueEdition.empreinte(avant), texte: texte, annule: annule)
+        attente[id] = TexteAEnvoyer(base: attente[id]?.base ?? HistoriqueEdition.empreinte(avant), texte: texte, annule: annule,
+                                    assistant: assistant, raison: assistant == nil ? nil : raison)
         Self.garderTextes(attente)
         Task { await envoyerTextesEnAttente() }
     }
@@ -813,8 +853,9 @@ final class ClientMac: ObservableObject {
                 do {
                     var p = ["id": id, "base": t.base, "text": t.texte]
                     if let a = t.annule { p["undo"] = a }
+                    if let a = t.assistant { p["assistant"] = a; if let r = t.raison { p["reason"] = r } }
                     r = try await appeler("mdviewer_app_write_document", p, delai: 60)
-                } catch Erreur.reponse(let m) where m.contains("inconnu") {
+                } catch Erreur.reponse(let m) where m.contains("inconnu") || m.contains("assistants n'ont pas") {
                     var attente = Self.textesEnAttente(); attente[id] = nil; Self.garderTextes(attente)
                     continue
                 } catch { return }

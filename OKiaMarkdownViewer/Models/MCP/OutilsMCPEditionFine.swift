@@ -80,6 +80,14 @@ extension OutilsMCPCoffre {
         return .success((s, c))
     }
 
+    /// Où écrire le document d'un éditeur : le fichier du coffre ; sur un Mac client (l'Atelier seul),
+    /// sa copie en cache — l'écriture part ensuite au Mac qui garde le coffre (`ecrireDocument`).
+    private static func fichierEcriture(_ s: SessionEdition, chemin c: String, _ vault: VaultStore) async -> (URL, String)? {
+        if atelierSeul { return (s.url.deletingLastPathComponent(), s.url.lastPathComponent) }
+        guard let racine = await vault.racineHorsFil() else { return nil }
+        return (racine, c)
+    }
+
     /// Ce que l'utilisateur vient de taper, enregistré ; refusé si l'éditeur est en conflit ou en erreur.
     private static func enregistrerAvant(_ s: SessionEdition) async -> Refus? {
         await s.enregistrer()
@@ -223,7 +231,7 @@ extension OutilsMCPCoffre {
         case .failure(let e): return (MCP.erreurOutil(e.message), nil)
         case .success(let v): (s, c) = v
         }
-        guard let racine = await vault.racineHorsFil() else { return (introuvable(vault, c), nil) }
+        guard let (racine, fichier) = await fichierEcriture(s, chemin: c, vault) else { return (introuvable(vault, c), nil) }
         if let refus = await enregistrerAvant(s) { return (MCP.erreurOutil(refus.message), nil) }
 
         // Le passage, dans le texte tel qu'il est enregistré à cet instant.
@@ -256,7 +264,7 @@ extension OutilsMCPCoffre {
         let etag = HistoriqueEdition.empreinte(s.complet)
         let revision = RevisionsDocument.Nouvelle(qui: .assistant, nom: AuteurEcriture.nom, geste: .retouche,
                                                   raison: a["reason"]?.texteOuNil, passages: true)
-        let r2 = await ecrireDocument(racine: racine, chemin: c, etag: etag, revision: revision) { actuel in
+        let r2 = await ecrireDocument(racine: racine, chemin: fichier, etag: etag, revision: revision) { actuel in
             let ns = actuel as NSString
             guard NSMaxRange(enFichier) <= ns.length else {
                 return .failure(Refus(message: "Le document a changé pendant l'écriture : relire avec mdviewer_editor_read."))
@@ -290,7 +298,7 @@ extension OutilsMCPCoffre {
         case .failure(let e): return (MCP.erreurOutil(e.message), nil)
         case .success(let v): (s, c) = v
         }
-        guard let racine = await vault.racineHorsFil() else { return (introuvable(vault, c), nil) }
+        guard let (racine, fichier) = await fichierEcriture(s, chemin: c, vault) else { return (introuvable(vault, c), nil) }
         if let refus = await enregistrerAvant(s) { return (MCP.erreurOutil(refus.message), nil) }
         guard s.complet.utf8.count + markdown.utf8.count <= tailleMaxAjout else {
             return (MCP.erreurOutil("Le document dépasserait 5 Mo : rien n'a été inséré."), nil)
@@ -334,7 +342,7 @@ extension OutilsMCPCoffre {
         let ajout = s.deplier(markdown)
         let revision = RevisionsDocument.Nouvelle(qui: .assistant, nom: AuteurEcriture.nom, geste: .ajout,
                                                   raison: a["reason"]?.texteOuNil, passages: true)
-        let r2 = await ecrireDocument(racine: racine, chemin: c, etag: etag, revision: revision) { actuel in
+        let r2 = await ecrireDocument(racine: racine, chemin: fichier, etag: etag, revision: revision) { actuel in
             switch ou {
             case .emplacement(let e):
                 return placer(ajout, dans: actuel, ou: e).map { $0.texte }
@@ -379,17 +387,30 @@ extension OutilsMCPCoffre {
     static func annulerAssistant(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
         guard modificationAutorisee else { return (MCP.erreurOutil(lectureSeule ? refusLectureSeule : refusModification), nil) }
         let c: String
-        if let brut = a["path"]?.texteOuNil, !brut.isEmpty {
-            guard let r = resoudre(vault, brut), r.downloaded else { return (introuvable(vault, brut), nil) }
-            c = chemin(r)
-        } else {
+        let racine: URL, fichier: String
+        if atelierSeul {
+            // L'Atelier d'un Mac client : le document ouvert dans l'éditeur d'ici, sa copie en cache.
+            let s: SessionEdition
             switch editeurVise(a) {
             case .failure(let e): return (MCP.erreurOutil(e.message), nil)
-            case .success(let v): c = v.1
+            case .success(let v): (s, c) = v
             }
+            guard let f = await fichierEcriture(s, chemin: c, vault) else { return (introuvable(vault, c), nil) }
+            (racine, fichier) = f
+        } else {
+            if let brut = a["path"]?.texteOuNil, !brut.isEmpty {
+                guard let r = resoudre(vault, brut), r.downloaded else { return (introuvable(vault, brut), nil) }
+                c = chemin(r)
+            } else {
+                switch editeurVise(a) {
+                case .failure(let e): return (MCP.erreurOutil(e.message), nil)
+                case .success(let v): c = v.1
+                }
+            }
+            guard let r = await vault.racineHorsFil() else { return (introuvable(vault, c), nil) }
+            (racine, fichier) = (r, c)
         }
-        guard let racine = await vault.racineHorsFil() else { return (introuvable(vault, c), nil) }
-        let cle = racine.appendingPathComponent(c).cheminSansDisque
+        let cle = racine.appendingPathComponent(fichier).cheminSansDisque
         let auteur = AuteurEcriture.nom
         guard let e = EcrituresAssistants.derniere(cle: cle, auteur: auteur) else {
             let autre = EcrituresAssistants.derniere(cle: cle, auteur: nil, nImporteQui: true)?.auteur
@@ -398,7 +419,7 @@ extension OutilsMCPCoffre {
         }
         let revision = RevisionsDocument.Nouvelle(qui: .assistant, nom: auteur, geste: .annulation,
                                                   raison: a["reason"]?.texteOuNil, passages: true)
-        let r2 = await ecrireDocument(racine: racine, chemin: c, etag: nil, revision: revision, annulable: false) { actuel in
+        let r2 = await ecrireDocument(racine: racine, chemin: fichier, etag: nil, revision: revision, annulable: false) { actuel in
             e.annuler(dans: actuel)
         }
         if case .success(let res) = r2, res["changed"] as? Bool == true { EcrituresAssistants.retirer(e) }
@@ -418,6 +439,7 @@ extension OutilsMCPCoffre {
             return (MCP.erreurOutil(e.message), nil)
         case .success(var res):
             relireLeCoffre(vault)
+            res["path"] = c
             res["uri"] = uri(c)
             res["note"] = res["changed"] as? Bool == true
                 ? note + " L'utilisateur l'a vu arriver dans l'éditeur ; le texte d'avant est dans l'historique des versions de md Viewer."

@@ -64,7 +64,9 @@ enum OutilsAppareils {
                   proprietes: ["id": .texte("L'identifiant du document (« coffre:… »)."),
                                "base": .texte("L'empreinte SHA-256 du texte, sans annotations, de la version du Mac que l'appareil connaissait."),
                                "text": .texte("Le texte, sans le bloc d'annotations."),
-                               "undo": .texte("Facultatif : l'identifiant de la révision que ce texte annule (« Annuler ce changement » sur l'appareil).")],
+                               "undo": .texte("Facultatif : l'identifiant de la révision que ce texte annule (« Annuler ce changement » sur l'appareil)."),
+                               "assistant": .texte("Facultatif (1.7) : le texte vient d'un assistant de l'Atelier de l'appareil ; son nom, pour la révision. Refusé si ce Mac n'autorise pas ses assistants à modifier les documents."),
+                               "reason": .texte("Facultatif, avec `assistant` : la raison qu'il a donnée.")],
                   requis: ["id", "text"], ecrit: true),
         MCP.Outil("mdviewer_app_rename_by_title", "Nommer un document d'après son titre",
                   "Pour les appareils reliés : un document du coffre du Mac encore nommé « Sans titre » (ou « Untitled ») prend le nom de son titre, comme à la fermeture de l'éditeur du Mac (1.7). Rend son nouvel identifiant. Jamais pour un assistant.",
@@ -125,7 +127,9 @@ enum OutilsAppareils {
             guard let id = a["id"]?.texteOuNil, let texte = a["text"]?.texteOuNil else {
                 return (MCP.erreurOutil("Paramètres « id » et « text » requis."), nil)
             }
-            return (await ecrireDocument(id, base: a["base"]?.texteOuNil, texte: texte, annule: a["undo"]?.texteOuNil), id)
+            return (await ecrireDocument(id, base: a["base"]?.texteOuNil, texte: texte, annule: a["undo"]?.texteOuNil,
+                                         assistant: a["assistant"]?.texteOuNil.map { String($0.prefix(80)) },
+                                         raison: a["reason"]?.texteOuNil.map { String($0.prefix(300)) }), id)
         case "mdviewer_app_rename_by_title":
             guard let id = a["id"]?.texteOuNil else { return (MCP.erreurOutil("Paramètre « id » manquant."), nil) }
             return (await renommerSelonTitre(id), id)
@@ -239,7 +243,9 @@ enum OutilsAppareils {
              "analyzed": x.analyse]
         }
         let etat = empreinte(lignes)
-        var r: [String: Any] = ["state": etat, "updated_at": majLe, "read_only": OutilsMCPCoffre.lectureSeule, "ids_hash": empreinte(ids: fiches.map(\.id)),
+        // 1.7 : `assistants_edit` — l'Atelier d'un Mac client s'y tient (les assistants peuvent-ils écrire ?).
+        var r: [String: Any] = ["state": etat, "updated_at": majLe, "read_only": OutilsMCPCoffre.lectureSeule,
+                                "assistants_edit": UserDefaults.standard.bool(forKey: OutilsMCPCoffre.cleModificationDocuments), "ids_hash": empreinte(ids: fiches.map(\.id)),
                                 "mac": AppareilsRelies.nomDeCeMac,
                                 // 1.6 (build 238) : « 1.6 (238) », montré sur l'appareil relié.
                                 "app_version": ServeurMCPCoffre.versionApp,
@@ -415,10 +421,18 @@ enum OutilsAppareils {
     /// bloc d'annotations gardé, comme l'éditeur du Mac (`SessionEdition`). Le dernier qui écrit
     /// l'emporte ; si le fichier avait changé depuis la version que l'appareil connaissait (`base`),
     /// le texte remplacé est gardé dans l'historique des versions du Mac : rien ne se perd.
-    private static func ecrireDocument(_ id: String, base: String?, texte: String, annule: String? = nil) async -> Data {
+    private static func ecrireDocument(_ id: String, base: String?, texte: String, annule: String? = nil,
+                                       assistant: String? = nil, raison: String? = nil) async -> Data {
         guard id.hasPrefix("coffre:") else { return MCP.erreurOutil("Seul un document du coffre s'écrit.") }
+        // 1.7 — l'écriture d'un assistant, par l'Atelier d'un Mac client : les règles des assistants
+        // de CE Mac valent, pas les droits de l'appareil (le jeton d'un appareil en a davantage).
+        if assistant != nil, !OutilsMCPCoffre.modificationAutorisee {
+            return MCP.erreurOutil("Les assistants n'ont pas le droit de modifier les documents de ce Mac : rien n'a été écrit.")
+        }
         guard let (url, racine) = await emplacement(id) else { return MCP.erreurOutil("Document inconnu.") }
-        let auteur = AuteurEcriture.nom
+        // « Claude (MacBook de Patrick) » : l'assistant, et l'appareil par lequel il a écrit.
+        let appareil = AuteurEcriture.nom
+        let auteur = assistant.map { a in appareil.map { "\(SessionEdition.nomCourt(a)) (\($0))" } ?? SessionEdition.nomCourt(a) } ?? appareil
         // 1.7 (Atelier) : le document est ouvert dans l'éditeur du Mac — ce qui vient d'y être tapé
         // s'enregistre d'abord, puis l'éditeur reprend le texte de l'appareil, en direct.
         let ouverte = SessionEdition.ouverte(pour: url)
@@ -439,6 +453,9 @@ enum OutilsAppareils {
                     if let base, HistoriqueEdition.empreinte(actuel) != base {
                         HistoriqueEdition.garder(actuel, pour: url, sorte: .remplacee, auteur: auteur)
                         resultat["replaced"] = true
+                    } else if assistant != nil {
+                        // L'écriture d'un assistant : toujours gardée, comme sur ce Mac.
+                        HistoriqueEdition.garder(actuel, pour: url, sorte: .assistant, auteur: auteur)
                     } else {
                         // 1.7 : le texte d'avant l'écriture d'un appareil, avec son nom — au plus
                         // une version toutes les cinq minutes par appareil (il écrit à chaque frappe).
@@ -448,7 +465,8 @@ enum OutilsAppareils {
                 // 1.7 : une séance d'écriture de l'appareil (ou son annulation d'un changement), dans
                 // les révisions du document ; le journal repart à l'appareil, pour sa copie.
                 let revision = annule.map { RevisionsDocument.Nouvelle(qui: .appareil, nom: auteur, geste: .annulation, annule: $0) }
-                    ?? RevisionsDocument.Nouvelle(qui: .appareil, nom: auteur, geste: .ecriture)
+                    ?? (assistant != nil ? RevisionsDocument.Nouvelle(qui: .assistant, nom: auteur, geste: .retouche, raison: raison, passages: true)
+                                         : RevisionsDocument.Nouvelle(qui: .appareil, nom: auteur, geste: .ecriture))
                 let avecBloc = AnnotationsIntegrees.reporter(texte, depuis: cible, revision: revision)
                 do { try avecBloc.write(to: cible, atomically: true, encoding: .utf8) } catch { resultat["reason"] = "write"; return }
                 resultat["written"] = true

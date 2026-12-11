@@ -98,7 +98,8 @@ final class ServeurMCPCoffre: ObservableObject {
         UserDefaults.standard.bool(forKey: Self.cleReglage) && UserDefaults.standard.bool(forKey: Self.cleTailscale)
     }
     /// Écouter sur les adresses Tailscale : pour les appareils reliés, ou pour les assistants.
-    private var ecouteTailscale: Bool { fournisseur || assistantsParTailscale }
+    /// L'Atelier d'un Mac client n'écoute que ce Mac : ses assistants sont les siens.
+    private var ecouteTailscale: Bool { (fournisseur || assistantsParTailscale) && ModeCoffre.courant != .client }
 
     var url: String { "http://127.0.0.1:\(Self.port)/mcp" }
 
@@ -157,8 +158,10 @@ final class ServeurMCPCoffre: ObservableObject {
         // 1.7 — En mode client, ce Mac ne lit pas son disque : son serveur n'aurait qu'un coffre vide
         // (ou un ancien coffre local) à montrer. L'assistant se branche sur le Mac fournisseur
         // (Patrick, 8/12/2026 : « Renvoyer vers l'iMac »).
+        // 1.7, plus tard le même jour (Patrick, 11/12/2026 : le serveur dans une armoire, on écrit
+        // sur le MacBook) : le Mac client ouvre l'Atelier, l'édition seule — jamais le coffre.
         let client = ModeCoffre.courant == .client
-        let voulu = Self.possible && AchatAnalytic.partage.acces && !client && (assistants || fournisseur)
+        let voulu = Self.possible && AchatAnalytic.partage.acces && (client ? assistants : (assistants || fournisseur))
         if voulu { demarrer() } else { arreter() }
         // Le coffre relu de lui-même tant que le serveur tourne : les appareils et les assistants
         // trouvent les nouveaux documents prêts (Patrick, 30/11/2026).
@@ -413,16 +416,19 @@ final class ServeurMCPCoffre: ObservableObject {
                 "capabilities": ["tools": ["listChanged": false],
                                  "resources": ["listChanged": false, "subscribe": false],
                                  "prompts": ["listChanged": false]],
-                "serverInfo": ["name": "md Viewer", "title": "md Viewer — coffre", "version": Self.versionApp],
-                "instructions": OutilsMCPCoffre.presentation,
+                // 1.7 : un Mac client s'annonce comme l'Atelier, l'édition seule (Patrick, 11/12/2026).
+                "serverInfo": OutilsMCPCoffre.atelierSeul
+                    ? ["name": "md Viewer Atelier", "title": "md Viewer — Atelier (édition seule)", "version": Self.versionApp]
+                    : ["name": "md Viewer", "title": "md Viewer — coffre", "version": Self.versionApp],
+                "instructions": OutilsMCPCoffre.atelierSeul ? OutilsMCPCoffre.presentationAtelier : OutilsMCPCoffre.presentation,
             ])
         case "tools/list":
             if http.jetonPorteur == nil {
                 reponse = .succes(requete.id, ["tools": []])
             } else if let qui {
                 // Les outils des appareils reliés : à eux seuls (`OutilsAppareils`).
-                var outils = OutilsMCPCoffre.catalogue
-                if case .appareil = qui { outils += OutilsAppareils.catalogue }
+                var outils = OutilsMCPCoffre.catalogueActif
+                if case .appareil = qui, !OutilsMCPCoffre.atelierSeul { outils += OutilsAppareils.catalogue }
                 reponse = .succes(requete.id, ["tools": outils.map(\.declaration)])
             } else {
                 reponse = .echec(requete.id, MCP.Code.requeteInvalide, "Jeton refusé")
@@ -438,8 +444,9 @@ final class ServeurMCPCoffre: ObservableObject {
             }
             var estAppareil = false
             if case .appareil? = qui { estAppareil = true }
-            let pourAppareil = estAppareil && OutilsAppareils.contient(nom)
-            guard pourAppareil || OutilsMCPCoffre.catalogue.contains(where: { $0.nom == nom }) else {
+            let pourAppareil = estAppareil && !OutilsMCPCoffre.atelierSeul && OutilsAppareils.contient(nom)
+            // L'Atelier seul (Mac client) : tout autre outil est inconnu ici.
+            guard pourAppareil || OutilsMCPCoffre.catalogueActif.contains(where: { $0.nom == nom }) else {
                 reponse = .echec(requete.id, MCP.Code.methodeInconnue, "Outil inconnu : \(nom)")
                 break
             }
@@ -473,6 +480,11 @@ final class ServeurMCPCoffre: ObservableObject {
                 reponse = .succes(requete.id, [cle: [] as [Any]])
             } else if qui == nil {
                 reponse = .echec(requete.id, MCP.Code.requeteInvalide, "Jeton refusé")
+            } else if OutilsMCPCoffre.atelierSeul {
+                // L'Atelier seul : ni les documents du coffre en ressources, ni ses invites.
+                let cle = requete.methode == "prompts/list" ? "prompts"
+                    : requete.methode == "resources/list" ? "resources" : "resourceTemplates"
+                reponse = .succes(requete.id, [cle: [] as [Any]])
             } else if requete.methode == "prompts/list" {
                 reponse = .succes(requete.id, ["prompts": InvitesMCPCoffre.declarations])
             } else if requete.methode == "resources/list" {
@@ -489,6 +501,10 @@ final class ServeurMCPCoffre: ObservableObject {
                 reponse = .echec(requete.id, MCP.Code.parametresInvalides, "Paramètre « uri » manquant")
                 break
             }
+            guard !OutilsMCPCoffre.atelierSeul else {
+                reponse = .echec(requete.id, MCP.Code.ressourceIntrouvable, "L'Atelier n'a pas de ressources : le coffre est sur un autre Mac.")
+                break
+            }
             let lu = await RessourcesMCPCoffre.lire(uri)
             if let contenu = lu.contenu {
                 // Le journal garde le document lu, comme pour mdviewer_get_document.
@@ -500,6 +516,10 @@ final class ServeurMCPCoffre: ObservableObject {
         case "prompts/get":
             guard qui != nil else {
                 reponse = .echec(requete.id, MCP.Code.requeteInvalide, "Jeton refusé")
+                break
+            }
+            guard !OutilsMCPCoffre.atelierSeul else {
+                reponse = .echec(requete.id, MCP.Code.parametresInvalides, "L'Atelier n'a pas d'invites : le coffre est sur un autre Mac.")
                 break
             }
             var arguments: [String: MCP.Valeur] = [:]
