@@ -242,6 +242,7 @@ struct SettingsView: View {
                         ScrollView { OptionAnalyticView().padding(20) }
                             .navigationTitle("Analytic")
                             .navigationBarTitleDisplayMode(.inline)
+                            .boutonFermerReglages()
                     } label: {
                         LabeledContent {
                             Text(achat.acces ? tr("Active") : achat.prix)
@@ -261,7 +262,7 @@ struct SettingsView: View {
                 // 1.6 : le coffre ouvert aux assistants par MCP (Mac, option Analytic).
                 if ServeurMCPCoffre.possible && achat.acces {
                     Section {
-                        NavigationLink { ServeurMCPView() } label: {
+                        NavigationLink { ServeurMCPView().boutonFermerReglages() } label: {
                             LabeledContent {
                                 Text(ModeCoffre.courant == .client ? tr("Sur le Mac fournisseur")
                                      : UserDefaults.standard.bool(forKey: ServeurMCPCoffre.cleReglage) ? tr("Ouvert") : tr("Fermé"))
@@ -284,6 +285,7 @@ struct SettingsView: View {
                             Form { ProtectionAssistantsSection() }
                                 .navigationTitle(tr("À l’abri des assistants"))
                                 .navigationBarTitleDisplayMode(.inline)
+                                .boutonFermerReglages()
                         } label: {
                             Label(tr("À l’abri des assistants"), systemImage: "eye.slash")
                         }
@@ -327,6 +329,8 @@ struct SettingsView: View {
                 }
             }
         }
+        // 1.7 : « Fermer » sur chaque page poussée, pas seulement à la racine (voir `boutonFermerReglages`).
+        .environment(\.fermerReglages, dismiss)
     }
 
     /// Une fonction de l'option Analytic, verrouillée : elle mène à la présentation de l'option.
@@ -335,6 +339,7 @@ struct SettingsView: View {
             ScrollView { OptionAnalyticView().padding(20) }
                 .navigationTitle("Analytic")
                 .navigationBarTitleDisplayMode(.inline)
+                .boutonFermerReglages()
         } label: {
             LabeledContent {
                 Label(tr("Option Analytic"), systemImage: "lock.fill")
@@ -345,4 +350,40 @@ struct SettingsView: View {
             }
         }
     }
+}
+
+
+// MARK: - Fermer les Réglages depuis n'importe quelle page (1.7)
+
+/// Sur Mac, une page poussée des Réglages (« Assistants (MCP) ») n'avait que son chevron de retour :
+/// la feuille ne se fermait qu'avec Échap (Patrick, 11/12/2026, build 293 : « cette situation bloque
+/// l'app »). Chaque page des Réglages porte donc aussi « Fermer », qui ferme la feuille entière.
+private struct CleFermerReglages: EnvironmentKey {
+    static let defaultValue: DismissAction? = nil
+}
+
+extension EnvironmentValues {
+    /// La fermeture de la feuille des Réglages ; nil hors des Réglages.
+    var fermerReglages: DismissAction? {
+        get { self[CleFermerReglages.self] }
+        set { self[CleFermerReglages.self] = newValue }
+    }
+}
+
+private struct BoutonFermerReglages: ViewModifier {
+    @Environment(\.fermerReglages) private var fermer
+    func body(content: Content) -> some View {
+        content.toolbar {
+            if let fermer {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(tr("Fermer")) { fermer() }
+                }
+            }
+        }
+    }
+}
+
+extension View {
+    /// « Fermer » dans la barre d'une page des Réglages ; rien hors des Réglages.
+    func boutonFermerReglages() -> some View { modifier(BoutonFermerReglages()) }
 }

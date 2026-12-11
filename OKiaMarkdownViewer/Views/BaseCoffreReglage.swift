@@ -29,7 +29,7 @@ struct BaseCoffreSection: View {
                 }
                 .onChange(of: mode) { _, _ in ServeurMCPCoffre.partage.appliquerReglage(); ClientMac.partage.demarrer() }
                 if ModeCoffre.courant == .fournisseur {
-                    NavigationLink { AppareilsReliesView() } label: {
+                    NavigationLink { AppareilsReliesView().boutonFermerReglages() } label: {
                         // 1.6 (build 238) : combien d'appareils sont connectés en ce moment.
                         LabeledContent(tr("Appareils reliés")) {
                             let n = relies.nombreConnectes()
@@ -43,7 +43,7 @@ struct BaseCoffreSection: View {
             }
             if ServeurMCPCoffre.possible, ModeCoffre.courant != .client {
                 Toggle(tr("Coffre en lecture seule"), isOn: $lectureSeule)
-                NavigationLink { JournalOperationsView() } label: {
+                NavigationLink { JournalOperationsView().boutonFermerReglages() } label: {
                     LabeledContent(tr("Journal des opérations")) {
                         let n = journal.entrees.count
                         if n > 0 { Text("\(n)") }

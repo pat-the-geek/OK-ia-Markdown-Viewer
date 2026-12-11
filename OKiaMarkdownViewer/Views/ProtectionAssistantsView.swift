@@ -112,6 +112,7 @@ private struct ChoixDossierExclu: View {
         .searchable(text: $filtre, prompt: tr("Rechercher un dossier"))
         .navigationTitle(tr("Exclure un dossier"))
         .navigationBarTitleDisplayMode(.inline)
+        .boutonFermerReglages()
     }
 
     private var visibles: [String] {
