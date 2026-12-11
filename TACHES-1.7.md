@@ -1423,7 +1423,8 @@ réécrire, sur « publie ».
   l'utilisateur, jeton par variable d'environnement, bac à sable en lecture seule) qui remplace
   cinq phrases par MCP pendant que la suite en remplace dix autres ; on vérifie les 15, sans
   doublon, et les deux signatures. Sauté (ni vert ni rouge) tant que `codex login` n'est pas fait
-  sur le Mac des tests.
+  sur le Mac des tests. **Passé le 11/12** (19/19, Codex signe « Codex »). Un passage raté le même
+  matin (Henri Dunant manquant, Wikidata à 91 s) n'a pas été reproduit, cache vide ou plein.
 
 
 **Deux chemins pour la même envie, au choix de l'utilisateur :**
