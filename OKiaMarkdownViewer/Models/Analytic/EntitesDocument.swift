@@ -556,11 +556,10 @@ enum DetecteurEntites {
                                      apresMorceau: (@Sendable ([EntiteDetectee], Int) async -> Void)? = nil) async -> [EntiteDetectee]? {
         #if canImport(FoundationModels)
         guard case .available = SystemLanguageModel.default.availability else { return nil }
-        let ner = NERFoundationModels()
         var resultat: [EntiteDetectee] = []
         for (i, morceau) in morceaux(texte, taille: 6_000).prefix(6).enumerated() {
             if Task.isCancelled { break }
-            if let trouvees = try? await ner.detecter(morceau, langue: langue) { resultat += trouvees }
+            if let trouvees = try? await NERConstant.detecter(morceau) { resultat += trouvees }
             await apresMorceau?(resultat, i + 1)
         }
         // Rien de rendu (refus, délai, fenêtre dépassée) : l'étage suivant prend la main, plutôt
@@ -875,3 +874,48 @@ enum TexteAnalysable {
         return l.rawValue.split(separator: "-").first.map(String.init)
     }
 }
+
+#if canImport(FoundationModels)
+/// 1.7 — Le repli d'Apple Intelligence, mais CONSTANT : le même texte donne les mêmes noms à chaque
+/// analyse. `NERFoundationModels` (fornews) tire ses réponses au hasard ; analysé deux fois, un
+/// document gagnait ou perdait une personne (Henri Dunant, une fois sur deux dans l'aller-retour
+/// des tests MCP du 11/12/2026, où le simulateur n'a pas le modèle de noms de `NLTagger`). Mêmes
+/// consignes, même schéma, même ancrage que fornews, avec un tirage glouton. ⏭ fornews 2.0 :
+/// l'option `sampling: .greedy` dans `NERFoundationModels`, et ce double disparaît.
+enum NERConstant {
+    static let consignes = """
+        Tu extrais uniquement les VRAIS NOMS PROPRES importants : personnes, organisations, \
+        lieux, produits, événements, œuvres précis — ainsi que les MALADIES et agents \
+        pathogènes nommés (Ebola, Covid-19, grippe aviaire), qui sont des sujets d'actualité \
+        à part entière même quand ils s'écrivent sans majuscule. Donne le nom propre seul, sans article \
+        ni adjectif de nationalité. \
+        N'extrais jamais : les noms communs, les titres ou fonctions seuls \
+        (« président », « ministre », « M. », « Dr »), les gentilés/nationalités \
+        (« Grecs », « Français »), ni les termes génériques (« organisateurs », « habitants »). \
+        En cas d'orthographes multiples d'un même nom, n'en donne qu'une, la plus complète.
+        """
+
+    static func detecter(_ texte: String) async throws -> [EntiteDetectee] {
+        let session = LanguageModelSession(instructions: consignes)
+        let extrait = String(texte.prefix(max(2_000, BudgetContexteLLM.budgetEntree(motsReponseAttendus: 120, instructions: consignes))))
+        let contenu: ResultatNER
+        do {
+            contenu = try await avecDelaiMaxFond(90) {
+                try await session.respond(to: "Extrais les entités nommées de ce texte :\n\n\(extrait)",
+                                          generating: ResultatNER.self,
+                                          options: GenerationOptions(sampling: .greedy)).content
+            }
+            SurveillanceInferenceFM.succes()
+        } catch is DelaiDepasseErreur {
+            SurveillanceInferenceFM.timeout()
+            throw DelaiDepasseErreur()
+        }
+        let candidates = contenu.entites.compactMap { gen -> EntiteDetectee? in
+            let valeur = gen.valeur.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !valeur.isEmpty else { return nil }
+            return EntiteDetectee(valeur: valeur, type: TypeEntite(rawValue: gen.type.lowercased()) ?? .autre)
+        }
+        return FiltreEntitesNER.filtrer(candidates, texteSource: extrait)
+    }
+}
+#endif

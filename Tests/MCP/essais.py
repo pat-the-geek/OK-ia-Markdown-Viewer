@@ -196,6 +196,16 @@ def aller_retour(C):
     personnes, orgs, bons = C.attendre(assez, delai=90, pas=3) or releve()
     C.notes.append(f"personnes {len(personnes)}/{len(A['personnes'])}, organisations {len(orgs)}/{len(A['organisations'])}, "
                    f"lieux situés {len(bons)}/{len(A['lieux'])} à 0,3° près, fiches en {time.time() - t0:.0f} s")
+    if len(personnes) < A["seuils"]["personnes"]:
+        # Ce que l'analyse a vu des personnes manquantes : nom, genre, fiche (pour comprendre).
+        ents = c.ok("mdviewer_list_entities", {"limit": 200})["entities"]
+        manquent = [n for n in A["personnes"] if n not in personnes]
+        cles = [plier(n).split()[-1].split("-")[-1] for n in manquent]
+        vus = [(e["name"], e.get("type"), e.get("qid")) for e in ents if any(k in plier(e["name"]) for k in cles)]
+        lx = [(l["name"], l.get("qid")) for l in c.ok("mdviewer_list_places", {"limit": 200})["places"]
+              if any(k in plier(l["name"]) for k in cles)]
+        C.notes.append(f"manquent {manquent} ; vu : {vus or 'rien'} ; en lieux : {lx or 'rien'} ; "
+                       f"{len(ents)} entités : {sorted(e['name'] for e in ents)}")
     verifier(len(personnes) >= A["seuils"]["personnes"], f"personnes retrouvées : {personnes}")
     verifier(len(orgs) >= A["seuils"]["organisations"], f"organisations retrouvées : {orgs}")
     verifier(len(bons) >= A["seuils"]["lieux"], f"lieux retrouvés : {bons}")

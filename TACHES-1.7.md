@@ -1455,8 +1455,15 @@ réécrire, sur « publie ».
   moins 8 personnes, lieux et organisations (compté sur l'appareil), au plus une fois par semaine
   (`BandeauAnalytic`). Vu au simulateur (iPad, 28 noms) ; la recherche, l'import et le dossier
   surveillé ouvraient déjà la présentation (`avecOption`). Lignes verrouillées du Mac pas vues.
-- **à comprendre** : l'aller-retour rate parfois (2 fois le 11/12, toujours en premier essai d'un
-  passage complet) — Henri Dunant manque et les fiches Wikidata dépassent 90 s.
+- **l'aller-retour qui ratait une fois sur deux** (11/12) : ni Wikidata ni l'index. Au simulateur,
+  `NLTagger` ne trouve aucun nom (pas de modèle de noms) ; la détection passe au repli d'Apple
+  Intelligence (le modèle du Mac), qui tirait ses réponses au hasard : le même document gagnait ou
+  perdait Henri Dunant d'une analyse à l'autre (« entities_removed: 1 » en relançant), et l'essai
+  attendait 90 s une fiche qui ne viendrait pas. **Corrigé** : `NERConstant`, le repli en tirage
+  glouton (mêmes consignes et même ancrage que `NERFoundationModels` de fornews, qu'on ne touche
+  pas) — 5 passages sur 5 et 15 relances sans écart. Vaut aussi sur un appareil sans modèle de
+  noms : une relance ne fait plus apparaître ni disparaître d'entités. ⏭ fornews 2.0 : l'option
+  `.greedy` dans `NERFoundationModels`, et le double disparaît.
 
 
 **Deux chemins pour la même envie, au choix de l'utilisateur :**
