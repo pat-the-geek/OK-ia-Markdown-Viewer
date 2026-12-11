@@ -245,7 +245,7 @@ enum OutilsAppareils {
         let etat = empreinte(lignes)
         // 1.7 : `assistants_edit` — l'Atelier d'un Mac client s'y tient (les assistants peuvent-ils écrire ?).
         var r: [String: Any] = ["state": etat, "updated_at": majLe, "read_only": OutilsMCPCoffre.lectureSeule,
-                                "assistants_edit": UserDefaults.standard.bool(forKey: OutilsMCPCoffre.cleModificationDocuments), "ids_hash": empreinte(ids: fiches.map(\.id)),
+                                "assistants_edit": UserDefaults.standard.bool(forKey: OutilsMCPCoffre.cleModificationDocuments), "protection": ProtectionAssistants.reglagesPourAppareils, "ids_hash": empreinte(ids: fiches.map(\.id)),
                                 "mac": AppareilsRelies.nomDeCeMac,
                                 // 1.6 (build 238) : « 1.6 (238) », montré sur l'appareil relié.
                                 "app_version": ServeurMCPCoffre.versionApp,

@@ -518,9 +518,26 @@ enum OutilsMCPCoffre {
     /// actuel (sans le bloc des annotations) et rend le nouveau, ou un refus. Avec `etag`, refusé si
     /// le document a changé depuis sa lecture. Le texte d'avant va dans l'historique des versions,
     /// les annotations de l'utilisateur restent. Rend `path`, `changed`, `etag`, `chars`.
+    /// La transformation, refusée si elle effaçait une donnée masquée.
+    nonisolated static func gardeMasques(_ t: @escaping @Sendable (String) -> Result<String, Refus>) -> @Sendable (String) -> Result<String, Refus> {
+        { (actuel: String) -> Result<String, Refus> in
+            switch t(actuel) {
+            case .failure(let e): return .failure(e)
+            case .success(let nouveau):
+                if ProtectionAssistants.perdrait(avant: actuel, apres: nouveau) {
+                    return .failure(Refus(message: ProtectionAssistants.refusPerte))
+                }
+                return .success(nouveau)
+            }
+        }
+    }
+
     static func ecrireDocument(racine: URL, chemin c: String, etag: String?, revision: RevisionsDocument.Nouvelle,
                                        annulable: Bool = true, proposer: Bool = true,
                                        transformer: @escaping @Sendable (String) -> Result<String, Refus>) async -> Result<[String: Any], Refus> {
+        // 1.7 — aucune écriture d'assistant n'efface une donnée masquée (`ProtectionAssistants`) ;
+        // sauf l'annulation (non annulable), qui rend un texte d'avant.
+        let transformer = annulable ? gardeMasques(transformer) : transformer
         let auteur = AuteurEcriture.nom
         // 1.7 (Atelier) — le document est ouvert dans l'éditeur : ce qui vient d'y être tapé
         // s'enregistre d'abord (l'`etag` de l'assistant le voit), puis l'éditeur reprend le texte

@@ -27,13 +27,25 @@ extension OutilsMCPCoffre {
                                 "note": "Aucun document n'est ouvert dans l'éditeur. mdviewer_open_document en ouvre un."])
         }
         var d = decrire(s)
-        let autres = toutes.dropFirst().map { cheminDansCoffre($0.url) ?? $0.nom }
+        let autres = toutes.dropFirst().map(nomPourAssistant)
         if !autres.isEmpty { d["other_editors"] = autres }
         return MCP.contenu(d)
     }
 
+    /// Le nom d'un éditeur ouvert, tel qu'un assistant peut le voir : jamais celui d'un document exclu.
+    static func nomPourAssistant(_ s: SessionEdition) -> String {
+        guard let c = cheminDansCoffre(s.url) else { return s.nom }
+        return ProtectionAssistants.exclu(chemin: c) ? "(un document exclu des assistants)" : c
+    }
+
+    static let refusExclu = "Le document ouvert dans l'éditeur est dans un dossier que l'utilisateur a exclu des assistants : il n'est ni lu ni écrit."
+
     /// Un éditeur ouvert, pour l'assistant.
     static func decrire(_ s: SessionEdition) -> [String: Any] {
+        // 1.7 — un document d'un dossier exclu : rien de son nom, de son texte, de la sélection.
+        if let c = cheminDansCoffre(s.url), ProtectionAssistants.exclu(chemin: c) {
+            return ["open": true, "excluded": true, "note": refusExclu]
+        }
         var d: [String: Any] = ["open": true, "file": s.nom]
         if let c = cheminDansCoffre(s.url) {
             d["path"] = c
@@ -118,7 +130,7 @@ extension OutilsMCPCoffre {
             return (MCP.contenu(d), c)
         }
         if let autre = SessionEdition.toutes.first {
-            let nom = cheminDansCoffre(autre.url) ?? autre.nom
+            let nom = nomPourAssistant(autre)
             return (MCP.erreurOutil("« \(nom) » est ouvert dans l'éditeur : l'utilisateur le ferme (Terminé) avant d'en ouvrir un autre. Rien n'a été ouvert."), nil)
         }
         guard let store = DocumentStore.actif ?? DocumentStore.principal else {
@@ -152,13 +164,17 @@ extension OutilsMCPCoffre {
             return (MCP.erreurOutil("« \(brut) » n'est pas dans le coffre de « \(client.lien?.nomMac ?? "Mac") » (ou la liste de ses documents n'est pas encore arrivée). Rien n'a été ouvert."), nil)
         }
         let c = cheminDansCoffre(u) ?? brut
+        // Un dossier exclu par le Mac du coffre : pour un assistant, ce document n'existe pas.
+        guard !ProtectionAssistants.exclu(chemin: c) else {
+            return (MCP.erreurOutil("« \(brut) » n'est pas dans le coffre de « \(client.lien?.nomMac ?? "Mac") » (ou la liste de ses documents n'est pas encore arrivée). Rien n'a été ouvert."), nil)
+        }
         if let s = SessionEdition.ouverte(pour: u) {
             var d = decrire(s)
             d["note"] = "Déjà ouvert dans l'éditeur."
             return (MCP.contenu(d), c)
         }
         if let autre = SessionEdition.toutes.first {
-            let nom = cheminDansCoffre(autre.url) ?? autre.nom
+            let nom = nomPourAssistant(autre)
             return (MCP.erreurOutil("« \(nom) » est ouvert dans l'éditeur : l'utilisateur le ferme (Terminé) avant d'en ouvrir un autre. Rien n'a été ouvert."), nil)
         }
         guard let store = DocumentStore.actif ?? DocumentStore.principal else {

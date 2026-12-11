@@ -1443,6 +1443,12 @@ réécrire, sur « publie ».
   lui ; il refuse tout appel qui ne vient pas de ce Mac, et ses réglages ne montrent que son adresse
   locale. Essais `coffre-distant`, `appareil-relie` (le protocole d'un appareil relié de bout en bout)
   et, dans `atelier-client`, la porte fermée par l'adresse du réseau.
+- **Masquage et dossiers exclus dans l'éditeur** (11/12/2026, après le 291) : un document ouvert
+  dans un dossier exclu n'est ni lu ni écrit par les outils de l'éditeur, ni nommé ; aucune écriture
+  d'assistant n'efface une donnée masquée (garde dans `ecrireDocument`, sauf l'annulation) ; un Mac
+  client applique les exclusions et le masquage du Mac du coffre (`protection` dans
+  `mdviewer_app_changes`). Essai `masquage` étendu. Pas couvert par les essais : un document exclu
+  ouvert par l'utilisateur lui-même dans l'éditeur (pas de crochet pour l'ouvrir sans l'interface).
 - **à comprendre** : l'aller-retour rate parfois (2 fois le 11/12, toujours en premier essai d'un
   passage complet) — Henri Dunant manque et les fiches Wikidata dépassent 90 s.
 

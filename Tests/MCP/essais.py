@@ -52,12 +52,14 @@ REGLAGES = {
 # Des réglages texte, pour toutes les phases : le consentement Wikidata (sans lui, aucun lieu
 # n'est situé : rien ne part tant que l'utilisateur n'a pas dit oui).
 REGLAGES_TEXTE = {"okia.analytic.wikidata": "oui"}
+# Des réglages liste, pour toutes les phases (une phase peut les changer) : les dossiers exclus.
+REGLAGES_LISTE = {"okia.assistants.dossiersExclus": []}
 PHASES = {
     "normal": {},
     "editeur": {},
     "diaporama": {},
     "lecture-seule": {"okia.coffre.lectureSeule": True},
-    "masquage": {"okia.assistants.masquerCourriels": True},
+    "masquage": {"okia.assistants.masquerCourriels": True, "okia.assistants.dossiersExclus": ["Privé"]},
     "proposer-accepter": {"okia.mcp.montrerAvant": True},
     "proposer-refuser": {"okia.mcp.montrerAvant": True},
     "atelier-client": {},
@@ -671,6 +673,7 @@ def appareil_relie(C):
         return r if ident in (r.get("ids") or []) else None
     r = C.attendre(liste, delai=30, pas=2)
     verifier(r, "le document n'arrive pas dans la liste de l'appareil")
+    verifier(isinstance(r.get("protection"), dict), "le Mac n'envoie pas ses dossiers exclus et son masquage")
     verifier(r.get("read_only") is False and isinstance(r.get("assistants_edit"), bool),
              f"état du coffre pour l'appareil : read_only={r.get('read_only')}, assistants_edit={r.get('assistants_edit')}")
     # Le texte, pour lire et pour chercher.
@@ -767,7 +770,7 @@ def lecture_seule(C):
         verifier(C.fichier(p) == avant, "le fichier a changé en lecture seule")
 
 
-@essai("masquage", "Masquage des courriels : l'adresse n'est pas lue, un remplacement entier est refusé, un passage reste possible",
+@essai("masquage", "Masquage et dossiers exclus : l'adresse n'est pas lue, ni dans l'éditeur ; rien ne l'efface ; un dossier exclu n'existe pas",
        phase="masquage", plan=["Masquage"])
 def masquage(C):
     c = C.client()
@@ -782,6 +785,24 @@ def masquage(C):
     c.ok("mdviewer_update_document", {"path": chemin, "old_text": "Une ligne.", "new_text": "Une ligne changée."})
     t = C.fichier(chemin)
     verifier("jean.dupont@exemple.ch" in t and "Une ligne changée." in t, "le vrai courriel a été remplacé par le masque")
+    # 1.7 — dans l'éditeur : lu masqué ; un passage qui porte le courriel ne se remplace ni ne se retire.
+    c.ok("mdviewer_open_document", {"path": chemin})
+    verifier("jean.dupont@exemple.ch" not in c.ok("mdviewer_editor_read", {})["text"], "l'éditeur rend le courriel en clair")
+    for outil, args in [("mdviewer_editor_replace", {"target": "section", "section": "Masquage", "new_text": "# Masquage\n\nRéécrit.\n"}),
+                        ("mdviewer_editor_replace", {"target": "text", "old_text": "Écrire à [masqué] avant lundi.", "new_text": "Écrire avant mardi."}),
+                        ("mdviewer_editor_delete", {"target": "section", "section": "Masquage"})]:
+        c.refus(outil, args)
+        verifier("jean.dupont@exemple.ch" in C.fichier(chemin), f"{outil} a effacé le courriel")
+    c.ok("mdviewer_editor_replace", {"target": "text", "old_text": "Une ligne changée.", "new_text": "Une ligne changée deux fois."})
+    t = C.fichier(chemin)
+    verifier("jean.dupont@exemple.ch" in t and "deux fois" in t, "une retouche à côté du courriel ne passe pas")
+    # Un dossier exclu : ni lu, ni ouvert, ni cherché.
+    (C.coffre / "Privé").mkdir(exist_ok=True)
+    (C.coffre / "Privé" / "Secret.md").write_text("# Secret\n\nLe mot zygomorphe.\n", encoding="utf-8")
+    time.sleep(3)
+    c.refus("mdviewer_get_document", {"path": "Privé/Secret.md"})
+    c.refus("mdviewer_open_document", {"path": "Privé/Secret.md"})
+    verifier("Secret" not in json.dumps(c.ok("mdviewer_search", {"query": "zygomorphe"}), ensure_ascii=False), "un document exclu est cherché")
 
 
 def _proposition(C, accepter):
@@ -833,6 +854,8 @@ def lancer(args, coffre, jeton, phase):
         simctl("spawn", args.simulateur, "defaults", "write", BUNDLE, cle, "-bool", "YES" if v else "NO")
     for cle, v in REGLAGES_TEXTE.items():
         simctl("spawn", args.simulateur, "defaults", "write", BUNDLE, cle, "-string", v)
+    for cle, defaut in REGLAGES_LISTE.items():
+        simctl("spawn", args.simulateur, "defaults", "write", BUNDLE, cle, "-array", *PHASES[phase].get(cle, defaut))
     env = dict(os.environ)
     env.update({"SIMCTL_CHILD_OKIA_MCP": "1", "SIMCTL_CHILD_OKIA_MCP_PORT": str(args.port),
                 "SIMCTL_CHILD_OKIA_MCP_JETON": jeton, "SIMCTL_CHILD_OKIA_ACHAT": "achete",

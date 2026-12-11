@@ -71,12 +71,14 @@ extension OutilsMCPCoffre {
             s = toutes.first
         }
         guard let s else {
-            let ouverts = toutes.map { cheminDansCoffre($0.url) ?? $0.nom }.joined(separator: ", ")
+            let ouverts = toutes.map(nomPourAssistant).joined(separator: ", ")
             return .failure(Refus(message: "Ce document n'est pas ouvert dans l'éditeur (ouverts : \(ouverts)). mdviewer_open_document l'ouvre."))
         }
         guard let c = cheminDansCoffre(s.url) else {
             return .failure(Refus(message: "Le document ouvert dans l'éditeur n'est pas dans le coffre : les outils d'écriture ne l'atteignent pas."))
         }
+        // 1.7 — un document d'un dossier exclu, ouvert par l'utilisateur : ni lu ni écrit.
+        guard !ProtectionAssistants.exclu(chemin: c) else { return .failure(Refus(message: refusExclu)) }
         return .success((s, c))
     }
 

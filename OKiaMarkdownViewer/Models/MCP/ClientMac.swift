@@ -286,6 +286,8 @@ final class ClientMac: ObservableObject {
             UserDefaults.standard.set(lectureSeule, forKey: Self.cleMacLectureSeule)
             // Un Mac d'avant le 290 ne le dit pas : ses assistants n'écrivent pas d'ici.
             UserDefaults.standard.set(r["assistants_edit"] as? Bool ?? false, forKey: Self.cleAssistantsEcrivent)
+            // Les dossiers exclus et le masquage du Mac : l'Atelier de ce Mac les applique (`ProtectionAssistants`).
+            UserDefaults.standard.set(r["protection"] as? [String: Any] ?? [:], forKey: ProtectionAssistants.cleDuMac)
             if nouvelEtat == "unavailable" {
                 etat = .coffreIndisponible
                 await envoyerAnnotationsEnAttente()
