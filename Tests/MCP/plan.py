@@ -20,8 +20,11 @@ from client import ClientMCP
 
 CONFIG = Path("~/Library/Application Support/Claude/claude_desktop_config.json").expanduser()
 PLAN = "coffre md viewer/2026/12/Plan de test de la 1.7.md"
-TITRE = "### Dernier passage des tests automatiques"
-AVANT = "## Sur chaque appareil (5 minutes)"
+# Les résultats du dernier passage, en tête du plan, juste sous son titre : c'est ce que Patrick
+# voit en l'ouvrant (avant le 11/12 ils étaient à la ligne 179, sous le schéma, et passaient inaperçus).
+TITRE = "## Tests automatiques : dernier passage"
+FIN = "<!-- fin du dernier passage des tests automatiques -->"
+ANCIEN = "### Dernier passage des tests automatiques"  # l'ancienne place, retirée au premier passage
 
 # Le début unique d'une ligne du plan → (les essais qui la couvrent, partiel : il reste à regarder).
 LIGNES = {
@@ -91,34 +94,56 @@ def ecrire(resultats, simulateur, chemin=PLAN, quand=None, complet=True):
         if neuve != ancienne:
             c.ok("mdviewer_update_document", {"path": chemin, "old_text": ancienne, "new_text": neuve, "reason": raison})
             faits.append(neuve[:50])
-    # La sous-section des résultats : remplacée à chaque passage.
+    # La section des résultats, en tête du plan : remplacée à chaque passage.
     reussis = sum(1 for _, ok, *_ in resultats if ok)
     joues = sum(1 for _, ok, *_ in resultats if ok is not None)
-    sautes = f" ({len(resultats) - joues} sauté(s))" if joues < len(resultats) else ""
-    t = [TITRE, "",
-         f"Le {quand}, commit {commit()}, simulateur {simulateur} : **{reussis} sur {joues} réussis**{sautes}. "
-         "Rapport complet : `build/tests-mcp/rapport.md`.", "",
-         "| Essai | Résultat | Remarques |", "|---|---|---|"]
+    sautes = f", {len(resultats) - joues} sauté(s)" if joues < len(resultats) else ""
+    bilan = "tout passe" if reussis == joues else f"{joues - reussis} en échec"
+    entete = [TITRE, "",
+              f"**{reussis} sur {joues} réussis** ({bilan}{sautes}) — le {quand}, commit {commit()}, "
+              f"simulateur {simulateur}. Les cases 🤖 plus bas viennent de ce passage ; "
+              "rapport complet : `build/tests-mcp/rapport.md`.", "",
+              "| Essai | Résultat | Remarques |", "|---|---|---|"]
+    rangs = []
     for e, ok, detail, notes, _ in resultats:
         res = ("– sauté : " + detail[:140] if ok is None else "☑" if ok else "✗ " + detail.splitlines()[0][:140]).replace("|", "/")
-        t.append(f"| {e['titre']} | {res} | {'; '.join(notes).replace('|', '/')} |")
-    section = "\n".join(t) + "\n\n"
+        rangs.append(f"| {e['titre']} | {res} | {'; '.join(notes).replace('|', '/')} |")
+    section = "\n".join(entete + rangs + ["", FIN])
     doc = c.ok("mdviewer_get_document", {"path": chemin, "max_chars": 400000})["content"]
-    if not complet and TITRE in doc:
-        for ligne in t[6:]:
+    if not complet and TITRE in doc and FIN in doc:
+        # Passage partiel (--seulement) : seules les lignes de ses essais changent, datées.
+        bloc = doc[doc.index(TITRE):doc.index(FIN)]
+        for ligne in rangs:
             titre = ligne.split(" | ")[0] + " |"
-            anciennes = [l for l in doc[doc.index(TITRE):].splitlines() if l.startswith(titre)]
+            anciennes = [l for l in bloc.splitlines() if l.startswith(titre)]
+            datee = (ligne.replace("| ☑ |", f"| ☑ ({quand}) |", 1) if "| ☑ |" in ligne
+                     else ligne.replace("| ✗ ", f"| ✗ ({quand}) ", 1).replace("| – sauté", f"| – sauté ({quand})", 1))
             if len(anciennes) == 1 and anciennes[0] != ligne:
-                c.ok("mdviewer_update_document", {"path": chemin, "old_text": anciennes[0],
-                                                  "new_text": ligne.replace("☑", f"☑ ({quand})", 1) if "| ☑ |" in ligne
-                                                  else ligne.replace("| ✗ ", f"| ✗ ({quand}) ", 1), "reason": raison})
+                c.ok("mdviewer_update_document", {"path": chemin, "old_text": anciennes[0], "new_text": datee, "reason": raison})
+                faits.append(titre)
+            elif not anciennes:  # un essai nouveau : sa ligne s'ajoute en bas du tableau
+                c.ok("mdviewer_update_document", {"path": chemin, "old_text": "\n\n" + FIN, "new_text": "\n" + datee + "\n\n" + FIN, "reason": raison})
                 faits.append(titre)
         return faits
-    if TITRE in doc:
-        debut = doc.index(TITRE)
-        fin = doc.index("\n## ", debut) + 1
-        c.ok("mdviewer_update_document", {"path": chemin, "old_text": doc[debut:fin], "new_text": section, "reason": raison})
-    elif doc.count(AVANT) == 1:
-        c.ok("mdviewer_update_document", {"path": chemin, "old_text": AVANT, "new_text": section + AVANT, "reason": raison})
+    placer(c, chemin, doc, section, raison)
     faits.append("section des résultats")
     return faits
+
+
+def placer(c, chemin, doc, section, raison):
+    """Met `section` en tête du plan (sous le titre « # … »), à la place de la précédente ;
+    retire l'ancienne section du milieu du plan si elle y est encore."""
+    if ANCIEN in doc:
+        debut = doc.index(ANCIEN)
+        fin = doc.index("\n## ", debut) + 1
+        c.ok("mdviewer_update_document", {"path": chemin, "old_text": doc[debut:fin], "new_text": "", "reason": raison})
+        doc = c.ok("mdviewer_get_document", {"path": chemin, "max_chars": 400000})["content"]
+    if TITRE in doc and FIN in doc:
+        debut = doc.index(TITRE)
+        c.ok("mdviewer_update_document", {"path": chemin, "old_text": doc[debut:doc.index(FIN) + len(FIN)],
+                                          "new_text": section, "reason": raison})
+        return
+    titre = next(l for l in doc.splitlines() if l.startswith("# ")) + "\n"
+    if doc.count(titre) != 1:
+        raise RuntimeError("le titre du plan n'est pas unique : la section n'est pas placée")
+    c.ok("mdviewer_update_document", {"path": chemin, "old_text": titre, "new_text": titre + "\n" + section + "\n", "reason": raison})
