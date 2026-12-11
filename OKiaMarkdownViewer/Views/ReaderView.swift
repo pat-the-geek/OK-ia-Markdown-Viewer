@@ -385,6 +385,8 @@ struct ReaderView: View {
             VStack(spacing: 0) {
                 bandeauTraduction
                 bandeauChangements
+                // 1.7 : l'option Analytic, proposée sur un document riche en noms (une fois par semaine).
+                BandeauAnalytic(texte: document.text)
             }
         }
         .navigationTitle(title.isEmpty ? document.filename : title)

@@ -138292,6 +138292,386 @@
           }
         }
       }
+    },
+    "Option Analytic": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Option Analytic"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analytic option"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Option Analytic"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opción Analytic"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opzione Analytic"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analytic オプション"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analytic 옵션"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analytic 选项"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Opção Analytic"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Optie Analytic"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опция Analytic"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Опція Analytic"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analytic seçeneği"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tùy chọn Analytic"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analytic विकल्प"
+          }
+        }
+      }
+    },
+    "Découvrir": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Découvrir"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discover"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Entdecken"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descubrir"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scopri"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "詳しく見る"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "알아보기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "了解"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descobrir"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ontdekken"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Узнать"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Дізнатися"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Keşfet"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Khám phá"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "जानें"
+          }
+        }
+      }
+    },
+    "Avec l’option Analytic : Claude, Codex ou Copilot lisent votre coffre et écrivent dans le document ouvert, et ce Mac sert le coffre à vos autres appareils.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Avec l’option Analytic : Claude, Codex ou Copilot lisent votre coffre et écrivent dans le document ouvert, et ce Mac sert le coffre à vos autres appareils."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "With the Analytic option: Claude, Codex or Copilot read your vault and write in the open document, and this Mac serves the vault to your other devices."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mit der Option Analytic: Claude, Codex oder Copilot lesen Ihre Ablage und schreiben in das geöffnete Dokument, und dieser Mac stellt die Ablage Ihren anderen Geräten bereit."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con la opción Analytic: Claude, Codex o Copilot leen su archivo y escriben en el documento abierto, y este Mac sirve el archivo a sus otros dispositivos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Con l’opzione Analytic: Claude, Codex o Copilot leggono il tuo archivio e scrivono nel documento aperto, e questo Mac serve l’archivio agli altri tuoi dispositivi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analytic オプションで：Claude、Codex、Copilot が保管庫を読み、開いている書類に書き込みます。このMacはほかのデバイスに保管庫を提供します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analytic 옵션으로: Claude, Codex, Copilot이 보관함을 읽고 열린 문서에 쓰며, 이 Mac이 다른 기기에 보관함을 제공합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "使用 Analytic 选项：Claude、Codex 或 Copilot 可以阅读您的资料库并在打开的文稿中写入，此 Mac 还会向您的其他设备提供资料库。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Com a opção Analytic: Claude, Codex ou Copilot leem seu cofre e escrevem no documento aberto, e este Mac serve o cofre aos seus outros dispositivos."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Met de optie Analytic: Claude, Codex of Copilot lezen uw kluis en schrijven in het geopende document, en deze Mac stelt de kluis beschikbaar aan uw andere apparaten."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "С опцией Analytic: Claude, Codex или Copilot читают ваше хранилище и пишут в открытом документе, а этот Mac раздаёт хранилище другим вашим устройствам."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "З опцією Analytic: Claude, Codex або Copilot читають ваше сховище й пишуть у відкритому документі, а цей Mac надає сховище іншим вашим пристроям."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analytic seçeneğiyle: Claude, Codex veya Copilot kasanızı okur ve açık belgeye yazar; bu Mac kasayı diğer aygıtlarınıza sunar."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Với tùy chọn Analytic: Claude, Codex hoặc Copilot đọc kho của bạn và viết vào tài liệu đang mở, còn máy Mac này cung cấp kho cho các thiết bị khác của bạn."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Analytic विकल्प के साथ: Claude, Codex या Copilot आपका वॉल्ट पढ़ते हैं और खुले दस्तावेज़ में लिखते हैं, और यह Mac आपके दूसरे डिवाइसों को वॉल्ट देता है।"
+          }
+        }
+      }
+    },
+    "Ce document cite %d personnes, lieux et organisations. L’option Analytic les montre, sur une carte et avec leurs fiches.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce document cite %d personnes, lieux et organisations. L’option Analytic les montre, sur une carte et avec leurs fiches."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This document mentions %d people, places and organisations. The Analytic option shows them, on a map and with their profiles."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Dokument nennt %d Personen, Orte und Organisationen. Die Option Analytic zeigt sie, auf einer Karte und mit ihren Steckbriefen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este documento cita %d personas, lugares y organizaciones. La opción Analytic los muestra, en un mapa y con sus fichas."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo documento cita %d persone, luoghi e organizzazioni. L’opzione Analytic li mostra, su una mappa e con le loro schede."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "この書類は人物・場所・組織を %d 件挙げています。Analytic オプションなら、地図とプロフィール付きで表示します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이 문서는 사람, 장소, 조직을 %d개 언급합니다. Analytic 옵션은 이를 지도와 정보 카드로 보여 줍니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "此文稿提到 %d 个人物、地点和组织。Analytic 选项会在地图上并附带资料卡展示它们。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este documento cita %d pessoas, lugares e organizações. A opção Analytic os mostra, em um mapa e com suas fichas."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit document noemt %d personen, plaatsen en organisaties. De optie Analytic toont ze, op een kaart en met hun fiches."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "В этом документе упомянуто %d людей, мест и организаций. Опция Analytic покажет их на карте и с карточками."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "У цьому документі згадано %d людей, місць і організацій. Опція Analytic покаже їх на мапі та з картками."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bu belge %d kişi, yer ve kuruluştan söz ediyor. Analytic seçeneği bunları bir haritada ve bilgi kartlarıyla gösterir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài liệu này nhắc đến %d người, địa điểm và tổ chức. Tùy chọn Analytic hiển thị chúng trên bản đồ, kèm thẻ thông tin."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "यह दस्तावेज़ %d लोगों, स्थानों और संगठनों का उल्लेख करता है। Analytic विकल्प उन्हें नक्शे पर और उनके परिचय के साथ दिखाता है।"
+          }
+        }
+      }
     }
   }
 }

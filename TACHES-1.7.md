@@ -1449,6 +1449,12 @@ réécrire, sur « publie ».
   client applique les exclusions et le masquage du Mac du coffre (`protection` dans
   `mdviewer_app_changes`). Essai `masquage` étendu. Pas couvert par les essais : un document exclu
   ouvert par l'utilisateur lui-même dans l'éditeur (pas de crochet pour l'ouvrir sans l'interface).
+- **L'option Analytic proposée plus souvent** (Patrick, 11/12/2026, sans insister) : sur Mac, sans
+  l'option, « Assistants (MCP) » et « Mode serveur » restent dans les Réglages, verrouillés, et mènent
+  à la présentation de l'option ; dans le lecteur, un bandeau discret sur un document qui cite au
+  moins 8 personnes, lieux et organisations (compté sur l'appareil), au plus une fois par semaine
+  (`BandeauAnalytic`). Vu au simulateur (iPad, 28 noms) ; la recherche, l'import et le dossier
+  surveillé ouvraient déjà la présentation (`avecOption`). Lignes verrouillées du Mac pas vues.
 - **à comprendre** : l'aller-retour rate parfois (2 fois le 11/12, toujours en premier essai d'un
   passage complet) — Henri Dunant manque et les fiches Wikidata dépassent 90 s.
 

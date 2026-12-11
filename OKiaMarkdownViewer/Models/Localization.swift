@@ -297,6 +297,20 @@ struct SettingsView: View {
                     ModeServeurSection()
                 }
 
+                // 1.7 : sans l'option, ce qu'elle ouvre sur le Mac se voit quand même, verrouillé
+                // (Patrick, 11/12/2026 : « suggérer plus souvent d'acheter l'option Analytic ») —
+                // une ligne qui mène à sa présentation, plutôt qu'une fonction qui n'existe pas.
+                if ServeurMCPCoffre.possible && !achat.acces && achat.accesConnu {
+                    Section {
+                        ligneVerrouillee(tr("Assistants (MCP)"), image: "point.3.connected.trianglepath.dotted")
+                        if ModeServeurMac.possible {
+                            ligneVerrouillee(tr("Mode serveur"), image: "menubar.rectangle")
+                        }
+                    } footer: {
+                        Text(tr("Avec l’option Analytic : Claude, Codex ou Copilot lisent votre coffre et écrivent dans le document ouvert, et ce Mac sert le coffre à vos autres appareils."))
+                    }
+                }
+
                 Section {
                     Toggle(tr("Traduire les documents"), isOn: $autoTranslate)
                 } header: {
@@ -311,6 +325,23 @@ struct SettingsView: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(tr("Fermer")) { dismiss() }.tint(orange)
                 }
+            }
+        }
+    }
+
+    /// Une fonction de l'option Analytic, verrouillée : elle mène à la présentation de l'option.
+    private func ligneVerrouillee(_ titre: String, image: String) -> some View {
+        NavigationLink {
+            ScrollView { OptionAnalyticView().padding(20) }
+                .navigationTitle("Analytic")
+                .navigationBarTitleDisplayMode(.inline)
+        } label: {
+            LabeledContent {
+                Label(tr("Option Analytic"), systemImage: "lock.fill")
+                    .labelStyle(.titleAndIcon)
+                    .foregroundStyle(orange)
+            } label: {
+                Label(titre, systemImage: image)
             }
         }
     }
