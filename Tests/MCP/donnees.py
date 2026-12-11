@@ -188,6 +188,10 @@ SVG_PIEGES = {
     "lien externe": '<svg xmlns="http://www.w3.org/2000/svg"><image href="https://exemple.ch/a.png"/></svg>',
     "entité": '<!DOCTYPE svg [<!ENTITY x "y">]><svg xmlns="http://www.w3.org/2000/svg"></svg>',
 }
+# Ce qu'écrivent les assistants (Codex, 11/12/2026) et qui ne s'affichait pas dans <img> : réparé.
+SVG_A_REPARER = '<svg viewBox="0 0 100 60"><text x="5" y="30">IA & travail&nbsp;: < 5 %</text></svg>'
+# Pas du XML : refusé, il ne s'afficherait pas.
+SVG_MAL_FORME = '<svg xmlns="http://www.w3.org/2000/svg"><g><rect width="10" height="10"></svg>'
 
 
 def png_un_pixel():

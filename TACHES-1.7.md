@@ -1458,6 +1458,15 @@ réécrire, sur « publie ».
   moins 8 personnes, lieux et organisations (compté sur l'appareil), au plus une fois par semaine
   (`BandeauAnalytic`). Vu au simulateur (iPad, 28 noms) ; la recherche, l'import et le dossier
   surveillé ouvraient déjà la présentation (`avecOption`). Lignes verrouillées du Mac pas vues.
+- **Les illustrations de Codex invisibles** (Patrick, 11/12/2026 : « je peux voir la vignette de
+  présentation du fichier mais pas les images dans le contenu ») : les SVG d'assistants n'ont souvent
+  pas de taille en pixels (`viewBox` seul, `width="100%"`). Dans l'enveloppe du bouton ⤢ (1.7,
+  `width: fit-content`), ils tombaient à zéro : la légende et le bouton seuls. La vignette les
+  montrait, car `RenduSVG.avecTaille` leur donne une taille. **Corrigé** à la lecture
+  (`svgRepare` de render.js) : la taille du `viewBox` ; et le XML que `<img>` refuse (sans
+  `xmlns`, `&` nu, `&nbsp;`, `<` nu) réparé. Les documents déjà écrits s'affichent sans être
+  réécrits. À l'insertion (`mdviewer_insert_image`), même réparation, et un SVG mal formé refusé
+  avec sa ligne. Vu au simulateur, pas sur le document de l'iMac.
 - **Les Réglages bloqués sur l'iMac** (Patrick, 11/12/2026, build 293 : « cette situation bloque
   l'app », « je pense que toi, tu as modifié le document plan de test au même moment ») : sur Mac,
   `VaultWatcher` ouvrait toutes les 5 s le document modifié le plus récent, pas seulement un rapport

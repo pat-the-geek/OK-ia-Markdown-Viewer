@@ -1953,8 +1953,70 @@
     body = transformCallouts(body);                             // 3
     body = transformWikiLinks(body);                            // 4
 
-    var html = imagesRetenues(images.poser(withLazyImages(marked.parse(body, { breaks: true, gfm: true }))));
+    var html = svgReparesDansHtml(imagesRetenues(images.poser(withLazyImages(marked.parse(body, { breaks: true, gfm: true })))));
     return { header: header, ner: ner, meta: meta, html: header.headerHtml + legend + html };
+  }
+
+  // 1.7 — Un SVG dans <img> doit être du XML strict, sinon le navigateur ne l'affiche pas et
+  // l'image se retire sans bruit, légende comprise. Les assistants en écrivent qui passent dans une
+  // page HTML mais pas seuls : sans `xmlns`, avec « IA & travail », « &nbsp; » ou « < 5 % » (relevé
+  // du 11/12/2026 : un document illustré par Codex, aucune des huit images visible). Réparé ici, à la
+  // lecture : les documents déjà écrits s'affichent sans être réécrits.
+  var ENTITES_HTML = { nbsp: 160, ensp: 8194, emsp: 8195, thinsp: 8201, ndash: 8211, mdash: 8212,
+    hellip: 8230, lsquo: 8216, rsquo: 8217, sbquo: 8218, ldquo: 8220, rdquo: 8221, bdquo: 8222,
+    laquo: 171, raquo: 187, middot: 183, bull: 8226, deg: 176, times: 215, divide: 247, plusmn: 177,
+    minus: 8722, le: 8804, ge: 8805, ne: 8800, asymp: 8776, rarr: 8594, larr: 8592, harr: 8596,
+    uarr: 8593, darr: 8595, rArr: 8658, lArr: 8656, hArr: 8660, copy: 169, reg: 174, trade: 8482,
+    euro: 8364, pound: 163, yen: 165, cent: 162, sect: 167, para: 182, dagger: 8224, check: 10003,
+    agrave: 224, aacute: 225, acirc: 226, auml: 228, ccedil: 231, egrave: 232, eacute: 233,
+    ecirc: 234, euml: 235, icirc: 238, iuml: 239, ocirc: 244, ouml: 246, ugrave: 249, ucirc: 251,
+    uuml: 252, Agrave: 192, Eacute: 201, Egrave: 200, Ecirc: 202, Ccedil: 199, szlig: 223, oelig: 339 };
+
+  function svgRepare(svg) {
+    var morceaux = svg.split(/(<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->)/);
+    for (var i = 0; i < morceaux.length; i += 2) {
+      morceaux[i] = morceaux[i]
+        .replace(/&(?!(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-fA-F]+);)(?:([A-Za-z][A-Za-z0-9]*);)?/g, function (t, nom) {
+          if (!nom) return '&amp;';
+          return ENTITES_HTML.hasOwnProperty(nom) ? '&#' + ENTITES_HTML[nom] + ';' : '&amp;' + nom + ';';
+        })
+        .replace(/<(?![A-Za-z_:\/!?])/g, '&lt;');
+    }
+    var s = morceaux.join('');
+    return s.replace(/<svg\b([^>]*)>/i, function (t, attrs) {
+      var a = attrs;
+      if (!/\sxmlns\s*=/.test(a)) a = ' xmlns="http://www.w3.org/2000/svg"' + a;
+      if (/\bxlink:/.test(s) && !/\sxmlns:xlink\s*=/.test(a)) a = ' xmlns:xlink="http://www.w3.org/1999/xlink"' + a;
+      // Sans largeur ni hauteur en pixels (`viewBox` seul, `width="100%"`), un SVG n'a pas de
+      // taille à lui : dans l'enveloppe du bouton ⤢ (`width: fit-content`), il tombait à zéro —
+      // la légende et le bouton seuls, l'image invisible, alors que la vignette de la carte (qui
+      // lui donne une taille, `RenduSVG.avecTaille`) la montrait (Patrick, 11/12/2026). Il prend
+      // celle de son `viewBox`, agrandie à 1 200 px de large ; `max-width: 100%` la ramène à la page.
+      var enPixels = function (nom) {
+        var m = new RegExp('\\s' + nom + '\\s*=\\s*["\']\\s*([^"\']*)["\']', 'i').exec(a);
+        return !!m && /^[0-9.]/.test(m[1]) && !/%\s*$/.test(m[1]);
+      };
+      if (!(enPixels('width') && enPixels('height'))) {
+        var vb = /\sviewBox\s*=\s*["']([^"']*)["']/i.exec(a);
+        var n = vb ? vb[1].trim().split(/[\s,]+/).map(Number) : [];
+        if (n.length === 4 && n[2] > 0 && n[3] > 0) {
+          var k = Math.max(1, 1200 / n[2]);
+          a = ' width="' + Math.round(n[2] * k) + '" height="' + Math.round(n[3] * k) + '"' +
+            a.replace(/\s(width|height)\s*=\s*["'][^"']*["']/gi, '');
+        }
+      }
+      return '<svg' + a + '>';
+    });
+  }
+
+  function svgReparesDansHtml(html) {
+    if (html.indexOf('data:image/svg+xml') === -1) return html;
+    return html.replace(/data:image\/svg\+xml;base64,([A-Za-z0-9+\/=]+)/g, function (tout, b64) {
+      var svg = b64decode(b64);
+      if (!svg) return tout;
+      var repare = svgRepare(svg);
+      return repare === svg ? tout : 'data:image/svg+xml;base64,' + b64encode(repare);
+    });
   }
 
   // 1.7 — Les images `data:` que l'app envoie à part (`window.__okiaImages`, clé → adresse), une
@@ -4326,7 +4388,7 @@
   // `OKIA_TESTS` n'est posé que par les tests ; l'app ne le voit jamais.
   if (window.OKIA_TESTS) {
     window.OKIA._tests = {
-      htmlDuDocument: htmlDuDocument, parseFrontmatter: parseFrontmatter, buildHeader: buildHeader,
+      htmlDuDocument: htmlDuDocument, svgRepare: svgRepare, parseFrontmatter: parseFrontmatter, buildHeader: buildHeader,
       titreParDefaut: titreParDefaut, codeLangue: codeLangue, parseMarkerLine: parseMarkerLine,
       parseLeafletBlock: parseLeafletBlock, b64decode: b64decode, transformCallouts: transformCallouts,
       transformFootnotes: transformFootnotes, transformHighlights: transformHighlights,

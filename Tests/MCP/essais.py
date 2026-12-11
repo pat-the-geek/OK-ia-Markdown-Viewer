@@ -462,6 +462,16 @@ def images(C):
         verifier(C.fichier(p) == avant, f"SVG piégé ({nom}) : le fichier a changé")
     c.ok("mdviewer_insert_image", {"path": p, "alt": "Un pixel", "image_base64": base64.b64encode(D.png_un_pixel()).decode()})
     verifier("[illustration-2]: data:image/png;base64," in C.fichier(p), "le PNG n'est pas écrit")
+    # Un SVG d'assistant sans xmlns, avec « & » et « < » nus : réparé, sinon <img> ne l'affiche pas.
+    c.ok("mdviewer_insert_image", {"path": p, "alt": "Réparé", "svg": D.SVG_A_REPARER})
+    m = re.search(r"\[illustration-3\]: data:image/svg\+xml;base64,(\S+)", C.fichier(p))
+    svg = base64.b64decode(m.group(1)).decode() if m else ""
+    verifier(svg.startswith('<svg xmlns="http://www.w3.org/2000/svg"') and "IA &amp; travail&#160;: &lt; 5 %" in svg,
+             f"SVG non réparé : {svg[:160]}")
+    avant = C.fichier(p)
+    r = c.refus("mdviewer_insert_image", {"path": p, "alt": "cassé", "svg": D.SVG_MAL_FORME})
+    verifier(C.fichier(p) == avant, "un SVG mal formé a été inséré")
+    verifier("ligne" in str(r), f"le refus ne dit pas où : {str(r)[:160]}")
     c.refus("mdviewer_insert_image", {"path": p, "alt": "faux", "image_base64": base64.b64encode(b"pas une image").decode()})
     c.refus("mdviewer_insert_image", {"path": p, "svg": D.SVG_SAIN})  # sans texte de remplacement
     # Un ajout à la fin passe avant les définitions d'images.

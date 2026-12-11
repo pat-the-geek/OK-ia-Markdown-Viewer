@@ -10,7 +10,7 @@ extension OutilsMCPCoffre {
 
     static let outilsImages: [MCP.Outil] = [
         MCP.Outil("mdviewer_insert_image", "Insérer une illustration",
-                  "Insère une illustration produite par l'assistant dans un document du coffre, si md Viewer l'autorise (can_edit_documents) : `svg` (le code SVG, 500 Ko au plus, sans script, sans attribut on…=, sans foreignObject ni lien externe) ou `image_base64` (un PNG ou un JPEG en base64 ; au-delà de 3 Mo, réduit à 2 000 px de large). `alt` est obligatoire : la description de l'image, lue par VoiceOver. L'image est rangée dans le document même (data: en fin de fichier). Où : comme mdviewer_insert_markdown (`after_section`, `after_text`, `position`). Rend le nouvel `etag`.",
+                  "Insère une illustration produite par l'assistant dans un document du coffre, si md Viewer l'autorise (can_edit_documents) : `svg` (le code SVG, du XML bien formé — xmlns, « &amp; », « &lt; » ; un oubli courant est réparé, un SVG mal formé refusé —, 500 Ko au plus, sans script, sans attribut on…=, sans foreignObject ni lien externe) ou `image_base64` (un PNG ou un JPEG en base64 ; au-delà de 3 Mo, réduit à 2 000 px de large). `alt` est obligatoire : la description de l'image, lue par VoiceOver. L'image est rangée dans le document même (data: en fin de fichier). Où : comme mdviewer_insert_markdown (`after_section`, `after_text`, `position`). Rend le nouvel `etag`.",
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
                                "alt": .texte("La description de l'image (obligatoire), une ligne."),
                                "svg": .texte("Le code SVG, <svg …>…</svg>."),
@@ -44,6 +44,74 @@ extension OutilsMCPCoffre {
             return "Le SVG contient \(quoi) : il n'a pas été inséré. Le redessiner sans."
         }
         return nil
+    }
+
+    /// 1.7 — Un SVG dans `<img>` doit être du XML strict, sinon rien ne s'affiche et l'image se
+    /// retire, légende comprise (11/12/2026 : un document illustré par Codex, aucune des huit images
+    /// visible). Réparé comme à la lecture (`svgRepare` de render.js) : `xmlns` ajouté, `&` nu,
+    /// entités HTML (`&nbsp;`…) et `<` nu échappés ; CDATA et commentaires laissés tels quels.
+    nonisolated static func svgRepare(_ svg: String) -> String {
+        let morceaux = try! NSRegularExpression(pattern: #"<!\[CDATA\[[\s\S]*?\]\]>|<!--[\s\S]*?-->"#)
+        let ns = svg as NSString
+        var sortie = "", curseur = 0
+        for m in morceaux.matches(in: svg, range: NSRange(location: 0, length: ns.length)) {
+            sortie += echappe(ns.substring(with: NSRange(location: curseur, length: m.range.location - curseur)))
+            sortie += ns.substring(with: m.range)
+            curseur = m.range.location + m.range.length
+        }
+        sortie += echappe(ns.substring(from: curseur))
+        guard let balise = sortie.range(of: #"<svg\b[^>]*>"#, options: [.regularExpression, .caseInsensitive]) else { return sortie }
+        var attributs = String(sortie[balise].dropFirst(4).dropLast())
+        if attributs.range(of: #"\sxmlns\s*="#, options: .regularExpression) == nil {
+            attributs = #" xmlns="http://www.w3.org/2000/svg""# + attributs
+        }
+        if sortie.range(of: #"\bxlink:"#, options: .regularExpression) != nil,
+           attributs.range(of: #"\sxmlns:xlink\s*="#, options: .regularExpression) == nil {
+            attributs = #" xmlns:xlink="http://www.w3.org/1999/xlink""# + attributs
+        }
+        sortie.replaceSubrange(balise, with: "<svg" + attributs + ">")
+        return sortie
+    }
+
+    private nonisolated static let entitesHTML: [String: Int] = [
+        "nbsp": 160, "ensp": 8194, "emsp": 8195, "thinsp": 8201, "ndash": 8211, "mdash": 8212,
+        "hellip": 8230, "lsquo": 8216, "rsquo": 8217, "sbquo": 8218, "ldquo": 8220, "rdquo": 8221,
+        "bdquo": 8222, "laquo": 171, "raquo": 187, "middot": 183, "bull": 8226, "deg": 176,
+        "times": 215, "divide": 247, "plusmn": 177, "minus": 8722, "le": 8804, "ge": 8805, "ne": 8800,
+        "asymp": 8776, "rarr": 8594, "larr": 8592, "harr": 8596, "uarr": 8593, "darr": 8595,
+        "rArr": 8658, "lArr": 8656, "hArr": 8660, "copy": 169, "reg": 174, "trade": 8482, "euro": 8364,
+        "pound": 163, "yen": 165, "cent": 162, "sect": 167, "para": 182, "dagger": 8224, "check": 10003,
+        "agrave": 224, "aacute": 225, "acirc": 226, "auml": 228, "ccedil": 231, "egrave": 232,
+        "eacute": 233, "ecirc": 234, "euml": 235, "icirc": 238, "iuml": 239, "ocirc": 244, "ouml": 246,
+        "ugrave": 249, "ucirc": 251, "uuml": 252, "Agrave": 192, "Eacute": 201, "Egrave": 200,
+        "Ecirc": 202, "Ccedil": 199, "szlig": 223, "oelig": 339,
+    ]
+
+    private nonisolated static func echappe(_ t: String) -> String {
+        let et = try! NSRegularExpression(pattern: #"&(?!(?:amp|lt|gt|quot|apos|#[0-9]+|#x[0-9a-fA-F]+);)(?:([A-Za-z][A-Za-z0-9]*);)?"#)
+        let ns = t as NSString
+        var sortie = "", curseur = 0
+        for m in et.matches(in: t, range: NSRange(location: 0, length: ns.length)) {
+            sortie += ns.substring(with: NSRange(location: curseur, length: m.range.location - curseur))
+            if m.range(at: 1).location != NSNotFound {
+                let nom = ns.substring(with: m.range(at: 1))
+                sortie += entitesHTML[nom].map { "&#\($0);" } ?? "&amp;\(nom);"
+            } else {
+                sortie += "&amp;"
+            }
+            curseur = m.range.location + m.range.length
+        }
+        sortie += ns.substring(from: curseur)
+        return sortie.replacingOccurrences(of: #"<(?![A-Za-z_:/!?])"#, with: "&lt;", options: .regularExpression)
+    }
+
+    /// Ce que le lecteur XML reproche au SVG, ou nil s'il est bien formé.
+    nonisolated static func svgMalForme(_ svg: String) -> String? {
+        let p = XMLParser(data: Data(svg.utf8))
+        p.shouldResolveExternalEntities = false
+        guard !p.parse() else { return nil }
+        let pourquoi = p.parserError?.localizedDescription ?? "XML invalide"
+        return "Le SVG n'est pas du XML bien formé (ligne \(p.lineNumber), colonne \(p.columnNumber) : \(pourquoi)) : il ne s'afficherait pas, il n'a pas été inséré. Fermer chaque balise, guillemets aux attributs."
     }
 
     /// Les octets d'un PNG ou d'un JPEG décodés et vérifiés ; réduits à 2 000 px de large au-delà
@@ -111,7 +179,9 @@ extension OutilsMCPCoffre {
         let adresse: String
         if let svg, !svg.isEmpty {
             if let refus = refusSVG(svg) { return (MCP.erreurOutil(refus), nil) }
-            adresse = "data:image/svg+xml;base64," + Data(svg.utf8).base64EncodedString()
+            let repare = svgRepare(svg)
+            if let faute = svgMalForme(repare) { return (MCP.erreurOutil(faute), nil) }
+            adresse = "data:image/svg+xml;base64," + Data(repare.utf8).base64EncodedString()
         } else {
             let v = await Task.detached(priority: .userInitiated) { imageVerifiee(b64 ?? "") }.value
             switch v {

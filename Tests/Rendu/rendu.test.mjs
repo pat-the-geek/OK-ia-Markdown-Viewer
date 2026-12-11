@@ -456,3 +456,36 @@ describe('Plan des diapositives', () => {
     assert.ok(md.slice(debuts[2]).startsWith('# Trois'));
   });
 });
+
+describe('SVG des assistants (1.7, 11/12/2026)', () => {
+  const svgDe = (h) => [...h.matchAll(/data:image\/svg\+xml;base64,([A-Za-z0-9+/=]+)/g)]
+    .map((m) => Buffer.from(m[1], 'base64').toString('utf8'));
+  const enImage = (svg) => `![x][i1]\n\n[i1]: data:image/svg+xml;base64,${Buffer.from(svg).toString('base64')}\n`;
+
+  test('sans xmlns, avec & nu, &nbsp; ou « < 5 % » : réparé, sinon <img> ne l\'affiche pas', () => {
+    const [svg] = svgDe(html(enImage('<svg viewBox="0 0 10 10"><text>IA & travail&nbsp;: < 5 %</text></svg>')));
+    assert.match(svg, /^<svg width="1200" height="1200" xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox/);
+    assert.match(svg, /IA &amp; travail&#160;: &lt; 5 %/);
+  });
+
+  test('xlink déclaré quand il sert ; CDATA et commentaires laissés tels quels', () => {
+    const s = R.svgRepare('<svg xmlns="http://www.w3.org/2000/svg"><use xlink:href="#a"/><style><![CDATA[a&b<c]]></style><!-- a & b --></svg>');
+    assert.match(s, /xmlns:xlink="http:\/\/www\.w3\.org\/1999\/xlink"/);
+    assert.match(s, /<!\[CDATA\[a&b<c\]\]>/);
+    assert.match(s, /<!-- a & b -->/);
+  });
+
+  test('sans taille en pixels (viewBox seul, width="100%") : celle du viewBox, sinon il tombe à zéro sous le bouton ⤢', () => {
+    assert.match(R.svgRepare('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 450"></svg>'), /^<svg width="1200" height="675" /);
+    assert.match(R.svgRepare('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0,0,1600,900" width="100%"></svg>'),
+                 /^<svg width="1600" height="900" xmlns="http:\/\/www\.w3\.org\/2000\/svg" viewBox="0,0,1600,900">/);
+    // Ni taille ni viewBox : la boîte par défaut du navigateur (300 × 150) le montre déjà.
+    assert.equal(R.svgRepare('<svg xmlns="http://www.w3.org/2000/svg"></svg>'), '<svg xmlns="http://www.w3.org/2000/svg"></svg>');
+  });
+
+  test('un SVG correct passe à l\'identique', () => {
+    const svg = '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="20" viewBox="0 0 10 10"><text>A &amp; B &#8212; &lt;5</text></svg>';
+    assert.equal(R.svgRepare(svg), svg);
+    assert.equal(svgDe(html(enImage(svg)))[0], svg);
+  });
+});
