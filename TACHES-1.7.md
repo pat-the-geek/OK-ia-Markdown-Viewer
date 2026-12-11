@@ -1458,6 +1458,13 @@ réécrire, sur « publie ».
   moins 8 personnes, lieux et organisations (compté sur l'appareil), au plus une fois par semaine
   (`BandeauAnalytic`). Vu au simulateur (iPad, 28 noms) ; la recherche, l'import et le dossier
   surveillé ouvraient déjà la présentation (`avecOption`). Lignes verrouillées du Mac pas vues.
+- **Les Réglages bloqués sur l'iMac** (Patrick, 11/12/2026, build 293 : « cette situation bloque
+  l'app », « je pense que toi, tu as modifié le document plan de test au même moment ») : sur Mac,
+  `VaultWatcher` ouvrait toutes les 5 s le document modifié le plus récent, pas seulement un rapport
+  nouveau. L'écriture par MCP dans le plan l'a ouvert sous les Réglages ; l'accueil masqué est
+  désactivé, et sa feuille avec lui : tout grisé, seul Échap la fermait. **Corrigé** : seul un
+  document nouveau s'ouvre de lui-même, jamais quand une feuille, une alerte ou l'éditeur est
+  ouvert. Et chaque page des Réglages a son « Fermer ». Compilé pour Mac, pas vu sur l'iMac.
 - **l'aller-retour qui ratait une fois sur deux** (11/12) : ni Wikidata ni l'index. Au simulateur,
   `NLTagger` ne trouve aucun nom (pas de modèle de noms) ; la détection passe au repli d'Apple
   Intelligence (le modèle du Mac), qui tirait ses réponses au hasard : le même document gagnait ou

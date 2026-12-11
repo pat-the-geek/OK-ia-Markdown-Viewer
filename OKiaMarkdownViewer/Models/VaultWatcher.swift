@@ -1,5 +1,6 @@
 #if targetEnvironment(macCatalyst)
 import Foundation
+import UIKit
 
 /// macOS only: periodically polls the vault and reports newly arrived reports so the app can
 /// auto-open them. The poll reads off the main thread (`rafraichirEnArrierePlan`) : the vault may
@@ -13,6 +14,12 @@ final class VaultWatcher {
 
     private var timer: Timer?
     private var lastNewest: Date = .distantPast
+    /// 1.7 : les documents déjà vus. Seul un document NOUVEAU s'ouvre de lui-même — un document
+    /// modifié (par un assistant, un appareil relié, un autre programme) restait le plus récent et
+    /// s'ouvrait par-dessus ce que faisait l'utilisateur. Le 11/12/2026, une écriture par MCP dans
+    /// le plan de test l'a ouvert sous les Réglages de l'iMac : l'accueil masqué désactive sa feuille,
+    /// tout s'est grisé, seul Échap la fermait (« cette situation bloque l'app »).
+    private var connus: Set<String> = []
     /// Une relecture en cours : la suivante attend qu'elle finisse.
     private var enCours = false
     private let interval: TimeInterval = 5
@@ -31,10 +38,12 @@ final class VaultWatcher {
         // Baseline: don't auto-open an existing report at startup, only future arrivals. Lue hors du
         // fil principal : le coffre est peut-être un partage lent.
         lastNewest = vault.reports.first?.modified ?? .distantPast
+        connus = Set(vault.reports.map(\.id))
         enCours = true
         Task { @MainActor in
             await vault.rafraichirEnArrierePlan()
             lastNewest = max(lastNewest, vault.reports.first?.modified ?? .distantPast)
+            connus.formUnion(vault.reports.map(\.id))
             enCours = false
         }
 
@@ -42,6 +51,15 @@ final class VaultWatcher {
             Task { @MainActor in self?.tick() }
         }
         timer = t
+    }
+
+    /// Une feuille, une alerte ou l'éditeur est ouvert dans une fenêtre de l'app.
+    private static var occupe: Bool {
+        if !SessionEdition.toutes.isEmpty { return true }
+        return UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .contains { $0.rootViewController?.presentedViewController != nil }
     }
 
     func stop() {
@@ -57,10 +75,14 @@ final class VaultWatcher {
             await vault.rafraichirEnArrierePlan()
             enCours = false
             guard let newest = vault.reports.first else { return }
-            if newest.modified > lastNewest {
-                lastNewest = newest.modified
-                onNew(newest)
-            }
+            let vus = connus
+            connus = Set(vault.reports.map(\.id))
+            guard newest.modified > lastNewest else { return }
+            lastNewest = newest.modified
+            // Un document nouveau seulement, et pas pendant que l'utilisateur est ailleurs : une
+            // feuille ouverte (Réglages, recherche…) ou un document dans l'éditeur.
+            guard !vus.contains(newest.id), !Self.occupe else { return }
+            onNew(newest)
         }
     }
 }
