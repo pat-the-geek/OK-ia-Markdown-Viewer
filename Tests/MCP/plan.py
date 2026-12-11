@@ -43,6 +43,7 @@ LIGNES = {
     "| **287** : « Ajoute une illustration SVG": (["images"], True),
     "| **287 — Diagramme calculé**": (["diagrammes"], True),
     "| **287 — Montrer, puis appliquer**": (["proposer-accepter", "proposer-refuser"], True),
+    "| **Accès simultané avec un vrai agent Codex**": (["codex"], False),
 }
 
 
@@ -74,7 +75,8 @@ def ecrire(resultats, simulateur, chemin=PLAN, quand=None, complet=True):
     Un passage partiel (`--seulement`) ne remplace que les lignes de ses essais dans la liste."""
     import time
     quand = quand or time.strftime("%d/%m/%Y %H:%M")
-    ok_par_essai = {e["nom"]: ok for e, ok, *_ in resultats}
+    # Un essai sauté (Codex absent…) ne change pas sa ligne : comme s'il n'avait pas tourné.
+    ok_par_essai = {e["nom"]: ok for e, ok, *_ in resultats if ok is not None}
     c = client_imac()
     doc = c.ok("mdviewer_get_document", {"path": chemin, "max_chars": 400000})["content"]
     raison = f"Résultats des tests automatiques du {quand}"
@@ -91,12 +93,14 @@ def ecrire(resultats, simulateur, chemin=PLAN, quand=None, complet=True):
             faits.append(neuve[:50])
     # La sous-section des résultats : remplacée à chaque passage.
     reussis = sum(1 for _, ok, *_ in resultats if ok)
+    joues = sum(1 for _, ok, *_ in resultats if ok is not None)
+    sautes = f" ({len(resultats) - joues} sauté(s))" if joues < len(resultats) else ""
     t = [TITRE, "",
-         f"Le {quand}, commit {commit()}, simulateur {simulateur} : **{reussis} sur {len(resultats)} réussis**. "
+         f"Le {quand}, commit {commit()}, simulateur {simulateur} : **{reussis} sur {joues} réussis**{sautes}. "
          "Rapport complet : `build/tests-mcp/rapport.md`.", "",
          "| Essai | Résultat | Remarques |", "|---|---|---|"]
     for e, ok, detail, notes, _ in resultats:
-        res = "☑" if ok else "✗ " + detail.splitlines()[0][:140].replace("|", "/")
+        res = ("– sauté : " + detail[:140] if ok is None else "☑" if ok else "✗ " + detail.splitlines()[0][:140]).replace("|", "/")
         t.append(f"| {e['titre']} | {res} | {'; '.join(notes).replace('|', '/')} |")
     section = "\n".join(t) + "\n\n"
     doc = c.ok("mdviewer_get_document", {"path": chemin, "max_chars": 400000})["content"]

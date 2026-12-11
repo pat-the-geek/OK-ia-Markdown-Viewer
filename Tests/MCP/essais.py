@@ -78,6 +78,10 @@ class Echec(AssertionError):
     pass
 
 
+class Saute(Exception):
+    """L'essai ne peut pas tourner sur ce Mac (un outil manque) : ni réussi, ni en échec."""
+
+
 def verifier(condition, message):
     if not condition:
         raise Echec(message)
@@ -301,6 +305,99 @@ def concurrence(C):
     verifier(sorted(res) == [False, True], f"même passage : {res}")
     signes = {r.get("nom", "").split(" ")[0] for r in C.revisions(p)}
     verifier({f"essais-agent-{i}" for i in range(3)} <= signes, f"signatures : {signes}")
+
+
+CODEX_TEST = "mdtest"  # le nom du serveur de test chez Codex (sa configuration à lui reste intacte)
+
+
+def codex_pret():
+    """Rend le chemin de `codex`, ou lève Saute s'il manque ou n'est pas connecté."""
+    import shutil
+    codex = os.environ.get("TESTS_MCP_CODEX") or shutil.which("codex")
+    if not codex:
+        raise Saute("Codex en ligne de commande absent de ce Mac")
+    r = subprocess.run([codex, "login", "status"], capture_output=True, text=True, env=_env_codex())
+    if r.returncode != 0 or "Not logged in" in (r.stdout + r.stderr):
+        raise Saute("Codex n'est pas connecté : lancer `codex login` une fois dans un Terminal")
+    return codex
+
+
+def _env_codex(jeton=None):
+    env = dict(os.environ)
+    env["SSL_CERT_FILE"] = "/etc/ssl/cert.pem"  # le SSL_CERT_FILE hérité peut viser un fichier disparu
+    if jeton:
+        env["MDVIEWER_ESSAI_JETON"] = jeton
+    return env
+
+
+def lancer_codex(C, consigne, delai=600):
+    """`codex exec` branché sur le serveur MCP de l'app au simulateur, sans la configuration de
+    l'utilisateur (--ignore-user-config), sans écrire sa session (--ephemeral), bac à sable en
+    lecture seule : il n'a que les outils MCP. Le jeton passe par une variable d'environnement,
+    jamais par la ligne de commande. Rend (Popen, chemin de son dernier message)."""
+    codex = codex_pret()
+    dernier = Path(tempfile.mkdtemp(prefix="okia-codex-")) / "dernier.txt"
+    cfg = [f'mcp_servers.{CODEX_TEST}.url="{C.url}"',
+           f'mcp_servers.{CODEX_TEST}.bearer_token_env_var="MDVIEWER_ESSAI_JETON"',
+           f'mcp_servers.{CODEX_TEST}.default_tools_approval_mode="approve"',
+           f'mcp_servers.{CODEX_TEST}.tool_timeout_sec=120',
+           'approval_policy="never"']
+    cmd = [codex, "exec", "--ignore-user-config", "--ephemeral", "--skip-git-repo-check",
+           "-s", "read-only", "-C", tempfile.gettempdir(), "-o", str(dernier)]
+    for c in cfg:
+        cmd += ["-c", c]
+    cmd.append(consigne)
+    proc = subprocess.Popen(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                            text=True, env=_env_codex(C.jeton))
+    proc.delai = delai
+    return proc, dernier
+
+
+@essai("codex", "Un vrai agent Codex écrit pendant qu'un autre assistant écrit : rien ne se perd, chacun signe",
+       plan=["Accès simultané avec un vrai agent Codex"])
+def codex(C):
+    codex_pret()
+    nous = C.client("essais-pendant-codex")
+    ancres = "\n\n".join([f"Codex {k}." for k in range(5)] + [f"Ancre {n}." for n in range(10)])
+    p = nous.ok("mdviewer_create_document", {"title": "Essai Codex simultané", "content": "# Codex en même temps\n\n" + ancres + "\n"})["path"]
+    consigne = (
+        f"Tu as un serveur MCP « {CODEX_TEST} » (md Viewer). N'utilise QUE ses outils, aucune commande shell. "
+        f"Dans le document `{p}`, remplace une à une, avec un appel `mdviewer_update_document` par phrase "
+        "et dans cet ordre, les phrases « Codex 0. », « Codex 1. », « Codex 2. », « Codex 3. », « Codex 4. » "
+        "par « Codex 0 — écrit par Codex. » (et de même pour 1 à 4), en donnant `reason` = « essai Codex ». "
+        "Un autre assistant modifie d'autres phrases du même document en même temps : ne touche à rien "
+        "d'autre, et si un appel est refusé parce que le document a changé, relis-le et recommence. "
+        "Termine par la liste des remplacements faits.")
+    proc, dernier = lancer_codex(C, consigne)
+    # Nos écritures commencent quand celle de Codex arrive, et s'étalent pendant qu'il continue.
+    premiere = C.attendre(lambda: "Codex 0 — écrit par Codex." in C.fichier(p) or proc.poll() is not None, delai=300)
+    erreurs = []
+    if premiere and proc.poll() is None:
+        for n in range(10):
+            try:
+                nous.ok("mdviewer_update_document", {"path": p, "old_text": f"Ancre {n}.", "new_text": f"Ancre {n} — écrit pendant Codex."})
+            except Exception as e:  # noqa: BLE001
+                erreurs.append(str(e))
+            time.sleep(1)
+    try:
+        sortie, _ = proc.communicate(timeout=proc.delai)
+    except subprocess.TimeoutExpired:
+        proc.kill()
+        raise Echec(f"Codex n'a pas fini en {proc.delai} s")
+    message = dernier.read_text(encoding="utf-8").strip() if dernier.exists() else ""
+    verifier(proc.returncode == 0, f"codex exec a échoué ({proc.returncode}) : {sortie.strip().splitlines()[-3:]}")
+    t = C.corps(p)
+    perdus_codex = [k for k in range(5) if f"Codex {k} — écrit par Codex." not in t]
+    verifier(not perdus_codex, f"écritures de Codex absentes : {perdus_codex} — il dit : {message[:200]}")
+    verifier(not erreurs, f"nos écritures refusées : {erreurs[:2]}")
+    perdus_nous = [n for n in range(10) if f"Ancre {n} — écrit pendant Codex." not in t]
+    verifier(not perdus_nous, f"nos écritures perdues : {perdus_nous}")
+    verifier(t.count("— écrit") == 15, f"{t.count('— écrit')} remplacements au lieu de 15 (doublés ?)")
+    signes = {r.get("nom", "").split(" ")[0] for r in C.revisions(p)}
+    autres = signes - {"essais-pendant-codex"}
+    verifier("essais-pendant-codex" in signes and autres, f"signatures : {signes}")
+    meles = sum(1 for _ in re.finditer(r"écrit pendant Codex", t))
+    C.notes.append(f"Codex signe « {', '.join(sorted(autres))} » ; 5 + {meles} écritures mêlées")
 
 
 @essai("deplacer", "Renommer et déplacer : le fichier suit, `..` et une cible existante sont refusés",
@@ -636,6 +733,8 @@ def main():
             try:
                 e["f"](C)
                 ok, detail = True, ""
+            except Saute as ex:
+                ok, detail = None, str(ex)
             except (Echec, EchecOutil) as ex:
                 ok, detail = False, str(ex)
             except Exception as ex:  # noqa: BLE001
@@ -643,22 +742,29 @@ def main():
             duree = time.time() - t0
             resultats.append((e, ok, detail, list(C.notes), duree))
             extra = f" ({'; '.join(C.notes)})" if C.notes else ""
-            print(f"  {'✓' if ok else '✗'} {e['nom']} — {e['titre']}{extra} [{duree:.0f} s]")
-            if not ok:
+            print(f"  {'–' if ok is None else '✓' if ok else '✗'} {e['nom']} — {e['titre']}{extra} [{duree:.0f} s]")
+            if ok is None:
+                print(f"      sauté : {detail}")
+            elif not ok:
                 print("      " + detail.replace("\n", "\n      "))
     simctl("terminate", args.simulateur, BUNDLE, check=False)
 
-    echecs = [r for r in resultats if not r[1]]
+    echecs = [r for r in resultats if r[1] is False]
+    sautes = [r for r in resultats if r[1] is None]
+    joues = len(resultats) - len(sautes)
     rapport = Path(args.rapport)
     rapport.parent.mkdir(parents=True, exist_ok=True)
     lignes = [f"# Tests MCP de bout en bout — {time.strftime('%Y-%m-%d %H:%M')}", "",
-              f"{len(resultats) - len(echecs)} sur {len(resultats)} réussis, en {time.time() - debut:.0f} s.", "",
+              f"{joues - len(echecs)} sur {joues} réussis, en {time.time() - debut:.0f} s"
+              + (f" ; {len(sautes)} sauté(s)." if sautes else "."), "",
               "| Essai | Phase | Résultat | Couvre | Remarques |", "|---|---|---|---|---|"]
     for e, ok, detail, notes, _ in resultats:
-        lignes.append(f"| {e['titre']} | {e['phase']} | {'✓' if ok else '✗ ' + detail.splitlines()[0][:160].replace('|', '/')} "
+        res = "– sauté : " + detail if ok is None else "✓" if ok else "✗ " + detail.splitlines()[0][:160]
+        lignes.append(f"| {e['titre']} | {e['phase']} | {res.replace('|', '/')} "
                       f"| {', '.join(e['plan'])} | {'; '.join(notes)} |")
     rapport.write_text("\n".join(lignes) + "\n", encoding="utf-8")
-    print(f"\n{len(resultats) - len(echecs)}/{len(resultats)} réussis — rapport : {rapport}")
+    print(f"\n{joues - len(echecs)}/{joues} réussis" + (f", {len(sautes)} sauté(s)" if sautes else "")
+          + f" — rapport : {rapport}")
     if args.plan and resultats:
         import plan
         try:

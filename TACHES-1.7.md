@@ -1419,7 +1419,11 @@ réécrire, sur « publie ».
   chez l'autre, valait 1 point de plus) ; une personne trouvée par un alias (« Henry Dunant ») reste
   une personne ; cache des fiches en v6. Tests unitaires `ContexteWikidataTests`, 17/17 aux tests MCP.
 - **à tester** : l'accès simultané avec un vrai agent Codex (Patrick, 10/12) — noté dans le plan
-  de test ; automatisable avec `codex exec` pendant que la suite MCP écrit.
+  de test. **Automatisé le 11/12** : l'essai `codex` lance `codex exec` (sans la configuration de
+  l'utilisateur, jeton par variable d'environnement, bac à sable en lecture seule) qui remplace
+  cinq phrases par MCP pendant que la suite en remplace dix autres ; on vérifie les 15, sans
+  doublon, et les deux signatures. Sauté (ni vert ni rouge) tant que `codex login` n'est pas fait
+  sur le Mac des tests.
 
 
 **Deux chemins pour la même envie, au choix de l'utilisateur :**
