@@ -236,6 +236,19 @@ def modifier(C):
     c.refus("mdviewer_update_document", {"path": p, "old_text": "n'existe pas", "new_text": "x"})
 
 
+@essai("liste-suit", "Après une écriture par MCP, la liste et la recherche du coffre suivent (ce que lit un appareil relié)",
+       plan=["Liste à jour après une écriture"])
+def liste_suit(C):
+    c = C.client()
+    p = c.ok("mdviewer_create_document", {"title": "Essai liste à jour", "content": "# Liste à jour\n\nAvant.\n"})["path"]
+    mot = "zorglub" + secrets.token_hex(3)
+    c.ok("mdviewer_update_document", {"path": p, "old_text": "Avant.", "new_text": f"Après : {mot}."})
+    def trouve():
+        r = c.ok("mdviewer_search", {"query": mot, "limit": 5})
+        return any(d.get("path") == p for d in r.get("results", r.get("documents", [])))
+    verifier(C.attendre(trouve, delai=30), f"la recherche ne trouve pas « {mot} » 30 s après l'écriture : la liste du coffre n'a pas suivi")
+
+
 @essai("annotations", "Un document annoté modifié par l'assistant : les annotations restent", plan=["Annotations gardées"])
 def annotations(C):
     c = C.client()

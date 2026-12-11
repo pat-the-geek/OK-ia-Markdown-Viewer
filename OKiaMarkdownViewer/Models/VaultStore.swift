@@ -122,7 +122,13 @@ final class VaultStore: ObservableObject {
         // principal, faisait attendre l'app.
         folderName = UserDefaults.standard.string(forKey: nameKey) ?? resolveFolder().map(Self.nomLisible)
         chargerListe()
-        #if canImport(UIKit)
+        // ⛔ Pas sur Mac. Le Mac n'est jamais gelé par le système, et c'est lui qui sert le coffre
+        //    aux appareils reliés et aux assistants. Or sous Catalyst, une fenêtre cachée, réduite ou
+        //    fermée fait passer l'app « en arrière-plan » : chaque relecture était sautée jusqu'au
+        //    retour de la fenêtre, la liste du Mac restait figée, et le Duo relié gardait l'ancienne
+        //    version des documents modifiés par MCP (le plan de test, 11/12/2026, figé depuis la
+        //    veille au soir sur l'iMac qui servait sans fenêtre).
+        #if canImport(UIKit) && !targetEnvironment(macCatalyst)
         NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,
                                                object: nil, queue: .main) { _ in
             VaultStore.suspendue.withLock { $0 = true }
