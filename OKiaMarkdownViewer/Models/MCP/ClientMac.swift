@@ -802,18 +802,22 @@ final class ClientMac: ObservableObject {
     /// qu'il lui a donnée).
     /// `annule` (1.7) : la révision que ce texte annule, pour que le Mac l'inscrive comme telle.
     /// `assistant` : le texte vient d'un assistant de l'Atelier d'ici (1.7) — le Mac le signe à son nom.
-    private struct TexteAEnvoyer: Codable { var base: String; var texte: String; var annule: String?; var assistant: String?; var raison: String? }
+    private struct TexteAEnvoyer: Codable { var base: String; var texte: String; var annule: String?; var assistant: String?; var raison: String?
+        /// L'assistant annule sa dernière modification (`mdviewer_editor_undo`) : le Mac l'inscrit comme une annulation.
+        var annulation: Bool? }
     private var envoiTextes = false
     private var envoiTextesARefaire = false
 
     /// Un document du Mac écrit dans l'éditeur de cet appareil (sa copie en cache) : le texte part au
     /// Mac, qui l'écrit dans son fichier. Le Mac injoignable, il attend la synchronisation suivante ;
     /// le dernier texte d'un document l'emporte. `avant` : le texte que l'éditeur croyait sur le disque.
-    func envoyerTexte(fichier: URL, avant: String, texte: String, annule: String? = nil, assistant: String? = nil, raison: String? = nil) {
+    func envoyerTexte(fichier: URL, avant: String, texte: String, annule: String? = nil, assistant: String? = nil, raison: String? = nil,
+                      annulationAssistant: Bool = false) {
         guard let id = Self.idDuCache(fichier), id.hasPrefix("coffre:") else { return }
         var attente = Self.textesEnAttente()
         attente[id] = TexteAEnvoyer(base: attente[id]?.base ?? HistoriqueEdition.empreinte(avant), texte: texte, annule: annule,
-                                    assistant: assistant, raison: assistant == nil ? nil : raison)
+                                    assistant: assistant, raison: assistant == nil ? nil : raison,
+                                    annulation: assistant != nil && annulationAssistant ? true : nil)
         Self.garderTextes(attente)
         Task { await envoyerTextesEnAttente() }
     }
@@ -853,9 +857,13 @@ final class ClientMac: ObservableObject {
             for (id, t) in Self.textesEnAttente() {
                 let r: [String: Any]
                 do {
-                    var p = ["id": id, "base": t.base, "text": t.texte]
+                    var p: [String: Any] = ["id": id, "base": t.base, "text": t.texte]
                     if let a = t.annule { p["undo"] = a }
-                    if let a = t.assistant { p["assistant"] = a; if let r = t.raison { p["reason"] = r } }
+                    if let a = t.assistant {
+                        p["assistant"] = a
+                        if let r = t.raison { p["reason"] = r }
+                        if t.annulation == true { p["assistant_undo"] = true }
+                    }
                     r = try await appeler("mdviewer_app_write_document", p, delai: 60)
                 } catch Erreur.reponse(let m) where m.contains("inconnu") || m.contains("assistants n'ont pas") {
                     var attente = Self.textesEnAttente(); attente[id] = nil; Self.garderTextes(attente)

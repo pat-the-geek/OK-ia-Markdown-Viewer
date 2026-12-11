@@ -664,6 +664,10 @@ def atelier_client(C):
                  "la raison de l'assistant n'est pas dans la révision")
         a.ok("mdviewer_editor_undo", {})
         verifier(C.attendre(lambda: C.corps(p).strip() == texte.strip(), delai=30), "l'annulation n'est pas arrivée au coffre")
+        derniere = C.revisions(p)[-1]
+        verifier(derniere.get("geste") == "annulation" and derniere.get("qui") == "assistant"
+                 and derniere.get("nom", "").startswith("Claude"),
+                 f"l'annulation de l'Atelier n'est pas inscrite comme telle au coffre : {derniere}")
         C.notes.append(f"signé « {next(n for n in noms if n.startswith('Claude'))} »")
     finally:
         simctl("terminate", C.args.client, BUNDLE, check=False)
@@ -813,6 +817,25 @@ def masquage(C):
     c.refus("mdviewer_get_document", {"path": "Privé/Secret.md"})
     c.refus("mdviewer_open_document", {"path": "Privé/Secret.md"})
     verifier("Secret" not in json.dumps(c.ok("mdviewer_search", {"query": "zygomorphe"}), ensure_ascii=False), "un document exclu est cherché")
+    # Le même document ouvert par l'utilisateur lui-même dans l'éditeur (crochet OKIA_EDITER) : les
+    # outils de l'éditeur ne le lisent pas, ne l'écrivent pas et ne le nomment pas.
+    secret = C.coffre / "Privé" / "Secret.md"
+    avant = secret.read_text(encoding="utf-8")
+    ENV_PHASE["masquage"] = {"OKIA_RENDER_FILE": str(secret), "OKIA_EDITER": "1"}
+    try:
+        lancer(C.args, C.coffre, C.jeton, "masquage")
+    finally:
+        ENV_PHASE.pop("masquage", None)
+    c = C.client()
+    etat = C.attendre(lambda: (lambda e: e if e.get("open") else None)(c.ok("mdviewer_editor_state")), delai=30)
+    verifier(etat and etat.get("excluded") is True, f"le document exclu ouvert dans l'éditeur n'est pas dit exclu : {etat}")
+    verifier("Secret" not in json.dumps(etat, ensure_ascii=False) and "zygomorphe" not in json.dumps(etat, ensure_ascii=False),
+             f"l'état de l'éditeur nomme le document exclu : {etat}")
+    c.refus("mdviewer_editor_read", {})
+    c.refus("mdviewer_editor_replace", {"target": "text", "old_text": "Le mot zygomorphe.", "new_text": "Réécrit."})
+    c.refus("mdviewer_editor_delete", {"target": "text", "old_text": "Le mot zygomorphe."})
+    verifier(secret.read_text(encoding="utf-8") == avant, "un outil de l'éditeur a écrit dans le document exclu")
+    C.notes.append("document exclu ouvert par l'utilisateur : refusé, non nommé")
 
 
 def _proposition(C, accepter):

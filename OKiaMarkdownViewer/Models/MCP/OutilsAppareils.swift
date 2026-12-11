@@ -66,7 +66,8 @@ enum OutilsAppareils {
                                "text": .texte("Le texte, sans le bloc d'annotations."),
                                "undo": .texte("Facultatif : l'identifiant de la révision que ce texte annule (« Annuler ce changement » sur l'appareil)."),
                                "assistant": .texte("Facultatif (1.7) : le texte vient d'un assistant de l'Atelier de l'appareil ; son nom, pour la révision. Refusé si ce Mac n'autorise pas ses assistants à modifier les documents."),
-                               "reason": .texte("Facultatif, avec `assistant` : la raison qu'il a donnée.")],
+                               "reason": .texte("Facultatif, avec `assistant` : la raison qu'il a donnée."),
+                               "assistant_undo": .booleen("Facultatif, avec `assistant` : vrai quand ce texte annule la dernière modification de cet assistant (`mdviewer_editor_undo`) ; la révision est alors une annulation.")],
                   requis: ["id", "text"], ecrit: true),
         MCP.Outil("mdviewer_app_rename_by_title", "Nommer un document d'après son titre",
                   "Pour les appareils reliés : un document du coffre du Mac encore nommé « Sans titre » (ou « Untitled ») prend le nom de son titre, comme à la fermeture de l'éditeur du Mac (1.7). Rend son nouvel identifiant. Jamais pour un assistant.",
@@ -129,7 +130,8 @@ enum OutilsAppareils {
             }
             return (await ecrireDocument(id, base: a["base"]?.texteOuNil, texte: texte, annule: a["undo"]?.texteOuNil,
                                          assistant: a["assistant"]?.texteOuNil.map { String($0.prefix(80)) },
-                                         raison: a["reason"]?.texteOuNil.map { String($0.prefix(300)) }), id)
+                                         raison: a["reason"]?.texteOuNil.map { String($0.prefix(300)) },
+                                         annulationAssistant: a["assistant_undo"]?.booleenOuNil == true), id)
         case "mdviewer_app_rename_by_title":
             guard let id = a["id"]?.texteOuNil else { return (MCP.erreurOutil("Paramètre « id » manquant."), nil) }
             return (await renommerSelonTitre(id), id)
@@ -422,7 +424,7 @@ enum OutilsAppareils {
     /// l'emporte ; si le fichier avait changé depuis la version que l'appareil connaissait (`base`),
     /// le texte remplacé est gardé dans l'historique des versions du Mac : rien ne se perd.
     private static func ecrireDocument(_ id: String, base: String?, texte: String, annule: String? = nil,
-                                       assistant: String? = nil, raison: String? = nil) async -> Data {
+                                       assistant: String? = nil, raison: String? = nil, annulationAssistant: Bool = false) async -> Data {
         guard id.hasPrefix("coffre:") else { return MCP.erreurOutil("Seul un document du coffre s'écrit.") }
         // 1.7 — l'écriture d'un assistant, par l'Atelier d'un Mac client : les règles des assistants
         // de CE Mac valent, pas les droits de l'appareil (le jeton d'un appareil en a davantage).
@@ -465,7 +467,9 @@ enum OutilsAppareils {
                 // 1.7 : une séance d'écriture de l'appareil (ou son annulation d'un changement), dans
                 // les révisions du document ; le journal repart à l'appareil, pour sa copie.
                 let revision = annule.map { RevisionsDocument.Nouvelle(qui: .appareil, nom: auteur, geste: .annulation, annule: $0) }
-                    ?? (assistant != nil ? RevisionsDocument.Nouvelle(qui: .assistant, nom: auteur, geste: .retouche, raison: raison, passages: true)
+                    // L'annulation d'un assistant de l'Atelier se nomme comme celle d'un assistant d'ici.
+                    ?? (assistant != nil ? RevisionsDocument.Nouvelle(qui: .assistant, nom: auteur, geste: annulationAssistant ? .annulation : .retouche,
+                                                                      raison: raison, passages: true)
                                          : RevisionsDocument.Nouvelle(qui: .appareil, nom: auteur, geste: .ecriture))
                 let avecBloc = AnnotationsIntegrees.reporter(texte, depuis: cible, revision: revision)
                 do { try avecBloc.write(to: cible, atomically: true, encoding: .utf8) } catch { resultat["reason"] = "write"; return }

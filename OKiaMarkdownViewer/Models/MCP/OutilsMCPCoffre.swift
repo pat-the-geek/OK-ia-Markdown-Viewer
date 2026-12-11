@@ -609,7 +609,8 @@ enum OutilsMCPCoffre {
         // au Mac qui garde le coffre, qui l'inscrit dans ses révisions au nom de l'assistant.
         let fichier = racine.appendingPathComponent(c)
         if atelierSeul, let (texte, _, avant) = ecrit.1, ClientMac.idDuCache(fichier) != nil {
-            ClientMac.partage.envoyerTexte(fichier: fichier, avant: avant, texte: texte, assistant: auteur, raison: revision.raison)
+            ClientMac.partage.envoyerTexte(fichier: fichier, avant: avant, texte: texte, assistant: auteur, raison: revision.raison,
+                                           annulationAssistant: revision.geste == .annulation)
         }
         return ecrit.0
     }

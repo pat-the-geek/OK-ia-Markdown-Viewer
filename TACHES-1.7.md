@@ -838,7 +838,8 @@ souhaite toucher le plus grand nombre d'utilisateurs ») :
 - [x] **Agrandir le texte des images carrées et portrait** (26/11/2026) : une diapositive courte
       y est agrandie (`zoom`, qui remet le texte en page) au plus grand de 1,5, 1,35 ou 1,2 qui
       tient sans déborder ; jamais à l'écran, en 16:9 ni dans le polycopié. Vu au simulateur.
-- [ ] Sur Mac : l'enregistrement du dossier d'images (compilé, pas essayé).
+- [ ] Sur Mac : l'enregistrement du dossier d'images (compilé, pas essayé ; l'app de développement
+      ne se lance pas sur le Mac : à essayer avec TestFlight, diaporama › ⚙ › Export › Images).
 
 La règle suivie : lire et faire sortir un document est pour tous (comme les exports PDF, Word,
 PowerPoint et ePub) ; préparer et présenter devant un public est dans l'option (comme le mode
@@ -1434,8 +1435,9 @@ réécrire, sur « publie ».
   l'inscrit au nom de « Claude (MacBook…) » avec passages, section et raison ; les règles des
   assistants sont celles du Mac du coffre (annoncées, et revérifiées par lui). Réglages : « Atelier
   de ce Mac », lignes sous le nom `md-viewer-atelier`. Essais `atelier-client` (deux simulateurs)
-  et `assistant-par-appareil`. Reste : une annulation de l'assistant arrive au Mac comme une
-  retouche, pas comme une « annulation ».
+  et `assistant-par-appareil`. L'annulation de l'assistant (`mdviewer_editor_undo`) arrive au Mac
+  comme une « annulation » à son nom (`assistant_undo` de `mdviewer_app_write_document`, 11/12),
+  vérifié dans `atelier-client`.
 - **Coffre et Atelier ensemble** (Patrick, 11/12/2026 : « un même claude peut utiliser les 2 modes
   mcp : 1 local et 1 à distance », « on n'accepte que des adresses locales sur la même machine »).
   Fait pour le 291 : le Coffre appelé d'un autre appareil garde toute sa palette, mais dit de préférer
@@ -1447,8 +1449,9 @@ réécrire, sur « publie ».
   dans un dossier exclu n'est ni lu ni écrit par les outils de l'éditeur, ni nommé ; aucune écriture
   d'assistant n'efface une donnée masquée (garde dans `ecrireDocument`, sauf l'annulation) ; un Mac
   client applique les exclusions et le masquage du Mac du coffre (`protection` dans
-  `mdviewer_app_changes`). Essai `masquage` étendu. Pas couvert par les essais : un document exclu
-  ouvert par l'utilisateur lui-même dans l'éditeur (pas de crochet pour l'ouvrir sans l'interface).
+  `mdviewer_app_changes`). Essai `masquage` étendu, y compris un document exclu ouvert par
+  l'utilisateur lui-même dans l'éditeur (crochet `OKIA_RENDER_FILE` + `OKIA_EDITER`) : dit exclu,
+  jamais nommé, ni lu ni écrit.
 - **L'option Analytic proposée plus souvent** (Patrick, 11/12/2026, sans insister) : sur Mac, sans
   l'option, « Assistants (MCP) » et « Mode serveur » restent dans les Réglages, verrouillés, et mènent
   à la présentation de l'option ; dans le lecteur, un bandeau discret sur un document qui cite au
