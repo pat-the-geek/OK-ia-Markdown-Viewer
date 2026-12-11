@@ -620,6 +620,18 @@ def atelier_client(C):
         verifier("Atelier" in info.get("title", ""), f"le client ne s'annonce pas comme l'Atelier : {info}")
         outils = set(a.outils())
         verifier(outils == ATELIER, f"outils du client : {sorted(outils)}")
+        # L'Atelier n'accepte que ce Mac : par une adresse du réseau, la porte est fermée.
+        ip = subprocess.run(["ipconfig", "getifaddr", "en0"], capture_output=True, text=True).stdout.strip() \
+            or subprocess.run(["ipconfig", "getifaddr", "en1"], capture_output=True, text=True).stdout.strip()
+        if ip:
+            ouvert = True
+            try:
+                socket.create_connection((ip, C.args.port + 1), timeout=3).close()
+            except OSError:
+                ouvert = False
+            verifier(not ouvert, f"l'Atelier répond par l'adresse du réseau {ip}")
+        verifier("Le document ouvert devant l'utilisateur, c'est ici" in a.init["result"].get("instructions", ""),
+                 "l'Atelier ne dit pas que le document ouvert, c'est lui")
         a.refus("mdviewer_search", {"query": "Atelier"})
         verifier(a.rpc("resources/list")["result"].get("resources") == [], "le client montre des ressources du coffre")
         # Le document du coffre, ouvert dans l'éditeur du client (sa liste arrive à la première synchronisation).
@@ -643,6 +655,52 @@ def atelier_client(C):
         C.notes.append(f"signé « {next(n for n in noms if n.startswith('Claude'))} »")
     finally:
         simctl("terminate", C.args.client, BUNDLE, check=False)
+
+
+@essai("appareil-relie", "Un appareil relié (iPhone, iPad, MacBook client) : la liste, le texte, une écriture et un nouveau document passent par le Mac",
+       plan=["Appareil relié au Mac"])
+def appareil_relie(C):
+    c = C.client()
+    p = c.ok("mdviewer_create_document", {"title": "Essai appareil relié", "content": "# Appareil relié\n\nLe texte du Mac.\n"})["path"]
+    ident = "coffre:" + p
+    d = ClientMCP(C.url, Contexte.appareil, nom="Essai")
+    verifier(d.ok("mdviewer_app_info").get("mac"), "mdviewer_app_info sans nom de Mac")
+    # La liste : le document créé par l'assistant arrive à l'appareil.
+    def liste():
+        r = d.ok("mdviewer_app_changes", {"state": "", "since": 0, "all_ids": True})
+        return r if ident in (r.get("ids") or []) else None
+    r = C.attendre(liste, delai=30, pas=2)
+    verifier(r, "le document n'arrive pas dans la liste de l'appareil")
+    verifier(r.get("read_only") is False and isinstance(r.get("assistants_edit"), bool),
+             f"état du coffre pour l'appareil : read_only={r.get('read_only')}, assistants_edit={r.get('assistants_edit')}")
+    # Le texte, pour lire et pour chercher.
+    verifier("Le texte du Mac." in d.ok("mdviewer_app_file", {"id": ident}).get("markdown", ""), "mdviewer_app_file : texte absent")
+    verifier("Le texte du Mac" in json.dumps(d.ok("mdviewer_app_texts", {"ids": ident}), ensure_ascii=False), "mdviewer_app_texts : texte absent")
+    # L'utilisateur écrit sur l'appareil : le Mac l'inscrit, signé de l'appareil, pas d'un assistant.
+    d.ok("mdviewer_app_write_document", {"id": ident, "text": "# Appareil relié\n\nTapé sur l'appareil.\n"})
+    verifier("Tapé sur l'appareil." in C.corps(p), "l'écriture de l'appareil n'est pas arrivée")
+    derniere = C.revisions(p)[-1]
+    verifier(derniere.get("nom") == "Essai" and derniere.get("qui") != "assistant", f"révision de l'appareil : {derniere}")
+    # Un nouveau document, créé depuis l'appareil.
+    n = d.ok("mdviewer_app_new_document", {"title": "Essai nouveau depuis l'appareil"})
+    verifier(str(n.get("id", "")).startswith("coffre:"), f"nouveau document : {n}")
+    verifier(C.attendre(lambda: n["id"] in (d.ok("mdviewer_app_changes", {"state": "", "since": 0, "all_ids": True}).get("ids") or []),
+                        delai=30, pas=2), "le nouveau document n'est pas dans la liste")
+
+
+@essai("coffre-distant", "Le Coffre appelé d'un autre appareil : toute la palette, et la consigne de préférer l'Atelier pour le document ouvert",
+       plan=["Atelier d'un Mac client"])
+def coffre_distant(C):
+    local = C.client()
+    distant = ClientMCP(C.url, C.jeton, nom="Claude", entetes={"X-Okia-Essai-Distant": "1"})
+    verifier(set(distant.outils()) == set(local.outils()), "le Coffre à distance n'a pas la même palette qu'en local")
+    verifier("md-viewer-atelier" in distant.init["result"].get("instructions", ""), "à distance, pas de renvoi à l'Atelier")
+    verifier("md-viewer-atelier" not in local.init["result"].get("instructions", ""), "en local, un renvoi à l'Atelier inutile")
+    # Et il marche à distance comme en local : chercher, lire, écrire.
+    p = distant.ok("mdviewer_create_document", {"title": "Essai Coffre à distance", "content": "# Distant\n\nAvant.\n"})["path"]
+    distant.ok("mdviewer_update_document", {"path": p, "old_text": "Avant.", "new_text": "Après."})
+    verifier("Après." in distant.ok("mdviewer_get_document", {"path": p}).get("content", json.dumps(distant.ok("mdviewer_get_document", {"path": p}))),
+             "à distance, la lecture ne rend pas l'écriture")
 
 
 @essai("assistant-par-appareil", "Un assistant qui passe par un appareil relié suit les règles des assistants du Mac du coffre",

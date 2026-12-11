@@ -86,7 +86,7 @@ struct ServeurMCPView: View {
             Section {
                 if let lien = client.lien {
                     LabeledContent(tr("Mac fournisseur"), value: lien.nomMac)
-                    ligneCopiable(tr("Adresse Tailscale"), "http://\(lien.hote.contains(":") ? "[" + lien.hote + "]" : lien.hote):\(ServeurMCPCoffre.port)/mcp")
+                    // Rien à copier ici : la seule adresse proposée est celle, locale, de l'Atelier.
                 }
             } header: {
                 Text(tr("Le Coffre, sur l’autre Mac"))
@@ -271,12 +271,17 @@ struct ServeurMCPView: View {
     /// le seul dossier où la commande a été tapée (Patrick, 29/11/2026, « local config »).
     /// L'adresse des lignes à copier : celle de ce Mac, ou l'adresse Tailscale pour une autre machine.
     private var adresse: String {
-        autreMachine && parTailscale ? (serveur.urlTailscale ?? serveur.url) : serveur.url
+        versAutreMachine ? (serveur.urlTailscale ?? serveur.url) : serveur.url
     }
 
     /// 1.7 : sur un Mac client, l'Atelier s'appelle « md-viewer-atelier » chez l'assistant — il vit à
     /// côté du « md-viewer » du Mac qui garde le coffre.
     private var nomServeur: String { ModeCoffre.courant == .client ? "md-viewer-atelier" : "md-viewer" }
+
+    /// Une ligne pour un assistant d'une autre machine (par Tailscale). Jamais pour l'Atelier d'un
+    /// Mac client : il n'accepte que les assistants de ce Mac (Patrick, 11/12/2026 : « dans les
+    /// réglages on propose que l'adresse locale du mcp »).
+    private var versAutreMachine: Bool { autreMachine && parTailscale && !OutilsMCPCoffre.atelierSeul }
 
     private var commandeClaude: String {
         "claude mcp add --scope user --transport http \(nomServeur) \(adresse) --header \"Authorization: Bearer \(serveur.jeton)\""
@@ -300,7 +305,7 @@ struct ServeurMCPView: View {
     /// les arguments.
     private var configurationClaudeDesktop: String {
         """
-        {"mcpServers": {"\(nomServeur)": {"command": "npx", "args": ["-y", "mcp-remote", "\(adresse)",\(autreMachine && parTailscale ? " \"--allow-http\"," : "") "--header", "Authorization:${MDVIEWER_AUTH}"], "env": {"MDVIEWER_AUTH": "Bearer \(serveur.jeton)"}}}}
+        {"mcpServers": {"\(nomServeur)": {"command": "npx", "args": ["-y", "mcp-remote", "\(adresse)",\(versAutreMachine ? " \"--allow-http\"," : "") "--header", "Authorization:${MDVIEWER_AUTH}"], "env": {"MDVIEWER_AUTH": "Bearer \(serveur.jeton)"}}}}
         """
     }
 

@@ -98,12 +98,22 @@ enum OutilsMCPCoffre {
     static var catalogueActif: [MCP.Outil] { atelierSeul ? catalogue.filter { nomsAtelier.contains($0.nom) } : catalogue }
 
     static let presentationAtelier = """
-    md Viewer — l'Atelier de cet appareil. Ce Mac lit le coffre d'un autre Mac : ici, seuls les outils de l'éditeur.
+    md Viewer — l'Atelier de cet appareil. Ce Mac lit le coffre d'un autre Mac : ici, seuls les outils de l'éditeur. Le document ouvert devant l'utilisateur, c'est ici : pour écrire dans ce qu'il regarde (sa sélection, son curseur, « ce paragraphe »), utiliser ces outils, pas ceux de l'éditeur du Mac qui garde le coffre.
 
     mdviewer_editor_state dit quel document est ouvert dans l'éditeur, la sélection de l'utilisateur et le paragraphe de son curseur ; mdviewer_editor_read lit le texte ; mdviewer_editor_replace, mdviewer_editor_insert et mdviewer_editor_delete écrivent là où l'utilisateur regarde ; mdviewer_editor_undo défait la dernière écriture de l'assistant. mdviewer_open_document ouvre un document du coffre dans l'éditeur.
 
     Chaque écriture se voit en direct dans l'éditeur, puis part au Mac qui garde le coffre, signée du nom de l'assistant. Pour chercher, lire d'autres documents ou les entités, utiliser le serveur md Viewer de ce Mac-là (le Coffre).
     """
+
+    /// 1.7 — le Coffre appelé d'un autre appareil (par Tailscale) : toute la palette, comme en local
+    /// (Patrick, 11/12/2026), mais l'assistant qui est aussi branché sur l'Atelier de cet appareil
+    /// doit savoir que l'éditeur d'ici n'est pas celui que l'utilisateur regarde.
+    static let presentationDistante = """
+        Appelé d'un autre appareil : l'éditeur de ce Mac-ci n'est pas celui que l'utilisateur \
+        regarde. Pour le document ouvert sur son appareil, préférer l'Atelier de cet appareil (le \
+        serveur md-viewer-atelier), s'il est branché.
+
+        """ + presentation
 
     static let catalogue: [MCP.Outil] = [
         MCP.Outil("mdviewer_vault_info", "Le coffre",

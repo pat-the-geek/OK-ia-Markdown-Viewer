@@ -1436,6 +1436,13 @@ réécrire, sur « publie ».
   de ce Mac », lignes sous le nom `md-viewer-atelier`. Essais `atelier-client` (deux simulateurs)
   et `assistant-par-appareil`. Reste : une annulation de l'assistant arrive au Mac comme une
   retouche, pas comme une « annulation ».
+- **Coffre et Atelier ensemble** (Patrick, 11/12/2026 : « un même claude peut utiliser les 2 modes
+  mcp : 1 local et 1 à distance », « on n'accepte que des adresses locales sur la même machine »).
+  Fait pour le 291 : le Coffre appelé d'un autre appareil garde toute sa palette, mais dit de préférer
+  l'Atelier pour le document ouvert ; l'Atelier dit que le document ouvert devant l'utilisateur, c'est
+  lui ; il refuse tout appel qui ne vient pas de ce Mac, et ses réglages ne montrent que son adresse
+  locale. Essais `coffre-distant`, `appareil-relie` (le protocole d'un appareil relié de bout en bout)
+  et, dans `atelier-client`, la porte fermée par l'adresse du réseau.
 - **à comprendre** : l'aller-retour rate parfois (2 fois le 11/12, toujours en premier essai d'un
   passage complet) — Henri Dunant manque et les fiches Wikidata dépassent 90 s.
 

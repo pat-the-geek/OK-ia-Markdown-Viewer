@@ -341,6 +341,9 @@ final class ServeurMCPCoffre: ObservableObject {
     /// ouvert aux assistants. Un appareil relié : en mode fournisseur seulement.
     private func porteur(_ presente: String?, local: Bool) -> Porteur? {
         guard let presente else { return nil }
+        // L'Atelier d'un Mac client : les assistants de ce Mac seuls, par la boucle locale
+        // (Patrick, 11/12/2026 : « on n'accepte que des adresses locales sur la même machine »).
+        if OutilsMCPCoffre.atelierSeul && !local { return nil }
         if local || assistantsParTailscale, UserDefaults.standard.bool(forKey: Self.cleReglage), !jeton.isEmpty, Self.egaux(presente, jeton) {
             return .assistant
         }
@@ -382,6 +385,10 @@ final class ServeurMCPCoffre: ObservableObject {
 
     private func gererMCP(_ conn: NWConnection, _ http: RequeteHTTP, local: Bool) async {
         let qui = porteur(http.jetonPorteur, local: local)
+        #if DEBUG
+        // Tests MCP : un appel de la boucle locale qui se présente comme venu d'un autre appareil.
+        let local = local && http.entetes["x-okia-essai-distant"] != "1"
+        #endif
         guard let requete = MCP.Requete.depuis(http.corps) else {
             await repondre(conn, 400, MCP.Reponse.echec(.absent, MCP.Code.analyse, "JSON-RPC illisible").serialiser())
             return
@@ -420,7 +427,8 @@ final class ServeurMCPCoffre: ObservableObject {
                 "serverInfo": OutilsMCPCoffre.atelierSeul
                     ? ["name": "md Viewer Atelier", "title": "md Viewer — Atelier (édition seule)", "version": Self.versionApp]
                     : ["name": "md Viewer", "title": "md Viewer — coffre", "version": Self.versionApp],
-                "instructions": OutilsMCPCoffre.atelierSeul ? OutilsMCPCoffre.presentationAtelier : OutilsMCPCoffre.presentation,
+                "instructions": OutilsMCPCoffre.atelierSeul ? OutilsMCPCoffre.presentationAtelier
+                    : local ? OutilsMCPCoffre.presentation : OutilsMCPCoffre.presentationDistante,
             ])
         case "tools/list":
             if http.jetonPorteur == nil {

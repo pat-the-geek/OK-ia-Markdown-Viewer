@@ -14,8 +14,8 @@ class EchecOutil(Exception):
 
 
 class ClientMCP:
-    def __init__(self, url, jeton, nom="essais-mcp", version="1.0"):
-        self.url, self.jeton, self.nom = url, jeton, nom
+    def __init__(self, url, jeton, nom="essais-mcp", version="1.0", entetes=None):
+        self.url, self.jeton, self.nom, self.entetes = url, jeton, nom, entetes or {}
         self.session, self.n = None, 0
         self.init = self.rpc("initialize", {"protocolVersion": "2025-06-18", "capabilities": {},
                                             "clientInfo": {"name": nom, "version": version}})
@@ -28,6 +28,7 @@ class ClientMCP:
             corps["id"] = self.n
         h = {"Content-Type": "application/json", "Accept": "application/json, text/event-stream",
              "Authorization": "Bearer " + self.jeton, "User-Agent": self.nom}
+        h.update(self.entetes)
         if self.session:
             h["Mcp-Session-Id"] = self.session
         req = urllib.request.Request(self.url, data=json.dumps(corps).encode(), headers=h)
