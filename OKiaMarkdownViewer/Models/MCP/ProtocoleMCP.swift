@@ -182,13 +182,23 @@ enum MCP {
 
     /// Le résultat d'un outil : un contenu textuel (le JSON de la réponse).
     static func contenu(_ objet: [String: Any]) -> Data {
+        serialiser(["content": [["type": "text", "text": jsonMasque(objet)]]])
+    }
+
+    /// 1.7 : le JSON de la réponse et une image que l'assistant voit (`mdviewer_get_image`). Le
+    /// masquage ne lit pas dans une image : l'appelant n'en joint pas quand il est actif.
+    static func contenu(_ objet: [String: Any], image: Data, type: String) -> Data {
+        serialiser(["content": [["type": "text", "text": jsonMasque(objet)],
+                                ["type": "image", "data": image.base64EncodedString(), "mimeType": type]]])
+    }
+
+    private static func jsonMasque(_ objet: [String: Any]) -> String {
         // 1.6 : les courriels, téléphones, IBAN et mots choisis masqués au dernier moment, dans tout
         // ce que rend un outil (`ProtectionAssistants`) : les valeurs seules, jamais les clés (un mot
         // masqué comme « path » ne doit pas casser la réponse).
         let masque = ProtectionAssistants.masquageActif ? ProtectionAssistants.masquerValeurs(objet) : objet
-        let json = (try? JSONSerialization.data(withJSONObject: masque, options: [.sortedKeys, .withoutEscapingSlashes, .prettyPrinted]))
+        return (try? JSONSerialization.data(withJSONObject: masque, options: [.sortedKeys, .withoutEscapingSlashes, .prettyPrinted]))
             .map { String(decoding: $0, as: UTF8.self) } ?? "{}"
-        return serialiser(["content": [["type": "text", "text": json]]])
     }
 
     /// 1.6 : le résultat pour un appareil relié (`OutilsAppareils`) : compact, sans masquage —

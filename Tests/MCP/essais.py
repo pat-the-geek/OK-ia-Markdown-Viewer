@@ -472,6 +472,22 @@ def images(C):
     r = c.refus("mdviewer_insert_image", {"path": p, "alt": "cassé", "svg": D.SVG_MAL_FORME})
     verifier(C.fichier(p) == avant, "un SVG mal formé a été inséré")
     verifier("ligne" in str(r), f"le refus ne dit pas où : {str(r)[:160]}")
+    # 1.7 — mdviewer_get_image : get_document nomme les images, get_image les relit.
+    corps = c.ok("mdviewer_get_document", {"path": p})["content"]
+    verifier("[image illustration-1 : Un rond blanc]" in corps, f"image non nommée : {corps[:300]}")
+    im = c.ok("mdviewer_get_image", {"path": p, "image": "illustration-1"})
+    verifier(im.get("svg") == D.SVG_SAIN and im.get("alt") == "Un rond blanc", f"SVG relu : {str(im)[:200]}")
+    verifier(im.get("display") == "adjusted" and any("viewBox" in n for n in im.get("notes", [])),
+             f"diagnostic du SVG sans taille : {im.get('display')} {im.get('notes')}")
+    r = c.rpc("tools/call", {"name": "mdviewer_get_image", "arguments": {"path": p, "image": "[image illustration-1]", "preview": True}})
+    types = [x.get("type") for x in r["result"]["content"]]
+    verifier(types == ["text", "image"], f"rendu du SVG non joint : {types}")
+    r = c.rpc("tools/call", {"name": "mdviewer_get_image", "arguments": {"path": p, "image": "ILLUSTRATION-2"}})
+    img = [x for x in r["result"]["content"] if x.get("type") == "image"]
+    verifier(img and img[0].get("mimeType") == "image/png", "le PNG n'est pas joint")
+    verifier(json.loads(r["result"]["content"][0]["text"]).get("width") == 1, "taille du PNG")
+    refus = c.refus("mdviewer_get_image", {"path": p, "image": "illustration-9"})
+    verifier("illustration-1" in refus, f"le refus ne liste pas les images : {refus[:200]}")
     c.refus("mdviewer_insert_image", {"path": p, "alt": "faux", "image_base64": base64.b64encode(b"pas une image").decode()})
     c.refus("mdviewer_insert_image", {"path": p, "svg": D.SVG_SAIN})  # sans texte de remplacement
     # Un ajout à la fin passe avant les définitions d'images.

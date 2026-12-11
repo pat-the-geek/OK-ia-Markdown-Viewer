@@ -21,6 +21,12 @@ extension OutilsMCPCoffre {
                                "position": .texte("Ou start (sous le titre du document) ou end (par défaut)."),
                                "reason": .texte("Pourquoi, en une phrase : s'inscrit dans les révisions du document.")],
                   requis: ["path", "alt"], ecrit: true, idempotent: false),
+        MCP.Outil("mdviewer_get_image", "Lire une image d'un document",
+                  "Une image rangée dans un document du coffre (data:), par son nom : celui que mdviewer_get_document écrit dans « [image illustration-3 : texte] ». Un SVG : son code, et ce que le lecteur de md Viewer en fait (`display` : ok, adjusted — réparé ou mis à sa taille à l'affichage — ou broken, avec `notes`) ; `preview: true` y joint son rendu en image. Un PNG ou un JPEG : l'image même, réduite à 1 568 px au plus. Pour vérifier une illustration avant de la corriger. Lecture seule ; quand le masquage est actif, aucune image n'est jointe.",
+                  proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
+                               "image": .texte("Le nom de l'image, tel que mdviewer_get_document l'écrit (illustration-3, img2…)."),
+                               "preview": .booleen("Un SVG : joindre aussi son rendu en image (faux par défaut).")],
+                  requis: ["path", "image"]),
     ]
 
     static let tailleMaxSVG = 500_000
@@ -107,11 +113,149 @@ extension OutilsMCPCoffre {
 
     /// Ce que le lecteur XML reproche au SVG, ou nil s'il est bien formé.
     nonisolated static func svgMalForme(_ svg: String) -> String? {
+        fauteXML(svg).map {
+            "Le SVG n'est pas du XML bien formé (\($0)) : il ne s'afficherait pas, il n'a pas été inséré. Fermer chaque balise, guillemets aux attributs."
+        }
+    }
+
+    nonisolated static func fauteXML(_ svg: String) -> String? {
         let p = XMLParser(data: Data(svg.utf8))
         p.shouldResolveExternalEntities = false
         guard !p.parse() else { return nil }
-        let pourquoi = p.parserError?.localizedDescription ?? "XML invalide"
-        return "Le SVG n'est pas du XML bien formé (ligne \(p.lineNumber), colonne \(p.columnNumber) : \(pourquoi)) : il ne s'afficherait pas, il n'a pas été inséré. Fermer chaque balise, guillemets aux attributs."
+        return "ligne \(p.lineNumber), colonne \(p.columnNumber) : " + (p.parserError?.localizedDescription ?? "XML invalide")
+    }
+
+    // MARK: - Relire une image (1.7)
+
+    /// Les images rangées par nom (« [nom]: data:… »), dans l'ordre du fichier. Sans expression
+    /// régulière sur la ligne : une image embarquée tient sur des centaines de milliers de caractères.
+    nonisolated static func imagesNommees(_ texte: String) -> [(nom: String, adresse: String)] {
+        var r: [(nom: String, adresse: String)] = []
+        for ligne in texte.split(separator: "\n", omittingEmptySubsequences: false) {
+            let espaces = ligne.prefix(while: { $0 == " " }).count
+            guard espaces <= 3 else { continue }
+            let l = ligne.dropFirst(espaces)
+            guard l.hasPrefix("["), let fin = l.firstIndex(of: "]"), l[l.index(after: fin)...].hasPrefix(":") else { continue }
+            var reste = l[l.index(fin, offsetBy: 2)...].drop(while: { $0 == " " || $0 == "\t" })
+            if reste.hasPrefix("<") { reste = reste.dropFirst() }
+            guard reste.hasPrefix("data:") else { continue }
+            let adresse = reste.prefix(while: { $0 != " " && $0 != ">" && $0 != "\t" && $0 != "\r" })
+            r.append((String(l[l.index(after: l.startIndex)..<fin]), String(adresse)))
+        }
+        return r
+    }
+
+    /// Ce que le lecteur fait d'un SVG (`svgRepare` de render.js) : « ok », « adjusted » (réparé
+    /// ou mis à sa taille à l'affichage) ou « broken » (rien ne s'affiche), et pourquoi.
+    nonisolated static func diagnosticSVG(_ svg: String) -> (affichage: String, notes: [String]) {
+        var notes: [String] = []
+        var casse = false
+        if let faute = fauteXML(svg) {
+            if let encore = fauteXML(svgRepare(svg)) {
+                casse = true
+                notes.append("XML invalide (\(encore)) : le lecteur ne l'affiche pas.")
+            } else {
+                notes.append("XML invalide (\(faute)) : réparé à l'affichage (« & » ou « < » nus, entités HTML).")
+            }
+        }
+        let balise = svg.range(of: #"<svg\b[^>]*>"#, options: [.regularExpression, .caseInsensitive]).map { String(svg[$0]) } ?? ""
+        if balise.isEmpty {
+            casse = true
+            notes.append("Pas de balise <svg>.")
+        } else {
+            if balise.range(of: #"\sxmlns\s*="#, options: .regularExpression) == nil {
+                notes.append("Pas de xmlns : ajouté à l'affichage.")
+            }
+            func valeur(_ nom: String) -> String? {
+                guard let r = balise.range(of: #"\s"# + nom + #"\s*=\s*["']\s*[^"']*["']"#, options: [.regularExpression, .caseInsensitive]) else { return nil }
+                return balise[r].split(whereSeparator: { $0 == "\"" || $0 == "'" }).dropFirst().first.map { String($0).trimmingCharacters(in: .whitespaces) }
+            }
+            let enPixels = { (v: String?) -> Bool in v.map { $0.first.map { "0123456789.".contains($0) } == true && !$0.hasSuffix("%") } ?? false }
+            if !(enPixels(valeur("width")) && enPixels(valeur("height"))) {
+                notes.append(valeur("viewBox") != nil
+                    ? "Pas de largeur et de hauteur en pixels : le lecteur lui donne celle du viewBox."
+                    : "Ni taille en pixels ni viewBox : affiché en 300 × 150.")
+            }
+        }
+        return (casse ? "broken" : notes.isEmpty ? "ok" : "adjusted", notes)
+    }
+
+    static func lireImage(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
+        let brut = a["path"]?.texteOuNil ?? ""
+        guard let (r, texte) = await texteDocument(vault, brut) else { return introuvable(vault, brut) }
+        var demande = (a["image"]?.texteOuNil ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "[] "))
+        if demande.lowercased().hasPrefix("image ") { demande = String(demande.dropFirst(6)).trimmingCharacters(in: .whitespaces) }
+        let images = await Task.detached(priority: .userInitiated) { imagesNommees(texte) }.value
+        guard let image = images.first(where: { $0.nom.caseInsensitiveCompare(demande) == .orderedSame }) else {
+            return MCP.erreurOutil(images.isEmpty
+                ? "\(chemin(r)) n'a pas d'image rangée par nom (« [nom]: data:… »)."
+                : "Pas d'image « \(demande) » dans \(chemin(r)). Ses images : \(images.prefix(60).map(\.nom).joined(separator: ", ")).")
+        }
+        guard let virgule = image.adresse.firstIndex(of: ",") else {
+            return MCP.erreurOutil("L'adresse de l'image « \(image.nom) » est incomplète (pas de virgule après data:).")
+        }
+        let entete = image.adresse[..<virgule].lowercased()
+        let charge = String(image.adresse[image.adresse.index(after: virgule)...])
+        let type = String(entete.dropFirst(5).split(separator: ";").first ?? "")
+        let octets: Data? = entete.hasSuffix(";base64")
+            ? Data(base64Encoded: charge, options: .ignoreUnknownCharacters)
+            : charge.removingPercentEncoding.map { Data($0.utf8) }
+        guard let octets, !octets.isEmpty else {
+            return MCP.erreurOutil("L'image « \(image.nom) » ne se décode pas : son base64 est abîmé. Le lecteur ne l'affiche pas.")
+        }
+        var res: [String: Any] = ["path": chemin(r), "uri": uri(chemin(r)), "image": image.nom, "type": type, "bytes": octets.count]
+        let citation = try? NSRegularExpression(pattern: #"!\[([^\]\n]*)\]\["# + NSRegularExpression.escapedPattern(for: image.nom) + #"\]"#,
+                                                options: .caseInsensitive)
+        let ns = texte as NSString
+        if let m = citation?.firstMatch(in: texte, range: NSRange(location: 0, length: ns.length)) {
+            res["alt"] = ns.substring(with: m.range(at: 1))
+        } else {
+            res["note"] = "Aucun texte ne cite cette image (« ![texte][\(image.nom)] ») : elle ne s'affiche nulle part."
+        }
+        let joindre = !ProtectionAssistants.masquageActif
+        if type == "image/svg+xml" {
+            let code = String(decoding: octets, as: UTF8.self)
+            let (affichage, notes) = await Task.detached(priority: .userInitiated) { diagnosticSVG(code) }.value
+            res["display"] = affichage
+            if !notes.isEmpty { res["notes"] = notes }
+            res["svg"] = code.count > tailleMaxSVG ? String(code.prefix(tailleMaxSVG)) : code
+            if code.count > tailleMaxSVG { res["truncated"] = true }
+            guard a["preview"]?.booleenOuNil == true else { return MCP.contenu(res) }
+            guard joindre else {
+                res["preview"] = "Le masquage est actif : le rendu n'est pas joint."
+                return MCP.contenu(res)
+            }
+            let adresse = "data:image/svg+xml;base64," + Data(svgRepare(code).utf8).base64EncodedString()
+            guard affichage != "broken", let rendu = await RenduSVG.image(adresse, largeur: 1200),
+                  let jpeg = rendu.jpegData(compressionQuality: 0.85) else {
+                res["preview"] = "Le rendu a échoué : le SVG ne se dessine pas."
+                return MCP.contenu(res)
+            }
+            return MCP.contenu(res, image: jpeg, type: "image/jpeg")
+        }
+        let apercu = await Task.detached(priority: .userInitiated) { () -> (Data, String, Int, Int)? in
+            guard let source = CGImageSourceCreateWithData(octets as CFData, nil),
+                  let props = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+                  let w = props[kCGImagePropertyPixelWidth] as? Int, let h = props[kCGImagePropertyPixelHeight] as? Int else { return nil }
+            let options = [kCGImageSourceCreateThumbnailFromImageAlways: true,
+                           kCGImageSourceCreateThumbnailWithTransform: true,
+                           kCGImageSourceThumbnailMaxPixelSize: 1568] as CFDictionary
+            guard let cg = CGImageSourceCreateThumbnailAtIndex(source, 0, options) else { return nil }
+            let ui = UIImage(cgImage: cg)
+            if type == "image/png", let png = ui.pngData(), png.count <= 3_000_000 { return (png, "image/png", w, h) }
+            return ui.jpegData(compressionQuality: 0.85).map { ($0, "image/jpeg", w, h) }
+        }.value
+        guard let (donnees, mime, w, h) = apercu else {
+            return MCP.erreurOutil("L'image « \(image.nom) » (\(type)) ne se lit pas : le lecteur ne l'affiche pas.")
+        }
+        res["width"] = w
+        res["height"] = h
+        res["display"] = "ok"
+        guard joindre else {
+            res["preview"] = "Le masquage est actif : l'image n'est pas jointe."
+            return MCP.contenu(res)
+        }
+        return MCP.contenu(res, image: donnees, type: mime)
     }
 
     /// Les octets d'un PNG ou d'un JPEG décodés et vérifiés ; réduits à 2 000 px de large au-delà
@@ -229,7 +373,7 @@ extension OutilsMCPCoffre {
             relireLeCoffre(vault)
             res["uri"] = uri(c)
             res["inserted"] = "image"
-            res["note"] = "Inséré. L'image est rangée dans le document (data: en fin de fichier) ; mdviewer_get_document la montre en « [image : texte] »."
+            res["note"] = "Inséré. L'image est rangée dans le document (data: en fin de fichier) ; mdviewer_get_document la montre en « [image illustration-N : texte] », mdviewer_get_image la relit."
             return (MCP.contenu(res), c)
         }
     }

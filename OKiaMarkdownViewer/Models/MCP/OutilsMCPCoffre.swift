@@ -158,7 +158,7 @@ enum OutilsMCPCoffre {
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre.")],
                   requis: ["path"]),
         MCP.Outil("mdviewer_get_document", "Lire un document",
-                  "Un document en Markdown, l'en-tête YAML à part : entier, ou une section. Les images intégrées deviennent « [image : texte] », le bloc des annotations est retiré. Paginé par `cursor` au-delà de `max_chars`.",
+                  "Un document en Markdown, l'en-tête YAML à part : entier, ou une section. Les images intégrées deviennent « [image nom : texte] » (le nom se lit avec mdviewer_get_image), le bloc des annotations est retiré. Paginé par `cursor` au-delà de `max_chars`.",
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
                                "section": .texte("Le titre d'une section (tel que le rend mdviewer_get_outline), ou son numéro."),
                                "include_notes": .booleen("Garder les commentaires HTML, dont les notes de l'orateur d'un diaporama (oui par défaut)."),
@@ -221,7 +221,7 @@ enum OutilsMCPCoffre {
                                "content": .texte("Le document entier, en Markdown (5 Mo au plus).")],
                   requis: ["title", "content"], ecrit: true, idempotent: false),
         MCP.Outil("mdviewer_update_document", "Modifier un document du coffre",
-                  "Modifie un document du coffre, à la demande de l'utilisateur, si md Viewer l'autorise (can_edit_documents dans mdviewer_vault_info). À préférer : `old_text` et `new_text` — un passage exact, présent une seule fois dans le document, remplacé par `new_text` (vide : le passage est retiré). Sinon `content`, le document ENTIER, en-tête YAML compris, avec l'`etag` rendu par mdviewer_get_document : refusé si le document a changé depuis, ou si des images intégrées disparaîtraient (mdviewer_get_document les montre en « [image : texte] » : ne jamais les réécrire ainsi). Le texte d'avant est gardé dans l'historique des versions de md Viewer ; les annotations de l'utilisateur restent ; la modification s'inscrit dans les révisions du document, avec `reason`. Rend le nouvel `etag`.",
+                  "Modifie un document du coffre, à la demande de l'utilisateur, si md Viewer l'autorise (can_edit_documents dans mdviewer_vault_info). À préférer : `old_text` et `new_text` — un passage exact, présent une seule fois dans le document, remplacé par `new_text` (vide : le passage est retiré). Sinon `content`, le document ENTIER, en-tête YAML compris, avec l'`etag` rendu par mdviewer_get_document : refusé si le document a changé depuis, ou si des images intégrées disparaîtraient (mdviewer_get_document les montre en « [image nom : texte] » : ne jamais les réécrire ainsi). Le texte d'avant est gardé dans l'historique des versions de md Viewer ; les annotations de l'utilisateur restent ; la modification s'inscrit dans les révisions du document, avec `reason`. Rend le nouvel `etag`.",
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
                                "old_text": .texte("Le passage à remplacer, exact (présent une seule fois)."),
                                "new_text": .texte("Ce qui le remplace (vide : le retirer)."),
@@ -292,6 +292,10 @@ enum OutilsMCPCoffre {
         case "mdviewer_present": return await presenter(vault, a)
         case "mdviewer_move_document": return await deplacerDocument(vault, a)
         case "mdviewer_insert_image": return await insererImage(vault, a)
+        case "mdviewer_get_image":
+            let chemin = a["path"]?.texteOuNil ?? ""
+            let d = await lireImage(vault, a)
+            return (d, resoudre(vault, chemin) != nil ? chemin : nil)
         case "mdviewer_insert_chart": return await insererGraphique(vault, a)
         case "mdviewer_list_annotations":
             // Un seul document demandé, et trouvé : il entre au journal.
@@ -1337,8 +1341,10 @@ enum OutilsMCPCoffre {
             if !ids.isEmpty {
                 t = gardees.joined(separator: "\n")
                 for id in ids {
+                    // 1.7 : nommée, pour mdviewer_get_image (« [image illustration-3 : texte] »).
                     t = t.replacingOccurrences(of: #"!\[([^\]]*)\]\["# + NSRegularExpression.escapedPattern(for: id) + #"\]"#,
-                                               with: "[image : $1]", options: .regularExpression)
+                                               with: "[image " + NSRegularExpression.escapedTemplate(for: id) + " : $1]",
+                                               options: .regularExpression)
                 }
             }
         }

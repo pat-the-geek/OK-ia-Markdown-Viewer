@@ -6,7 +6,7 @@ import Foundation
 /// (Claude Desktop, VS Code) parcourt ainsi le coffre comme des fichiers, sans appeler d'outil.
 ///
 /// Les mêmes règles que les outils : seuls les documents que le coffre liste se lisent ; le bloc des
-/// annotations est retiré et les images `data:` deviennent « [image : texte] » ; rien ne s'écrit.
+/// annotations est retiré et les images `data:` deviennent « [image nom : texte] » ; rien ne s'écrit.
 @MainActor
 enum RessourcesMCPCoffre {
 

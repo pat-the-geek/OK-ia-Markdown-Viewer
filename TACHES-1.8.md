@@ -83,3 +83,10 @@ Sources : tailscale.com/docs/features/sharing, …/reference/inviting-vs-sharing
 - **Fraîcheur** : une copie relayée dit de quand elle date ; les marques lu / non lu restent par
   personne (voir la mémoire « coffre pas forcément iCloud »).
 - **Chiffrement** : le partage d'ok-ia.ch reste « usage interne à OK-ia pour l'instant ».
+
+## Remplacer une image d'un document (MCP)
+
+1.7 : `mdviewer_get_image` relit une illustration (code SVG, diagnostic, rendu) ; l'assistant qui
+veut la corriger doit encore en insérer une nouvelle. À faire : `replace: "illustration-3"` dans
+`mdviewer_insert_image`, qui réécrit la définition `data:` sous le même nom, sans toucher au texte
+ni à la légende (une écriture : mêmes autorisations, inscrite dans les révisions).

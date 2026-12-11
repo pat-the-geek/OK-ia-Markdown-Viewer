@@ -1458,6 +1458,14 @@ réécrire, sur « publie ».
   moins 8 personnes, lieux et organisations (compté sur l'appareil), au plus une fois par semaine
   (`BandeauAnalytic`). Vu au simulateur (iPad, 28 noms) ; la recherche, l'import et le dossier
   surveillé ouvraient déjà la présentation (`avecOption`). Lignes verrouillées du Mac pas vues.
+- **`mdviewer_get_image`** (Patrick, 11/12/2026 : « c'est à réfléchir… », puis « Fais-le pour la
+  1.7 ») : aucun outil ne rendait une image d'un document, et la cause des illustrations invisibles
+  n'a pu être confirmée que par reproduction. `mdviewer_get_document` nomme désormais les images
+  (« [image illustration-3 : texte] ») ; `mdviewer_get_image` rend le code d'un SVG et ce que le
+  lecteur en fait (`display` ok / adjusted / broken, `notes`), son rendu avec `preview: true`, ou
+  l'image même pour un PNG / JPEG (1 568 px au plus). Lecture seule ; aucune image jointe quand le
+  masquage est actif (il ne lit pas dans une image). Essai MCP « images » complété. ⏭ 1.8 :
+  remplacer une image existante (`replace` dans `mdviewer_insert_image`).
 - **Les illustrations de Codex invisibles** (Patrick, 11/12/2026 : « je peux voir la vignette de
   présentation du fichier mais pas les images dans le contenu ») : les SVG d'assistants n'ont souvent
   pas de taille en pixels (`viewBox` seul, `width="100%"`). Dans l'enveloppe du bouton ⤢ (1.7,
