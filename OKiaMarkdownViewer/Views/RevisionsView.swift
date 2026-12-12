@@ -162,6 +162,9 @@ struct RevisionsView: View {
                         Text(tr("Le texte a changé depuis la dernière révision, dans un autre logiciel. Ce sera noté à la prochaine écriture de md Viewer."))
                     }
                 }
+                if journal.revisions.isEmpty {
+                    Section { RevisionsView.aucune }
+                }
                 ForEach(jours) { jour in
                     Section(RevisionsView.jour(jour.id)) {
                         ForEach(jour.revisions) { r in
@@ -169,7 +172,7 @@ struct RevisionsView: View {
                         }
                     }
                 }
-                if !client && !lectureSeule {
+                if !client && !lectureSeule && !journal.revisions.isEmpty {
                     Section {
                         Button(role: .destructive) { confirmerEffacer = true } label: {
                             Label(tr("Effacer les révisions"), systemImage: "trash")
@@ -203,6 +206,25 @@ struct RevisionsView: View {
                 Button("OK") { erreur = nil }
             } message: { Text(erreur ?? "") }
         }
+    }
+
+    /// 1.7 — Aucune révision encore : ce qui s'inscrira ici, et quelques-uns de ses auteurs.
+    static var aucune: some View {
+        VStack(spacing: 12) {
+            HStack(spacing: 8) {
+                ForEach([FamilleIA.personne, .appleIntelligence, .claude, .openai, .copilot], id: \.self) {
+                    BadgeIA(famille: $0, taille: 30)
+                }
+            }
+            .accessibilityHidden(true)
+            Text(tr("Aucune révision pour l’instant")).font(.headline)
+            Text(tr("Chaque écriture dans md Viewer, la vôtre, celle d’Apple Intelligence ou d’un assistant, s’inscrira ici avec son auteur, et pourra être annulée à part."))
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 12)
     }
 
     // MARK: Les textes

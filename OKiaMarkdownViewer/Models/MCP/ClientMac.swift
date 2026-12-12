@@ -945,6 +945,18 @@ final class ClientMac: ObservableObject {
         return local
     }
 
+    /// 1.7 — Supprimer un document du Mac depuis cet appareil : il va à la Corbeille du Mac (Patrick,
+    /// 12/12/2026), d'où on le reprend. Retiré d'ici tout de suite ; la synchronisation suit.
+    func mettreALaCorbeille(_ id: String) async throws {
+        let r = try await appeler("mdviewer_app_trash_document", ["id": id], delai: 30)
+        guard r["trashed"] as? Bool == true else { throw Erreur.reponse(tr("Le Mac n'a pas mis le document à la Corbeille.")) }
+        await Task.detached { BaseCoffre.partage.retirer([id]) }.value
+        AnalyseCoffre.partage.index[OutilsAppareils.idAnalyse(id)] = nil
+        if let local = Self.cheminCache(id) { RecentFilesStore.partage.retirer(url: local) }
+        await RechercheCoffre.partage.rechargerDepuisLaBase()
+        Task { await synchroniser() }
+    }
+
     /// L'entrée du cache suit le document renommé : son identifiant, et son fichier principal.
     nonisolated private static func renommerDansIndex(_ ancien: String, en nouvel: String, fichier: URL) {
         verrouCache.lock(); defer { verrouCache.unlock() }

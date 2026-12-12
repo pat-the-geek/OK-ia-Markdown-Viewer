@@ -74,6 +74,10 @@ enum OutilsAppareils {
                   "Pour les appareils reliés : un document du coffre du Mac encore nommé « Sans titre » (ou « Untitled ») prend le nom de son titre, comme à la fermeture de l'éditeur du Mac (1.7). Rend son nouvel identifiant. Jamais pour un assistant.",
                   proprietes: ["id": .texte("L'identifiant du document (« coffre:… »).")],
                   requis: ["id"], ecrit: true),
+        MCP.Outil("mdviewer_app_trash_document", "Mettre un document à la Corbeille",
+                  "Pour les appareils reliés : un document du coffre du Mac, ou un document analysé, mis à la Corbeille du Mac, d'où l'utilisateur peut le reprendre (1.7). Jamais effacé. Jamais pour un assistant.",
+                  proprietes: ["id": .texte("L'identifiant du document (« coffre:… » ou « analyse:… »).")],
+                  requis: ["id"], ecrit: true),
         MCP.Outil("mdviewer_app_set_entities_tag", "Garder le diagramme des entités",
                   "Pour les appareils reliés : la balise du diagramme des entités (`<!-- okia:entites -->`, 1.6), écrite sous le titre des entités du fichier du Mac. Jamais pour un assistant.",
                   proprietes: ["id": .texte("L'identifiant du document."),
@@ -97,7 +101,8 @@ enum OutilsAppareils {
     /// Les outils qui écrivent dans le coffre du Mac : refusés quand il est en lecture seule (1.7).
     static let ecrivent: Set<String> = ["mdviewer_app_set_annotations", "mdviewer_app_new_document",
                                          "mdviewer_app_save_template", "mdviewer_app_write_document",
-                                         "mdviewer_app_rename_by_title", "mdviewer_app_set_entities_tag"]
+                                         "mdviewer_app_rename_by_title", "mdviewer_app_set_entities_tag",
+                                         "mdviewer_app_trash_document"]
 
     static func executer(_ nom: String, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
         if ecrivent.contains(nom), OutilsMCPCoffre.lectureSeule {
@@ -136,6 +141,9 @@ enum OutilsAppareils {
         case "mdviewer_app_rename_by_title":
             guard let id = a["id"]?.texteOuNil else { return (MCP.erreurOutil("Paramètre « id » manquant."), nil) }
             return (await renommerSelonTitre(id), id)
+        case "mdviewer_app_trash_document":
+            guard let id = a["id"]?.texteOuNil else { return (MCP.erreurOutil("Paramètre « id » manquant."), nil) }
+            return (await mettreALaCorbeille(id), id)
         case "mdviewer_app_set_entities_tag":
             guard let id = a["id"]?.texteOuNil, let json = a["json"]?.texteOuNil else {
                 return (MCP.erreurOutil("Paramètres « id » et « json » requis."), nil)
@@ -537,6 +545,26 @@ enum OutilsAppareils {
         var reponse = r
         reponse["from"] = nil; reponse["to"] = nil
         return MCP.contenuAppareil(reponse)
+    }
+
+    /// Un document supprimé depuis un appareil relié (1.7, Patrick, 12/12/2026 : « depuis un client
+    /// on peut effacer un fichier sur un serveur : il ira dans la corbeille du serveur »). La
+    /// Corbeille du Mac, jamais un effacement ; puis la liste relue, que les appareils reprennent.
+    private static func mettreALaCorbeille(_ id: String) async -> Data {
+        guard let (url, racine) = await emplacement(id) else { return MCP.erreurOutil("Document inconnu.") }
+        let echec = await Task.detached(priority: .userInitiated) { () -> String? in
+            let acces = racine.startAccessingSecurityScopedResource()
+            defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+            do { try SuppressionDocument.mettreALaCorbeille(url); return nil } catch { return error.localizedDescription }
+        }.value
+        if let echec {
+            return MCP.erreurOutil("Le document n'a pas pu être mis à la Corbeille du Mac (\(echec)) : il est toujours là.")
+        }
+        RecentFilesStore.partage.retirer(url: url)
+        VaultStore.partage.refresh()
+        if id.hasPrefix("analyse:") { RechercheCoffre.partage.indexerSpotlight() }
+        await listeAJour(force: true)
+        return MCP.contenuAppareil(["trashed": true, "id": id])
     }
 
     /// La balise du diagramme des entités d'un appareil client (Patrick, 6/12/2026 : « il ne faudra

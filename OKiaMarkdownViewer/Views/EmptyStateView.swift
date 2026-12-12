@@ -78,7 +78,9 @@ struct EmptyStateView: View {
         /// Ce qui distingue deux documents du même nom : sa date (et, au coffre, son dossier).
         let precision: String
         let duCoffre: Bool
-        let action: () throws -> Void
+        /// 1.7 : sur un appareil relié, ce qui arrive au document (la Corbeille du Mac).
+        var message: String? = nil
+        let action: () async throws -> Void
         let id = UUID()
     }
 
@@ -150,13 +152,13 @@ struct EmptyStateView: View {
                             isPresented: Binding(get: { aSupprimer != nil }, set: { if !$0 { aSupprimer = nil } }),
                             titleVisibility: .visible, presenting: aSupprimer) { s in
             Button(tr("Supprimer"), role: .destructive) {
-                do { try s.action() } catch { erreurSuppression = error.localizedDescription }
+                Task { do { try await s.action() } catch { erreurSuppression = error.localizedDescription } }
             }
             Button(tr("Annuler"), role: .cancel) {}
         } message: { s in
-            Text(s.precision + "\n" + (s.duCoffre
+            Text(s.precision + "\n" + (s.message ?? (s.duCoffre
                  ? tr("Le rapport est retiré du coffre « %@ », sur tous vos appareils.", vault.folderName ?? "")
-                 : tr("Le document est retiré du dossier « Documents analysés », sur tous vos appareils.")))
+                 : tr("Le document est retiré du dossier « Documents analysés », sur tous vos appareils."))))
         }
         .alert(tr("Impossible de mettre le document dans le coffre."),
                isPresented: Binding(get: { erreurCoffre != nil }, set: { if !$0 { erreurCoffre = nil } })) {
@@ -233,7 +235,14 @@ struct EmptyStateView: View {
         // 1.6, appareil client : le coffre du Mac relié, à la place de celui de l'appareil — ni
         // dossier à choisir, ni lecture du disque (`CoffreDuMacSection`).
         if ModeCoffre.courant == .client {
-            CoffreDuMacSection()
+            // 1.7 : supprimer un document du Mac, qui va à la Corbeille du Mac (Patrick, 12/12/2026).
+            CoffreDuMacSection(supprimer: { f in
+                let mac = ClientMac.partage.lien?.nomMac ?? "Mac"
+                aSupprimer = Suppression(nom: f.titre, precision: dateComplete(f.date), duCoffre: true,
+                                         message: tr("Le document va à la Corbeille de « %@ », d’où vous pouvez le reprendre.", mac)) {
+                    try await ClientMac.partage.mettreALaCorbeille(f.id)
+                }
+            })
         } else {
             sectionsDuCoffre
         }

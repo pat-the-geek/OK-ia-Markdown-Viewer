@@ -609,7 +609,7 @@ struct ReaderView: View {
                 RevisionsView(url: url, journal: r.journal, actuel: document.text, dateFichier: r.date,
                               lectureSeule: !EditionDocument.modifiable(document)) { texte in
                     if let texte { store.document = MarkdownDocument(filename: document.filename, text: texte, sourceURL: url) }
-                    else { revisionsDoc = nil }
+                    else { revisionsDoc = (RevisionsDocument.Journal(revisions: []), r.date) }
                 }
             }
         }
@@ -1643,8 +1643,10 @@ struct ReaderView: View {
         guard let u = document.sourceURL, u.isFileURL else { return }
         let racine = VaultStore.partage.resolveFolder()
         let lu = await Task.detached(priority: .utility) { RevisionsFichier.lire(u, racine: racine) }.value
-        guard !Task.isCancelled, let j = lu.journal, !j.revisions.isEmpty else { return }
-        revisionsDoc = (j, lu.date)
+        // Toujours le bouton, même sans révision (Patrick, 12/12/2026 : « on doit toujours afficher
+        // révision ») : la liste vide dit ce qui s'y inscrira.
+        guard !Task.isCancelled else { return }
+        revisionsDoc = (lu.journal ?? RevisionsDocument.Journal(revisions: []), lu.date)
         #if DEBUG
         // Harnais : OKIA_REVISIONS ouvre les révisions du document (les badges des IA, 1.7).
         if ProcessInfo.processInfo.environment["OKIA_REVISIONS"] != nil { afficheRevisions = true }

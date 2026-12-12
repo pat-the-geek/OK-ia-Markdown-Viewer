@@ -21,4 +21,20 @@ enum SuppressionDocument {
         }
         if let e = erreurCoordination ?? erreur { throw e }
     }
+
+    /// 1.7 — À la Corbeille, jamais effacé : pour un document qu'un appareil relié supprime du coffre
+    /// du Mac (Patrick, 12/12/2026 : « il ira dans la corbeille du serveur »). Sans Corbeille (hors
+    /// du Mac), rien ne se fait.
+    nonisolated static func mettreALaCorbeille(_ url: URL) throws {
+        var erreurCoordination: NSError?
+        var erreur: Error?
+        NSFileCoordinator().coordinate(writingItemAt: url, options: .forDeleting, error: &erreurCoordination) { u in
+            #if targetEnvironment(macCatalyst)
+            do { try FileManager.default.trashItem(at: u, resultingItemURL: nil) } catch { erreur = error }
+            #else
+            erreur = CocoaError(.featureUnsupported)
+            #endif
+        }
+        if let e = erreurCoordination ?? erreur { throw e }
+    }
 }

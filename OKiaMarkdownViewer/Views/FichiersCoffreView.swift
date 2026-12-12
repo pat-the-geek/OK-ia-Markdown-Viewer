@@ -103,10 +103,17 @@ struct FichiersCoffreView: View {
                                                   : tr("Supprimer %d documents ?", aSupprimer.count),
                             isPresented: Binding(get: { !aSupprimer.isEmpty }, set: { if !$0 { aSupprimer = [] } }),
                             titleVisibility: .visible) {
-            Button(tr("Supprimer"), role: .destructive) { supprimer(aSupprimer) }
+            Button(tr("Supprimer"), role: .destructive) {
+                let liste = aSupprimer
+                Task { await supprimer(liste) }
+            }
             Button(tr("Annuler"), role: .cancel) {}
         } message: {
-            Text(tr("Les fichiers sont retirés du coffre, sur tous vos appareils. Sur Mac, ils vont à la corbeille."))
+            if ModeCoffre.courant == .client {
+                Text(tr("Les fichiers vont à la Corbeille de « %@ », d’où vous pouvez les reprendre.", client.lien?.nomMac ?? "Mac"))
+            } else {
+                Text(tr("Les fichiers sont retirés du coffre, sur tous vos appareils. Sur Mac, ils vont à la corbeille."))
+            }
         }
         .alert(tr("Suppression impossible"), isPresented: Binding(get: { echecSuppression != nil },
                                                                   set: { if !$0 { echecSuppression = nil } })) {
@@ -121,8 +128,11 @@ struct FichiersCoffreView: View {
         let urls: [URL]
     }
 
-    /// Supprimer n'est possible que sur le coffre de l'appareil : un appareil relié lit celui du Mac.
-    private var peutSupprimer: Bool { ModeCoffre.courant != .client }
+    /// 1.7 : un appareil relié supprime aussi, vers la Corbeille du Mac (Patrick, 12/12/2026) —
+    /// sauf si le Mac garde son coffre en lecture seule.
+    private var peutSupprimer: Bool {
+        ModeCoffre.courant != .client || (client.lien != nil && !UserDefaults.standard.bool(forKey: ClientMac.cleMacLectureSeule))
+    }
 
     // MARK: - Les deux mises en page
 
@@ -537,13 +547,15 @@ struct FichiersCoffreView: View {
     }
 
     /// Les rapports du coffre par le coffre (il relit sa liste) ; les documents analysés par leur
-    /// fichier. Sur Mac, à la corbeille.
-    private func supprimer(_ liste: [FichierCoffre]) {
+    /// fichier. Sur Mac, à la corbeille. Sur un appareil relié, à la Corbeille du Mac (1.7).
+    private func supprimer(_ liste: [FichierCoffre]) async {
         var echecs: [String] = []
         var analyses = false
         for f in liste {
             do {
-                if f.id.hasPrefix("analyse:") {
+                if ModeCoffre.courant == .client {
+                    try await client.mettreALaCorbeille(f.id)
+                } else if f.id.hasPrefix("analyse:") {
                     guard let url = RechercheCoffre.urlAnalyse(f.id) else { echecs.append(f.titre); continue }
                     RecentFilesStore.partage.retirer(url: url)
                     try SuppressionDocument.supprimer(url)
@@ -557,7 +569,8 @@ struct FichiersCoffreView: View {
                 coches.remove(f.id)
                 if choisi == f.id { choisi = nil }
             } catch {
-                echecs.append(f.titre)
+                // Sur un appareil relié, la raison compte (le Mac injoignable, en lecture seule…).
+                echecs.append(ModeCoffre.courant == .client ? f.titre + " (" + error.localizedDescription + ")" : f.titre)
             }
         }
         if analyses { RechercheCoffre.partage.indexerSpotlight() }

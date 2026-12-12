@@ -10,6 +10,8 @@ struct CoffreDuMacSection: View {
     @ObservedObject private var lectures = LecturesCoffre.partage
     @EnvironmentObject private var store: DocumentStore
     @Environment(\.accueilEnGrille) private var enGrille
+    /// 1.7 : supprimer un document, vers la Corbeille du Mac ; la confirmation est sur l'accueil.
+    var supprimer: ((RechercheCoffre.Fiche) -> Void)? = nil
     /// Les plus récents ; les autres se trouvent par la recherche.
     private let plafond = 30
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
@@ -97,7 +99,14 @@ struct CoffreDuMacSection: View {
         CarteDocument(nom: f.titre, mention: DecoupageParDate.mention(pour: f.date), apercuID: f.id,
                       nonLu: lectures.nonLu(f.id, modifie: f.modifie),
                       action: { store.ouvrirTrouve(f.id) }) {
-            EmptyView()
+            boutonSupprimer(f)
+        }
+    }
+
+    /// Pas de Supprimer quand le Mac garde son coffre en lecture seule.
+    @ViewBuilder private func boutonSupprimer(_ f: RechercheCoffre.Fiche) -> some View {
+        if let supprimer, !UserDefaults.standard.bool(forKey: ClientMac.cleMacLectureSeule) {
+            Button(role: .destructive) { supprimer(f) } label: { Label(tr("Supprimer"), systemImage: "trash") }
         }
     }
 
@@ -113,6 +122,8 @@ struct CoffreDuMacSection: View {
             }
         }
         .tint(.primary)
+        .swipeActions(edge: .trailing) { boutonSupprimer(f) }
+        .contextMenu { boutonSupprimer(f) }
     }
 }
 

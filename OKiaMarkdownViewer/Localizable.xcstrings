@@ -139334,6 +139334,570 @@
           }
         }
       }
+    },
+    "Le Mac n'a pas mis le document à la Corbeille.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The Mac didn't move the document to the Trash."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Mac hat das Dokument nicht in den Papierkorb gelegt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Mac no ha movido el documento a la Papelera."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il Mac non ha spostato il documento nel Cestino."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De Mac heeft het document niet naar de prullenmand verplaatst."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Mac não moveu o documento para o Lixo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac は書類をゴミ箱に入れませんでした。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac이 문서를 휴지통으로 옮기지 않았습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac 未将文稿移到废纸篓。"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac не переместил документ в Корзину."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac не перемістив документ у Кошик."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac belgeyi Çöp Sepeti'ne taşımadı."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy Mac chưa chuyển tài liệu vào Thùng rác."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mac ने दस्तावेज़ को ट्रैश में नहीं डाला।"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Mac n'a pas mis le document à la Corbeille."
+          }
+        }
+      }
+    },
+    "Les fichiers vont à la Corbeille de « %@ », d’où vous pouvez les reprendre.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The files go to the Trash on “%@”, where you can get them back."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Dateien kommen in den Papierkorb von „%@“, aus dem Sie sie zurückholen können."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Los archivos van a la Papelera de «%@», de donde puede recuperarlos."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "I file vanno nel Cestino di «%@», da cui puoi recuperarli."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De bestanden gaan naar de prullenmand van ‘%@’, waar je ze kunt terughalen."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Os arquivos vão para o Lixo de “%@”, de onde você pode recuperá-los."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ファイルは「%@」のゴミ箱に入り、そこから戻せます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "파일은 ‘%@’의 휴지통으로 이동하며, 거기서 되살릴 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文件会移到“%@”的废纸篓，可从那里取回。"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файлы попадут в Корзину «%@», откуда их можно вернуть."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Файли потраплять у Кошик «%@», звідки їх можна повернути."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dosyalar “%@” Çöp Sepeti'ne gider; oradan geri alabilirsiniz."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Các tệp được chuyển vào Thùng rác của “%@”, bạn có thể lấy lại từ đó."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "फ़ाइलें “%@” के ट्रैश में जाती हैं, जहाँ से आप उन्हें वापस ला सकते हैं।"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Les fichiers vont à la Corbeille de « %@ », d’où vous pouvez les reprendre."
+          }
+        }
+      }
+    },
+    "Le document va à la Corbeille de « %@ », d’où vous pouvez le reprendre.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The document goes to the Trash on “%@”, where you can get it back."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Das Dokument kommt in den Papierkorb von „%@“, aus dem Sie es zurückholen können."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El documento va a la Papelera de «%@», de donde puede recuperarlo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il documento va nel Cestino di «%@», da cui puoi recuperarlo."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Het document gaat naar de prullenmand van ‘%@’, waar je het kunt terughalen."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O documento vai para o Lixo de “%@”, de onde você pode recuperá-lo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書類は「%@」のゴミ箱に入り、そこから戻せます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문서는 ‘%@’의 휴지통으로 이동하며, 거기서 되살릴 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文稿会移到“%@”的废纸篓，可从那里取回。"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Документ попадёт в Корзину «%@», откуда его можно вернуть."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Документ потрапить у Кошик «%@», звідки його можна повернути."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belge “%@” Çöp Sepeti'ne gider; oradan geri alabilirsiniz."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài liệu được chuyển vào Thùng rác của “%@”, bạn có thể lấy lại từ đó."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दस्तावेज़ “%@” के ट्रैश में जाता है, जहाँ से आप उसे वापस ला सकते हैं।"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le document va à la Corbeille de « %@ », d’où vous pouvez le reprendre."
+          }
+        }
+      }
+    },
+    "Document mis à la Corbeille": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Document moved to the Trash"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dokument in den Papierkorb gelegt"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documento movido a la Papelera"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documento spostato nel Cestino"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Document naar prullenmand verplaatst"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Documento movido para o Lixo"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書類をゴミ箱に入れました"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "문서를 휴지통으로 이동함"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "文稿已移到废纸篓"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Документ перемещён в Корзину"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Документ переміщено в Кошик"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Belge Çöp Sepeti'ne taşındı"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã chuyển tài liệu vào Thùng rác"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "दस्तावेज़ ट्रैश में डाला गया"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Document mis à la Corbeille"
+          }
+        }
+      }
+    },
+    "Aucune révision pour l’instant": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "No revisions yet"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Noch keine Revisionen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aún no hay revisiones"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nessuna revisione per ora"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nog geen revisies"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nenhuma revisão por enquanto"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まだリビジョンはありません"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "아직 수정 내역이 없습니다"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "暂无修订"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Пока нет правок"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Поки немає правок"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Henüz revizyon yok"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chưa có bản sửa đổi nào"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अभी कोई संशोधन नहीं"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aucune révision pour l’instant"
+          }
+        }
+      }
+    },
+    "Chaque écriture dans md Viewer, la vôtre, celle d’Apple Intelligence ou d’un assistant, s’inscrira ici avec son auteur, et pourra être annulée à part.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Every edit made in md Viewer, whether yours, Apple Intelligence’s or an assistant’s, will be listed here with its author, and can be undone on its own."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Jede Änderung in md Viewer – Ihre, die von Apple Intelligence oder die eines Assistenten – erscheint hier mit ihrem Urheber und lässt sich einzeln rückgängig machen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada cambio en md Viewer, suyo, de Apple Intelligence o de un asistente, aparecerá aquí con su autor y podrá deshacerse por separado."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ogni modifica in md Viewer, tua, di Apple Intelligence o di un assistente, comparirà qui con il suo autore e si potrà annullare singolarmente."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elke wijziging in md Viewer, van jou, van Apple Intelligence of van een assistent, verschijnt hier met de auteur en kan los worden ongedaan gemaakt."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cada alteração no md Viewer, sua, da Apple Intelligence ou de um assistente, aparecerá aqui com o autor e poderá ser desfeita separadamente."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer での書き込みは、あなた、Apple Intelligence、アシスタントのいずれによるものも、作成者とともにここに記録され、個別に取り消せます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer에서의 모든 수정은 사용자, Apple Intelligence, 어시스턴트 중 누가 했든 작성자와 함께 여기에 기록되며, 하나씩 취소할 수 있습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在 md Viewer 中的每次写入，无论来自你、Apple Intelligence 还是助手，都会连同作者记录在这里，并可单独撤销。"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Каждая правка в md Viewer — ваша, Apple Intelligence или ассистента — появится здесь с указанием автора, и её можно будет отменить отдельно."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кожна правка в md Viewer — ваша, Apple Intelligence чи асистента — з’явиться тут із зазначенням автора, і її можна буде скасувати окремо."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer'daki her düzenleme, sizin, Apple Intelligence'ın ya da bir asistanın olsun, yazarıyla birlikte burada görünecek ve tek başına geri alınabilecek."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mỗi lần ghi trong md Viewer, của bạn, của Apple Intelligence hay của một trợ lý, sẽ được ghi lại tại đây cùng tác giả và có thể hoàn tác riêng."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer में हर बदलाव — आपका, Apple Intelligence का या किसी सहायक का — यहाँ उसके लेखक के साथ दर्ज होगा, और उसे अलग से पूर्ववत किया जा सकेगा।"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chaque écriture dans md Viewer, la vôtre, celle d’Apple Intelligence ou d’un assistant, s’inscrira ici avec son auteur, et pourra être annulée à part."
+          }
+        }
+      }
     }
   }
 }
