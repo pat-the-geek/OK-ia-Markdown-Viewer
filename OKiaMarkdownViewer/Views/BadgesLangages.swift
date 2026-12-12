@@ -9,7 +9,9 @@ import SwiftUI
 /// ``` ; `coloration.js` la reconnaît pour colorer le bloc.
 enum LangageCode: String, CaseIterable, Identifiable {
     case texte, swift, python, javascript, typescript, json, shell, sql, html, css, markdown, yaml,
-         toml, xml, java, kotlin, c, cpp, csharp, go, rust, php, ruby, diff, dockerfile, math
+         toml, xml, java, kotlin, c, cpp, csharp, go, rust, php, ruby, diff, dockerfile, math,
+         // Pour rire (Patrick, 12/12/2026 : « la langue de Star Trek ou la langue des IA : neuralese »).
+         klingon, neuralese
 
     var id: String { rawValue }
 
@@ -50,6 +52,8 @@ enum LangageCode: String, CaseIterable, Identifiable {
         case .diff: "Diff"
         case .dockerfile: "Dockerfile"
         case .math: tr("Formule")
+        case .klingon: "Klingon"
+        case .neuralese: "Neuralese"
         }
     }
 
@@ -84,6 +88,8 @@ enum LangageCode: String, CaseIterable, Identifiable {
         case .diff: "plus.forwardslash.minus"
         case .dockerfile: "shippingbox.fill"
         case .math: "function"
+        case .klingon: "bolt.shield.fill"
+        case .neuralese: "point.3.connected.trianglepath.dotted"
         }
     }
 
@@ -116,6 +122,8 @@ enum LangageCode: String, CaseIterable, Identifiable {
         case .diff: "DIFF"
         case .dockerfile: "DOCKER"
         case .math: "MATH"
+        case .klingon: "TLH"
+        case .neuralese: "LATENT"
         }
     }
 
@@ -148,6 +156,8 @@ enum LangageCode: String, CaseIterable, Identifiable {
         case .diff: [Color(hexLangage: 0x2DA44E), Color(hexLangage: 0xCF222E)]
         case .dockerfile: [Color(hexLangage: 0x2496ED), Color(hexLangage: 0x1D63ED)]
         case .math: [Color(hexLangage: 0x5E5CE6), Color(hexLangage: 0x3634A3)]
+        case .klingon: [Color(hexLangage: 0xC62828), Color(hexLangage: 0x2A0606)]
+        case .neuralese: [Color(hexLangage: 0x00D4FF), Color(hexLangage: 0x7C3AED)]
         }
     }
 
@@ -170,6 +180,7 @@ enum LangageCode: String, CaseIterable, Identifiable {
             "jsonc": .json, "json5": .json, "docker": .dockerfile, "patch": .diff, "postgresql": .sql,
             "mysql": .sql, "sqlite": .sql, "scss": .css, "less": .css, "text": .texte, "txt": .texte,
             "plaintext": .texte, "latex": .math, "katex": .math,
+            "tlh": .klingon, "tlhingan": .klingon, "neural": .neuralese, "latent": .neuralese,
         ]
         if let l = alias[e] { return l }
         return allCases.first { $0.etiquette == e || $0.rawValue == e }
@@ -238,12 +249,16 @@ struct ChoixLangageView: View {
         recentsBruts.split(separator: ",").compactMap { LangageCode(rawValue: String($0)) }
     }
 
+    /// Pour rire : la langue des Klingons et celle des IA, à part, en bas de la grille.
+    static let pourRire: [LangageCode] = [.klingon, .neuralese]
+
     private var tous: [LangageCode] {
-        let autres = LangageCode.allCases.filter { !LangageCode.courants.contains($0) }.sorted { $0.nom < $1.nom }
+        let autres = LangageCode.allCases.filter { !LangageCode.courants.contains($0) && !Self.pourRire.contains($0) }
+            .sorted { $0.nom < $1.nom }
         let liste = LangageCode.courants + autres
         let q = recherche.trimmingCharacters(in: .whitespaces).lowercased()
         guard !q.isEmpty else { return liste }
-        return liste.filter { $0.nom.lowercased().contains(q) || $0.etiquette.contains(q) }
+        return (liste + Self.pourRire).filter { $0.nom.lowercased().contains(q) || $0.etiquette.contains(q) }
     }
 
     private let grille = [GridItem(.adaptive(minimum: 92), spacing: 12)]
@@ -256,6 +271,7 @@ struct ChoixLangageView: View {
                         section(tr("Récents"), recents)
                     }
                     section(recherche.isEmpty ? tr("Tous les langages") : tr("Résultats"), tous)
+                    if recherche.isEmpty { section(tr("Pour s’amuser"), Self.pourRire) }
                 }
                 .padding()
             }

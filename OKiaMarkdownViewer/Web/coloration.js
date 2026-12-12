@@ -84,6 +84,19 @@
           ['a', '[\\w-]+(?=\\s*:[^:{;]*[;}\\n])'], ['n', '#[\\da-fA-F]{3,8}\\b|-?\\d*\\.?\\d+(?:%|[a-zA-Z]+)?'],
           ['m', '[.#][A-Za-z_][\\w-]*'], ['k', '!important']],
     diff: [['+', '^\\+[^\\n]*'], ['-', '^-[^\\n]*'], ['p', '^@@[^\\n]*|^(?:diff|index|---|\\+\\+\\+) [^\\n]*']],
+    // Pour rire (Patrick, 12/12/2026). Le klingon : ses mots courants, ses verbes à l'impératif
+    // (« yI… »), ses nombres (wa', cha', wej…), HIja' et ghobe' (oui, non) et pagh (rien).
+    klingon: [['c', '//[^\\n]*|(?:^|(?<=\\s))#[^\\n]*'], ['s', CHAINE_DOUBLE],
+              ['l', "(?<![\\w'])(?:HIja'|HISlaH|ghobe'|pagh)(?![\\w'])"],
+              ['n', "(?<![\\w'])(?:wa'|cha'|wej|loS|vagh|jav|Soch|chorgh|Hut)(?:maH|vatlh|SaD|SanID)?(?![\\w'])|\\b\\d+\\b"],
+              ['f', "(?<![\\w'])yI[A-Za-z']+"],
+              ['k', "(?<![\\w'])(?:Qapla'|nuqneH|batlh|Heghlu'meH|QaQ|jajvam|tlhIngan|Hol|jIyaj|qatlho'|majQa'|Qo'|nuqDaq|'oH|naDev|DaH|vaj|'ach|'ej|ghap|chugh|reH|Hegh|yIn|Suvwi'|veS|may'|SuvmeH|bIghHa'|ghIj|Daj|Qagh)(?![\\w'])"],
+              ['t', "(?<![\\w'])[A-Z][A-Za-z']*(?![\\w'])"]],
+    // Le neuralese, la langue (imaginée) des IA entre elles : jetons spéciaux, vecteurs, opérateurs.
+    neuralese: [['c', '//[^\\n]*|(?:^|(?<=\\s))#[^\\n]*'], ['p', '<\\|[^|\\n]*\\|>|\\[(?:CLS|SEP|MASK|PAD|UNK|BOS|EOS|THINK)\\]'],
+                ['s', CHAINE_DOUBLE], ['a', '\\b[A-Za-z_][\\w.]*(?=\\s*[:=])'],
+                ['k', '(?i)' + mots('attention softmax embed embedding token tokens logits latent vector tensor layer head heads weights bias gradient loss prompt context temperature sample decode encode think thought reasoning hallucinate align reward entropy')],
+                ['n', '-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?'], ['m', '[⟨⟩∇∑∂λθ⊗⊕→←⇒≈∞]']],
     dockerfile: [['c', COMMENTAIRE_DIESE], ['k', '(?i)^[ \\t]*(?:FROM|RUN|CMD|LABEL|EXPOSE|ENV|ADD|COPY|ENTRYPOINT|VOLUME|USER|WORKDIR|ARG|ONBUILD|STOPSIGNAL|HEALTHCHECK|SHELL|AS)\\b'],
                  ['s', CHAINE_DOUBLE], ['s', CHAINE_SIMPLE], ['v', '\\$\\{[^}\\n]*\\}|\\$[A-Za-z_]\\w*']],
   };
@@ -100,7 +113,8 @@
     json: 'json', jsonc: 'json', json5: 'json', yaml: 'yaml', yml: 'yaml', toml: 'toml', ini: 'toml',
     cfg: 'toml', conf: 'toml', html: 'html', htm: 'html', xml: 'html', svg: 'html', xhtml: 'html',
     plist: 'html', vue: 'html', css: 'css', scss: 'css', less: 'css', sass: 'css', diff: 'diff',
-    patch: 'diff', dockerfile: 'dockerfile', docker: 'dockerfile'
+    patch: 'diff', dockerfile: 'dockerfile', docker: 'dockerfile',
+    klingon: 'klingon', tlh: 'klingon', tlhingan: 'klingon', neuralese: 'neuralese', neural: 'neuralese', latent: 'neuralese'
   };
 
   var compilees = {};
@@ -204,7 +218,8 @@
     csharp: ['C#', 'C#', '#A661C2', '#68217A'], go: ['Go', 'GO', '#29BEB0', '#0089AB'],
     rust: ['Rust', 'RS', '#DE5833', '#8E2F1E'], php: ['PHP', 'PHP', '#8892BF', '#4F5B93'],
     ruby: ['Ruby', 'RB', '#E0393E', '#9B1B16'], diff: ['Diff', '±', '#2DA44E', '#CF222E'],
-    dockerfile: ['Dockerfile', 'DK', '#2496ED', '#1D63ED']
+    dockerfile: ['Dockerfile', 'DK', '#2496ED', '#1D63ED'],
+    klingon: ['Klingon', 'TLH', '#C62828', '#2A0606'], neuralese: ['Neuralese', 'NRL', '#00D4FF', '#7C3AED']
   };
   var NOMS = {
     sh: 'shell', zsh: 'shell', bash: 'shell', console: 'shell', js: 'javascript', jsx: 'javascript',
@@ -212,7 +227,8 @@
     rs: 'rust', kt: 'kotlin', kts: 'kotlin', golang: 'go', cs: 'csharp', 'c#': 'csharp', 'c++': 'cpp',
     cc: 'cpp', hpp: 'cpp', h: 'c', yml: 'yaml', md: 'markdown', htm: 'html', xhtml: 'html', svg: 'xml',
     plist: 'xml', jsonc: 'json', json5: 'json', docker: 'dockerfile', patch: 'diff', postgresql: 'sql',
-    mysql: 'sql', sqlite: 'sql', scss: 'css', less: 'css', text: 'texte', txt: 'texte', plaintext: 'texte'
+    mysql: 'sql', sqlite: 'sql', scss: 'css', less: 'css', text: 'texte', txt: 'texte', plaintext: 'texte',
+    tlh: 'klingon', tlhingan: 'klingon', neural: 'neuralese', latent: 'neuralese'
   };
   var LIBELLE_LANGAGE = { fr: 'Langage', en: 'Language', de: 'Sprache', es: 'Lenguaje', it: 'Linguaggio',
     nl: 'Taal', 'pt-BR': 'Linguagem', ja: '言語', ko: '언어', 'zh-Hans': '语言', ru: 'Язык', uk: 'Мова',
