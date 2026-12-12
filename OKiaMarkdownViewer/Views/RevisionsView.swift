@@ -157,7 +157,7 @@ struct RevisionsView: View {
                                     Text(RevisionsView.heure(dateFichier, jour: true)).font(.caption).foregroundStyle(.secondary)
                                 }
                             }
-                        } icon: { Image(systemName: "doc.badge.ellipsis") }
+                        } icon: { BadgeIA(famille: .externe, taille: 26) }
                     } footer: {
                         Text(tr("Le texte a changé depuis la dernière révision, dans un autre logiciel. Ce sera noté à la prochaine écriture de md Viewer."))
                     }

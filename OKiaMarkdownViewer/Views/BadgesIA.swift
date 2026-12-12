@@ -99,26 +99,27 @@ enum FamilleIA: String, CaseIterable, Identifiable {
     }
 }
 
-/// Le badge d'une famille d'IA : un carré arrondi en dégradé, son symbole en blanc.
+/// Le badge d'une famille d'IA : un carré arrondi en dégradé, en relief comme ceux des langages
+/// (`BadgeLangage` : reflet, liseré, ombre de sa couleur), son symbole en blanc.
 struct BadgeIA: View {
     let famille: FamilleIA
     var taille: CGFloat = 28
 
     var body: some View {
-        RoundedRectangle(cornerRadius: taille * 0.28, style: .continuous)
-            .fill(LinearGradient(colors: famille.couleurs, startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay {
-                Image(systemName: famille.symbole)
-                    .font(.system(size: taille * 0.5, weight: .semibold))
-                    .foregroundStyle(.white)
-                    .symbolRenderingMode(.monochrome)
-            }
-            .overlay {
-                RoundedRectangle(cornerRadius: taille * 0.28, style: .continuous)
-                    .strokeBorder(.white.opacity(0.18), lineWidth: 0.5)
-            }
-            .frame(width: taille, height: taille)
-            .accessibilityHidden(true)
+        let forme = RoundedRectangle(cornerRadius: taille * 0.27, style: .continuous)
+        ZStack {
+            forme.fill(LinearGradient(colors: famille.couleurs, startPoint: .topLeading, endPoint: .bottomTrailing))
+            forme.fill(LinearGradient(colors: [.white.opacity(0.30), .white.opacity(0)], startPoint: .top, endPoint: .center))
+            Image(systemName: famille.symbole)
+                .font(.system(size: taille * 0.5, weight: .semibold))
+                .foregroundStyle(.white)
+                .symbolRenderingMode(.monochrome)
+                .shadow(color: .black.opacity(0.22), radius: taille * 0.03, y: taille * 0.02)
+            forme.strokeBorder(.white.opacity(0.25), lineWidth: max(0.5, taille * 0.02))
+        }
+        .frame(width: taille, height: taille)
+        .shadow(color: (famille.couleurs.last ?? .black).opacity(0.30), radius: taille * 0.08, y: taille * 0.05)
+        .accessibilityHidden(true)
     }
 }
 

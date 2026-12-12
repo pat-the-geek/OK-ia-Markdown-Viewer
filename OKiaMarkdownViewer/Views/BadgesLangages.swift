@@ -53,42 +53,69 @@ enum LangageCode: String, CaseIterable, Identifiable {
         }
     }
 
-    /// Un symbole quand il en existe un juste ; sinon un sigle (`sigle`).
-    var symbole: String? {
+    /// Ce que fait le langage, en image (Patrick, 12/12/2026 : « ça doit être beau et parlant ») :
+    /// une base pour SQL, un pinceau pour CSS, un conteneur pour Docker, le lièvre de Go, la gemme
+    /// de Ruby, la tasse de Java.
+    var symbole: String {
         switch self {
-        case .texte: "doc.plaintext"
+        case .texte: "doc.plaintext.fill"
         case .swift: "swift"
+        case .python: "lizard.fill"
+        case .javascript: "cursorarrow.click.2"
+        case .typescript: "checkmark.shield.fill"
+        case .json: "curlybraces"
+        case .shell: "terminal.fill"
+        case .sql: "cylinder.split.1x2.fill"
+        case .html: "chevron.left.slash.chevron.right"
+        case .css: "paintbrush.pointed.fill"
+        case .markdown: "textformat"
+        case .yaml: "list.bullet.indent"
+        case .toml: "slider.horizontal.3"
+        case .xml: "chevron.left.forwardslash.chevron.right"
         case .java: "cup.and.saucer.fill"
+        case .kotlin: "smartphone"
+        case .c: "cpu.fill"
+        case .cpp: "memorychip.fill"
+        case .csharp: "number"
+        case .go: "hare.fill"
+        case .rust: "gearshape.2.fill"
+        case .php: "server.rack"
         case .ruby: "diamond.fill"
         case .diff: "plus.forwardslash.minus"
         case .dockerfile: "shippingbox.fill"
-        case .sql: "cylinder.split.1x2.fill"
-        case .shell: "terminal.fill"
         case .math: "function"
-        default: nil
         }
     }
 
+    /// Le sigle sous le symbole, comme une extension de fichier.
     var sigle: String {
         switch self {
-        case .python: "Py"
+        case .texte: "TXT"
+        case .swift: "SWIFT"
+        case .python: "PY"
         case .javascript: "JS"
         case .typescript: "TS"
-        case .json: "{ }"
-        case .html: "</>"
-        case .css: "#"
-        case .markdown: "M↓"
-        case .yaml: "YML"
-        case .toml: "[ ]"
-        case .xml: "<x/>"
-        case .kotlin: "K"
+        case .json: "JSON"
+        case .shell: "SH"
+        case .sql: "SQL"
+        case .html: "HTML"
+        case .css: "CSS"
+        case .markdown: "MD"
+        case .yaml: "YAML"
+        case .toml: "TOML"
+        case .xml: "XML"
+        case .java: "JAVA"
+        case .kotlin: "KT"
         case .c: "C"
         case .cpp: "C++"
         case .csharp: "C#"
-        case .go: "Go"
-        case .rust: "Rs"
-        case .php: "php"
-        default: ""
+        case .go: "GO"
+        case .rust: "RS"
+        case .php: "PHP"
+        case .ruby: "RB"
+        case .diff: "DIFF"
+        case .dockerfile: "DOCKER"
+        case .math: "MATH"
         }
     }
 
@@ -139,30 +166,41 @@ enum LangageCode: String, CaseIterable, Identifiable {
     }
 }
 
-/// La petite illustration d'un langage.
+/// La petite illustration d'un langage : une tuile en relief (dégradé, reflet, liseré, ombre de sa
+/// couleur), le symbole de ce que fait le langage et, dès qu'il y a la place, son sigle.
 struct BadgeLangage: View {
     let langage: LangageCode
     var taille: CGFloat = 28
 
+    private var avecSigle: Bool { taille >= 36 }
+
     var body: some View {
-        RoundedRectangle(cornerRadius: taille * 0.24, style: .continuous)
-            .fill(LinearGradient(colors: langage.couleurs, startPoint: .topLeading, endPoint: .bottomTrailing))
-            .overlay {
-                if let s = langage.symbole {
-                    Image(systemName: s)
-                        .font(.system(size: taille * 0.48, weight: .semibold))
-                        .foregroundStyle(langage.encre)
-                } else {
+        let forme = RoundedRectangle(cornerRadius: taille * 0.25, style: .continuous)
+        ZStack {
+            forme.fill(LinearGradient(colors: langage.couleurs, startPoint: .topLeading, endPoint: .bottomTrailing))
+            // Le reflet du haut, qui donne le relief.
+            forme.fill(LinearGradient(colors: [.white.opacity(0.30), .white.opacity(0)], startPoint: .top, endPoint: .center))
+            VStack(spacing: taille * 0.04) {
+                Image(systemName: langage.symbole)
+                    .font(.system(size: taille * (avecSigle ? 0.40 : 0.50), weight: .semibold))
+                    .foregroundStyle(langage.encre)
+                    .shadow(color: .black.opacity(0.22), radius: taille * 0.03, y: taille * 0.02)
+                if avecSigle {
                     Text(langage.sigle)
-                        .font(.system(size: taille * (langage.sigle.count > 2 ? 0.30 : 0.40), weight: .heavy, design: .rounded))
-                        .foregroundStyle(langage.encre)
-                        .minimumScaleFactor(0.5)
+                        .font(.system(size: taille * 0.16, weight: .heavy, design: .rounded))
+                        .tracking(taille * 0.008)
+                        .foregroundStyle(langage.encre.opacity(0.9))
                         .lineLimit(1)
+                        .minimumScaleFactor(0.6)
                         .padding(.horizontal, taille * 0.08)
                 }
             }
-            .frame(width: taille, height: taille)
-            .accessibilityHidden(true)
+            .offset(y: avecSigle ? taille * 0.02 : 0)
+            forme.strokeBorder(.white.opacity(0.25), lineWidth: max(0.5, taille * 0.02))
+        }
+        .frame(width: taille, height: taille)
+        .shadow(color: (langage.couleurs.last ?? .black).opacity(0.35), radius: taille * 0.08, y: taille * 0.05)
+        .accessibilityHidden(true)
     }
 }
 
@@ -194,7 +232,7 @@ struct ChoixLangageView: View {
         return liste.filter { $0.nom.lowercased().contains(q) || $0.etiquette.contains(q) }
     }
 
-    private let grille = [GridItem(.adaptive(minimum: 86), spacing: 12)]
+    private let grille = [GridItem(.adaptive(minimum: 92), spacing: 12)]
 
     var body: some View {
         NavigationStack {
@@ -219,7 +257,7 @@ struct ChoixLangageView: View {
     private func section(_ titre: String, _ liste: [LangageCode]) -> some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(titre).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
-            LazyVGrid(columns: grille, spacing: 14) {
+            LazyVGrid(columns: grille, spacing: 16) {
                 ForEach(liste) { l in
                     Button {
                         Self.retenir(l)
@@ -227,7 +265,7 @@ struct ChoixLangageView: View {
                         fermer()
                     } label: {
                         VStack(spacing: 6) {
-                            BadgeLangage(langage: l, taille: 46)
+                            BadgeLangage(langage: l, taille: 56)
                             Text(l.nom).font(.caption).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
                         }
                         .frame(maxWidth: .infinity)
