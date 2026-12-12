@@ -62,6 +62,8 @@ struct EditeurDocumentView: View {
     @State private var ecrireIAVoix = false
     /// Le Markdown rédigé, inséré à la fermeture de la feuille.
     @State private var aInserer: String?
+    /// 1.7 : le texte à insérer a-t-il été rédigé par Private Cloud Compute ? (les révisions)
+    @State private var aInsererPCC = false
     /// 1.7 (1 quinquies) : la phrase dite à exécuter une fois la feuille fermée.
     @State private var commandeDite: String?
     /// La liste des entités du document à insérer (option Analytic), et l'option qui manque.
@@ -317,6 +319,15 @@ struct EditeurDocumentView: View {
             if ProcessInfo.processInfo.environment["OKIA_ECRIRE_IA"] != nil {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { ecrireIAVoix = false; ecrireIA = true }
             }
+            // Harnais (1.7, révisions) : OKIA_INSERTION_IA=<markdown> l'insère comme le ferait Apple
+            // Intelligence, par `ecritureIA` — le simulateur n'a pas le modèle. « pcc: » en tête : par PCC.
+            if let md = ProcessInfo.processInfo.environment["OKIA_INSERTION_IA"], !md.isEmpty {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    let pcc = md.hasPrefix("pcc:")
+                    let texteIA = pcc ? String(md.dropFirst(4)) : md
+                    Task { await session.ecritureIA(pcc: pcc, geste: .ajout) { texte.insererMarkdown(texteIA) } }
+                }
+            }
             // Harnais : OKIA_RETOUCHE=<passage>|<retouche> sélectionne le passage et le retouche.
             // Aussi <passage>|consigne (le curseur sur le passage, puis la consigne) et <passage>|relire.
             if let h = ProcessInfo.processInfo.environment["OKIA_RETOUCHE"]?.components(separatedBy: "|"), h.count == 2 {
@@ -356,11 +367,12 @@ struct EditeurDocumentView: View {
             #endif
             // Siri insère dans l'éditeur ouvert (`InsererDansDocumentIntent`).
             EditeurActif.controleur = texte
+            EditeurActif.session = session
             EditeurActif.nom = session.nom
             EditeurActif.url = session.url
         }
         .onDisappear {
-            if EditeurActif.controleur === texte { EditeurActif.controleur = nil; EditeurActif.nom = ""; EditeurActif.url = nil }
+            if EditeurActif.controleur === texte { EditeurActif.controleur = nil; EditeurActif.session = nil; EditeurActif.nom = ""; EditeurActif.url = nil }
         }
         .onChange(of: readerTheme) { _, v in web.setTheme(v) }
         // Jour ou nuit : la page change de fond d'elle-même, mais une carte choisit son fond (clair ou
@@ -548,27 +560,48 @@ struct EditeurDocumentView: View {
         // Inséré une fois la feuille fermée : tant que son champ a le clavier, ses tirets
         // « intelligents » s'appliquent au texte inséré (« | --- | » devenait « | — | »).
         .sheet(isPresented: $ecrireIA, onDismiss: {
-            if let md = aInserer { aInserer = nil; texte.insererMarkdown(md) }
+            if let md = aInserer {
+                aInserer = nil
+                let pcc = aInsererPCC
+                Task { await session.ecritureIA(pcc: pcc, geste: .ajout) { texte.insererMarkdown(md) } }
+            }
             if let c = commandeDite { commandeDite = nil; executerCommande(c) }
         }) {
             EcrireIAView(contexte: { (session.nom) + "\n\n" + texte.passageDuCurseur() },
                          document: session.url, aLaVoix: ecrireIAVoix,
                          aSelection: texte.selection() != nil, diaporama: estDiaporama,
-                         commande: { commandeDite = $0 }) { md in
+                         commande: { commandeDite = $0 }) { md, pcc in
                 aInserer = md
+                aInsererPCC = pcc
             }
         }
         .sheet(item: $aDecrire) { img in
             DescriptionImageView(image: img, charger: { await octets(img.adresse) }) { libelle, description in
-                texte.remplacerLibelle(img, par: libelle)
-                if let description { texte.ajouterDescription(img, description) }
+                Task {
+                    await session.ecritureIA(pcc: false, geste: .retouche) {
+                        texte.remplacerLibelle(img, par: libelle)
+                        if let description { texte.ajouterDescription(img, description) }
+                    }
+                }
             }
         }
         .modifier(FeuilleEntites(ouverte: $listeEntites, optionRequise: $optionRequise,
                                  texte: { session.complet }) { md in texte.insererMarkdown(md) })
         .modifier(FeuilleRetouche(demande: $retouche, erreur: $erreurRetouche) { d, nouveau in
-            if !texte.remplacer(d.plage, attendu: d.texte, par: nouveau, bloc: d.genre.estUnBloc) {
-                erreurRetouche = tr("Le passage a changé pendant la retouche : rien n’est remplacé.")
+            // 1.7 : une retouche du modèle est notée au nom d'Apple Intelligence dans les révisions ;
+            // couper une diapositive, qui ne passe pas par lui, reste une écriture.
+            guard !d.genre.sansModele else {
+                if !texte.remplacer(d.plage, attendu: d.texte, par: nouveau, bloc: d.genre.estUnBloc) {
+                    erreurRetouche = tr("Le passage a changé pendant la retouche : rien n’est remplacé.")
+                }
+                return
+            }
+            Task {
+                var remplace = true
+                await session.ecritureIA(pcc: false, geste: .retouche) {
+                    remplace = texte.remplacer(d.plage, attendu: d.texte, par: nouveau, bloc: d.genre.estUnBloc)
+                }
+                if !remplace { erreurRetouche = tr("Le passage a changé pendant la retouche : rien n’est remplacé.") }
             }
         })
         .sheet(item: $relecture) { d in
@@ -1422,7 +1455,8 @@ private struct EcrireIAView: View {
     var diaporama = false
     /// Une phrase qui n'est pas une insertion (« raccourcis ce paragraphe ») : l'éditeur l'exécute.
     var commande: (String) -> Void = { _ in }
-    var inserer: (String) -> Void
+    /// Le texte rédigé, et s'il l'a été par Private Cloud Compute.
+    var inserer: (String, Bool) -> Void
     @Environment(\.dismiss) private var fermer
     @State private var demande = ""
     @State private var enCours = false
@@ -1600,7 +1634,7 @@ private struct EcrireIAView: View {
         erreur = nil
         do {
             let r = try await InsertionIA.generer(demande, contexte: contexte(), pcc: pcc)
-            inserer(r.markdown)
+            inserer(r.markdown, r.parPCC)
             fermer()
         } catch {
             erreur = error.localizedDescription

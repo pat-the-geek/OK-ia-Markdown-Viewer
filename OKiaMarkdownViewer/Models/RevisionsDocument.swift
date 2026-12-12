@@ -59,6 +59,9 @@ enum RevisionsDocument {
         var seance: String?
         /// L'annulation : la révision annulée.
         var annule: String?
+        /// Apple Intelligence : où le texte a été rédigé, « appareil » ou « pcc » (Private Cloud
+        /// Compute). Un champ de plus, qu'un build plus ancien ignore en relisant le bloc.
+        var moteur: String?
 
         /// « Annuler ce changement » est-il possible ?
         var annulable: Bool { avant != nil && apres?.isEmpty == false && geste != .annulation }
@@ -83,6 +86,16 @@ enum RevisionsDocument {
         var retireesSeance: Int? = nil
         /// La révision qu'on annule.
         var annule: String? = nil
+        /// Apple Intelligence : « appareil » ou « pcc ».
+        var moteur: String? = nil
+    }
+
+    /// 1.7 — Le nom qu'Apple Intelligence porte dans les révisions : une marque, jamais traduite.
+    static let appleIntelligence = "Apple Intelligence"
+
+    /// Une écriture d'Apple Intelligence : ses passages gardés, pour « Annuler ce changement ».
+    static func parAppleIntelligence(_ geste: Geste, pcc: Bool) -> Nouvelle {
+        Nouvelle(qui: .assistant, nom: appleIntelligence, geste: geste, passages: true, moteur: pcc ? "pcc" : "appareil")
     }
 
     static let entete = "<!-- md-viewer-revisions"
@@ -257,7 +270,7 @@ enum RevisionsDocument {
                              geste: nouvelle.geste, sections: e.sections.isEmpty ? nil : e.sections,
                              ajoutees: nouvelle.ajouteesSeance ?? e.ajoutees, retirees: nouvelle.retireesSeance ?? e.retirees,
                              raison: nouvelle.raison.flatMap(raisonCourte), empreinte: empreinteApres,
-                             seance: nouvelle.seance, annule: nouvelle.annule)
+                             seance: nouvelle.seance, annule: nouvelle.annule, moteur: nouvelle.moteur)
             if nouvelle.passages, let apres = gardable(e.apres) {
                 r.apres = apres
                 // Un passage retiré n'est pas gardé : seulement qu'il l'a été.

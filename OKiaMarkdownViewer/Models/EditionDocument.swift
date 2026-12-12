@@ -442,8 +442,16 @@ final class SessionEdition: ObservableObject {
     /// l'ouverture » y revient.
     let texteOuverture: String
     /// 1.7 : la séance d'écriture — une seule révision du document, qui s'allonge à chaque
-    /// enregistrement (`RevisionsDocument`).
-    private let seance = String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(10)).lowercased()
+    /// enregistrement (`RevisionsDocument`). Une écriture d'Apple Intelligence la clôt : la frappe
+    /// qui suit en ouvre une autre, comptée depuis le texte qu'elle a laissé (`baseSeance`).
+    private var seance = SessionEdition.nouvelleSeance()
+    private var baseSeance: String
+    /// La prochaine écriture vient d'Apple Intelligence : notée à part (`ecritureIA`).
+    private var ecritureIAEnAttente: RevisionsDocument.Nouvelle?
+
+    private static func nouvelleSeance() -> String {
+        String(UUID().uuidString.replacingOccurrences(of: "-", with: "").prefix(10)).lowercased()
+    }
     /// Quand une version a été gardée pour la dernière fois dans l'historique (`HistoriqueEdition`).
     private var derniereVersion = Date()
     private var minuterie: Task<Void, Never>?
@@ -601,6 +609,7 @@ final class SessionEdition: ObservableObject {
         entete = t.entete
         dernierConnu = d.text
         texteOuverture = d.text
+        baseSeance = d.text
         cleAnnotations = IdentiteDocument(d).cle
         apercu = d
         Self.ouvertes.add(self)
@@ -718,6 +727,22 @@ final class SessionEdition: ObservableObject {
         apercu = MarkdownDocument(filename: nom, text: complet, sourceURL: url)
     }
 
+    /// 1.7 — Une écriture d'Apple Intelligence (« Écrire avec Apple Intelligence », « Retoucher la
+    /// sélection », « Décrire l'image », Siri) : la frappe d'avant est enregistrée dans sa séance,
+    /// puis le texte de l'IA, appliqué par `appliquer`, l'est sous son nom, dans une révision à part
+    /// qui garde ses passages (« Annuler ce changement »). Patrick, 12/12/2026 : savoir quelle IA a
+    /// fait une révision.
+    func ecritureIA(pcc: Bool, geste: RevisionsDocument.Geste, _ appliquer: () -> Void) async {
+        await enregistrer()
+        let avant = complet
+        appliquer()
+        guard complet != avant else { return }
+        ecritureIAEnAttente = RevisionsDocument.parAppleIntelligence(geste, pcc: pcc)
+        await enregistrer()
+        // Un conflit ou une erreur : l'écriture partira avec la frappe suivante, sous « vous ».
+        ecritureIAEnAttente = nil
+    }
+
     /// Enregistre maintenant, si quelque chose a changé. Attend un enregistrement déjà en route.
     func enregistrer() async {
         minuterie?.cancel()
@@ -741,10 +766,16 @@ final class SessionEdition: ObservableObject {
         // 1.7 : la séance, dans les révisions du document — sauf la copie d'un document du Mac : le
         // Mac l'inscrit lui-même, au nom de cet appareil.
         var revision: RevisionsDocument.Nouvelle?
+        let parIA = ecritureIAEnAttente
+        ecritureIAEnAttente = nil
         if ClientMac.idDuCache(u) == nil {
-            let e = RevisionsDocument.ecart(texteOuverture, texte)
-            revision = RevisionsDocument.Nouvelle(qui: .vous, nom: Self.typeAppareil, geste: .ecriture, seance: seance,
-                                                  ajouteesSeance: e?.ajoutees ?? 0, retireesSeance: e?.retirees ?? 0)
+            if let parIA {
+                revision = parIA
+            } else {
+                let e = RevisionsDocument.ecart(baseSeance, texte)
+                revision = RevisionsDocument.Nouvelle(qui: .vous, nom: Self.typeAppareil, geste: .ecriture, seance: seance,
+                                                      ajouteesSeance: e?.ajoutees ?? 0, retireesSeance: e?.retirees ?? 0)
+            }
         }
         let resultat: Result<String?, Error> = await Task.detached(priority: .userInitiated) {
             Self.ecrireSurDisque(texte, dans: u, racine: racine, attendu: attendu, revision: revision)
@@ -761,6 +792,10 @@ final class SessionEdition: ObservableObject {
                 ClientMac.partage.envoyerTexte(fichier: u, avant: attendu, texte: texte)
             }
             dernierConnu = texte
+            if parIA != nil {
+                seance = Self.nouvelleSeance()
+                baseSeance = texte
+            }
             // L'historique : une version toutes les quelques minutes d'écriture.
             if Date().timeIntervalSince(derniereVersion) > HistoriqueEdition.intervalle {
                 derniereVersion = Date()
@@ -793,6 +828,18 @@ final class SessionEdition: ObservableObject {
         #endif
     }
 
+    /// Deux textes pareils aux blancs de la fin près.
+    nonisolated static func memeTexte(_ a: String, _ b: String) -> Bool {
+        a == b || finSansBlancs(a) == finSansBlancs(b)
+    }
+
+    nonisolated private static func finSansBlancs(_ t: String) -> Substring {
+        var fin = t.endIndex
+        while fin > t.startIndex, let c = t[t.index(before: fin)].unicodeScalars.first,
+              CharacterSet.whitespacesAndNewlines.contains(c) { fin = t.index(before: fin) }
+        return t[..<fin]
+    }
+
     nonisolated private static func ecrireSurDisque(_ texte: String, dans u: URL, racine: URL?, attendu: String?,
                                                     revision: RevisionsDocument.Nouvelle? = nil) -> Result<String?, Error> {
         let fichier = u.startAccessingSecurityScopedResource()
@@ -808,7 +855,11 @@ final class SessionEdition: ObservableObject {
         NSFileCoordinator().coordinate(writingItemAt: u, options: .forReplacing, error: &erreur) { cible in
             if let attendu, let octets = try? Data(contentsOf: cible) {
                 let surDisque = AnnotationsIntegrees.sans(MarkdownLoader.decode(octets))
-                if surDisque != attendu, surDisque != texte {
+                // Les blancs de la fin ne comptent pas : le bloc caché des révisions, retiré à la
+                // relecture avec les blancs qui le précèdent, les change (un texte qui finit sans
+                // retour à la ligne en gagnait un, un autre qui finit par une ligne vide la perdait),
+                // et chaque frappe à la fin du document tombait sur « Ce document a changé ailleurs ».
+                if !Self.memeTexte(surDisque, attendu), !Self.memeTexte(surDisque, texte) {
                     resultat = .success(surDisque)
                     return
                 }

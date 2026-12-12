@@ -1645,6 +1645,10 @@ struct ReaderView: View {
         let lu = await Task.detached(priority: .utility) { RevisionsFichier.lire(u, racine: racine) }.value
         guard !Task.isCancelled, let j = lu.journal, !j.revisions.isEmpty else { return }
         revisionsDoc = (j, lu.date)
+        #if DEBUG
+        // Harnais : OKIA_REVISIONS ouvre les révisions du document (les badges des IA, 1.7).
+        if ProcessInfo.processInfo.environment["OKIA_REVISIONS"] != nil { afficheRevisions = true }
+        #endif
     }
 
     /// 1.7 : écrire le document — pour tous, dans un fichier Markdown où l'app peut écrire.

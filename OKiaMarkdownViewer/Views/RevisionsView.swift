@@ -209,9 +209,9 @@ struct RevisionsView: View {
 
     static func ligne(_ r: RevisionsDocument.Revision) -> some View {
         HStack(alignment: .top, spacing: 10) {
-            Image(systemName: icone(r.qui))
-                .foregroundStyle(r.qui == .assistant ? Color.orange : Color.secondary)
-                .frame(width: 22)
+            // 1.7 : chaque auteur a son badge (`BadgesIA`) : une IA, vous, un appareil relié, un autre logiciel.
+            BadgeIA(famille: famille(r), taille: 24)
+                .frame(width: 24)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline) {
                     Text(qui(r)).font(.body.weight(.medium))
@@ -222,13 +222,23 @@ struct RevisionsView: View {
                 if let raison = r.raison {
                     Text("« " + raison + " »").font(.subheadline.italic())
                 }
-                if let c = compte(r) {
+                // Le compte des lignes, et pour une IA sa version ou où elle a rédigé.
+                if let c = [compte(r), precision(r)].compactMap({ $0 }).joined(separator: " · ") as String?, !c.isEmpty {
                     Text(c).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
             }
         }
         .padding(.vertical, 2)
         .accessibilityElement(children: .combine)
+    }
+
+    static func famille(_ r: RevisionsDocument.Revision) -> FamilleIA {
+        switch r.qui {
+        case .assistant: FamilleIA.de(r.nom)
+        case .vous: .personne
+        case .appareil: .appareil
+        case .externe: .externe
+        }
     }
 
     static func icone(_ q: RevisionsDocument.Qui) -> String {
@@ -242,10 +252,30 @@ struct RevisionsView: View {
 
     static func qui(_ r: RevisionsDocument.Revision) -> String {
         switch r.qui {
-        case .assistant: r.nom.flatMap { $0.isEmpty ? nil : $0 } ?? tr("Un assistant")
+        case .assistant: r.nom.flatMap { $0.isEmpty ? nil : nomAssistant($0) } ?? tr("Un assistant")
         case .vous: r.nom.map { tr("Vous, sur %@", $0) } ?? tr("Vous")
         case .appareil: r.nom.map { tr("%@, appareil relié", $0) } ?? tr("Un appareil relié")
         case .externe: tr("Hors de md Viewer")
+        }
+    }
+
+    /// Le nom lisible d'un assistant, sans sa version : « codex-mcp-client 0.5 » → « Codex ».
+    static func nomAssistant(_ auteur: String) -> String {
+        let nom = NomAssistant.separer(auteur).nom
+        let famille = FamilleIA.de(auteur)
+        // Un nom technique (« gemini-cli-mcp-client ») : celui de la famille.
+        let p = nom.lowercased()
+        if famille != .autre, famille != .local, p.contains("mcp") || p.contains("client") || p.contains("-") { return famille.nom }
+        return nom
+    }
+
+    /// 1.7 : où Apple Intelligence a rédigé, ou la version de l'assistant.
+    static func precision(_ r: RevisionsDocument.Revision) -> String? {
+        guard r.qui == .assistant else { return nil }
+        switch r.moteur {
+        case "appareil": return tr("sur l’appareil")
+        case "pcc": return "Private Cloud Compute"
+        default: return r.nom.flatMap { NomAssistant.separer($0).version }.map { tr("version %@", $0) }
         }
     }
 

@@ -14,6 +14,8 @@ import Foundation
 @MainActor
 enum EditeurActif {
     static weak var controleur: ControleurTexte?
+    /// 1.7 : sa séance, pour noter l'écriture au nom d'Apple Intelligence dans les révisions.
+    static weak var session: SessionEdition?
     /// Le nom du document ouvert.
     static var nom = ""
     /// Son fichier, pour l'option Private Cloud Compute du document (`OptionPCC`).
@@ -50,7 +52,11 @@ struct InsererDansDocumentIntent: AppIntent {
             guard EditeurActif.controleur === editeur, editeur.vue != nil else {
                 return .result(dialog: IntentDialog(stringLiteral: tr("L’éditeur a été fermé : rien n’a été inséré.")))
             }
-            editeur.insererMarkdown(r.markdown)
+            if let session = EditeurActif.session {
+                await session.ecritureIA(pcc: r.parPCC, geste: .ajout) { editeur.insererMarkdown(r.markdown) }
+            } else {
+                editeur.insererMarkdown(r.markdown)
+            }
             let note = r.parPCC ? tr("Relisez-le : le modèle peut se tromper sur les faits.")
                 : r.replie ? tr("Private Cloud Compute n’a pas répondu : rédigé sur l’appareil. Relisez-le.")
                 : tr("Relisez-le : le modèle de l’appareil peut se tromper sur les faits.")
