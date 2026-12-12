@@ -49,6 +49,7 @@ LIGNES = {
     "| **287 — Diagramme calculé**": (["diagrammes"], True),
     "| **287 — Montrer, puis appliquer**": (["proposer-accepter", "proposer-refuser"], True),
     "| **Accès simultané avec un vrai agent Codex**": (["codex"], False),
+    "| **301 — Statistiques par MCP**": (["statistiques"], False),
 }
 
 
