@@ -171,6 +171,30 @@ struct Hasard: RandomNumberGenerator {
 extension Notification.Name {
     /// Le rappel du matin touché : la révision s'ouvre.
     static let okiaRevision = Notification.Name("okia.revision")
+    /// Une notification touchée attend la fenêtre de l'app (`ToucherNotification`).
+    static let okiaToucherNotification = Notification.Name("okia.toucherNotification")
+}
+
+/// Ce qu'une notification touchée demande, gardé jusqu'à ce que la fenêtre de l'app le prenne.
+///
+/// ⛔ Plus de `UIApplication.shared.open(lien)` 0,8 s après le toucher : l'app se renvoyait son
+/// propre lien par le système, et quand le toucher la lançait ou la ramenait au premier plan, sa
+/// fenêtre n'était pas encore prête à le recevoir — le document ne s'ouvrait pas (Patrick,
+/// 12/12/2026, build 298). La demande attend ici ; la fenêtre la prend à son apparition, à son
+/// retour au premier plan, ou tout de suite si elle est déjà là (`FenetreDocument`).
+@MainActor enum ToucherNotification {
+    enum Demande { case lien(URL), revision }
+    private(set) static var enAttente: Demande?
+
+    static func remettre(_ demande: Demande) {
+        enAttente = demande
+        NotificationCenter.default.post(name: .okiaToucherNotification, object: nil)
+    }
+
+    static func prendre() -> Demande? {
+        defer { enAttente = nil }
+        return enAttente
+    }
 }
 
 /// Le rappel touché ouvre la révision ; reçu app ouverte, il s'affiche quand même.
@@ -180,16 +204,27 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         UNUserNotificationCenter.current().delegate = self
         #if DEBUG
         // Harnais : OKIA_NOTIF_ESSAI demande l'autorisation et pose le rappel du matin dans 8 s,
-        // pour essayer le toucher sur une notification (plantage du build 297, 12/12/2026).
-        if ProcessInfo.processInfo.environment["OKIA_NOTIF_ESSAI"] != nil {
-            Task {
+        // pour essayer le toucher sur une notification (plantage du build 297, 12/12/2026) ;
+        // OKIA_NOTIF_ESSAI=suivi pose à la place l'alerte d'un nom suivi, vers le premier document
+        // du coffre (« cela n'ouvre pas le document », Patrick, 12/12/2026).
+        if let essai = ProcessInfo.processInfo.environment["OKIA_NOTIF_ESSAI"] {
+            Task { @MainActor in
                 let centre = UNUserNotificationCenter.current()
                 _ = try? await centre.requestAuthorization(options: [.alert, .sound])
                 let contenu = UNMutableNotificationContent()
                 contenu.title = "md Viewer"
                 contenu.body = "Essai : toucher cette notification"
-                try? await centre.add(UNNotificationRequest(identifier: RevisionSurlignages.identifiantRappel, content: contenu,
-                                                            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 8, repeats: false)))
+                var identifiant = RevisionSurlignages.identifiantRappel
+                if essai == "suivi" {
+                    try? await Task.sleep(for: .seconds(3))
+                    guard let r = VaultStore.partage.reports.first else { return }
+                    contenu.title = "Essai"
+                    contenu.subtitle = r.name
+                    contenu.userInfo = ["lien": LiensCoffre.lien(r)]
+                    identifiant = NomsSuivis.prefixeNotification + UUID().uuidString
+                }
+                try? await centre.add(UNNotificationRequest(identifier: identifiant, content: contenu,
+                                                            trigger: UNTimeIntervalNotificationTrigger(timeInterval: essai == "suivi" ? 20 : 8, repeats: false)))
             }
         }
         #endif
@@ -208,14 +243,11 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
             // 1.6, un nom suivi : son document, par son lien md Viewer (`NomsSuivis`).
             if identifiant.hasPrefix(NomsSuivis.prefixeNotification) {
                 guard let lien else { return }
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { UIApplication.shared.open(lien) }
+                ToucherNotification.remettre(.lien(lien))
                 return
             }
             guard identifiant == RevisionSurlignages.identifiantRappel else { return }
-            // Un instant : au lancement par la notification, l'accueil doit d'abord être là.
-            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
-                NotificationCenter.default.post(name: .okiaRevision, object: nil)
-            }
+            ToucherNotification.remettre(.revision)
         }
     }
 

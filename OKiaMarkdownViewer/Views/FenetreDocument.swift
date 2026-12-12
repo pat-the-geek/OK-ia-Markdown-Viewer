@@ -98,8 +98,14 @@ struct FenetreDocument: View {
                 guard let id = activite.userInfo?[CSSearchableItemActivityIdentifier] as? String else { return }
                 store.ouvrirTrouve(id)
             }
+            // Une notification touchée (un nom suivi, le rappel du matin) : la fenêtre de l'app la
+            // prend dès qu'elle est là — déjà ouverte, revenue au premier plan, ou lancée par le toucher.
+            .onReceive(NotificationCenter.default.publisher(for: .okiaToucherNotification)) { _ in
+                prendreNotification()
+            }
             .onChange(of: phase) { _, p in
                 guard p == .active else { return }
+                prendreNotification()
                 if DocumentStore.actif == nil { DocumentStore.actif = store }
                 // Les pages partagées depuis Safari pendant que md Viewer était en arrière-plan.
                 store.releverPages()
@@ -110,6 +116,7 @@ struct FenetreDocument: View {
             }
             .background(SondeFenetre { DocumentStore.actif = store })
             .task {
+                prendreNotification()
                 if let aOuvrir, store.document == nil { store.ouvrir(aOuvrir) }
                 // Les pages partagées avant le lancement : sur Mac, l'app démarre déjà au premier plan,
                 // sans le passage à `.active` qui les relève (Patrick, 28/10/2026).
@@ -139,6 +146,23 @@ struct FenetreDocument: View {
                 if store === DocumentStore.principal { Self.principalPris = false }
                 if DocumentStore.actif === store { DocumentStore.actif = nil }
             }
+    }
+}
+
+extension FenetreDocument {
+    /// La demande d'une notification touchée, prise par la seule fenêtre qui reçoit les demandes
+    /// venues d'ailleurs (`DocumentStore.cible`).
+    fileprivate func prendreNotification() {
+        guard store.cible === store, let demande = ToucherNotification.prendre() else { return }
+        switch demande {
+        case .lien(let url):
+            store.handleIncoming(url)
+        case .revision:
+            // Un instant : au lancement par la notification, l'accueil doit d'abord être là.
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
+                NotificationCenter.default.post(name: .okiaRevision, object: nil)
+            }
+        }
     }
 }
 
