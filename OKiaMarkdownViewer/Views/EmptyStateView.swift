@@ -1,5 +1,41 @@
 import SwiftUI
 
+/// La liste de l'accueil est-elle descendue de plus d'un écran ? Seule la flèche « Revenir en haut » la lit.
+@MainActor @Observable
+final class DefilementAccueil {
+    var loin = false
+}
+
+/// La flèche « Revenir en haut » de l'accueil (Patrick, 12/12/2026 : « comme pour la liste d'articles de
+/// fornews », en Liquid Glass) : un rond de verre clair, en bas à droite, qui n'apparaît qu'une fois la
+/// liste descendue de plus d'un écran.
+private struct FlecheHautAccueil: View {
+    let etat: DefilementAccueil
+    let action: () -> Void
+
+    var body: some View {
+        ZStack {
+            if etat.loin {
+                Button(action: action) {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 48, height: 48)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.clear.interactive(), in: Circle())
+                .accessibilityLabel(tr("Revenir en haut de la liste"))
+                .help(tr("Revenir en haut de la liste"))
+                .padding(.trailing, 16)
+                .padding(.bottom, 12)
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: etat.loin)
+    }
+}
+
 /// Shown when no document is loaded: OK-ia branded landing with open + sample
 /// actions and a list of recently opened files.
 struct EmptyStateView: View {
@@ -46,6 +82,10 @@ struct EmptyStateView: View {
         let id = UUID()
     }
 
+    /// La liste est-elle descendue de plus d'un écran ? Un objet à part, lu par la seule flèche.
+    @State private var defileLoin = DefilementAccueil()
+    @State private var positionAccueil = ScrollPosition(edge: .top)
+
     private var recents: [RecentFile] { recentsStore.items }
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
@@ -66,6 +106,20 @@ struct EmptyStateView: View {
                             .padding(.bottom, 20)
                     }
                     .background(Color(uiColor: .systemGroupedBackground))
+                    // Le bord du haut, pas la première carte : le grand titre « md Viewer » revient aussi.
+                    .scrollPosition($positionAccueil)
+                    // Plus d'un écran sous le haut : la flèche apparaît. Un booléen, réévalué seulement
+                    // quand il bascule, et lu par la seule flèche — défiler ne redessine pas l'accueil.
+                    .onScrollGeometryChange(for: Bool.self) { g in
+                        g.contentOffset.y + g.contentInsets.top > g.containerSize.height
+                    } action: { _, loin in
+                        defileLoin.loin = loin
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        FlecheHautAccueil(etat: defileLoin) {
+                            withAnimation(.easeInOut(duration: 0.35)) { positionAccueil.scrollTo(edge: .top) }
+                        }
+                    }
                 } else {
                     List { sections }
                         .listStyle(.insetGrouped)
