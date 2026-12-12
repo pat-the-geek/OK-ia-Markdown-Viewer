@@ -490,10 +490,40 @@ def images(C):
     verifier("illustration-1" in refus, f"le refus ne liste pas les images : {refus[:200]}")
     c.refus("mdviewer_insert_image", {"path": p, "alt": "faux", "image_base64": base64.b64encode(b"pas une image").decode()})
     c.refus("mdviewer_insert_image", {"path": p, "svg": D.SVG_SAIN})  # sans texte de remplacement
+    # 1.7 — mdviewer_replace_image : même place, même nom, même légende ; seule l'image change.
+    avant = C.corps(p)
+    c.ok("mdviewer_replace_image", {"path": p, "image": "[image illustration-1 : Un rond blanc]", "svg": D.SVG_A_REPARER,
+                                    "alt": "Un rond corrigé", "reason": "Essai : corriger l'illustration"})
+    t = C.corps(p)
+    verifier(t.count("[illustration-1]:") == 1 and t.count("][illustration-1]") == 1, "l'image a été dédoublée")
+    verifier(t.find("![Un rond corrigé][illustration-1]") == avant.find("![Un rond blanc][illustration-1]"),
+             "l'image remplacée a changé de place ou de description")
+    verifier("*Légende*" in t, "la légende de l'image remplacée a disparu")
+    im = c.ok("mdviewer_get_image", {"path": p, "image": "illustration-1"})
+    verifier("IA &amp; travail" in im.get("svg", ""), f"SVG non remplacé : {str(im)[:160]}")
+    rev = C.revisions(p)
+    verifier(rev and rev[-1].get("qui") == "assistant" and "corriger" in rev[-1].get("raison", ""),
+             f"remplacement non signé : {rev[-1:] if rev else rev}")
+    avant = C.fichier(p)
+    c.refus("mdviewer_replace_image", {"path": p, "image": "illustration-9", "svg": D.SVG_SAIN})
+    c.refus("mdviewer_replace_image", {"path": p, "image": "illustration-1", "svg": D.SVG_PIEGES["script"]})
+    verifier(C.fichier(p) == avant, "un remplacement refusé a écrit")
+    # mdviewer_remove_image : l'image, sa légende et son adresse data: s'en vont, le reste ne bouge pas.
+    c.ok("mdviewer_remove_image", {"path": p, "image": "illustration-1", "reason": "Essai : retirer"})
+    t = C.corps(p)
+    verifier("illustration-1" not in t and "*Légende*" not in t, f"image ou légende restée : {t[:300]}")
+    verifier("[illustration-2]:" in t and "![Un pixel][illustration-2]" in t, "le retrait a emporté une autre image")
+    verifier("\n\n\n" not in t.split("[illustration-2]:")[0], f"des lignes vides en trop : {t[:300]!r}")
+    c.refus("mdviewer_remove_image", {"path": p, "image": "illustration-1"})
+    # Annulable : mdviewer_editor_undo remet l'image retirée.
+    avant = C.corps(p)
+    c.ok("mdviewer_remove_image", {"path": p, "image": "illustration-2"})
+    c.ok("mdviewer_editor_undo", {"path": p})
+    verifier(C.corps(p) == avant, "l'annulation n'a pas remis l'image retirée")
     # Un ajout à la fin passe avant les définitions d'images.
     c.ok("mdviewer_insert_markdown", {"path": p, "markdown": "Dernier paragraphe.", "position": "end"})
     t = C.corps(p)
-    verifier(t.index("Dernier paragraphe.") < t.index("[illustration-1]:"), "l'ajout est passé après les définitions d'images")
+    verifier(t.index("Dernier paragraphe.") < t.index("[illustration-2]:"), "l'ajout est passé après les définitions d'images")
 
 
 def _valeurs(r):

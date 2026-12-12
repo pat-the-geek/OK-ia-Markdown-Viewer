@@ -27,6 +27,22 @@ extension OutilsMCPCoffre {
                                "image": .texte("Le nom de l'image, tel que mdviewer_get_document l'écrit (illustration-3, img2…)."),
                                "preview": .booleen("Un SVG : joindre aussi son rendu en image (faux par défaut).")],
                   requis: ["path", "image"]),
+        // 1.7 (Patrick, 11/12/2026) : sans eux, corriger une illustration en empilait une nouvelle.
+        MCP.Outil("mdviewer_replace_image", "Remplacer une image",
+                  "Remplace une image d'un document du coffre par son nom (celui que mdviewer_get_document écrit dans « [image illustration-3 : texte] »), si md Viewer l'autorise (can_edit_documents) : même place, même nom, même légende ; seule l'image change. `svg` ou `image_base64`, aux mêmes règles que mdviewer_insert_image. `alt` (facultatif) remplace aussi la description. Pour corriger une illustration au lieu d'en insérer une nouvelle. Signé dans les révisions, annulable (mdviewer_editor_undo). Rend le nouvel `etag`.",
+                  proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
+                               "image": .texte("Le nom de l'image, tel que mdviewer_get_document l'écrit (illustration-3, img2…)."),
+                               "svg": .texte("Le nouveau code SVG, <svg …>…</svg>."),
+                               "image_base64": .texte("Ou : un PNG ou un JPEG en base64."),
+                               "alt": .texte("Facultatif : la nouvelle description de l'image, une ligne."),
+                               "reason": .texte("Pourquoi, en une phrase : s'inscrit dans les révisions du document.")],
+                  requis: ["path", "image"], ecrit: true, idempotent: true),
+        MCP.Outil("mdviewer_remove_image", "Retirer une image",
+                  "Retire une image d'un document du coffre par son nom, si md Viewer l'autorise (can_edit_documents) : l'image là où le texte la montre, sa légende juste en dessous (« *…* ») et son adresse data: en fin de fichier. Le reste du texte ne bouge pas. Signé dans les révisions, annulable (mdviewer_editor_undo). Rend le nouvel `etag`.",
+                  proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
+                               "image": .texte("Le nom de l'image, tel que mdviewer_get_document l'écrit (illustration-3, img2…)."),
+                               "reason": .texte("Pourquoi, en une phrase : s'inscrit dans les révisions du document.")],
+                  requis: ["path", "image"], ecrit: true, idempotent: false),
     ]
 
     static let tailleMaxSVG = 500_000
@@ -130,19 +146,29 @@ extension OutilsMCPCoffre {
     /// Les images rangées par nom (« [nom]: data:… »), dans l'ordre du fichier. Sans expression
     /// régulière sur la ligne : une image embarquée tient sur des centaines de milliers de caractères.
     nonisolated static func imagesNommees(_ texte: String) -> [(nom: String, adresse: String)] {
-        var r: [(nom: String, adresse: String)] = []
-        for ligne in texte.split(separator: "\n", omittingEmptySubsequences: false) {
-            let espaces = ligne.prefix(while: { $0 == " " }).count
-            guard espaces <= 3 else { continue }
-            let l = ligne.dropFirst(espaces)
-            guard l.hasPrefix("["), let fin = l.firstIndex(of: "]"), l[l.index(after: fin)...].hasPrefix(":") else { continue }
-            var reste = l[l.index(fin, offsetBy: 2)...].drop(while: { $0 == " " || $0 == "\t" })
-            if reste.hasPrefix("<") { reste = reste.dropFirst() }
-            guard reste.hasPrefix("data:") else { continue }
-            let adresse = reste.prefix(while: { $0 != " " && $0 != ">" && $0 != "\t" && $0 != "\r" })
-            r.append((String(l[l.index(after: l.startIndex)..<fin]), String(adresse)))
+        texte.split(separator: "\n", omittingEmptySubsequences: false).compactMap { ligne in
+            definitionImage(ligne).map { (String($0.nom), String($0.adresse)) }
         }
-        return r
+    }
+
+    /// Une ligne « [nom]: data:… » : son nom et son adresse, ou nil.
+    nonisolated static func definitionImage(_ ligne: Substring) -> (nom: Substring, adresse: Substring)? {
+        let espaces = ligne.prefix(while: { $0 == " " }).count
+        guard espaces <= 3 else { return nil }
+        let l = ligne.dropFirst(espaces)
+        guard l.hasPrefix("["), let fin = l.firstIndex(of: "]"), l[l.index(after: fin)...].hasPrefix(":") else { return nil }
+        var reste = l[l.index(fin, offsetBy: 2)...].drop(while: { $0 == " " || $0 == "\t" })
+        if reste.hasPrefix("<") { reste = reste.dropFirst() }
+        guard reste.hasPrefix("data:") else { return nil }
+        return (l[l.index(after: l.startIndex)..<fin], reste.prefix(while: { $0 != " " && $0 != ">" && $0 != "\t" && $0 != "\r" }))
+    }
+
+    /// Le nom demandé par l'assistant, tel qu'il le recopie : « illustration-3 », « [image illustration-3] »…
+    nonisolated static func nomDemande(_ a: [String: MCP.Valeur]) -> String {
+        var demande = (a["image"]?.texteOuNil ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "[] "))
+        if demande.lowercased().hasPrefix("image ") { demande = String(demande.dropFirst(6)).trimmingCharacters(in: .whitespaces) }
+        if let deuxPoints = demande.range(of: " : ") { demande = String(demande[..<deuxPoints.lowerBound]) }
+        return demande
     }
 
     /// Ce que le lecteur fait d'un SVG (`svgRepare` de render.js) : « ok », « adjusted » (réparé
@@ -183,8 +209,7 @@ extension OutilsMCPCoffre {
     static func lireImage(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> Data {
         let brut = a["path"]?.texteOuNil ?? ""
         guard let (r, texte) = await texteDocument(vault, brut) else { return introuvable(vault, brut) }
-        var demande = (a["image"]?.texteOuNil ?? "").trimmingCharacters(in: CharacterSet(charactersIn: "[] "))
-        if demande.lowercased().hasPrefix("image ") { demande = String(demande.dropFirst(6)).trimmingCharacters(in: .whitespaces) }
+        let demande = nomDemande(a)
         let images = await Task.detached(priority: .userInitiated) { imagesNommees(texte) }.value
         guard let image = images.first(where: { $0.nom.caseInsensitiveCompare(demande) == .orderedSame }) else {
             return MCP.erreurOutil(images.isEmpty
@@ -308,6 +333,23 @@ extension OutilsMCPCoffre {
         return "illustration-\(n)"
     }
 
+    /// L'adresse `data:` de l'image que l'assistant envoie (`svg` ou `image_base64`), vérifiée.
+    static func adresseImage(_ a: [String: MCP.Valeur]) async -> Result<String, Refus> {
+        let svg = a["svg"]?.texteOuNil?.trimmingCharacters(in: .whitespacesAndNewlines)
+        let b64 = a["image_base64"]?.texteOuNil
+        guard (svg?.isEmpty == false) != (b64?.isEmpty == false) else {
+            return .failure(Refus(message: "Donner soit `svg`, soit `image_base64`."))
+        }
+        if let svg, !svg.isEmpty {
+            if let refus = refusSVG(svg) { return .failure(Refus(message: refus)) }
+            let repare = svgRepare(svg)
+            if let faute = svgMalForme(repare) { return .failure(Refus(message: faute)) }
+            return .success("data:image/svg+xml;base64," + Data(repare.utf8).base64EncodedString())
+        }
+        return await Task.detached(priority: .userInitiated) { imageVerifiee(b64 ?? "") }.value
+            .map { "data:\($0.1);base64," + $0.0.base64EncodedString() }
+    }
+
     static func insererImage(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
         guard modificationAutorisee else { return (MCP.erreurOutil(lectureSeule ? refusLectureSeule : refusModification), nil) }
         let alt = (a["alt"]?.texteOuNil ?? "").components(separatedBy: .newlines).joined(separator: " ")
@@ -315,23 +357,10 @@ extension OutilsMCPCoffre {
         guard !alt.isEmpty else {
             return (MCP.erreurOutil("`alt` est obligatoire : décrire l'image en une ligne (VoiceOver la lit)."), nil)
         }
-        let svg = a["svg"]?.texteOuNil?.trimmingCharacters(in: .whitespacesAndNewlines)
-        let b64 = a["image_base64"]?.texteOuNil
-        guard (svg?.isEmpty == false) != (b64?.isEmpty == false) else {
-            return (MCP.erreurOutil("Donner soit `svg`, soit `image_base64`."), nil)
-        }
         let adresse: String
-        if let svg, !svg.isEmpty {
-            if let refus = refusSVG(svg) { return (MCP.erreurOutil(refus), nil) }
-            let repare = svgRepare(svg)
-            if let faute = svgMalForme(repare) { return (MCP.erreurOutil(faute), nil) }
-            adresse = "data:image/svg+xml;base64," + Data(repare.utf8).base64EncodedString()
-        } else {
-            let v = await Task.detached(priority: .userInitiated) { imageVerifiee(b64 ?? "") }.value
-            switch v {
-            case .failure(let e): return (MCP.erreurOutil(e.message), nil)
-            case .success(let (octets, mime)): adresse = "data:\(mime);base64," + octets.base64EncodedString()
-            }
+        switch await adresseImage(a) {
+        case .failure(let e): return (MCP.erreurOutil(e.message), nil)
+        case .success(let x): adresse = x
         }
         let brut = a["path"]?.texteOuNil ?? ""
         guard let r = resoudre(vault, brut), r.downloaded, let racine = await vault.racineHorsFil() else {
@@ -374,6 +403,148 @@ extension OutilsMCPCoffre {
             res["uri"] = uri(c)
             res["inserted"] = "image"
             res["note"] = "Inséré. L'image est rangée dans le document (data: en fin de fichier) ; mdviewer_get_document la montre en « [image illustration-N : texte] », mdviewer_get_image la relit."
+            return (MCP.contenu(res), c)
+        }
+    }
+
+    // MARK: - Remplacer, retirer une image (1.7)
+
+    /// Les endroits où le texte montre l'image `nom` (« ![texte][nom] »), sans tenir compte de la casse.
+    nonisolated static func citations(de nom: String) -> NSRegularExpression? {
+        try? NSRegularExpression(pattern: #"!\[([^\]\n]*)\]\["# + NSRegularExpression.escapedPattern(for: nom) + #"\]"#,
+                                 options: .caseInsensitive)
+    }
+
+    /// Le texte où l'image `nom` a une nouvelle adresse (et, si `alt`, une nouvelle description) ;
+    /// nil si le document n'a pas d'image de ce nom.
+    nonisolated static func remplacerImage(_ texte: String, nom: String, adresse: String, alt: String?) -> String? {
+        var trouve = false
+        var lignes = texte.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        for i in lignes.indices {
+            let l = Substring(lignes[i])
+            guard let d = definitionImage(l), d.nom.caseInsensitiveCompare(nom) == .orderedSame else { continue }
+            let espaces = l.prefix(while: { $0 == " " })
+            lignes[i] = "\(espaces)[\(d.nom)]: \(adresse)"
+            trouve = true
+        }
+        guard trouve else { return nil }
+        var sortie = lignes.joined(separator: "\n")
+        if let alt, let re = citations(de: nom) {
+            let ns = sortie as NSString
+            for m in re.matches(in: sortie, range: NSRange(location: 0, length: ns.length)).reversed() {
+                sortie = (sortie as NSString).replacingCharacters(in: m.range(at: 1), with: alt)
+            }
+        }
+        return sortie
+    }
+
+    /// Le texte sans l'image `nom` : ses citations (un paragraphe qui n'est qu'elle part entier,
+    /// avec la légende « *…* » juste en dessous), puis sa définition `data:`. nil si le document
+    /// n'a pas d'image de ce nom.
+    nonisolated static func retirerImage(_ texte: String, nom: String) -> String? {
+        guard let re = citations(de: nom) else { return nil }
+        let lignes = texte.split(separator: "\n", omittingEmptySubsequences: false)
+        let vide = { (i: Int) -> Bool in i >= lignes.count || lignes[i].allSatisfy { $0 == " " || $0 == "\t" || $0 == "\r" } }
+        let legende = { (i: Int) -> Bool in
+            guard i < lignes.count else { return false }
+            let t = lignes[i].trimmingCharacters(in: .whitespaces)
+            return t.count > 2 && t.hasPrefix("*") && t.hasSuffix("*") && !t.hasPrefix("**")
+        }
+        var retirer = Set<Int>()
+        var trouve = false
+        var garder: [Int: String] = [:]
+        for i in lignes.indices {
+            if let d = definitionImage(lignes[i]) {
+                guard d.nom.caseInsensitiveCompare(nom) == .orderedSame else { continue }
+                trouve = true
+                retirer.insert(i)
+                if i > 0, vide(i - 1), vide(i + 1) { retirer.insert(i - 1) }
+                continue
+            }
+            // Pas d'expression régulière sur une ligne data: d'images voisines (des centaines de Ko).
+            guard lignes[i].count < 20_000, lignes[i].localizedCaseInsensitiveContains("][\(nom)]") else { continue }
+            let ligne = String(lignes[i])
+            let ns = ligne as NSString
+            let ms = re.matches(in: ligne, range: NSRange(location: 0, length: ns.length))
+            guard !ms.isEmpty else { continue }
+            var reste = ligne
+            for m in ms.reversed() { reste = (reste as NSString).replacingCharacters(in: m.range, with: "") }
+            guard reste.trimmingCharacters(in: .whitespaces).isEmpty else {
+                garder[i] = reste
+                continue
+            }
+            // Une ligne qui n'était que l'image part entière ; un paragraphe qui n'était qu'elle,
+            // avec sa légende juste en dessous et un blanc.
+            retirer.insert(i)
+            guard i == 0 || vide(i - 1) else { continue }
+            if vide(i + 1), legende(i + 2), vide(i + 3) {
+                retirer.formUnion([i + 1, i + 2])
+                if i + 3 < lignes.count { retirer.insert(i + 3) }
+            } else if vide(i + 1), i + 1 < lignes.count {
+                retirer.insert(i + 1)
+            }
+        }
+        guard trouve else { return nil }
+        var sortie: [Substring] = []
+        for i in lignes.indices where !retirer.contains(i) {
+            if let g = garder[i] { sortie.append(Substring(g)) } else { sortie.append(lignes[i]) }
+        }
+        var t = sortie.joined(separator: "\n")
+        if texte.hasSuffix("\n") && !t.hasSuffix("\n") { t += "\n" }
+        return t
+    }
+
+    static func remplacerOuRetirerImage(_ vault: VaultStore, _ a: [String: MCP.Valeur], retirer: Bool) async -> (Data, String?) {
+        guard modificationAutorisee else { return (MCP.erreurOutil(lectureSeule ? refusLectureSeule : refusModification), nil) }
+        let nom = nomDemande(a)
+        guard !nom.isEmpty else { return (MCP.erreurOutil("`image` : le nom de l'image, tel que mdviewer_get_document l'écrit (illustration-3…)."), nil) }
+        let adresse: String
+        if retirer {
+            adresse = ""
+        } else {
+            switch await adresseImage(a) {
+            case .failure(let e): return (MCP.erreurOutil(e.message), nil)
+            case .success(let x): adresse = x
+            }
+        }
+        let alt = a["alt"]?.texteOuNil.map {
+            $0.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+                .replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
+        }.flatMap { $0.isEmpty ? nil : $0 }
+        let brut = a["path"]?.texteOuNil ?? ""
+        guard let r = resoudre(vault, brut), r.downloaded, let racine = await vault.racineHorsFil() else {
+            return (introuvable(vault, brut), nil)
+        }
+        let c = chemin(r)
+        let plafond = tailleMaxAjout
+        let revision = RevisionsDocument.Nouvelle(qui: .assistant, nom: AuteurEcriture.nom, geste: .retouche,
+                                                  raison: a["reason"]?.texteOuNil, passages: true)
+        let r2 = await ecrireDocument(racine: racine, chemin: c, etag: nil, revision: revision) { actuel in
+            let nouveau = retirer ? retirerImage(actuel, nom: nom) : remplacerImage(actuel, nom: nom, adresse: adresse, alt: alt)
+            guard let nouveau else {
+                let noms = imagesNommees(actuel).map(\.nom)
+                return .failure(Refus(message: noms.isEmpty
+                    ? "\(c) n'a pas d'image rangée par nom (« [nom]: data:… ») : rien n'a été écrit."
+                    : "Pas d'image « \(nom) » dans \(c) : rien n'a été écrit. Ses images : \(noms.prefix(60).joined(separator: ", "))."))
+            }
+            guard nouveau.utf8.count <= plafond || nouveau.utf8.count <= actuel.utf8.count else {
+                return .failure(Refus(message: "Le document dépasserait 5 Mo : l'image n'a pas été remplacée."))
+            }
+            return .success(nouveau)
+        }
+        switch r2 {
+        case .failure(let e): return (MCP.erreurOutil(e.message), nil)
+        case .success(var res):
+            relireLeCoffre(vault)
+            res["uri"] = uri(c)
+            res["image"] = nom
+            if retirer {
+                res["removed"] = "image"
+                res["note"] = "Retirée : l'image, sa légende et son adresse data:. mdviewer_editor_undo la remet."
+            } else {
+                res["replaced"] = "image"
+                res["note"] = "Remplacée : même place, même nom, même légende. mdviewer_get_image la relit (preview: true pour en voir le rendu)."
+            }
             return (MCP.contenu(res), c)
         }
     }

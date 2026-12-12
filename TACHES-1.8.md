@@ -23,6 +23,56 @@ Markdown pour Mac, iPhone et iPad, Mermaid et ZenUML, LaTeX, IA sur l'appareil, 
 À côté, pour le site : Telescopo a des pages de comparaison (contre Bear, Obsidian, iA Writer,
 Ulysses, Typora, VS Code…) et 200 modèles gratuits à télécharger, qui attirent les recherches.
 
+## LaTeX, au-delà des formules
+
+Patrick, 11/12/2026 : « Analyse la possibilité d'intégrer latex dans une prochaine version ».
+Rien n'est décidé : l'état des lieux, puis les pistes par ordre de rapport entre l'effort et le gain.
+
+**Ce qui existe déjà** (depuis le 26/11/2026, pour tous) : les formules LaTeX en `$…$`, `$$…$$` et
+blocs ```` ```math ````, rendues par KaTeX 0.16.25 embarqué (`Web/vendor/katex.min.js`, rien du
+web), en MathML que WebKit dessine et que VoiceOver lit ; une formule fausse reste en clair,
+signalée. Les exports : l'ePub garde le MathML ; Word reçoit une **image** de la formule ; le
+PowerPoint, sa **source** `$…$` en texte. L'IA écrit une formule dite en mots (`FormuleIA`,
+« en formule »). Quick Look (1.7) rend les formules. La lecture à voix haute les **saute**.
+Telescopo, Lede et Markify font tous les formules : c'est la parité, pas une différence.
+
+**Les pistes**
+
+1. **Les délimiteurs `\(…\)` et `\[…\]`** — petit, le plus utile. C'est la notation que ChatGPT et
+   souvent Claude écrivent. Aujourd'hui marked y voit des caractères échappés : `\(x^2\)` s'affiche
+   « (x^2) », la formule est perdue (vérifié le 11/12/2026). Les reconnaître dans `render.js` avant
+   marked, comme `$…$`, hors des blocs de code. **Fait le 11/12/2026** (Patrick : « Oui,
+   fais-les »), pour le prochain build de la 1.7 : `\(…\)` dans la ligne, `\[…\]` en bloc ; au
+   milieu d'une phrase, `\[…\]` n'est une formule que s'il en a l'air (`\[1\]`, `\[sic\]` restent
+   des crochets). Vu dans le simulateur. Les consignes aux assistants gardent `$…$`, que lisent
+   aussi GitHub et Obsidian.
+2. **La chimie et les macros** — petit. L'extension mhchem de KaTeX (`\ce{H2O}`, quelques dizaines
+   de Ko) ; un `\newcommand` valable pour tout le document, et des macros dans l'en-tête YAML.
+3. **De vraies équations dans Word** (OMML) — moyen, une vraie différence. Une formule exportée
+   devient une équation que Word modifie, au lieu d'une image ; de même dans le PowerPoint, qui ne
+   reçoit aujourd'hui que la source. Convertir le MathML de KaTeX en OMML (le sous-ensemble courant :
+   fractions, racines, indices, sommes, matrices) ; la feuille de style de Microsoft n'est pas à
+   reprendre sans vérifier sa licence.
+4. **Numéroter et citer les équations** — moyen. KaTeX sait `\tag`, pas la numérotation
+   automatique ni `\label` / `\eqref` d'un bloc à l'autre (à vérifier dans la 0.16) : un compteur
+   et des liens dans `render.js`.
+5. **Exporter en `.tex`** — moyen. Pour qui finit son texte dans Overleaf ou chez une revue : titres,
+   listes, tableaux, images, citations, les formules telles quelles. Le format d'export qu'aucun
+   concurrent ne propose.
+6. **Ouvrir un `.tex`** — moyen à gros. Un convertisseur maison du sous-ensemble courant (sections,
+   `\emph`, listes, `tabular`, `equation`, `figure`), comme l'import Word ; ce qu'il ne comprend pas
+   reste en bloc de code, jamais perdu. Pandoc ne s'embarque pas sur iOS.
+7. **Lire les formules à voix haute** — moyen, du poids. Une formule dite en mots demande un moteur
+   (Speech Rule Engine, en JavaScript, plusieurs langues dont le français) : à peser contre sa
+   taille.
+
+**À ne pas faire** : compiler un document LaTeX en PDF sur l'appareil, ou dessiner du TikZ. Il
+faudrait un moteur TeX (en WebAssembly, des dizaines de Mo, des paquets à télécharger) : trop lourd
+pour le gain, et le réseau en plus. Mermaid et les graphiques couvrent déjà les diagrammes.
+
+**Proposition** : 1 et 2 dans une 1.7.x ou au début de la 1.8 ; 3 et 5 font une « 1.8 pour les
+étudiants et les chercheurs », avec 4 ; 6 et 7 plus tard, si la demande vient.
+
 ## Un relais pour partager le coffre sur un réseau maillé
 
 Patrick, 8/12/2026 : « pour la 1.8, on pourra faire un relai pour partager le coffre sur un réel
@@ -86,7 +136,32 @@ Sources : tailscale.com/docs/features/sharing, …/reference/inviting-vs-sharing
 
 ## Remplacer une image d'un document (MCP)
 
+✅ Avancé et fait dans la 1.7 (12/12/2026) : `mdviewer_replace_image` (même place, même nom, même
+légende) et `mdviewer_remove_image`, plutôt qu'un `replace` dans `mdviewer_insert_image`.
+
 1.7 : `mdviewer_get_image` relit une illustration (code SVG, diagnostic, rendu) ; l'assistant qui
 veut la corriger doit encore en insérer une nouvelle. À faire : `replace: "illustration-3"` dans
 `mdviewer_insert_image`, qui réécrit la définition `data:` sous le même nom, sans toucher au texte
 ni à la légende (une écriture : mêmes autorisations, inscrite dans les révisions).
+
+## Sauvegarder le coffre
+
+Patrick, 11/12/2026 : « prévoir un système de sauvegarde du coffre ». Aujourd'hui, md Viewer ne
+sauvegarde rien lui-même : les révisions (1.6) défont une écriture, mais le coffre n'a pas d'autre
+copie que celle de son support (iCloud Drive, un dossier local, le Mac relié) et de ce que
+l'utilisateur a mis en place (Time Machine…). Or, depuis l'Atelier, des assistants écrivent dans
+le coffre, et une suppression ou une erreur de synchronisation emporte tout.
+
+À trancher :
+- **Quoi** : les documents et leurs images (`data:` ou fichiers voisins), les annotations, les
+  notes ; la base locale (`BaseCoffre`) se reconstruit, elle n'a pas besoin d'être copiée.
+- **Où** : un autre dossier ou disque choisi par l'utilisateur, une archive `.zip` datée
+  (ouvrable sans md Viewer), iCloud Drive quand le coffre n'y est pas ; jamais un serveur d'OK-ia
+  sans accord explicite.
+- **Quand** : une copie automatique par jour sur le Mac du coffre (comme une rotation : les 7
+  derniers jours, puis une par semaine), plus « Sauvegarder maintenant » ; avant toute opération
+  en masse (import d'un dossier, réécriture par un assistant).
+- **Restaurer** : un document seul ou tout le coffre, avec un aperçu de ce qui change, et la
+  restauration elle-même inscrite dans les révisions.
+- **Le coffre pas forcément dans iCloud** : la sauvegarde suit l'identité du coffre (iCloud,
+  partage, local, Mac relié), pas un emplacement fixe.
