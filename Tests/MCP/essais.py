@@ -659,8 +659,8 @@ def lancer_client(C, jeton):
     for cle, v in {"okia.mcp.actif": True, "okia.mcp.montrerAvant": False,
                    # Le réglage d'ici ne compte pas : c'est le Mac du coffre qui décide.
                    "okia.mcp.modificationDocuments": False}.items():
-        simctl("spawn", sim, "defaults", "write", BUNDLE, cle, "-bool", "YES" if v else "NO")
-    simctl("spawn", sim, "defaults", "write", BUNDLE, "okia.coffre.mode", "-string", "client")
+        reglage(sim, cle, "-bool", "YES" if v else "NO")
+    reglage(sim, "okia.coffre.mode", "-string", "client")
     env = dict(os.environ)
     env.update({"SIMCTL_CHILD_OKIA_MCP": "1", "SIMCTL_CHILD_OKIA_MCP_PORT": str(port),
                 "SIMCTL_CHILD_OKIA_MCP_JETON": jeton, "SIMCTL_CHILD_OKIA_ACHAT": "achete",
@@ -759,6 +759,24 @@ def appareil_relie(C):
     verifier(str(n.get("id", "")).startswith("coffre:"), f"nouveau document : {n}")
     verifier(C.attendre(lambda: n["id"] in (d.ok("mdviewer_app_changes", {"state": "", "since": 0, "all_ids": True}).get("ids") or []),
                         delai=30, pas=2), "le nouveau document n'est pas dans la liste")
+
+
+@essai("rafraichir", "Le bouton ↻ d'un appareil relié : le Mac relit son coffre sur le disque avant de répondre",
+       plan=["Appareil relié au Mac"])
+def rafraichir(C):
+    d = ClientMCP(C.url, Contexte.appareil, nom="Essai")
+    # Une liste toute fraîche : sans `refresh`, le Mac ne relit pas un coffre lu il y a moins de 5 s.
+    d.ok("mdviewer_app_changes", {"state": "", "since": 0})
+    # Un fichier posé sur le disque à l'instant, hors de l'app (le Finder, une synchronisation).
+    nom = f"Essai rafraîchir {int(time.time())}.md"
+    (C.coffre / nom).write_text("# Rafraîchir\n\nPosé sur le disque.\n", encoding="utf-8")
+    r = d.ok("mdviewer_app_changes", {"state": "", "since": 0, "all_ids": True, "refresh": True})
+    # L'identifiant d'un fichier à la racine du coffre : « coffre:/<nom> ».
+    ident = next((i for i in r.get("ids") or [] if i.endswith("/" + nom)), None)
+    verifier(ident, "avec refresh, le fichier posé à l'instant n'est pas dans la liste")
+    # Et sa fiche, avec son titre : la base l'a lu avant la réponse.
+    f = d.ok("mdviewer_app_changes", {"ids": ident}).get("documents") or []
+    verifier(f and f[0].get("title"), f"fiche du fichier posé à l'instant : {f}")
 
 
 @essai("coffre-distant", "Le Coffre appelé d'un autre appareil : toute la palette, et la consigne de préférer l'Atelier pour le document ouvert",
@@ -930,6 +948,17 @@ def simctl(*a, env=None, check=True):
     return subprocess.run(["xcrun", "simctl", *a], env=env, capture_output=True, text=True, check=check)
 
 
+def reglage(sim, cle, *valeur):
+    """Un réglage de l'app, écrit dans son domaine ET dans les préférences de son conteneur. Les
+    captures (scripts/captures-1.7.py) écrivent dans le conteneur, et ce qu'elles y laissent
+    l'emportait sur le domaine : le 12/12/2026, lecture seule, « montrer avant » et « sans
+    modification » échouaient tous les quatre après une séance de captures sur le Duo."""
+    simctl("spawn", sim, "defaults", "write", BUNDLE, cle, *valeur)
+    c = simctl("get_app_container", sim, BUNDLE, "data", check=False).stdout.strip()
+    if c:
+        simctl("spawn", sim, "defaults", "write", f"{c}/Library/Preferences/{BUNDLE}", cle, *valeur)
+
+
 def port_ouvert(port):
     with socket.socket() as s:
         s.settimeout(0.5)
@@ -940,11 +969,11 @@ def lancer(args, coffre, jeton, phase):
     simctl("terminate", args.simulateur, BUNDLE, check=False)
     for cle, defaut in REGLAGES.items():
         v = PHASES[phase].get(cle, defaut)
-        simctl("spawn", args.simulateur, "defaults", "write", BUNDLE, cle, "-bool", "YES" if v else "NO")
+        reglage(args.simulateur, cle, "-bool", "YES" if v else "NO")
     for cle, v in REGLAGES_TEXTE.items():
-        simctl("spawn", args.simulateur, "defaults", "write", BUNDLE, cle, "-string", v)
+        reglage(args.simulateur, cle, "-string", v)
     for cle, defaut in REGLAGES_LISTE.items():
-        simctl("spawn", args.simulateur, "defaults", "write", BUNDLE, cle, "-array", *PHASES[phase].get(cle, defaut))
+        reglage(args.simulateur, cle, "-array", *PHASES[phase].get(cle, defaut))
     env = dict(os.environ)
     env.update({"SIMCTL_CHILD_OKIA_MCP": "1", "SIMCTL_CHILD_OKIA_MCP_PORT": str(args.port),
                 "SIMCTL_CHILD_OKIA_MCP_JETON": jeton, "SIMCTL_CHILD_OKIA_ACHAT": "achete",

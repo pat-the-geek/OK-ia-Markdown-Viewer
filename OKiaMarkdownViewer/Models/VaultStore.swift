@@ -431,7 +431,12 @@ final class VaultStore: ObservableObject {
     /// suit au lieu d'être perdue ; et un partage déconnecté est remonté, si le système le peut
     /// (une lecture ordinaire ne monte jamais rien).
     func rafraichirEnArrierePlan(forcee: Bool = false) async {
-        if ModeCoffre.courant == .client { return }
+        // 1.7 : sur un appareil client, « Recharger le coffre » (⌘R) le fait relire au Mac, puis
+        // reprend ce qui a changé (`ClientMac.synchroniser(forcee:)`).
+        if ModeCoffre.courant == .client {
+            if forcee { await ClientMac.partage.synchroniser(forcee: true) }
+            return
+        }
         guard !enLecture else {
             if forcee { relireEnsuite = true }
             return

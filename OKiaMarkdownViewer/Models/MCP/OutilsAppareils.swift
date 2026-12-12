@@ -25,6 +25,7 @@ enum OutilsAppareils {
                   proprietes: ["state": .texte("L'état reçu la dernière fois."),
                                "since": .entier("La dernière mise à jour reçue (`updated_at`, secondes depuis 1970)."),
                                "all_ids": .booleen("Rendre tous les identifiants (`ids`)."),
+                               "refresh": .booleen("Relire d'abord le coffre sur le disque, sans attendre la relecture suivante."),
                                "ids": .texte("Rendre les fiches de ces documents (un identifiant par ligne).")]),
         MCP.Outil("mdviewer_app_texts", "Les textes",
                   "Pour les appareils reliés : le texte prêt à chercher de ces documents (100 au plus).",
@@ -215,8 +216,19 @@ enum OutilsAppareils {
         let recherche = RechercheCoffre.partage
         // La liste du coffre au rythme du veilleur (5 s, 60 s sur un partage réseau), puis ce qui
         // vient de changer, sans faire attendre l'appareil.
-        await listeAJour()
-        await recherche.aJour(secondes: 2)
+        // 1.7, `refresh` — le bouton ↻ de l'appareil (Patrick, 12/12/2026 : « forcer le
+        // rafraîchissement du coffre sur le serveur et ensuite sur le client ») : le Mac relit son
+        // coffre tout de suite, même un partage réseau relu il y a peu, et laisse à sa base le
+        // temps de lire ce qui a changé avant de répondre. Un Mac d'avant ignore l'option.
+        let force = a["refresh"]?.booleenOuNil == true
+        await listeAJour(force: force)
+        if force {
+            // Une lecture déjà en cours : la relecture forcée la suit (`rafraichirEnArrierePlan`),
+            // sans qu'on l'attende — on attend donc la fin des deux, 20 s au plus.
+            let limite = Date().addingTimeInterval(20)
+            while VaultStore.partage.enLecture, Date() < limite { try? await Task.sleep(for: .milliseconds(100)) }
+        }
+        await recherche.aJour(secondes: force ? 20 : 2)
         let index = AnalyseCoffre.partage.index
         let fiches = recherche.documents.values.sorted { $0.id < $1.id }
         // ⛔ **Un coffre qui ne se lit pas n'est pas un coffre vide.** Le Mac qui vient de se

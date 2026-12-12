@@ -250,7 +250,21 @@ final class ClientMac: ObservableObject {
 
     /// Ce que le Mac a de nouveau, rangé dans la base : les fiches et textes des documents changés,
     /// leurs aperçus, leur analyse ; ceux qui ont disparu, retirés.
-    func synchroniser() async {
+    ///
+    /// `forcee` — le bouton ↻ du coffre du Mac (Patrick, 12/12/2026) : le Mac relit d'abord son
+    /// coffre (`refresh`), puis l'appareil reprend ce qui a changé. Demandée pendant une
+    /// synchronisation ordinaire, elle la suit au lieu d'être perdue.
+    func synchroniser(forcee: Bool = false) async {
+        if forcee, enCours { forceeEnAttente = true; return }
+        await synchroniserUneFois(forcee: forcee)
+        if forceeEnAttente {
+            forceeEnAttente = false
+            await synchroniserUneFois(forcee: true)
+        }
+    }
+    private var forceeEnAttente = false
+
+    private func synchroniserUneFois(forcee: Bool) async {
         #if DEBUG
         print("[client] synchroniser, actif :", actif, "jeton :", Self.jeton() != nil, "option :", AchatAnalytic.partage.acces)
         #endif
@@ -270,8 +284,9 @@ final class ClientMac: ObservableObject {
             // le serveur pour aller prendre les dernières modifications »).
             let etatConnu = UserDefaults.standard.string(forKey: Self.cleEtat) ?? ""
             let depuis = UserDefaults.standard.double(forKey: Self.cleMajLe)
-            var r = try await appeler("mdviewer_app_changes", ["state": etatConnu, "since": depuis,
-                                                               "app_version": ServeurMCPCoffre.versionApp], delai: 15)
+            var question: [String: Any] = ["state": etatConnu, "since": depuis, "app_version": ServeurMCPCoffre.versionApp]
+            if forcee { question["refresh"] = true }
+            var r = try await appeler("mdviewer_app_changes", question, delai: forcee ? 60 : 15)
             // 1.7 : le Mac a daté ses documents par leur en-tête — toutes les fiches, une fois.
             let datesDuMac = r["dates"] as? Int ?? 0
             let datesRecues = datesDuMac > UserDefaults.standard.integer(forKey: Self.cleDates)

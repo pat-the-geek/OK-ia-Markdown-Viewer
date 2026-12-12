@@ -64,6 +64,23 @@ struct CoffreDuMacSection: View {
             HStack(spacing: 8) {
                 Image(systemName: "desktopcomputer").foregroundStyle(orange)
                 Text(tr("Coffre de %@", client.lien?.nomMac ?? "Mac")).foregroundStyle(.secondary)
+                Spacer()
+                // Le Mac relit son coffre, puis l'appareil reprend ce qui a changé (Patrick,
+                // 12/12/2026). Pendant une demande, la roue tourne à sa place.
+                if client.lien != nil {
+                    if client.demande {
+                        ProgressView()
+                            .controlSize(.small)
+                            .accessibilityLabel(tr("Demande au Mac…"))
+                    } else {
+                        Button { Task { await client.synchroniser(forcee: true) } } label: {
+                            Image(systemName: "arrow.clockwise")
+                        }
+                        .tint(orange)
+                        .accessibilityLabel(tr("Recharger le coffre"))
+                        .help(tr("Recharger le coffre"))
+                    }
+                }
             }
             EtatLiaisonMac()
         }

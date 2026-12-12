@@ -44,6 +44,7 @@ LIGNES = {
     "| **287 — Diapositives**": (["diapositives"], True),
     "| **287** : « Renomme ce document en": (["deplacer", "editeur"], False),
     "| **287** : « Ajoute une illustration SVG": (["images"], True),
+    "| **297 — Remplacer, retirer une image**": (["images"], True),
     "| **287 — Diagramme calculé**": (["diagrammes"], True),
     "| **287 — Montrer, puis appliquer**": (["proposer-accepter", "proposer-refuser"], True),
     "| **Accès simultané avec un vrai agent Codex**": (["codex"], False),
