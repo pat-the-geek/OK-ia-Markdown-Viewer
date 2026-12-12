@@ -1445,19 +1445,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Bericht im Store."
+            "value": "Kein Bericht in der Ablage."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No hay informes en el Store."
+            "value": "No hay informes en el archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun rapporto nello Store."
+            "value": "Nessun rapporto nell’archivio."
           }
         },
         "ja": {
@@ -2680,19 +2680,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store-Ordner auswählen…"
+            "value": "Ablageordner auswählen…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elegir la carpeta del Store…"
+            "value": "Elegir la carpeta del archivo…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli la cartella dello Store…"
+            "value": "Scegli la cartella dell’archivio…"
           }
         },
         "ja": {
@@ -2870,19 +2870,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store"
+            "value": "Ablage"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store"
+            "value": "Archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store"
+            "value": "Archivio"
           }
         },
         "ja": {
@@ -6670,19 +6670,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf den Store-Ordner kann nicht mehr zugegriffen werden."
+            "value": "Auf den Ablageordner kann nicht mehr zugegriffen werden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ya no se puede acceder a la carpeta del Store."
+            "value": "Ya no se puede acceder a la carpeta del archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La cartella dello Store non è più accessibile."
+            "value": "La cartella dell’archivio non è più accessibile."
           }
         },
         "ja": {
@@ -7810,19 +7810,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Muster der zu lesenden Store-Unterordner (Platzhalter * und ?). Andere Ordner werden ignoriert."
+            "value": "Muster der zu lesenden Ablage-Unterordner (Platzhalter * und ?). Andere Ordner werden ignoriert."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Patrón de las subcarpetas del Store que se leerán (comodines * y ?). Las demás carpetas se ignoran."
+            "value": "Patrón de las subcarpetas del archivo que se leerán (comodines * y ?). Las demás carpetas se ignoran."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Modello delle sottocartelle dello Store da leggere (caratteri jolly * e ?). Le altre cartelle vengono ignorate."
+            "value": "Modello delle sottocartelle dell’archivio da leggere (caratteri jolly * e ?). Le altre cartelle vengono ignorate."
           }
         },
         "ja": {
@@ -8190,19 +8190,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnet den neuesten Bericht aus dem Store."
+            "value": "Öffnet den neuesten Bericht aus der Ablage."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre el informe más reciente del Store."
+            "value": "Abre el informe más reciente del archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apre il rapporto più recente dello Store."
+            "value": "Apre il rapporto più recente dell’archivio."
           }
         },
         "ja": {
@@ -8285,19 +8285,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnet einen Bericht aus dem Store in md Viewer."
+            "value": "Öffnet einen Bericht aus der Ablage in md Viewer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre un informe del Store en md Viewer."
+            "value": "Abre un informe del archivo en md Viewer."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apre un rapporto dello Store in md Viewer."
+            "value": "Apre un rapporto dell’archivio in md Viewer."
           }
         },
         "ja": {
@@ -10185,19 +10185,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bericht im Store nicht gefunden."
+            "value": "Bericht in der Ablage nicht gefunden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Informe no encontrado en el Store."
+            "value": "Informe no encontrado en el archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rapporto non trovato nello Store."
+            "value": "Rapporto non trovato nell’archivio."
           }
         },
         "ja": {
@@ -11135,19 +11135,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store-Einstellungen"
+            "value": "Ablage-Einstellungen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ajustes del Store"
+            "value": "Ajustes del archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impostazioni dello Store"
+            "value": "Impostazioni dell’archivio"
           }
         },
         "ja": {
@@ -30887,19 +30887,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store-Analyse"
+            "value": "Ablage-Analyse"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Análisis del Store"
+            "value": "Análisis del archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analisi dello Store"
+            "value": "Analisi dell’archivio"
           }
         },
         "ja": {
@@ -30982,19 +30982,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store analysieren"
+            "value": "Ablage analysieren"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analizar el Store"
+            "value": "Analizar el archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analizza lo Store"
+            "value": "Analizza l’archivio"
           }
         },
         "ja": {
@@ -31077,19 +31077,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store analysieren …"
+            "value": "Ablage analysieren …"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analizar el Store…"
+            "value": "Analizar el archivo…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analizza lo Store…"
+            "value": "Analizza l’archivio…"
           }
         },
         "ja": {
@@ -31362,19 +31362,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den ganzen Store neu lesen"
+            "value": "Die ganze Ablage neu lesen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Releer todo el Store"
+            "value": "Releer todo el archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Rileggi tutto lo Store"
+            "value": "Rileggi tutto l’archivio"
           }
         },
         "ja": {
@@ -31552,19 +31552,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Berichte im Store nennen noch niemanden."
+            "value": "Die Berichte in der Ablage nennen noch niemanden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los informes del Store aún no nombran a nadie."
+            "value": "Los informes del archivo aún no nombran a nadie."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I rapporti dello Store non nominano ancora nessuno."
+            "value": "I rapporti dell’archivio non nominano ancora nessuno."
           }
         },
         "ja": {
@@ -31742,19 +31742,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Entität im Store hat eine Position. Bereits gefundene Wikidata-Einträge liefern sie."
+            "value": "Keine Entität in der Ablage hat eine Position. Bereits gefundene Wikidata-Einträge liefern sie."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninguna entidad del Store tiene ubicación. Las fichas de Wikidata ya encontradas la aportan."
+            "value": "Ninguna entidad del archivo tiene ubicación. Las fichas de Wikidata ya encontradas la aportan."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuna entità dello Store ha una posizione. Le schede Wikidata già trovate la forniscono."
+            "value": "Nessuna entità dell’archivio ha una posizione. Le schede Wikidata già trovate la forniscono."
           }
         },
         "ja": {
@@ -33060,19 +33060,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Store"
+            "value": "In der Ablage"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el Store"
+            "value": "En el archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nello Store"
+            "value": "Nell’archivio"
           }
         },
         "ja": {
@@ -34861,19 +34861,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Store suchen"
+            "value": "In der Ablage suchen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar en el Store"
+            "value": "Buscar en el archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerca nello Store"
+            "value": "Cerca nell’archivio"
           }
         },
         "ja": {
@@ -34956,19 +34956,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Store suchen…"
+            "value": "In der Ablage suchen…"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar en el Store…"
+            "value": "Buscar en el archivo…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerca nello Store…"
+            "value": "Cerca nell’archivio…"
           }
         },
         "ja": {
@@ -35336,19 +35336,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Weder der Store noch die analysierten Dokumente enthalten ein Dokument."
+            "value": "Weder die Ablage noch die analysierten Dokumente enthalten ein Dokument."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ni el Store ni los documentos analizados contienen documentos."
+            "value": "Ni el archivo ni los documentos analizados contienen documentos."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Né lo Store né i documenti analizzati contengono documenti."
+            "value": "Né l’archivio né i documenti analizzati contengono documenti."
           }
         },
         "ja": {
@@ -38661,19 +38661,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Durchsuchen Sie Ihren ganzen Store, sehen Sie, wer darin vorkommt, wo und seit wann, und finden Sie Ihre Dokumente in Spotlight."
+            "value": "Durchsuchen Sie Ihre ganze Ablage, sehen Sie, wer darin vorkommt, wo und seit wann, und finden Sie Ihre Dokumente in Spotlight."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Busque en todo su Store, vea quién aparece, dónde y desde cuándo, y encuentre sus documentos en Spotlight."
+            "value": "Busque en todo su archivo, vea quién aparece, dónde y desde cuándo, y encuentre sus documentos en Spotlight."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cercate in tutto il vostro Store, scoprite chi vi compare, dove e da quando, e ritrovate i vostri documenti in Spotlight."
+            "value": "Cercate in tutto il vostro archivio, scoprite chi vi compare, dove e da quando, e ritrovate i vostri documenti in Spotlight."
           }
         },
         "ja": {
@@ -40181,19 +40181,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Bericht wird aus dem Store „%@“ entfernt, auf allen Ihren Geräten."
+            "value": "Der Bericht wird aus der Ablage „%@“ entfernt, auf allen Ihren Geräten."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El informe se quita del Store «%@», en todos sus dispositivos."
+            "value": "El informe se quita del archivo «%@», en todos sus dispositivos."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il rapporto viene tolto dallo Store «%@», su tutti i tuoi dispositivi."
+            "value": "Il rapporto viene tolto dall’archivio «%@», su tutti i tuoi dispositivi."
           }
         },
         "ja": {
@@ -42746,19 +42746,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Store ist groß: Das Lesen wurde bei %d Dateien beendet. Mit dem Muster in den Einstellungen wählen Sie die richtigen Ordner."
+            "value": "Die Ablage ist groß: Das Lesen wurde bei %d Dateien beendet. Mit dem Muster in den Einstellungen wählen Sie die richtigen Ordner."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El Store es grande: la lectura se detuvo en %d archivos. El patrón de los ajustes permite elegir las carpetas adecuadas."
+            "value": "El archivo es grande: la lectura se detuvo en %d ficheros. El patrón de los ajustes permite elegir las carpetas adecuadas."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo Store è grande: la lettura si è fermata a %d file. Il modello nelle impostazioni permette di scegliere le cartelle giuste."
+            "value": "L’archivio è grande: la lettura si è fermata a %d file. Il modello nelle impostazioni permette di scegliere le cartelle giuste."
           }
         },
         "ja": {
@@ -42841,19 +42841,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dateien im Hauptordner des Stores werden immer gelesen. Das Muster wählt die Unterordner, die auf allen Ebenen gelesen werden (Platzhalter * und ?; * für alle)."
+            "value": "Dateien im Hauptordner der Ablage werden immer gelesen. Das Muster wählt die Unterordner, die auf allen Ebenen gelesen werden (Platzhalter * und ?; * für alle)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los archivos de la raíz del Store se leen siempre. El patrón elige las subcarpetas que se leen, en todos sus niveles (comodines * y ?; * para todas)."
+            "value": "Los ficheros de la raíz del archivo se leen siempre. El patrón elige las subcarpetas que se leen, en todos sus niveles (comodines * y ?; * para todas)."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I file nella radice dello Store vengono sempre letti. Il modello sceglie le sottocartelle da leggere, a tutti i livelli (caratteri jolly * e ?; * per tutte)."
+            "value": "I file nella radice dell’archivio vengono sempre letti. Il modello sceglie le sottocartelle da leggere, a tutti i livelli (caratteri jolly * e ?; * per tutte)."
           }
         },
         "ja": {
@@ -42936,19 +42936,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Store-Ordner antwortet nicht. Wird er von einem anderen Computer freigegeben, prüfen Sie, ob dieser eingeschaltet und die Freigabe verbunden ist, und kehren Sie dann zur Startseite zurück."
+            "value": "Der Ablageordner antwortet nicht. Wird er von einem anderen Computer freigegeben, prüfen Sie, ob dieser eingeschaltet und die Freigabe verbunden ist, und kehren Sie dann zur Startseite zurück."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carpeta del Store no responde. Si la comparte otro ordenador, compruebe que esté encendido y que el recurso compartido esté conectado, y vuelva a la pantalla de inicio."
+            "value": "La carpeta del archivo no responde. Si la comparte otro ordenador, compruebe que esté encendido y que el recurso compartido esté conectado, y vuelva a la pantalla de inicio."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La cartella dello Store non risponde. Se è condivisa da un altro computer, verificate che sia acceso e che la condivisione sia collegata, poi tornate alla schermata iniziale."
+            "value": "La cartella dell’archivio non risponde. Se è condivisa da un altro computer, verificate che sia acceso e che la condivisione sia collegata, poi tornate alla schermata iniziale."
           }
         },
         "ja": {
@@ -43031,19 +43031,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieser Ordner kann nicht zum Store werden: Das System behält den Zugriff darauf nicht. Bei einem freigegebenen Ordner verbinden Sie die Freigabe und wählen ihn erneut."
+            "value": "Dieser Ordner kann nicht zur Ablage werden: Das System behält den Zugriff darauf nicht. Bei einem freigegebenen Ordner verbinden Sie die Freigabe und wählen ihn erneut."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Esta carpeta no puede ser el Store: el sistema no conserva el acceso a ella. Si es una carpeta compartida, conecte el recurso compartido y vuelva a elegirla."
+            "value": "Esta carpeta no puede ser el archivo: el sistema no conserva el acceso a ella. Si es una carpeta compartida, conecte el recurso compartido y vuelva a elegirla."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questa cartella non può diventare lo Store: il sistema non ne conserva l’accesso. Per una cartella condivisa, collegate la condivisione e sceglietela di nuovo."
+            "value": "Questa cartella non può diventare l’archivio: il sistema non ne conserva l’accesso. Per una cartella condivisa, collegate la condivisione e sceglietela di nuovo."
           }
         },
         "ja": {
@@ -43126,19 +43126,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store wird gelesen …"
+            "value": "Ablage wird gelesen …"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Leyendo el Store…"
+            "value": "Leyendo el archivo…"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lettura dello Store…"
+            "value": "Lettura dell’archivio…"
           }
         },
         "ja": {
@@ -43221,19 +43221,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store neu laden"
+            "value": "Ablage neu laden"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Recargar el Store"
+            "value": "Recargar el archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ricarica lo Store"
+            "value": "Ricarica l’archivio"
           }
         },
         "ja": {
@@ -43316,19 +43316,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Store-Ordner antwortet nicht. Wird er von einem anderen Computer freigegeben, prüfen Sie, ob dieser eingeschaltet und die Freigabe verbunden ist, und laden Sie dann den Store neu (↻)."
+            "value": "Der Ablageordner antwortet nicht. Wird er von einem anderen Computer freigegeben, prüfen Sie, ob dieser eingeschaltet und die Freigabe verbunden ist, und laden Sie dann die Ablage neu (↻)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "La carpeta del Store no responde. Si la comparte otro ordenador, compruebe que esté encendido y que el recurso compartido esté conectado, y recargue el Store (↻)."
+            "value": "La carpeta del archivo no responde. Si la comparte otro ordenador, compruebe que esté encendido y que el recurso compartido esté conectado, y recargue el archivo (↻)."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "La cartella dello Store non risponde. Se è condivisa da un altro computer, verificate che sia acceso e che la condivisione sia collegata, poi ricaricate lo Store (↻)."
+            "value": "La cartella dell’archivio non risponde. Se è condivisa da un altro computer, verificate che sia acceso e che la condivisione sia collegata, poi ricaricate l’archivio (↻)."
           }
         },
         "ja": {
@@ -45026,19 +45026,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importe im Store ablegen"
+            "value": "Importe in der Ablage ablegen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar las importaciones en el Store"
+            "value": "Guardar las importaciones en el archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Archivia le importazioni nello Store"
+            "value": "Salva le importazioni nell’archivio"
           }
         },
         "ja": {
@@ -45121,19 +45121,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In den Store legen"
+            "value": "In die Ablage legen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mover al Store"
+            "value": "Mover al archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sposta nello Store"
+            "value": "Sposta nell’archivio"
           }
         },
         "ja": {
@@ -45216,19 +45216,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das Dokument konnte nicht in den Store gelegt werden."
+            "value": "Das Dokument konnte nicht in die Ablage gelegt werden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se pudo mover el documento al Store."
+            "value": "No se pudo mover el documento al archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Impossibile spostare il documento nello Store."
+            "value": "Impossibile spostare il documento nell’archivio."
           }
         },
         "ja": {
@@ -45311,19 +45311,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Store ausgewählt."
+            "value": "Keine Ablage ausgewählt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se ha elegido ningún Store."
+            "value": "No se ha elegido ningún archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuno Store scelto."
+            "value": "Nessun archivio scelto."
           }
         },
         "ja": {
@@ -45406,19 +45406,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Store ist nicht erreichbar. Das Dokument bleibt in „Analysierte Dokumente“."
+            "value": "Die Ablage ist nicht erreichbar. Das Dokument bleibt in „Analysierte Dokumente“."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El Store no está disponible. El documento se queda en «Documentos analizados»."
+            "value": "El archivo no está disponible. El documento se queda en «Documentos analizados»."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo Store non è raggiungibile. Il documento resta in «Documenti analizzati»."
+            "value": "L’archivio non è raggiungibile. Il documento resta in «Documenti analizzati»."
           }
         },
         "ja": {
@@ -45501,19 +45501,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Store ist nicht erreichbar: „%@“ wurde in „Analysierte Dokumente“ abgelegt. Sie können es vom Startbildschirm aus in den Store legen."
+            "value": "Die Ablage ist nicht erreichbar: „%@“ wurde in „Analysierte Dokumente“ abgelegt. Sie können es vom Startbildschirm aus in die Ablage legen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El Store no está disponible: «%@» se ha guardado en «Documentos analizados». Podrá moverlo al Store desde la pantalla de inicio."
+            "value": "El archivo no está disponible: «%@» se ha guardado en «Documentos analizados». Podrá moverlo al archivo desde la pantalla de inicio."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo Store non è raggiungibile: «%@» è stato archiviato in «Documenti analizzati». Potrai spostarlo nello Store dalla schermata iniziale."
+            "value": "L’archivio non è raggiungibile: «%@» è stato archiviato in «Documenti analizzati». Potrai spostarlo nell’archivio dalla schermata iniziale."
           }
         },
         "ja": {
@@ -45596,19 +45596,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Store war nicht immer erreichbar: %d in „Analysierte Dokumente“."
+            "value": "Die Ablage war nicht immer erreichbar: %d in „Analysierte Dokumente“."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El Store no siempre estuvo disponible: %d en «Documentos analizados»."
+            "value": "El archivo no siempre estuvo disponible: %d en «Documentos analizados»."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo Store non è stato sempre raggiungibile: %d in «Documenti analizzati»."
+            "value": "L’archivio non è stato sempre raggiungibile: %d in «Documenti analizzati»."
           }
         },
         "ja": {
@@ -45691,19 +45691,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importierte Word-, PDF- und PowerPoint-Dokumente und Webseiten kommen in den Ordner „coffre md viewer“ des Stores, nach Jahr und Monat geordnet. Ist der Store nicht erreichbar, in „Analysierte Dokumente“."
+            "value": "Importierte Word-, PDF- und PowerPoint-Dokumente und Webseiten kommen in den Ordner „coffre md viewer“ der Ablage, nach Jahr und Monat geordnet. Ist die Ablage nicht erreichbar, in „Analysierte Dokumente“."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los documentos Word, PDF y PowerPoint y las páginas web importados van a la carpeta «coffre md viewer» del Store, ordenados por año y mes. Si el Store no está disponible, a «Documentos analizados»."
+            "value": "Los documentos Word, PDF y PowerPoint y las páginas web importados van a la carpeta «coffre md viewer» del archivo, ordenados por año y mes. Si el archivo no está disponible, a «Documentos analizados»."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I documenti Word, PDF e PowerPoint e le pagine web importati vanno nella cartella «coffre md viewer» dello Store, ordinati per anno e mese. Se lo Store non è raggiungibile, in «Documenti analizzati»."
+            "value": "I documenti Word, PDF e PowerPoint e le pagine web importati vanno nella cartella «coffre md viewer» dell’archivio, ordinati per anno e mese. Se l’archivio non è raggiungibile, in «Documenti analizzati»."
           }
         },
         "ja": {
@@ -45786,19 +45786,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "im Store abgelegt, Ordner „coffre md viewer“, im Ordner des Monats."
+            "value": "in der Ablage abgelegt, Ordner „coffre md viewer“, im Ordner des Monats."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "guardados en el Store, carpeta «coffre md viewer», en la carpeta del mes."
+            "value": "guardados en el archivo, carpeta «coffre md viewer», en la carpeta del mes."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "archiviati nello Store, cartella «coffre md viewer», nella cartella del mese."
+            "value": "salvati nell’archivio, cartella «coffre md viewer», nella cartella del mese."
           }
         },
         "ja": {
@@ -46641,19 +46641,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store in iCloud Drive anlegen"
+            "value": "Ablage in iCloud Drive anlegen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Poner el Store en iCloud Drive"
+            "value": "Poner el archivo en iCloud Drive"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Metti lo Store in iCloud Drive"
+            "value": "Metti l’archivio in iCloud Drive"
           }
         },
         "ja": {
@@ -46831,19 +46831,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "In iCloud Drive finden alle Ihre Geräte den Store von selbst. Ein freigegebener Ordner wird auf jedem Gerät einmal ausgewählt."
+            "value": "In iCloud Drive finden alle Ihre Geräte die Ablage von selbst. Ein freigegebener Ordner wird auf jedem Gerät einmal ausgewählt."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En iCloud Drive, todos sus dispositivos encuentran el Store por sí solos. Una carpeta compartida se elige una vez en cada dispositivo."
+            "value": "En iCloud Drive, todos sus dispositivos encuentran el archivo por sí solos. Una carpeta compartida se elige una vez en cada dispositivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "In iCloud Drive tutti i tuoi dispositivi trovano lo Store da soli. Una cartella condivisa si sceglie una volta su ogni dispositivo."
+            "value": "In iCloud Drive tutti i tuoi dispositivi trovano l’archivio da soli. Una cartella condivisa si sceglie una volta su ogni dispositivo."
           }
         },
         "ja": {
@@ -47306,19 +47306,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf Ihrem %@ liegt der Store in iCloud Drive."
+            "value": "Auf Ihrem %@ liegt die Ablage in iCloud Drive."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En su %@, el Store está en iCloud Drive."
+            "value": "En su %@, el archivo está en iCloud Drive."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sul tuo %@ lo Store è in iCloud Drive."
+            "value": "Sul tuo %@ l’archivio è in iCloud Drive."
           }
         },
         "ja": {
@@ -47401,19 +47401,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf Ihrem %1$@ ist der Store „%2$@“ (%3$@)."
+            "value": "Auf Ihrem %1$@ ist die Ablage „%2$@“ (%3$@)."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En su %1$@, el Store es «%2$@» (%3$@)."
+            "value": "En su %1$@, el archivo es «%2$@» (%3$@)."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sul tuo %1$@ lo Store è «%2$@» (%3$@)."
+            "value": "Sul tuo %1$@ l’archivio è «%2$@» (%3$@)."
           }
         },
         "ja": {
@@ -48636,19 +48636,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seit dem %@ nichts Neues im Store."
+            "value": "Seit dem %@ nichts Neues in der Ablage."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nada nuevo en el Store desde el %@."
+            "value": "Nada nuevo en el archivo desde el %@."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Niente di nuovo nello Store dal %@."
+            "value": "Niente di nuovo nell’archivio dal %@."
           }
         },
         "ja": {
@@ -48731,19 +48731,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seit dem %@ ist ein Dokument in den Store gekommen."
+            "value": "Seit dem %@ ist ein Dokument in die Ablage gekommen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ha entrado un documento en el Store desde el %@."
+            "value": "Ha entrado un documento en el archivo desde el %@."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dal %@ è entrato un documento nello Store."
+            "value": "Dal %@ è entrato un documento nell’archivio."
           }
         },
         "ja": {
@@ -48826,19 +48826,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Seit dem %2$@ sind %1$d Dokumente in den Store gekommen."
+            "value": "Seit dem %2$@ sind %1$d Dokumente in die Ablage gekommen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Han entrado %1$d documentos en el Store desde el %2$@."
+            "value": "Han entrado %1$d documentos en el archivo desde el %2$@."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dal %2$@ sono entrati %1$d documenti nello Store."
+            "value": "Dal %2$@ sono entrati %1$d documenti nell’archivio."
           }
         },
         "ja": {
@@ -49681,19 +49681,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf dem Gerät aus dem Index des Stores berechnet: Nichts verlässt das Gerät."
+            "value": "Auf dem Gerät aus dem Index der Ablage berechnet: Nichts verlässt das Gerät."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calculado en el dispositivo a partir del índice del Store: nada sale del dispositivo."
+            "value": "Calculado en el dispositivo a partir del índice del archivo: nada sale del dispositivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Calcolato sul dispositivo dall’indice dello Store: nulla lascia il dispositivo."
+            "value": "Calcolato sul dispositivo dall’indice dell’archivio: nulla lascia il dispositivo."
           }
         },
         "ja": {
@@ -50631,19 +50631,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Importierte Dokumente und Webseiten kommen in den Ordner „coffre md viewer“ des Stores, nach Jahr und Monat geordnet. Ist der Store nicht erreichbar, in „Analysierte Dokumente“."
+            "value": "Importierte Dokumente und Webseiten kommen in den Ordner „coffre md viewer“ der Ablage, nach Jahr und Monat geordnet. Ist die Ablage nicht erreichbar, in „Analysierte Dokumente“."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los documentos y las páginas web importados van a la carpeta «coffre md viewer» del Store, ordenados por año y mes. Si el Store no está disponible, a «Documentos analizados»."
+            "value": "Los documentos y las páginas web importados van a la carpeta «coffre md viewer» del archivo, ordenados por año y mes. Si el archivo no está disponible, a «Documentos analizados»."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "I documenti e le pagine web importati vanno nella cartella «coffre md viewer» dello Store, ordinati per anno e mese. Se lo Store non è raggiungibile, in «Documenti analizzati»."
+            "value": "I documenti e le pagine web importati vanno nella cartella «coffre md viewer» dell’archivio, ordinati per anno e mese. Se l’archivio non è raggiungibile, in «Documenti analizzati»."
           }
         },
         "ja": {
@@ -63266,7 +63266,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den Tresor befragen"
+            "value": "Die Ablage befragen"
           }
         },
         "es": {
@@ -63278,7 +63278,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Interroga la cassaforte"
+            "value": "Interroga l’archivio"
           }
         },
         "ja": {
@@ -63741,7 +63741,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Keine Passage im Tresor behandelt diese Frage."
+            "value": "Keine Passage in der Ablage behandelt diese Frage."
           }
         },
         "es": {
@@ -63753,7 +63753,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun passaggio della cassaforte parla di questa domanda."
+            "value": "Nessun passaggio dell’archivio parla di questa domanda."
           }
         },
         "ja": {
@@ -63931,7 +63931,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stellen Sie dem ganzen Tresor eine Frage. md Viewer sucht die passenden Passagen, und Apple Intelligence antwortet auf diesem Gerät mit Angabe der Dokumente."
+            "value": "Stellen Sie der ganzen Ablage eine Frage. md Viewer sucht die passenden Passagen, und Apple Intelligence antwortet auf diesem Gerät mit Angabe der Dokumente."
           }
         },
         "es": {
@@ -63943,7 +63943,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fai una domanda a tutta la cassaforte. md Viewer cerca i passaggi che ne parlano e Apple Intelligence risponde su questo dispositivo citando i documenti."
+            "value": "Fai una domanda a tutto l’archivio. md Viewer cerca i passaggi che ne parlano e Apple Intelligence risponde su questo dispositivo citando i documenti."
           }
         },
         "ja": {
@@ -64026,7 +64026,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den Tresor befragen…"
+            "value": "Die Ablage befragen…"
           }
         },
         "es": {
@@ -64038,7 +64038,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Interroga la cassaforte…"
+            "value": "Interroga l’archivio…"
           }
         },
         "ja": {
@@ -64501,7 +64501,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Beim Öffnen: md Viewer analysiert neue oder geänderte Dokumente, wenn es startet. Fortlaufend: einige Minuten nach jeder Änderung im Tresor; auf iPhone und iPad nur am Netzteil."
+            "value": "Beim Öffnen: md Viewer analysiert neue oder geänderte Dokumente, wenn es startet. Fortlaufend: einige Minuten nach jeder Änderung in der Ablage; auf iPhone und iPad nur am Netzteil."
           }
         },
         "es": {
@@ -64513,7 +64513,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "All’apertura: md Viewer analizza i documenti nuovi o modificati quando si apre. In continuo: qualche minuto dopo ogni modifica della cassaforte; su iPhone e iPad, solo in carica."
+            "value": "All’apertura: md Viewer analizza i documenti nuovi o modificati quando si apre. In continuo: qualche minuto dopo ogni modifica dell’archivio; su iPhone e iPad, solo in carica."
           }
         },
         "ja": {
@@ -64691,7 +64691,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein per MCP verbundener Assistent kann dann die Analyse des Tresors aktualisieren (mdviewer_run_analysis). Er ändert kein Dokument: Nur der Index der Analyse wird geschrieben."
+            "value": "Ein per MCP verbundener Assistent kann dann die Analyse der Ablage aktualisieren (mdviewer_run_analysis). Er ändert kein Dokument: Nur der Index der Analyse wird geschrieben."
           }
         },
         "es": {
@@ -64703,7 +64703,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un assistente collegato tramite MCP può allora aggiornare l’analisi della cassaforte (mdviewer_run_analysis). Non modifica alcun documento: viene scritto solo l’indice dell’analisi."
+            "value": "Un assistente collegato tramite MCP può allora aggiornare l’analisi dell’archivio (mdviewer_run_analysis). Non modifica alcun documento: viene scritto solo l’indice dell’analisi."
           }
         },
         "ja": {
@@ -66116,7 +66116,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Unterordner im Tresor."
+            "value": "Kein Unterordner in der Ablage."
           }
         },
         "es": {
@@ -67161,19 +67161,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dokument nicht im Store gefunden."
+            "value": "Dokument nicht in der Ablage gefunden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "No se encontró el documento en el Store."
+            "value": "No se encontró el documento en el archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Documento non trovato nello Store."
+            "value": "Documento non trovato nell’archivio."
           }
         },
         "ja": {
@@ -72766,19 +72766,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Den Store fragen: ${question}"
+            "value": "Die Ablage fragen: ${question}"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preguntar al Store: ${question}"
+            "value": "Preguntar al archivo: ${question}"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Chiedi allo Store: ${question}"
+            "value": "Chiedi all’archivio: ${question}"
           }
         },
         "ja": {
@@ -73146,19 +73146,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kein Dokument im Store behandelt diese Frage."
+            "value": "Kein Dokument in der Ablage behandelt diese Frage."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ningún documento del Store trata esta pregunta."
+            "value": "Ningún documento del archivo trata esta pregunta."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessun documento dello Store parla di questa domanda."
+            "value": "Nessun documento dell’archivio parla di questa domanda."
           }
         },
         "ja": {
@@ -74191,19 +74191,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Stellt dem ganzen Store eine Frage: Die Antwort entsteht auf diesem Gerät aus Ihren Dokumenten und nennt sie."
+            "value": "Stellt der ganzen Ablage eine Frage: Die Antwort entsteht auf diesem Gerät aus Ihren Dokumenten und nennt sie."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hace una pregunta a todo el Store: la respuesta se redacta en este dispositivo a partir de sus documentos, que cita."
+            "value": "Hace una pregunta a todo el archivo: la respuesta se redacta en este dispositivo a partir de sus documentos, que cita."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Fa una domanda a tutto lo Store: la risposta è scritta su questo dispositivo dai tuoi documenti, che cita."
+            "value": "Fa una domanda a tutto l’archivio: la risposta è scritta su questo dispositivo dai tuoi documenti, che cita."
           }
         },
         "ja": {
@@ -74761,7 +74761,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lokale Tresor-Datenbank"
+            "value": "Lokale Ablage-Datenbank"
           }
         },
         "es": {
@@ -74856,7 +74856,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Texte und Miniaturen werden erneut aus den Dateien des Tresors gelesen. Die Analyse der Entitäten bleibt erhalten."
+            "value": "Texte und Miniaturen werden erneut aus den Dateien der Ablage gelesen. Die Analyse der Entitäten bleibt erhalten."
           }
         },
         "es": {
@@ -74951,7 +74951,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Arbeitskopie auf diesem Gerät, um den Tresor schnell zu durchsuchen und anzuzeigen. Die Dateien des Tresors bleiben maßgeblich; die Datenbank verlässt das Gerät nicht."
+            "value": "Eine Arbeitskopie auf diesem Gerät, um die Ablage schnell zu durchsuchen und anzuzeigen. Die Dateien der Ablage bleiben maßgeblich; die Datenbank verlässt das Gerät nicht."
           }
         },
         "es": {
@@ -75521,7 +75521,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eigenständig: Dieses Gerät liest den Tresor selbst. Anbieter: Dieser Mac versorgt auch Ihre anderen Geräte, über Tailscale. Client: Dieses Gerät erhält alles vom verbundenen Mac."
+            "value": "Eigenständig: Dieses Gerät liest die Ablage selbst. Anbieter: Dieser Mac versorgt auch Ihre anderen Geräte, über Tailscale. Client: Dieses Gerät erhält alles vom verbundenen Mac."
           }
         },
         "es": {
@@ -77136,7 +77136,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Gerät wird Client dieses Mac: Es erhält den Tresor, seine Miniaturen und seine Analyse vom Mac und liest den Tresor nicht mehr selbst."
+            "value": "Dieses Gerät wird Client dieses Mac: Es erhält die Ablage, ihre Miniaturen und ihre Analyse vom Mac und liest die Ablage nicht mehr selbst."
           }
         },
         "es": {
@@ -77991,7 +77991,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Auf dem Mac: Einstellungen ▸ Lokale Tresor-Datenbank ▸ Verbundene Geräte ▸ Gerät verbinden."
+            "value": "Auf dem Mac: Einstellungen ▸ Lokale Ablage-Datenbank ▸ Verbundene Geräte ▸ Gerät verbinden."
           }
         },
         "es": {
@@ -78656,7 +78656,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Tresor von %@"
+            "value": "Ablage von %@"
           }
         },
         "es": {
@@ -81406,7 +81406,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Assistent auf einem anderen Ihrer Computer (ein MacBook, ein PC, ein Server) liest den Tresor über Ihr Tailscale-Netzwerk, mit demselben Token. Kein anderes Gerät erreicht ihn: Verbindungen, die weder von diesem Mac noch über Tailscale kommen, werden geschlossen, bevor sie gelesen werden."
+            "value": "Ein Assistent auf einem anderen Ihrer Computer (ein MacBook, ein PC, ein Server) liest die Ablage über Ihr Tailscale-Netzwerk, mit demselben Token. Kein anderes Gerät erreicht ihn: Verbindungen, die weder von diesem Mac noch über Tailscale kommen, werden geschlossen, bevor sie gelesen werden."
           }
         },
         "es": {
@@ -81596,7 +81596,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dateien im Tresor"
+            "value": "Dateien in der Ablage"
           }
         },
         "es": {
@@ -81691,7 +81691,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dateien im Tresor…"
+            "value": "Dateien in der Ablage…"
           }
         },
         "es": {
@@ -83781,7 +83781,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Dateien werden auf allen Geräten aus dem Tresor entfernt. Auf dem Mac landen sie im Papierkorb."
+            "value": "Die Dateien werden auf allen Geräten aus der Ablage entfernt. Auf dem Mac landen sie im Papierkorb."
           }
         },
         "es": {
@@ -89956,7 +89956,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Eigenschaft pro Zeile, „Name: Wert“ – zum Beispiel „titre: …“ oder „date: 2026-12-08“. Assistenten und die Analyse des Tresors lesen sie."
+            "value": "Eine Eigenschaft pro Zeile, „Name: Wert“ – zum Beispiel „titre: …“ oder „date: 2026-12-08“. Assistenten und die Analyse der Ablage lesen sie."
           }
         },
         "es": {
@@ -89968,7 +89968,7 @@
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una proprietà per riga, «nome: valore» — per esempio «titre: …» o «date: 2026-12-08». Gli assistenti e l’analisi della cassaforte le leggono."
+            "value": "Una proprietà per riga, «nome: valore» — per esempio «titre: …» o «date: 2026-12-08». Gli assistenti e l’analisi dell’archivio le leggono."
           }
         },
         "ja": {
@@ -91001,19 +91001,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Link zu dieser Datei im Store"
+            "value": "Link zu dieser Datei in der Ablage"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Enlace a este archivo del Store"
+            "value": "Enlace a este fichero del archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Link a questo file dello Store"
+            "value": "Link a questo file dell’archivio"
           }
         },
         "ja": {
@@ -91381,19 +91381,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Dokument liegt außerhalb des Stores: Das Bild kann nur in die .md-Datei eingebettet werden."
+            "value": "Dieses Dokument liegt außerhalb der Ablage: Das Bild kann nur in die .md-Datei eingebettet werden."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este documento está fuera del Store: la imagen solo puede incrustarse en el archivo .md."
+            "value": "Este documento está fuera del archivo: la imagen solo puede incrustarse en el fichero .md."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questo documento è fuori dallo Store: l’immagine può solo essere incorporata nel file .md."
+            "value": "Questo documento è fuori dall’archivio: l’immagine può solo essere incorporata nel file .md."
           }
         },
         "ja": {
@@ -92426,19 +92426,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Dokument kann hier nicht bearbeitet werden: Eine Kopie wird im Store gesichert."
+            "value": "Dieses Dokument kann hier nicht bearbeitet werden: Eine Kopie wird in der Ablage gesichert."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este documento no se puede editar aquí: se guarda una copia en el Store."
+            "value": "Este documento no se puede editar aquí: se guarda una copia en el archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questo documento non si può modificare qui: una copia viene salvata nello Store."
+            "value": "Questo documento non si può modificare qui: una copia viene salvata nell’archivio."
           }
         },
         "ja": {
@@ -103921,7 +103921,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Alle Dateien im Tresor (%d)"
+            "value": "Alle Dateien in der Ablage (%d)"
           }
         },
         "es": {
@@ -105726,7 +105726,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "„%1$@“ liegt im Ordner %2$@ des Tresors. Es erscheint unter „Neues Dokument“, bei „Meine Vorlagen“."
+            "value": "„%1$@“ liegt im Ordner %2$@ der Ablage. Es erscheint unter „Neues Dokument“, bei „Meine Vorlagen“."
           }
         },
         "es": {
@@ -123206,19 +123206,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Dieses Dokument liegt außerhalb des Stores: Eine Datei kann darin nicht verlinkt werden. Legen Sie sie in einem Dokument des Stores ab."
+            "value": "Dieses Dokument liegt außerhalb der Ablage: Eine Datei kann darin nicht verlinkt werden. Legen Sie sie in einem Dokument der Ablage ab."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este documento está fuera del Store: no se puede enlazar un archivo en él. Suéltalo en un documento del Store."
+            "value": "Este documento está fuera del archivo: no se puede enlazar un fichero en él. Suéltalo en un documento del archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questo documento è fuori dallo Store: non vi si può collegare un file. Trascinalo in un documento dello Store."
+            "value": "Questo documento è fuori dall’archivio: non vi si può collegare un file. Trascinalo in un documento dell’archivio."
           }
         },
         "ja": {
@@ -125011,7 +125011,7 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Die Ablage ist schreibgeschützt (Einstellungen › Lokale Tresor-Datenbank): Kein Assistent schreibt hinein."
+            "value": "Die Ablage ist schreibgeschützt (Einstellungen › Lokale Ablage-Datenbank): Kein Assistent schreibt hinein."
           }
         },
         "es": {
@@ -127196,19 +127196,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Store sichern"
+            "value": "In der Ablage sichern"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardar en el Store"
+            "value": "Guardar en el archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salva nello Store"
+            "value": "Salva nell’archivio"
           }
         },
         "ja": {
@@ -127291,19 +127291,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Store gesichert"
+            "value": "In der Ablage gesichert"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Guardado en el Store"
+            "value": "Guardado en el archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Salvato nello Store"
+            "value": "Salvato nell’archivio"
           }
         },
         "ja": {
@@ -127386,19 +127386,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Eine Kopie liegt in „%@“. Das Original bleibt, wo es ist; was Sie jetzt markieren oder ändern, landet im Store."
+            "value": "Eine Kopie liegt in „%@“. Das Original bleibt, wo es ist; was Sie jetzt markieren oder ändern, landet in der Ablage."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Hay una copia en «%@». El original no se ha movido; lo que anote o modifique ahora va al Store."
+            "value": "Hay una copia en «%@». El original no se ha movido; lo que anote o modifique ahora va al archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una copia è in «%@». L’originale non si è spostato; ciò che annoti o modifichi ora va nello Store."
+            "value": "Una copia è in «%@». L’originale non si è spostato; ciò che annoti o modifichi ora va nell’archivio."
           }
         },
         "ja": {

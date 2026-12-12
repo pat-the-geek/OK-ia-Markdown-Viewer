@@ -114,19 +114,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Was seit Ihrem letzten Besuch in den Store gekommen ist."
+            "value": "Was seit Ihrem letzten Besuch in die Ablage gekommen ist."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lo que ha entrado en el Store desde su última visita."
+            "value": "Lo que ha entrado en el archivo desde su última visita."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cosa è entrato nello Store dall’ultima visita."
+            "value": "Cosa è entrato nell’archivio dall’ultima visita."
           }
         },
         "ja": {
@@ -209,19 +209,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie die Store-Analyse in md Viewer."
+            "value": "Öffnen Sie die Ablage-Analyse in md Viewer."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abra el análisis del Store en md Viewer."
+            "value": "Abra el análisis del archivo en md Viewer."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apri l’analisi dello Store in md Viewer."
+            "value": "Apri l’analisi dell’archivio in md Viewer."
           }
         },
         "ja": {
@@ -304,19 +304,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnen Sie md Viewer, um zu sehen, was neu im Store ist."
+            "value": "Öffnen Sie md Viewer, um zu sehen, was neu in der Ablage ist."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre md Viewer para ver lo que ha entrado en el Store."
+            "value": "Abre md Viewer para ver lo que ha entrado en el archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apri md Viewer per vedere cosa è entrato nello Store."
+            "value": "Apri md Viewer per vedere cosa è entrato nell’archivio."
           }
         },
         "ja": {
@@ -399,19 +399,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store"
+            "value": "Ablage"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store"
+            "value": "Archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Store"
+            "value": "Archivio"
           }
         },
         "ja": {
@@ -874,19 +874,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Das zuletzt im Store eingetroffene Dokument; tippen, um es zu öffnen."
+            "value": "Das zuletzt in der Ablage eingetroffene Dokument; tippen, um es zu öffnen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El último documento llegado al Store; tócalo para abrirlo."
+            "value": "El último documento llegado al archivo; tócalo para abrirlo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’ultimo documento arrivato nello Store; toccalo per aprirlo."
+            "value": "L’ultimo documento arrivato nell’archivio; toccalo per aprirlo."
           }
         },
         "nl": {
@@ -1064,19 +1064,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wählen Sie in md Viewer einen Store, um hier sein neuestes Dokument zu sehen."
+            "value": "Wählen Sie in md Viewer eine Ablage, um hier ihr neuestes Dokument zu sehen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Elige un Store en md Viewer para ver aquí su último documento."
+            "value": "Elige un archivo en md Viewer para ver aquí su último documento."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scegli uno Store in md Viewer per vedere qui il suo ultimo documento."
+            "value": "Scegli un archivio in md Viewer per vedere qui il suo ultimo documento."
           }
         },
         "nl": {
@@ -1539,19 +1539,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Im Store suchen"
+            "value": "In der Ablage suchen"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Buscar en el Store"
+            "value": "Buscar en el archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Cerca nello Store"
+            "value": "Cerca nell’archivio"
           }
         },
         "nl": {
@@ -1634,19 +1634,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Öffnet md Viewer mit der Suche im Store."
+            "value": "Öffnet md Viewer mit der Suche in der Ablage."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Abre md Viewer en la búsqueda del Store."
+            "value": "Abre md Viewer en la búsqueda del archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Apre md Viewer sulla ricerca nello Store."
+            "value": "Apre md Viewer sulla ricerca nell’archivio."
           }
         },
         "nl": {
