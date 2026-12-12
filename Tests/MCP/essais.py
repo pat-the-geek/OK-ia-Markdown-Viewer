@@ -762,7 +762,7 @@ def appareil_relie(C):
 
 
 @essai("rafraichir", "Le bouton ↻ d'un appareil relié : le Mac relit son coffre sur le disque avant de répondre",
-       plan=["Appareil relié au Mac"])
+       plan=["Recharger le coffre du Mac"])
 def rafraichir(C):
     d = ClientMCP(C.url, Contexte.appareil, nom="Essai")
     # Une liste toute fraîche : sans `refresh`, le Mac ne relit pas un coffre lu il y a moins de 5 s.

@@ -45,6 +45,7 @@ LIGNES = {
     "| **287** : « Renomme ce document en": (["deplacer", "editeur"], False),
     "| **287** : « Ajoute une illustration SVG": (["images"], True),
     "| **297 — Remplacer, retirer une image**": (["images"], True),
+    "| **299 — Recharger le coffre du Mac**": (["rafraichir"], True),
     "| **287 — Diagramme calculé**": (["diagrammes"], True),
     "| **287 — Montrer, puis appliquer**": (["proposer-accepter", "proposer-refuser"], True),
     "| **Accès simultané avec un vrai agent Codex**": (["codex"], False),
