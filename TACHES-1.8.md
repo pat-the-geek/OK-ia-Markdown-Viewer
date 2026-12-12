@@ -165,3 +165,31 @@ le coffre, et une suppression ou une erreur de synchronisation emporte tout.
   restauration elle-même inscrite dans les révisions.
 - **Le coffre pas forcément dans iCloud** : la sauvegarde suit l'identité du coffre (iCloud,
   partage, local, Mac relié), pas un emplacement fixe.
+
+## Les derniers documents sur l'Apple Watch
+
+Patrick, 12/12/2026 : « pouvoir consulter les derniers articles sur l'Apple Watch ou recevoir des
+notifications sur l'Apple Watch et visualiser une liste des derniers articles un peu comme les
+widgets sur Mac ».
+
+- **Une liste des derniers documents** au poignet : titre, date, et l'en-tête ou le résumé du
+  document, comme les widgets « dernier document ajouté » et « documents récents » (TACHES-1.7.md,
+  2 bis), mais lisible sur la montre.
+- **Les notifications sur la montre** : l'alerte d'un nom suivi et le rappel du matin y arrivent
+  déjà par l'iPhone, sans rien faire. Reste à les rendre lisibles et utiles au poignet : le titre
+  du document et la phrase qui cite le nom, plutôt qu'un simple « Nouveau document ».
+- **Une complication ou un widget de montre** (Smart Stack) : le dernier document ajouté, ou le
+  nombre de nouveaux depuis la veille.
+
+À trancher :
+- **App de montre ou seulement des widgets** : une vraie app (lire un document court, faire défiler
+  la liste) ou un widget WidgetKit pour watchOS, plus léger. fornews a déjà une app de montre
+  (`montre.html` sur le site) : son patron peut servir.
+- **D'où viennent les documents** : par l'iPhone (`WatchConnectivity`) ou par iCloud ; et si le
+  coffre est sur le Mac (mode Coffre), par l'iPhone qui y est relié.
+- **Quoi envoyer** : les titres et un extrait suffisent pour la liste ; le document entier
+  seulement à la demande, la montre n'est pas faite pour un long rapport.
+- **Une nouvelle extension** : comme le widget, elle demande le compte Xcode connecté pour être
+  signée (voir les actions Siri et extensions).
+- Lien avec **l'Apple Watch en télécommande** (TACHES-1.7.md, 11, prévue pour la 2.0) : une seule
+  app de montre pour les deux.
