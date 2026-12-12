@@ -393,6 +393,7 @@ struct StatistiquesView: View {
         let objets: [(Int, String, String, Color)] = [
             (s.tableaux, tr("Tableaux"), "tablecells.fill", .purple),
             (s.images, tr("Images"), "photo.fill", .green),
+            (s.illustrationsSVG, tr("Illustrations SVG"), "scribble.variable", .mint),
             (s.liens, tr("Liens"), "link", .blue),
             (s.diagrammes, tr("Diagrammes"), "flowchart.fill", .pink),
             (s.cartes, tr("Cartes"), "map.fill", .teal),

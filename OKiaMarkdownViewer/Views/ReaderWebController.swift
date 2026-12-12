@@ -80,6 +80,8 @@ final class ReaderWebController: ObservableObject {
     var onTapPage: (() -> Void)?
     /// 1.7 : l'aperçu de l'éditeur touché — le titre de la section et le début du passage.
     var onBlocTouche: ((String, String) -> Void)?
+    /// 1.7 : le badge du langage d'un bloc de code touché dans l'aperçu de l'éditeur (étiquette, code).
+    var onLangageTouche: ((String, String) -> Void)?
     /// Une carte à ouvrir en plein écran (depuis le livre).
     var onCarte: ((TappedCarte) -> Void)?
     /// Une entité colorée touchée dans la page : son nom, pour ouvrir sa fiche.

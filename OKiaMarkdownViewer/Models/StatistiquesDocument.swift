@@ -39,7 +39,11 @@ struct StatistiquesDocument: Sendable, Equatable {
 
     // Les objets
     var tableaux = 0
+    /// Les photos et images bitmap (PNG, JPEG, HEIC, GIF…).
     var images = 0
+    /// Les illustrations vectorielles : une image `.svg`, `data:image/svg+xml`, ou un `<svg>` écrit
+    /// dans le document (Patrick, 12/12/2026 : « distinguer les illustrations SVG des images »).
+    var illustrationsSVG = 0
     var liens = 0
     var diagrammes = 0
     var cartes = 0
@@ -80,6 +84,7 @@ enum CalculStatistiques {
     nonisolated(unsafe) private static let separateurTableau = re(#"^\s*\|?\s*:?-{2,}:?\s*(\|\s*:?-{2,}:?\s*)*\|?\s*$"#)
     nonisolated(unsafe) private static let noteDefinie = re(#"^\[\^[^\]]+\]:"#)
     nonisolated(unsafe) private static let regle = re(#"^\s{0,3}((-\s*){3,}|(\*\s*){3,}|(_\s*){3,})$"#)
+    nonisolated(unsafe) private static let baliseHTML = re(#"<[^>]+>"#)
     nonisolated(unsafe) private static let ponctuationMarkdown = re(#"[*_~`#>|]+|\[[ xX]\]|\[\^[^\]]+\]"#)
 
     nonisolated static func calculer(_ brut: String) -> StatistiquesDocument {
@@ -99,6 +104,7 @@ enum CalculStatistiques {
         var cloture: String?          // la clôture du bloc de code ouvert (``` ou ~~~)
         var etiquette = ""
         var dansFormule = false
+        var dansSVG = false
         var dansParagraphe = false
         var dansCitation = false
         var paragrapheCourant: [String] = []
@@ -136,6 +142,11 @@ enum CalculStatistiques {
                 }
                 continue
             }
+            // Un <svg> écrit dans le document : une illustration, pas du texte.
+            if dansSVG {
+                if net.range(of: "</svg>", options: .caseInsensitive) != nil { dansSVG = false }
+                continue
+            }
             if dansFormule {
                 if net.hasSuffix("$$") { dansFormule = false }
                 continue
@@ -165,7 +176,15 @@ enum CalculStatistiques {
             if net.isEmpty { finParagraphe(); dansCitation = false; continue }
 
             // Les images et les liens, où qu'ils soient hors du code.
-            s.images += nombre(image, net)
+            for m in correspondances(image, net) {
+                if m.range(of: "svg", options: .caseInsensitive) != nil { s.illustrationsSVG += 1 } else { s.images += 1 }
+            }
+            if net.range(of: "<svg", options: .caseInsensitive) != nil {
+                s.illustrationsSVG += 1
+                finParagraphe()
+                if net.range(of: "</svg>", options: .caseInsensitive) == nil { dansSVG = true }
+                continue
+            }
             s.liens += nombre(lienSeul, net) + nombre(lienAuto, net) + nombre(wiki, net)
 
             if let h = titre(net) {
@@ -282,6 +301,7 @@ enum CalculStatistiques {
         t = remplacer(wiki, dans: t, par: "$1")
         t = remplacer(lien, dans: t, par: "$1")
         t = remplacer(lienAuto, dans: t, par: "")
+        t = remplacer(baliseHTML, dans: t, par: " ")
         t = remplacer(ponctuationMarkdown, dans: t, par: " ")
         return t.split(whereSeparator: \.isWhitespace).joined(separator: " ")
     }
@@ -303,6 +323,11 @@ enum CalculStatistiques {
 
     nonisolated private static func nombre(_ r: NSRegularExpression?, _ t: String) -> Int {
         r?.numberOfMatches(in: t, range: NSRange(t.startIndex..., in: t)) ?? 0
+    }
+
+    nonisolated private static func correspondances(_ r: NSRegularExpression?, _ t: String) -> [Substring] {
+        guard let r else { return [] }
+        return r.matches(in: t, range: NSRange(t.startIndex..., in: t)).compactMap { Range($0.range, in: t).map { t[$0] } }
     }
 
     nonisolated private static func correspond(_ r: NSRegularExpression?, _ t: String) -> Bool {

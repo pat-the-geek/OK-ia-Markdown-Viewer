@@ -32,7 +32,7 @@ struct MarkdownWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -290,6 +290,10 @@ struct MarkdownWebView: UIViewRepresentable {
                 }
             case "tapPage":
                 parent.webController.onTapPage?()
+            case "langageTouche":
+                if let d = message.body as? [String: Any] {
+                    parent.webController.onLangageTouche?(d["etiquette"] as? String ?? "", d["code"] as? String ?? "")
+                }
             case "blocTouche":
                 if let d = message.body as? [String: Any] {
                     parent.webController.onBlocTouche?(d["titre"] as? String ?? "", d["texte"] as? String ?? "")

@@ -186,5 +186,123 @@
     });
   }
 
-  window.OKIA_COLORATION = { poser: poser, colorer: colorer, familles: Object.keys(REGLES) };
+  /* ---- Le badge du langage, en tête du bloc ------------------------------------
+     Patrick, 12/12/2026 : « le petit logo du langage pour identifier la zone ; on doit pouvoir
+     modifier le langage du bloc de code ». Les mêmes tuiles que dans l'app (BadgesLangages.swift) :
+     dégradé, reflet, sigle. Dans l'aperçu de l'éditeur (window.okiaEdition), le badge se touche
+     et l'app ouvre le choix du langage ; un bloc sans langage y montre « Langage ». */
+  var LANGAGES = {
+    texte: ['Texte', 'TXT', '#AEAEB2', '#7C7C80'], swift: ['Swift', 'SW', '#F7743C', '#E0442A'],
+    python: ['Python', 'PY', '#4B8BBE', '#2B5B84'], javascript: ['JavaScript', 'JS', '#F7DF1E', '#E2B100', 1],
+    typescript: ['TypeScript', 'TS', '#3178C6', '#235A97'], json: ['JSON', '{ }', '#7D8590', '#4B535C'],
+    shell: ['Shell', '$_', '#3A3F44', '#1B1F21'], sql: ['SQL', 'SQL', '#0097A7', '#00626E'],
+    html: ['HTML', '</>', '#F06529', '#C23B16'], css: ['CSS', 'CSS', '#2D8FD5', '#663399'],
+    markdown: ['Markdown', 'MD', '#48484A', '#1C1C1E'], yaml: ['YAML', 'YML', '#D9363E', '#9E1016'],
+    toml: ['TOML', 'TML', '#A0522D', '#6E3416'], xml: ['XML', 'XML', '#0A7BC4', '#004A85'],
+    java: ['Java', 'JV', '#F08A24', '#B05400'], kotlin: ['Kotlin', 'KT', '#7F52FF', '#C711E1'],
+    c: ['C', 'C', '#6E7FD6', '#3949AB'], cpp: ['C++', 'C++', '#0B74C2', '#004482'],
+    csharp: ['C#', 'C#', '#A661C2', '#68217A'], go: ['Go', 'GO', '#29BEB0', '#0089AB'],
+    rust: ['Rust', 'RS', '#DE5833', '#8E2F1E'], php: ['PHP', 'PHP', '#8892BF', '#4F5B93'],
+    ruby: ['Ruby', 'RB', '#E0393E', '#9B1B16'], diff: ['Diff', '±', '#2DA44E', '#CF222E'],
+    dockerfile: ['Dockerfile', 'DK', '#2496ED', '#1D63ED']
+  };
+  var NOMS = {
+    sh: 'shell', zsh: 'shell', bash: 'shell', console: 'shell', js: 'javascript', jsx: 'javascript',
+    mjs: 'javascript', ts: 'typescript', tsx: 'typescript', py: 'python', python3: 'python', rb: 'ruby',
+    rs: 'rust', kt: 'kotlin', kts: 'kotlin', golang: 'go', cs: 'csharp', 'c#': 'csharp', 'c++': 'cpp',
+    cc: 'cpp', hpp: 'cpp', h: 'c', yml: 'yaml', md: 'markdown', htm: 'html', xhtml: 'html', svg: 'xml',
+    plist: 'xml', jsonc: 'json', json5: 'json', docker: 'dockerfile', patch: 'diff', postgresql: 'sql',
+    mysql: 'sql', sqlite: 'sql', scss: 'css', less: 'css', text: 'texte', txt: 'texte', plaintext: 'texte'
+  };
+  var LIBELLE_LANGAGE = { fr: 'Langage', en: 'Language', de: 'Sprache', es: 'Lenguaje', it: 'Linguaggio',
+    nl: 'Taal', 'pt-BR': 'Linguagem', ja: '言語', ko: '언어', 'zh-Hans': '语言', ru: 'Язык', uk: 'Мова',
+    tr: 'Dil', vi: 'Ngôn ngữ', hi: 'भाषा' };
+
+  function langue() {
+    try { return (window.OKIA && window.OKIA.langue && window.OKIA.langue()) || 'fr'; } catch (e) { return 'fr'; }
+  }
+
+  function poserTetes(conteneur) {
+    var edition = !!window.okiaEdition;
+    var codes = conteneur.querySelectorAll('pre:not(.mermaid) > code');
+    Array.prototype.forEach.call(codes, function (code) {
+      var pre = code.parentElement;
+      if (!pre || pre.getAttribute('data-okia-tete') || pre.closest('.okia-zoom-bloc')) return;
+      var m = /(?:^|\s)language-([^\s]+)/.exec(code.className);
+      var etiquette = m ? m[1] : '';
+      if (!etiquette && !edition) return;
+      var bas = etiquette.toLowerCase();
+      var cle = LANGAGES[bas] ? bas : NOMS[bas];
+      var l = cle ? LANGAGES[cle] : null;
+      var nom = l ? l[0] : (etiquette || (LIBELLE_LANGAGE[langue()] || LIBELLE_LANGAGE.en));
+      var sigle = l ? l[1] : (etiquette ? etiquette.slice(0, 3).toUpperCase() : '+');
+      var c1 = l ? l[2] : '#AEAEB2', c2 = l ? l[3] : '#7C7C80';
+      var tete = document.createElement('div');
+      tete.className = 'okia-code-tete' + (edition ? ' okia-code-modifiable' : '') + (etiquette ? '' : ' okia-code-sans');
+      tete.setAttribute('translate', 'no');
+      tete.setAttribute('data-etiquette', etiquette);
+      var tuile = document.createElement('span');
+      tuile.className = 'okia-code-tuile';
+      tuile.style.background = 'linear-gradient(135deg,' + c1 + ',' + c2 + ')';
+      if (l && l[4]) tuile.style.color = '#1C1C1E';
+      tuile.textContent = sigle;
+      var libelle = document.createElement('span');
+      libelle.className = 'okia-code-nom';
+      libelle.textContent = nom;
+      tete.appendChild(tuile);
+      tete.appendChild(libelle);
+      if (edition) {
+        tete.setAttribute('role', 'button');
+        var fleche = document.createElement('span');
+        fleche.className = 'okia-code-changer';
+        fleche.textContent = '▾';
+        tete.appendChild(fleche);
+        tete.addEventListener('click', function (e) {
+          e.preventDefault(); e.stopPropagation();
+          try {
+            window.webkit.messageHandlers.langageTouche.postMessage({ etiquette: etiquette, code: code.textContent });
+          } catch (err) { /* hors de l'app */ }
+        });
+      } else {
+        tete.setAttribute('aria-hidden', 'true');
+      }
+      pre.setAttribute('data-okia-tete', '1');
+      var avant = pre.parentElement && pre.parentElement.classList.contains('okia-agrandissable') ? pre.parentElement : pre;
+      avant.parentNode.insertBefore(tete, avant);
+    });
+  }
+
+  function poserStyleTetes() {
+    if (document.getElementById('okia-code-tete-style')) return;
+    var st = document.createElement('style');
+    st.id = 'okia-code-tete-style';
+    st.textContent = [
+      '.okia-code-tete { display: flex; align-items: center; gap: 7px; margin: 1em 0 6px 2px;',
+      '  font: 600 12.5px -apple-system, system-ui, sans-serif; color: #8A877D; user-select: none;',
+      '  -webkit-user-select: none; -webkit-touch-callout: none; }',
+      '.okia-code-tete + pre, .okia-code-tete + .okia-agrandissable, .okia-code-tete + .okia-agrandissable > pre { margin-top: 0; }',
+      '.okia-code-tuile { display: inline-flex; align-items: center; justify-content: center; min-width: 24px;',
+      '  height: 24px; padding: 0 5px; box-sizing: border-box; border-radius: 7px; color: #fff;',
+      '  font: 800 9.5px ui-rounded, -apple-system, system-ui, sans-serif; letter-spacing: .03em;',
+      '  box-shadow: 0 1px 3px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.35), inset 0 0 0 .5px rgba(255,255,255,.25);',
+      '  text-shadow: 0 .5px 1px rgba(0,0,0,.25); }',
+      '.okia-code-modifiable { cursor: pointer; }',
+      '.okia-code-modifiable:active { opacity: .6; }',
+      '.okia-code-changer { font-size: 10px; opacity: .7; }',
+      '.okia-code-sans .okia-code-tuile { font-size: 14px; }',
+      '@media (prefers-color-scheme: dark) { .okia-code-tete { color: #9A9AA0; } }',
+      '@media print { .okia-code-changer { display: none; } }'
+    ].join('\n');
+    document.head.appendChild(st);
+  }
+
+  function poserTout(conteneur) {
+    if (!conteneur || !conteneur.querySelectorAll) return;
+    poser(conteneur);
+    if (!conteneur.querySelector('pre:not(.mermaid) > code')) return;
+    poserStyleTetes();
+    try { poserTetes(conteneur); } catch (e) { /* le bloc reste sans badge */ }
+  }
+
+  window.OKIA_COLORATION = { poser: poserTout, colorer: colorer, familles: Object.keys(REGLES) };
 })();

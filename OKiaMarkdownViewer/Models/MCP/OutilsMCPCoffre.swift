@@ -72,7 +72,9 @@ enum OutilsMCPCoffre {
         des documents ; dire quand le coffre ne permet pas de répondre. Les entités (personnes, \
         organisations, lieux) viennent de l'analyse du coffre faite sur l'appareil ; leur identifiant \
         Wikidata (`qid`) est celui que donne aussi fornews.ai. Ce que l'utilisateur a surligné ou annoté : \
-        mdviewer_list_annotations. Un diaporama, ses notes et sa durée : mdviewer_get_slides. Ce qui est \
+        mdviewer_list_annotations. Un diaporama, ses notes et sa durée : mdviewer_get_slides. Les \
+        statistiques d'un document, ses révisions, ses auteurs et ses jours de travail : \
+        mdviewer_get_stats. Ce qui est \
         nouveau : mdviewer_week_review.
 
         Chaque document est aussi une ressource `mdviewer://coffre/{path}` (son `uri`), chaque entité \
@@ -156,6 +158,10 @@ enum OutilsMCPCoffre {
                   requis: ["path"]),
         MCP.Outil("mdviewer_get_outline", "Plan d'un document",
                   "Le plan d'un document : ses titres, leur niveau, et la taille de chaque section en caractères.",
+                  proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre.")],
+                  requis: ["path"]),
+        MCP.Outil("mdviewer_get_stats", "Statistiques d'un document",
+                  "Les statistiques d'un document, celles du panneau Statistiques de md Viewer : mots, caractères, phrases, paragraphes, lignes, mots différents, temps de lecture et à voix haute ; les mots par genre de bloc et par section ; titres par niveau, listes, tâches, citations ; tableaux, images, illustrations SVG, liens, diagrammes, cartes, formules, diapositives ; le code par langage. Et sa vie : nombre de révisions, auteurs (vous, chaque assistant), date de début, dernière modification, jours de travail et jours d'écriture. On compte ce qu'on lit : ni la syntaxe Markdown, ni les blocs cachés.",
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre.")],
                   requis: ["path"]),
         MCP.Outil("mdviewer_get_document", "Lire un document",
@@ -262,6 +268,10 @@ enum OutilsMCPCoffre {
         case "mdviewer_get_outline":
             let chemin = a["path"]?.texteOuNil ?? ""
             let d = await plan(vault, chemin)
+            return (d, resoudre(vault, chemin) != nil ? chemin : nil)
+        case "mdviewer_get_stats":
+            let chemin = a["path"]?.texteOuNil ?? ""
+            let d = await statistiquesDocument(vault, chemin)
             return (d, resoudre(vault, chemin) != nil ? chemin : nil)
         case "mdviewer_get_document":
             let chemin = a["path"]?.texteOuNil ?? ""
@@ -1313,6 +1323,75 @@ enum OutilsMCPCoffre {
         let diapositives = corps.contains("\n---") ? await Task.detached(priority: .userInitiated) { DecoupageDiaporama.decouper(corps)?.count ?? 0 }.value : 1
         var res: [String: Any] = ["path": chemin(r), "chars": corps.count, "sections": sections]
         if diapositives >= 3 { res["slides"] = diapositives }
+        return MCP.contenu(res)
+    }
+
+    /// 1.7 : les chiffres du panneau Statistiques, et la vie du document.
+    private static func statistiquesDocument(_ vault: VaultStore, _ brut: String) async -> Data {
+        guard let (r, texte) = await texteDocument(vault, brut) else { return introuvable(vault, brut) }
+        let s = await Task.detached(priority: .userInitiated) { CalculStatistiques.calculer(texte) }.value
+        // Le journal des révisions se lit dans le fichier brut : `texteDocument` retire les blocs.
+        var journal: [RevisionsDocument.Revision] = []
+        var creation: Date?
+        if let racine = await vault.racineHorsFil() {
+            let c = chemin(r)
+            let u = racine.appendingPathComponent(c)
+            let (brut, cree) = await Task.detached { (lireTout(racine, c), RevisionsFichier.creation(u, racine: racine)) }.value
+            journal = brut.flatMap { RevisionsDocument.lire($0)?.revisions } ?? []
+            creation = cree
+        }
+        let iso = ISO8601DateFormatter()
+        let arrondi = { (x: Double) in (x * 10).rounded() / 10 }
+        var res: [String: Any] = [
+            "path": chemin(r), "uri": uri(chemin(r)),
+            "words": s.mots, "characters": s.caracteres, "characters_without_spaces": s.caracteresSansEspaces,
+            "sentences": s.phrases, "paragraphs": s.paragraphes, "lines": s.lignes, "unique_words": s.motsDifferents,
+            "words_per_sentence": arrondi(s.motsParPhrase),
+            "reading_minutes": arrondi(s.minutesLecture), "speaking_minutes": arrondi(s.minutesParole),
+            "words_by_block": ["paragraphs": s.motsParagraphes, "lists": s.motsListes, "headings": s.motsTitres,
+                               "tables": s.motsTableaux, "quotes": s.motsCitations],
+            "headings": Dictionary(uniqueKeysWithValues: (0..<6).filter { s.titres[$0] > 0 }.map { ("h\($0 + 1)", s.titres[$0]) }),
+            "list_items": s.elementsDeListe, "tasks": ["done": s.tachesFaites, "total": s.taches],
+            "quotes": s.citations, "callouts": s.encadres, "footnotes": s.notes,
+            "objects": ["tables": s.tableaux, "images": s.images, "svg_illustrations": s.illustrationsSVG,
+                        "links": s.liens, "mermaid_diagrams": s.diagrammes, "maps": s.cartes, "formulas": s.formules,
+                        "slides": s.diapositives >= 2 ? s.diapositives : 0, "code_blocks": s.code.reduce(0) { $0 + $1.blocs }],
+            "code": s.code.map { ["language": $0.etiquette.isEmpty ? "none" : $0.etiquette, "blocks": $0.blocs, "lines": $0.lignes] },
+            "sections": s.sections.map { ["title": $0.titre, "words": $0.mots] },
+        ]
+        // La vie du document : vous sur tous vos appareils ; chaque assistant par son nom.
+        var auteurs: [String: (nom: String, genre: String, n: Int)] = [:]
+        let cal = Calendar.current
+        var jours = Set<Date>()
+        for rev in journal {
+            let (cle, nom, genre): (String, String, String) = switch rev.qui {
+            case .vous, .appareil: ("user", "user", "user")
+            case .externe: ("external", "outside md Viewer", "external")
+            case .assistant:
+                { let n = rev.nom.map { RevisionsView.nomAssistant($0) } ?? "assistant"; return ("ia:" + n.lowercased(), n, "assistant") }()
+            }
+            auteurs[cle, default: (nom, genre, 0)].n += 1
+            jours.insert(cal.startOfDay(for: rev.debut))
+        }
+        let premiere = journal.map(\.debut).min()
+        let debut = [premiere, creation].compactMap { $0 }.min()
+        let derniere = [journal.map(\.fin).max(), r.modified].compactMap { $0 }.max()
+        var vie: [String: Any] = [
+            "revisions": journal.count, "revisions_kept_at_most": RevisionsDocument.maximum,
+            "authors": auteurs.values.sorted { $0.n > $1.n }.map { ["name": $0.nom, "kind": $0.genre, "revisions": $0.n] },
+            "writing_days": jours.count,
+            "lines_added": journal.reduce(0) { $0 + ($1.ajoutees ?? 0) },
+            "lines_removed": journal.reduce(0) { $0 + ($1.retirees ?? 0) },
+        ]
+        if let debut {
+            vie["started"] = iso.string(from: debut)
+            vie["started_from"] = debut == creation ? "file_created" : "first_revision"
+        }
+        if let derniere { vie["last_modified"] = iso.string(from: derniere) }
+        if let debut, let derniere {
+            vie["days_of_work"] = (cal.dateComponents([.day], from: cal.startOfDay(for: debut), to: cal.startOfDay(for: derniere)).day ?? 0) + 1
+        }
+        res["history"] = vie
         return MCP.contenu(res)
     }
 

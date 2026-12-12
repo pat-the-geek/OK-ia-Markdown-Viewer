@@ -73,6 +73,10 @@ struct EditeurDocumentView: View {
     /// 1.7 : le choix du langage d'un bloc de code, avec ses illustrations (`BadgesLangages`).
     @State private var choixLangage = false
     @State private var langageChoisi: LangageCode?
+    /// 1.7 : changer le langage d'un bloc existant (son badge, dans le texte ou l'aperçu).
+    @State private var blocAChanger: BlocCodeSource?
+    @State private var blocEnCours: BlocCodeSource?
+    @State private var nouveauLangage: LangageCode?
     /// 1.7 : les couleurs des diagrammes de ce document, dans son en-tête (`diagram-colors`).
     private var paletteDiagrammes: Binding<PaletteDiagrammes> {
         Binding(get: { PaletteDiagrammes.lue(session.entete) },
@@ -319,6 +323,11 @@ struct EditeurDocumentView: View {
             texte.surDecrireImage = { decrireImage() }
             texte.surRetoucher = { r in retoucher(r) }
             texte.surCarte = { Task { await carteDesLieux() } }
+            // 1.7 : le badge d'un bloc de code, dans le texte ou dans l'aperçu, change son langage.
+            texte.surBadgeLangage = { b in changerLangage(b) }
+            web.onLangageTouche = { [weak texte] etiquette, code in
+                if let b = texte?.blocDuRendu(etiquette: etiquette, code: code) { changerLangage(b) }
+            }
             #if DEBUG
             // Harnais (captures 1.7) : OKIA_ECRIRE_IA ouvre « Écrire avec Apple Intelligence » au lancement.
             if ProcessInfo.processInfo.environment["OKIA_ECRIRE_IA"] != nil {
@@ -338,6 +347,15 @@ struct EditeurDocumentView: View {
             if let e = ProcessInfo.processInfo.environment["OKIA_CHOIX_LANGAGE"] {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
                     if let l = LangageCode.de(etiquette: e), !e.isEmpty { texte.insererBlocCode(l.etiquette) } else { choixLangage = true }
+                }
+            }
+            // Harnais (1.7) : OKIA_LANGAGE_BLOC=<passage> met le curseur dans le bloc du passage et
+            // ouvre le choix de son langage.
+            if let p = ProcessInfo.processInfo.environment["OKIA_LANGAGE_BLOC"] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    guard texte.selectionner(p), let tv = texte.vue,
+                          let b = BlocCodeSource.autour(tv.selectedRange.location, dans: tv.text as NSString) else { return }
+                    changerLangage(b)
                 }
             }
             // Harnais (1.7) : OKIA_STATISTIQUES_EDITEUR=<passage> sélectionne le passage et ouvre les statistiques.
@@ -580,6 +598,17 @@ struct EditeurDocumentView: View {
             ProprietesView(entete: $session.entete)
         }
         // Le bloc de code, inséré une fois la feuille fermée, le curseur à l'intérieur.
+        .sheet(item: $blocAChanger, onDismiss: {
+            if let b = blocEnCours, let l = nouveauLangage, l.etiquette != b.etiquette.lowercased() {
+                texte.changerLangage(b, en: l.etiquette)
+            }
+            blocEnCours = nil
+            nouveauLangage = nil
+        }) { b in
+            ChoixLangageView(choisir: { nouveauLangage = $0 }, titre: tr("Langage du bloc"),
+                             actuel: b.etiquette.isEmpty ? .texte : LangageCode.de(etiquette: b.etiquette))
+                .presentationDetents([.medium, .large])
+        }
         .sheet(isPresented: $choixLangage, onDismiss: {
             if let l = langageChoisi { langageChoisi = nil; texte.insererBlocCode(l.etiquette) }
         }) {
@@ -779,6 +808,13 @@ struct EditeurDocumentView: View {
                     texte?.synchro.apercuRendu()
                 }
             }
+    }
+
+    /// 1.7 : le choix du langage d'un bloc existant.
+    private func changerLangage(_ b: BlocCodeSource) {
+        guard !b.special else { return }
+        blocEnCours = b
+        blocAChanger = b
     }
 
     // MARK: La barre
@@ -1065,11 +1101,21 @@ struct EditeurDocumentView: View {
                 .accessibilityLabel(tr("Insérer une carte"))
                 .help(tr("Insérer une carte"))
                 bouton(.tableau, "tablecells", tr("Tableau"))
-                Button { choixLangage = true } label: {
-                    Image(systemName: "curlybraces").frame(width: 36, height: 32)
+                // 1.7 : le curseur dans un bloc de code, le bouton montre son langage et le change.
+                Button {
+                    if let b = texte.blocCodeCourant { changerLangage(b) } else { choixLangage = true }
+                } label: {
+                    Group {
+                        if let b = texte.blocCodeCourant {
+                            BadgeLangage(langage: b.langage, taille: 24)
+                        } else {
+                            Image(systemName: "curlybraces")
+                        }
+                    }
+                    .frame(width: 36, height: 32)
                 }
-                .accessibilityLabel(tr("Bloc de code"))
-                .help(tr("Bloc de code"))
+                .accessibilityLabel(texte.blocCodeCourant.map { tr("Langage du bloc : %@", $0.etiquette.isEmpty ? tr("Sans langage") : $0.langage.nom) } ?? tr("Bloc de code"))
+                .help(texte.blocCodeCourant == nil ? tr("Bloc de code") : tr("Langage du bloc"))
                 Button { galerieMermaid = true } label: {
                     Image(systemName: "flowchart").frame(width: 36, height: 32)
                 }
@@ -2723,6 +2769,101 @@ final class ControleurTexte: ObservableObject {
     /// Un bloc sur ses propres lignes, entouré de lignes vides.
     /// 1.7 — Un bloc de code du langage choisi (`ChoixLangageView`) : autour de la sélection, ou
     /// vide, le curseur dedans.
+    // MARK: 1.7 — Le langage des blocs de code
+
+    /// Le bloc de code du curseur : le bouton « { } » de la barre montre son badge.
+    @Published private(set) var blocCodeCourant: BlocCodeSource?
+    /// Un badge touché, dans le texte.
+    var surBadgeLangage: ((BlocCodeSource) -> Void)?
+    private var badgesSource: [UIButton] = []
+    private var imagesBadges: [String: UIImage] = [:]
+    private var attenteBadges: DispatchWorkItem?
+
+    func suivreBlocCode() {
+        guard let tv = vue else { return }
+        let b = BlocCodeSource.autour(tv.selectedRange.location, dans: tv.text as NSString).flatMap { $0.special ? nil : $0 }
+        if b != blocCodeCourant { blocCodeCourant = b }
+    }
+
+    /// Le bloc du texte qui correspond à un bloc touché dans l'aperçu : même langage, même code.
+    func blocDuRendu(etiquette: String, code: String) -> BlocCodeSource? {
+        guard let tv = vue else { return nil }
+        let blocs = BlocCodeSource.dans(tv.text as NSString).filter { !$0.special && $0.etiquette.lowercased() == etiquette.lowercased() }
+        let net = { (t: String) in t.trimmingCharacters(in: .whitespacesAndNewlines) }
+        return blocs.first { net($0.contenu) == net(code) } ?? (blocs.count == 1 ? blocs[0] : nil)
+    }
+
+    /// Le mot du langage remplacé sur la ligne d'ouverture : « Annuler » le rétablit.
+    func changerLangage(_ ancien: BlocCodeSource, en etiquette: String) {
+        guard let tv = vue else { return }
+        let ns = tv.text as NSString
+        // Le texte a pu bouger pendant le choix : le bloc se retrouve par sa place, sinon par son code.
+        let blocs = BlocCodeSource.dans(ns)
+        guard let b = blocs.first(where: { $0.ouverture.location == ancien.ouverture.location && $0.etiquette == ancien.etiquette })
+                ?? blocs.first(where: { $0.etiquette == ancien.etiquette && $0.contenu == ancien.contenu }) else { return }
+        var mot = etiquette
+        // « ```swift » collé aux accents graves ; un mot ajouté là où il n'y en avait pas aussi.
+        if b.plageEtiquette.length == 0, mot.isEmpty { return }
+        if b.plageEtiquette.length > 0, mot.isEmpty {
+            mot = ""
+        }
+        let selection = tv.selectedRange
+        let delta = (mot as NSString).length - b.plageEtiquette.length
+        let nouvelle = selection.location > b.plageEtiquette.location
+            ? NSRange(location: max(0, selection.location + delta), length: selection.length) : selection
+        remplacer(tv, b.plageEtiquette, par: mot, selection: nouvelle)
+        suivreBlocCode()
+        poserBadgesSource()
+    }
+
+    /// Un badge à droite de chaque ligne ```langage du texte, qui ouvre le choix du langage.
+    func planifierBadges() {
+        attenteBadges?.cancel()
+        let travail = DispatchWorkItem { [weak self] in MainActor.assumeIsolated { self?.poserBadgesSource() } }
+        attenteBadges = travail
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: travail)
+    }
+
+    func poserBadgesSource() {
+        guard let tv = vue else { return }
+        let blocs = BlocCodeSource.dans(tv.text as NSString, limite: 80).filter { !$0.special }
+        while badgesSource.count > blocs.count { badgesSource.removeLast().removeFromSuperview() }
+        let cote: CGFloat = 22
+        for (i, b) in blocs.enumerated() {
+            let fin = b.ouverture.location + b.ouverture.length
+            guard let position = tv.position(from: tv.beginningOfDocument, offset: fin) else { continue }
+            let caret = tv.caretRect(for: position)
+            guard caret.origin.x.isFinite, caret.origin.y.isFinite else { continue }
+            let bouton: UIButton
+            if i < badgesSource.count { bouton = badgesSource[i] } else {
+                bouton = UIButton(type: .custom)
+                bouton.imageView?.contentMode = .scaleAspectFit
+                tv.addSubview(bouton)
+                badgesSource.append(bouton)
+            }
+            bouton.setImage(imageBadge(b.langage), for: .normal)
+            bouton.frame = CGRect(x: min(caret.maxX + 8, tv.bounds.width - cote - 6), y: caret.midY - cote / 2, width: cote, height: cote)
+            bouton.accessibilityLabel = tr("Langage du bloc : %@", b.etiquette.isEmpty ? tr("Sans langage") : b.langage.nom)
+            bouton.removeTarget(nil, action: nil, for: .allEvents)
+            let debut = b.ouverture.location
+            bouton.addAction(UIAction { [weak self] _ in
+                guard let self, let tv = self.vue else { return }
+                if let actuel = BlocCodeSource.dans(tv.text as NSString).first(where: { $0.ouverture.location == debut }) {
+                    self.surBadgeLangage?(actuel)
+                }
+            }, for: .touchUpInside)
+        }
+    }
+
+    private func imageBadge(_ l: LangageCode) -> UIImage? {
+        if let i = imagesBadges[l.rawValue] { return i }
+        let r = ImageRenderer(content: BadgeLangage(langage: l, taille: 22).padding(3))
+        r.scale = vue?.traitCollection.displayScale ?? 3
+        let i = r.uiImage
+        imagesBadges[l.rawValue] = i
+        return i
+    }
+
     /// Le texte sélectionné, pour les statistiques ; nil sans sélection.
     func texteSelectionne() -> String? {
         guard let tv = vue, tv.selectedRange.length > 0 else { return nil }
@@ -2768,6 +2909,7 @@ final class ControleurTexte: ObservableObject {
 
     func curseurBouge() {
         guard let tv = vue else { return }
+        suivreBlocCode()
         let t = Self.titre(avant: tv.selectedRange.location, dans: tv.text as NSString)
 
         guard t != titreCourant else { return }
@@ -2869,6 +3011,8 @@ struct EditeurTexte: UIViewRepresentable {
         tv.typingAttributes = Surligneur.base
         controleur.vue = tv
         controleur.synchro.texte = tv
+        controleur.planifierBadges()
+        tv.surMiseEnPage = { [weak controleur] in controleur?.planifierBadges() }
         session.vueTexte = tv
         controleur.surChangement = { [weak tv, weak coordinator = context.coordinator] in
             guard let tv else { return }
@@ -2929,6 +3073,7 @@ struct EditeurTexte: UIViewRepresentable {
             }
             Surligneur.colorer(tv.textStorage, dans: NSRange(location: 0, length: tv.textStorage.length))
             tv.typingAttributes = Surligneur.base
+            controleur.planifierBadges()
             // Le curseur reste où l'utilisateur l'avait, décalé si le texte a changé avant lui ; dans
             // le passage que l'assistant vient de réécrire, il va à la fin du nouveau texte.
             let n = (tv.text as NSString).length
@@ -3028,6 +3173,7 @@ struct EditeurTexte: UIViewRepresentable {
         func apresChangement(_ tv: UITextView) {
             // Une saisie en cours (japonais, chinois…) : on ne touche à rien avant qu'elle soit choisie.
             guard tv.markedTextRange == nil else { return }
+            parent.controleur.planifierBadges()
             let longueur = tv.textStorage.length
             let plage: NSRange
             if longueur < 120_000 {
@@ -3160,6 +3306,13 @@ struct EditeurTexte: UIViewRepresentable {
 /// capture d'écran) : UITextView ne le fait pas quand il n'accepte pas d'attributs.
 final class VueTexteMarkdown: UITextView {
     var surCollerImage: ((NSItemProvider) -> Void)?
+    /// 1.7 : la largeur a changé (rotation, pliage du Duo) : les badges des blocs de code se replacent.
+    var surMiseEnPage: (() -> Void)?
+    private var largeurPosee: CGFloat = 0
+    override func layoutSubviews() {
+        super.layoutSubviews()
+        if abs(bounds.width - largeurPosee) > 0.5 { largeurPosee = bounds.width; surMiseEnPage?() }
+    }
 
     private var imageSeule: Bool {
         let pb = UIPasteboard.general

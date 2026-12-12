@@ -218,6 +218,10 @@ struct BadgeLangage: View {
 /// choisis en tête.
 struct ChoixLangageView: View {
     var choisir: (LangageCode) -> Void
+    /// « Langage du bloc » quand on change celui d'un bloc existant.
+    var titre: String? = nil
+    /// Le langage du bloc qu'on change : entouré dans la grille.
+    var actuel: LangageCode? = nil
     @Environment(\.dismiss) private var fermer
     @State private var recherche = ""
     @AppStorage("okia.langagesRecents") private var recentsBruts = ""
@@ -256,7 +260,7 @@ struct ChoixLangageView: View {
                 .padding()
             }
             .searchable(text: $recherche, prompt: Text(tr("Langage")))
-            .navigationTitle(tr("Bloc de code"))
+            .navigationTitle(titre ?? tr("Bloc de code"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { fermer() } }
@@ -276,7 +280,23 @@ struct ChoixLangageView: View {
                     } label: {
                         VStack(spacing: 6) {
                             BadgeLangage(langage: l, taille: 56)
-                            Text(l.nom).font(.caption).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
+                                .padding(4)
+                                .overlay {
+                                    if l == actuel {
+                                        RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                            .strokeBorder(Color.accentColor, lineWidth: 3)
+                                    }
+                                }
+                                .overlay(alignment: .topTrailing) {
+                                    if l == actuel {
+                                        Image(systemName: "checkmark.circle.fill")
+                                            .font(.title3)
+                                            .foregroundStyle(.white, Color.accentColor)
+                                            .offset(x: 6, y: -6)
+                                    }
+                                }
+                            Text(l.nom).font(.caption.weight(l == actuel ? .bold : .regular))
+                                .foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
                         }
                         .frame(maxWidth: .infinity)
                         .contentShape(Rectangle())
@@ -292,5 +312,72 @@ struct ChoixLangageView: View {
 private extension Color {
     init(hexLangage v: UInt32) {
         self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+}
+
+/// Un bloc de code du texte source (```swift … ```), pour son badge et pour changer son langage
+/// (Patrick, 12/12/2026 : « le petit logo du langage pour identifier la zone ; on doit pouvoir
+/// modifier le langage du bloc de code »).
+struct BlocCodeSource: Identifiable, Equatable {
+    var id: Int { ouverture.location }
+    /// La ligne d'ouverture, sans son retour à la ligne.
+    var ouverture: NSRange
+    /// Le mot du langage sur cette ligne (longueur 0, juste après les accents graves, s'il n'y en a pas).
+    var plageEtiquette: NSRange
+    var etiquette: String
+    /// Le texte du bloc, entre ses deux lignes.
+    var contenu: String
+    /// Ce qui n'est pas du code qu'on lit : un diagramme, une carte, une formule.
+    var special: Bool { ["mermaid", "leaflet", "math", "latex", "katex"].contains(etiquette.lowercased()) }
+    var langage: LangageCode { LangageCode.de(etiquette: etiquette) ?? .texte }
+
+    /// Les blocs du texte, dans l'ordre. Un bloc jamais fermé va jusqu'à la fin.
+    static func dans(_ ns: NSString, limite: Int = 400) -> [BlocCodeSource] {
+        var blocs: [BlocCodeSource] = []
+        var position = 0
+        var ouvert: (ouverture: NSRange, etiquette: NSRange, mot: String, marque: Character, n: Int, debutContenu: Int)?
+        while position < ns.length, blocs.count < limite {
+            let ligne = ns.lineRange(for: NSRange(location: position, length: 0))
+            var sansFin = ligne
+            while sansFin.length > 0, [10, 13].contains(ns.character(at: sansFin.location + sansFin.length - 1)) { sansFin.length -= 1 }
+            let texte = ns.substring(with: sansFin)
+            let retrait = texte.prefix { $0 == " " }.count
+            let reste = texte.dropFirst(retrait)
+            if retrait <= 3, let m = reste.first, m == "`" || m == "~" {
+                let n = reste.prefix { $0 == m }.count
+                if n >= 3 {
+                    if let o = ouvert {
+                        if m == o.marque, n >= o.n, reste.dropFirst(n).allSatisfy({ $0 == " " || $0 == "\t" }) {
+                            let contenu = ns.substring(with: NSRange(location: o.debutContenu, length: max(0, ligne.location - o.debutContenu)))
+                            blocs.append(BlocCodeSource(ouverture: o.ouverture, plageEtiquette: o.etiquette, etiquette: o.mot,
+                                                        contenu: contenu))
+                            ouvert = nil
+                        }
+                    } else {
+                        let apres = reste.dropFirst(n)
+                        let blancs = apres.prefix { $0 == " " || $0 == "\t" }.count
+                        let mot = String(apres.dropFirst(blancs).prefix { !$0.isWhitespace && $0 != "{" })
+                        let debutMot = sansFin.location + (retrait + n + blancs)
+                        let plage = NSRange(location: mot.isEmpty ? sansFin.location + retrait + n : debutMot,
+                                            length: (mot as NSString).length)
+                        ouvert = (sansFin, plage, mot, m, n, ligne.location + ligne.length)
+                    }
+                }
+            }
+            position = ligne.location + max(ligne.length, 1)
+        }
+        if let o = ouvert {
+            let contenu = ns.substring(from: min(o.debutContenu, ns.length))
+            blocs.append(BlocCodeSource(ouverture: o.ouverture, plageEtiquette: o.etiquette, etiquette: o.mot, contenu: contenu))
+        }
+        return blocs
+    }
+
+    /// Le bloc où se trouve `position` (sur sa ligne d'ouverture ou dedans).
+    static func autour(_ position: Int, dans ns: NSString) -> BlocCodeSource? {
+        dans(ns).first { b in
+            let fin = b.ouverture.location + b.ouverture.length + (b.contenu as NSString).length + 1
+            return position >= b.ouverture.location && position <= fin
+        }
     }
 }

@@ -1083,7 +1083,7 @@
 
   // L'export PowerPoint lit les blocs du rendu : il les retrouve tels que marked les a faits.
   function retirerBoutonsAgrandir(container) {
-    Array.prototype.forEach.call(container.querySelectorAll('.okia-agrandir, .okia-g-bascule'), function (b) { b.remove(); });
+    Array.prototype.forEach.call(container.querySelectorAll('.okia-agrandir, .okia-g-bascule, .okia-code-tete'), function (b) { b.remove(); });
     Array.prototype.forEach.call(container.querySelectorAll('.okia-agrandissable'), function (env) {
       while (env.firstChild) env.parentNode.insertBefore(env.firstChild, env);
       env.remove();

@@ -606,6 +606,25 @@ def outils(C):
     verifier(info.get("can_create_documents") is True and info.get("can_edit_documents") is True, f"autorisations : {info}")
 
 
+@essai("statistiques", "Les statistiques d'un document par MCP : texte, objets, SVG, code, révisions et auteurs")
+def statistiques(C):
+    c = C.client()
+    texte = ("# Essai statistiques\n\nUne phrase courte. Une autre phrase.\n\n| A | B |\n|---|---|\n| 1 | 2 |\n\n"
+             "![photo](photo.png)\n\n![schéma](schema.svg)\n\n- [x] fait\n- [ ] à faire\n\n```python\nprint(1)\n```\n")
+    p = c.ok("mdviewer_create_document", {"title": "Essai statistiques", "content": texte})["path"]
+    c.ok("mdviewer_insert_markdown", {"path": p, "markdown": "Un ajout de l'assistant."})
+    s = c.ok("mdviewer_get_stats", {"path": p})
+    o = s["objects"]
+    verifier(o["tables"] == 1 and o["images"] == 1 and o["svg_illustrations"] == 1, f"objets : {o}")
+    verifier(s["tasks"] == {"done": 1, "total": 2}, f"tâches : {s['tasks']}")
+    verifier([x["language"] for x in s["code"]] == ["python"], f"code : {s['code']}")
+    verifier(s["sentences"] >= 3 and s["words"] >= 10, f"texte : {s['sentences']} phrases, {s['words']} mots")
+    h = s["history"]
+    verifier(h["revisions"] >= 1 and any(a["kind"] == "assistant" for a in h["authors"]), f"révisions : {h}")
+    verifier(h.get("days_of_work", 0) >= 1 and h.get("started") and h.get("last_modified"), f"jours de travail : {h}")
+    C.notes.append(f"{s['words']} mots, {h['revisions']} révision(s), {len(h['authors'])} auteur(s)")
+
+
 # ---------------------------------------------------------------------------------------------
 # Phase « editeur » : un document ouvert dans l'éditeur, écrit et annulé par les assistants.
 
