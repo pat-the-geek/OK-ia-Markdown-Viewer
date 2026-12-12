@@ -34,6 +34,9 @@ enum AnnotationsDuCoffre {
         /// ISO 8601.
         var date: String
         var id: String
+        /// 1.7 : une note pour l'assistant posée sur le passage, et son état (`open`, `done`).
+        var note: String? = nil
+        var etatNote: String? = nil
     }
 
     /// Les annotations des documents du coffre, du document le plus récent au plus ancien, chaque
@@ -68,6 +71,10 @@ enum AnnotationsDuCoffre {
             .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
         var l = Ligne(chemin: chemin, genre: "highlight", couleur: couleur(a.couleur), texte: nil, presDe: nil,
                       sur: nil, rang: nil, date: iso.string(from: a.date), id: a.id)
+        if a.estNote {
+            l.note = a.note
+            l.etatNote = a.traitee == nil ? "open" : "done"
+        }
         switch a.type {
         case .surligne, .souligne:
             l.genre = a.type == .surligne ? "highlight" : "underline"

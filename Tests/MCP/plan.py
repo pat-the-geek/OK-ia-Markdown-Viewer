@@ -51,6 +51,7 @@ LIGNES = {
     "| **287 — Montrer, puis appliquer**": (["proposer-accepter", "proposer-refuser"], True),
     "| **Accès simultané avec un vrai agent Codex**": (["codex"], False),
     "| **301 — Statistiques par MCP**": (["statistiques"], False),
+    "| **302 — Notes pour l'assistant par MCP**": (["notes"], False),
 }
 
 

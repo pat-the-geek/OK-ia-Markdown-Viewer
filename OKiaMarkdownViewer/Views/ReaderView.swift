@@ -152,11 +152,15 @@ struct ReaderView: View {
     /// 1.6 : l'écoute du document (`LecteurVocal`).
     @StateObject private var ecoute = LecteurVocal()
     @State private var detailsChangements = false
+    /// 1.7 : le compteur des notes pour l'assistant, fermé pour ce document.
+    @State private var compteurNotesFerme = false
     /// 1.7 : les révisions inscrites dans le fichier (`RevisionsDocument`), et leur liste.
     @State private var revisionsDoc: (journal: RevisionsDocument.Journal, date: Date?)?
     @State private var afficheRevisions = false
     /// 1.7 : les statistiques du document.
     @State private var afficheStatistiques = false
+    /// 1.7 : le texte de la note pour l'assistant qu'on est en train de poser.
+    @State private var texteNote = ""
     /// La langue du document, devinée dès le rendu. Elle sert à griser la langue d'arrivée
     /// qui n'aurait rien à traduire, et à annoncer d'où l'on part.
     @State private var langueDetectee: String?
@@ -387,6 +391,7 @@ struct ReaderView: View {
             VStack(spacing: 0) {
                 bandeauTraduction
                 bandeauChangements
+                bandeauNotes
                 // 1.7 : les images voisines d'un document hors du coffre, faute d'accès au dossier.
                 BandeauImagesDossier(document: document)
                 // 1.7 : l'option Analytic, proposée sur un document riche en noms (une fois par semaine).
@@ -596,7 +601,7 @@ struct ReaderView: View {
         }
         .sheet(isPresented: $detailsChangements) {
             if let c = changements {
-                ChangementsView(changements: c) { i in
+                ChangementsView(changements: c, revisions: ChangementsView.depuis(c, journal: revisionsDoc?.journal)) { i in
                     detailsChangements = false
                     DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { web.allerAuNouveau(i) }
                 }
@@ -606,6 +611,13 @@ struct ReaderView: View {
         .overlay(alignment: .bottom) { barreEcoute }
         // 1.7 : les révisions du fichier, pour le bouton « Révisions ».
         .task(id: document.id) { await chargerRevisions() }
+        // 1.7 : un assistant vient d'écrire ce document par MCP : on le relit, la retouche paraît
+        // sans rouvrir le document (Patrick voyait l'ancien texte jusqu'à la réouverture).
+        .onReceive(NotificationCenter.default.publisher(for: .okiaDocumentEcrit)) { n in
+            guard !presenting, let url = document.sourceURL, let chemin = n.userInfo?["chemin"] as? String,
+                  url.cheminComparable == chemin else { return }
+            relireApresAssistant(url)
+        }
         .sheet(isPresented: $afficheRevisions) {
             if let r = revisionsDoc, let url = document.sourceURL {
                 RevisionsView(url: url, journal: r.journal, actuel: document.text, dateFichier: r.date,
@@ -617,6 +629,20 @@ struct ReaderView: View {
         }
         .sheet(isPresented: $afficheStatistiques) {
             StatistiquesView(texte: document.text, url: document.sourceURL)
+        }
+        // 1.7 : une note pour l'assistant — à poser sur le passage choisi, ou touchée dans la page.
+        .alert(tr("Note pour l’assistant"),
+               isPresented: Binding(get: { annotationsDoc.noteEnAttente != nil }, set: { _ in })) {
+            TextField(tr("Ce que l’assistant doit faire ici"), text: $texteNote, axis: .vertical)
+            Button(tr("Annuler"), role: .cancel) { annotationsDoc.noteEnAttente = nil; texteNote = "" }
+            Button(tr("Poser la note")) { annotationsDoc.poserNote(texteNote); texteNote = "" }
+        } message: {
+            Text(passageEnAttente)
+        }
+        .sheet(item: $annotationsDoc.noteMontree) { a in
+            NoteAssistantView(annotation: a,
+                              modifier: { annotationsDoc.modifierNote(a.id, texte: $0) },
+                              supprimer: { annotationsDoc.supprimer(a.id) })
         }
         // 1.6 : à l'ouverture, ce document comparé à la version lue la dernière fois (option Analytic).
         .task(id: document.id) {
@@ -706,6 +732,7 @@ struct ReaderView: View {
             annotationsDoc.web = web
             annotationsDoc.livre = livre
             web.onAnnotationsOrphelines = { [weak annotationsDoc] in annotationsDoc?.signalerOrphelines($0) }
+            web.onNoteTouchee = { [weak annotationsDoc] in annotationsDoc?.montrerNote($0) }
             annotationsDoc.charger(document)
             // 1.7 : « Nouveau document » ouvre le document créé dans l'éditeur.
             if let u = store.editionDemandee, u.cheminSansDisque == document.sourceURL?.cheminSansDisque {
@@ -941,6 +968,14 @@ struct ReaderView: View {
         }
     }
 
+    /// 1.7 : le passage choisi pour une note pour l'assistant, cité dans la demande.
+    private var passageEnAttente: String {
+        let t = (annotationsDoc.noteEnAttente?.ancre.exact ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+            .replacingOccurrences(of: #"\s+"#, with: " ", options: .regularExpression)
+        guard !t.isEmpty else { return tr("Ce que vous écrivez ici, l’assistant le lira par MCP.") }
+        return "« " + (t.count > 160 ? String(t.prefix(160)) + "…" : t) + " »"
+    }
+
     // MARK: Ce qui a changé (1.6)
 
     private func marquerChangements() {
@@ -955,7 +990,7 @@ struct ReaderView: View {
                 Image(systemName: "sparkles")
                     .font(.caption)
                     .foregroundStyle(orange)
-                Text(ChangementsView.resume(c))
+                Text(ChangementsView.resume(c, revisions: ChangementsView.depuis(c, journal: revisionsDoc?.journal)))
                     .font(.caption)
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
@@ -973,6 +1008,70 @@ struct ReaderView: View {
                 Button {
                     changements = nil
                     web.effacerNouveaux()
+                } label: {
+                    Image(systemName: "xmark").font(.caption)
+                }
+                .buttonStyle(.plain)
+                .foregroundStyle(.secondary)
+                .accessibilityLabel(tr("Fermer"))
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(.bar)
+            .overlay(alignment: .bottom) { Divider().opacity(0.5) }
+        }
+    }
+
+    // MARK: Relire après un assistant (1.7)
+
+    private func relireApresAssistant(_ url: URL) {
+        let nom = document.filename
+        let racine = VaultStore.partage.resolveFolder()
+        Task {
+            let lu = await Task.detached(priority: .userInitiated) { () -> (String, AnnotationsIntegrees.Bloc?)? in
+                let acces = racine?.startAccessingSecurityScopedResource() ?? false
+                defer { if acces { racine?.stopAccessingSecurityScopedResource() } }
+                var resultat: (String, AnnotationsIntegrees.Bloc?)?
+                var erreur: NSError?
+                NSFileCoordinator().coordinate(readingItemAt: url, options: [], error: &erreur) { u in
+                    guard let d = try? Data(contentsOf: u) else { return }
+                    let (texte, bloc) = AnnotationsIntegrees.separer(MarkdownLoader.decode(d))
+                    resultat = (texte, bloc)
+                }
+                return resultat
+            }.value
+            guard let (texte, integrees) = lu, texte != document.text,
+                  store.document?.sourceURL?.cheminComparable == url.cheminComparable else { return }
+            store.document = MarkdownDocument(filename: nom, text: texte, sourceURL: url, integrees: integrees)
+        }
+    }
+
+    // MARK: Notes pour l'assistant (1.7)
+
+    /// « 2 notes pour l’assistant à traiter » en tête du document ; « Voir » mène à la première.
+    @ViewBuilder private var bandeauNotes: some View {
+        let aTraiter = annotationsDoc.notes.filter { $0.traitee == nil }
+        if !aTraiter.isEmpty && !compteurNotesFerme && !presenting {
+            HStack(spacing: 10) {
+                Image(systemName: "text.bubble.fill")
+                    .font(.caption)
+                    .foregroundStyle(orange)
+                Text(aTraiter.count == 1 ? tr("Une note pour l’assistant à traiter")
+                                         : tr("%@ notes pour l’assistant à traiter", "\(aTraiter.count)"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(2)
+                Spacer(minLength: 8)
+                Button(tr("Voir")) {
+                    guard let n = aTraiter.first else { return }
+                    web.montrerAnnotation(n.id)
+                    annotationsDoc.montrerNote(n.id)
+                }
+                .font(.caption.weight(.medium))
+                .buttonStyle(.plain)
+                .foregroundStyle(orange)
+                Button {
+                    compteurNotesFerme = true
                 } label: {
                     Image(systemName: "xmark").font(.caption)
                 }

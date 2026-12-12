@@ -60588,192 +60588,192 @@
         }
       }
     },
-    "Claude, Codex ou Copilot lisent votre coffre, en lecture seule, sur ce Mac.": {
+    "Claude, Codex, Copilot ou dot lisent votre coffre, en lecture seule, sur ce Mac.": {
       "extractionState": "manual",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex ou Copilot lisent votre coffre, en lecture seule, sur ce Mac."
+            "value": "Claude, Codex, Copilot ou dot lisent votre coffre, en lecture seule, sur ce Mac."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex or Copilot read your vault, read-only, on this Mac."
+            "value": "Claude, Codex, Copilot or dot read your vault, read-only, on this Mac."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex oder Copilot lesen Ihre Ablage, schreibgeschützt, auf diesem Mac."
+            "value": "Claude, Codex, Copilot oder dot lesen Ihre Ablage, schreibgeschützt, auf diesem Mac."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex o Copilot leen su archivo, solo lectura, en este Mac."
+            "value": "Claude, Codex, Copilot o dot leen su archivo, solo lectura, en este Mac."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex o Copilot leggono il tuo archivio, in sola lettura, su questo Mac."
+            "value": "Claude, Codex, Copilot o dot leggono il tuo archivio, in sola lettura, su questo Mac."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude、Codex、Copilot がこの Mac で保管庫を読み取り専用で読みます。"
+            "value": "Claude、Codex、Copilot、dot がこの Mac で保管庫を読み取り専用で読みます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot이 이 Mac에서 보관함을 읽기 전용으로 읽습니다."
+            "value": "Claude, Codex, Copilot, dot이 이 Mac에서 보관함을 읽기 전용으로 읽습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude、Codex 或 Copilot 在这台 Mac 上以只读方式读取您的资料库。"
+            "value": "Claude、Codex、Copilot 或 dot 在这台 Mac 上以只读方式读取您的资料库。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex ou Copilot leem seu cofre, somente leitura, neste Mac."
+            "value": "Claude, Codex, Copilot ou dot leem seu cofre, somente leitura, neste Mac."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex of Copilot lezen uw kluis, alleen-lezen, op deze Mac."
+            "value": "Claude, Codex, Copilot of dot lezen uw kluis, alleen-lezen, op deze Mac."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex или Copilot читают ваше хранилище, только для чтения, на этом Mac."
+            "value": "Claude, Codex, Copilot или dot читают ваше хранилище, только для чтения, на этом Mac."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex або Copilot читають ваше сховище, лише для читання, на цьому Mac."
+            "value": "Claude, Codex, Copilot або dot читають ваше сховище, лише для читання, на цьому Mac."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex veya Copilot kasanızı bu Mac’te salt okunur olarak okur."
+            "value": "Claude, Codex, Copilot veya dot kasanızı bu Mac’te salt okunur olarak okur."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex hoặc Copilot đọc kho của bạn, chỉ đọc, trên máy Mac này."
+            "value": "Claude, Codex, Copilot hoặc dot đọc kho của bạn, chỉ đọc, trên máy Mac này."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex या Copilot इस Mac पर आपका वॉल्ट केवल पढ़ने के लिए पढ़ते हैं।"
+            "value": "Claude, Codex, Copilot या dot इस Mac पर आपका वॉल्ट केवल पढ़ने के लिए पढ़ते हैं।"
           }
         }
       }
     },
-    "Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités. En lecture seule, sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui lit, tant que md Viewer est ouvert.": {
+    "Claude, Codex, Copilot, dot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités. En lecture seule, sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui lit, tant que md Viewer est ouvert.": {
       "extractionState": "manual",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités. En lecture seule, sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui lit, tant que md Viewer est ouvert."
+            "value": "Claude, Codex, Copilot, dot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités. En lecture seule, sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui lit, tant que md Viewer est ouvert."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot or another assistant read your vault through MCP: search, read a document, the entities. Read-only, on this Mac only, with a token. md Viewer sends nothing; the assistant you connect does the reading, while md Viewer is open."
+            "value": "Claude, Codex, Copilot, dot or another assistant read your vault through MCP: search, read a document, the entities. Read-only, on this Mac only, with a token. md Viewer sends nothing; the assistant you connect does the reading, while md Viewer is open."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot oder ein anderer Assistent lesen Ihre Ablage über MCP: suchen, ein Dokument lesen, die Entitäten. Schreibgeschützt, nur auf diesem Mac, mit einem Token. md Viewer sendet nichts; es liest der Assistent, den Sie verbinden, solange md Viewer geöffnet ist."
+            "value": "Claude, Codex, Copilot, dot oder ein anderer Assistent lesen Ihre Ablage über MCP: suchen, ein Dokument lesen, die Entitäten. Schreibgeschützt, nur auf diesem Mac, mit einem Token. md Viewer sendet nichts; es liest der Assistent, den Sie verbinden, solange md Viewer geöffnet ist."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot u otro asistente leen su archivo por MCP: buscar, leer un documento, las entidades. Solo lectura, solo en este Mac, con un token. md Viewer no envía nada; lee el asistente que usted conecta, mientras md Viewer esté abierto."
+            "value": "Claude, Codex, Copilot, dot u otro asistente leen su archivo por MCP: buscar, leer un documento, las entidades. Solo lectura, solo en este Mac, con un token. md Viewer no envía nada; lee el asistente que usted conecta, mientras md Viewer esté abierto."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot o un altro assistente leggono il tuo archivio tramite MCP: cercare, leggere un documento, le entità. In sola lettura, solo su questo Mac, con un token. md Viewer non invia nulla; legge l’assistente che colleghi, finché md Viewer è aperto."
+            "value": "Claude, Codex, Copilot, dot o un altro assistente leggono il tuo archivio tramite MCP: cercare, leggere un documento, le entità. In sola lettura, solo su questo Mac, con un token. md Viewer non invia nulla; legge l’assistente che colleghi, finché md Viewer è aperto."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude、Codex、Copilot などのアシスタントが MCP で保管庫を読みます（検索、書類の閲覧、エンティティ）。読み取り専用、この Mac のみ、トークンが必要です。md Viewer は何も送信しません。md Viewer を開いている間、接続したアシスタントが読み取ります。"
+            "value": "Claude、Codex、Copilot、dot などのアシスタントが MCP で保管庫を読みます（検索、書類の閲覧、エンティティ）。読み取り専用、この Mac のみ、トークンが必要です。md Viewer は何も送信しません。md Viewer を開いている間、接続したアシスタントが読み取ります。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot 등 어시스턴트가 MCP로 보관함을 읽습니다: 검색, 문서 읽기, 엔터티. 읽기 전용, 이 Mac에서만, 토큰이 필요합니다. md Viewer는 아무것도 보내지 않으며, md Viewer가 열려 있는 동안 연결한 어시스턴트가 읽습니다."
+            "value": "Claude, Codex, Copilot, dot 등 어시스턴트가 MCP로 보관함을 읽습니다: 검색, 문서 읽기, 엔터티. 읽기 전용, 이 Mac에서만, 토큰이 필요합니다. md Viewer는 아무것도 보내지 않으며, md Viewer가 열려 있는 동안 연결한 어시스턴트가 읽습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude、Codex、Copilot 或其他助手通过 MCP 读取您的资料库：搜索、阅读文档、实体。只读，仅限这台 Mac，需要令牌。md Viewer 不发送任何内容；在 md Viewer 打开期间，由您连接的助手读取。"
+            "value": "Claude、Codex、Copilot、dot 或其他助手通过 MCP 读取您的资料库：搜索、阅读文档、实体。只读，仅限这台 Mac，需要令牌。md Viewer 不发送任何内容；在 md Viewer 打开期间，由您连接的助手读取。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot ou outro assistente leem seu cofre por MCP: pesquisar, ler um documento, as entidades. Somente leitura, apenas neste Mac, com um token. O md Viewer não envia nada; quem lê é o assistente que você conecta, enquanto o md Viewer estiver aberto."
+            "value": "Claude, Codex, Copilot, dot ou outro assistente leem seu cofre por MCP: pesquisar, ler um documento, as entidades. Somente leitura, apenas neste Mac, com um token. O md Viewer não envia nada; quem lê é o assistente que você conecta, enquanto o md Viewer estiver aberto."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot of een andere assistent lezen uw kluis via MCP: zoeken, een document lezen, de entiteiten. Alleen-lezen, alleen op deze Mac, met een token. md Viewer verstuurt niets; de assistent die u koppelt leest, zolang md Viewer open is."
+            "value": "Claude, Codex, Copilot, dot of een andere assistent lezen uw kluis via MCP: zoeken, een document lezen, de entiteiten. Alleen-lezen, alleen op deze Mac, met een token. md Viewer verstuurt niets; de assistent die u koppelt leest, zolang md Viewer open is."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot или другой ассистент читают ваше хранилище через MCP: поиск, чтение документа, сущности. Только чтение, только на этом Mac, с токеном. md Viewer ничего не отправляет; читает подключённый вами ассистент, пока md Viewer открыт."
+            "value": "Claude, Codex, Copilot, dot или другой ассистент читают ваше хранилище через MCP: поиск, чтение документа, сущности. Только чтение, только на этом Mac, с токеном. md Viewer ничего не отправляет; читает подключённый вами ассистент, пока md Viewer открыт."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot або інший асистент читають ваше сховище через MCP: пошук, читання документа, сутності. Лише читання, лише на цьому Mac, з токеном. md Viewer нічого не надсилає; читає підключений вами асистент, поки md Viewer відкритий."
+            "value": "Claude, Codex, Copilot, dot або інший асистент читають ваше сховище через MCP: пошук, читання документа, сутності. Лише читання, лише на цьому Mac, з токеном. md Viewer нічого не надсилає; читає підключений вами асистент, поки md Viewer відкритий."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot veya başka bir asistan kasanızı MCP ile okur: arama, belge okuma, varlıklar. Salt okunur, yalnızca bu Mac’te, bir belirteçle. md Viewer hiçbir şey göndermez; md Viewer açıkken bağladığınız asistan okur."
+            "value": "Claude, Codex, Copilot, dot veya başka bir asistan kasanızı MCP ile okur: arama, belge okuma, varlıklar. Salt okunur, yalnızca bu Mac’te, bir belirteçle. md Viewer hiçbir şey göndermez; md Viewer açıkken bağladığınız asistan okur."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot hoặc trợ lý khác đọc kho của bạn qua MCP: tìm kiếm, đọc tài liệu, các thực thể. Chỉ đọc, chỉ trên máy Mac này, cần mã. md Viewer không gửi gì; trợ lý bạn kết nối sẽ đọc, khi md Viewer đang mở."
+            "value": "Claude, Codex, Copilot, dot hoặc trợ lý khác đọc kho của bạn qua MCP: tìm kiếm, đọc tài liệu, các thực thể. Chỉ đọc, chỉ trên máy Mac này, cần mã. md Viewer không gửi gì; trợ lý bạn kết nối sẽ đọc, khi md Viewer đang mở."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot या कोई अन्य सहायक MCP के ज़रिए आपका वॉल्ट पढ़ते हैं: खोज, दस्तावेज़ पढ़ना, एंटिटी। केवल पढ़ने के लिए, केवल इस Mac पर, टोकन के साथ। md Viewer कुछ नहीं भेजता; md Viewer खुला रहने तक आपका जोड़ा सहायक पढ़ता है।"
+            "value": "Claude, Codex, Copilot, dot या कोई अन्य सहायक MCP के ज़रिए आपका वॉल्ट पढ़ते हैं: खोज, दस्तावेज़ पढ़ना, एंटिटी। केवल पढ़ने के लिए, केवल इस Mac पर, टोकन के साथ। md Viewer कुछ नहीं भेजता; md Viewer खुला रहने तक आपका जोड़ा सहायक पढ़ता है।"
           }
         }
       }
@@ -80821,96 +80821,96 @@
         }
       }
     },
-    "Claude, Codex ou Copilot lisent le coffre sur le Mac fournisseur, par Tailscale.": {
+    "Claude, Codex, Copilot ou dot lisent le coffre sur le Mac fournisseur, par Tailscale.": {
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex ou Copilot lisent le coffre sur le Mac fournisseur, par Tailscale."
+            "value": "Claude, Codex, Copilot ou dot lisent le coffre sur le Mac fournisseur, par Tailscale."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex or Copilot read the vault on the provider Mac, over Tailscale."
+            "value": "Claude, Codex, Copilot or dot read the vault on the provider Mac, over Tailscale."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex oder Copilot lesen die Ablage auf dem Anbieter-Mac, über Tailscale."
+            "value": "Claude, Codex, Copilot oder dot lesen die Ablage auf dem Anbieter-Mac, über Tailscale."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex o Copilot leen el archivo en el Mac proveedor, por Tailscale."
+            "value": "Claude, Codex, Copilot o dot leen el archivo en el Mac proveedor, por Tailscale."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex o Copilot leggono l’archivio sul Mac fornitore, tramite Tailscale."
+            "value": "Claude, Codex, Copilot o dot leggono l’archivio sul Mac fornitore, tramite Tailscale."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude、Codex、Copilot は提供元の Mac 上の保管庫を Tailscale 経由で読みます。"
+            "value": "Claude、Codex、Copilot、dot は提供元の Mac 上の保管庫を Tailscale 経由で読みます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex 또는 Copilot은 Tailscale을 통해 제공자 Mac의 보관함을 읽습니다."
+            "value": "Claude, Codex, Copilot 또는 dot은 Tailscale을 통해 제공자 Mac의 보관함을 읽습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude、Codex 或 Copilot 通过 Tailscale 读取提供方 Mac 上的资料库。"
+            "value": "Claude、Codex、Copilot 或 dot 通过 Tailscale 读取提供方 Mac 上的资料库。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex ou Copilot leem o cofre no Mac provedor, pelo Tailscale."
+            "value": "Claude, Codex, Copilot ou dot leem o cofre no Mac provedor, pelo Tailscale."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex of Copilot lezen de kluis op de aanbieder-Mac, via Tailscale."
+            "value": "Claude, Codex, Copilot of dot lezen de kluis op de aanbieder-Mac, via Tailscale."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex или Copilot читают хранилище на Mac-поставщике через Tailscale."
+            "value": "Claude, Codex, Copilot или dot читают хранилище на Mac-поставщике через Tailscale."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex або Copilot читають сховище на Mac-постачальнику через Tailscale."
+            "value": "Claude, Codex, Copilot або dot читають сховище на Mac-постачальнику через Tailscale."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex veya Copilot kasayı sağlayıcı Mac’te, Tailscale üzerinden okur."
+            "value": "Claude, Codex, Copilot veya dot kasayı sağlayıcı Mac’te, Tailscale üzerinden okur."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex hoặc Copilot đọc kho trên Mac nhà cung cấp, qua Tailscale."
+            "value": "Claude, Codex, Copilot hoặc dot đọc kho trên Mac nhà cung cấp, qua Tailscale."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex या Copilot प्रदाता Mac पर वॉल्ट को Tailscale से पढ़ते हैं।"
+            "value": "Claude, Codex, Copilot या dot प्रदाता Mac पर वॉल्ट को Tailscale से पढ़ते हैं।"
           }
         }
       }
@@ -124328,97 +124328,97 @@
         }
       }
     },
-    "Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, comme vous l’autorisez plus bas, y écrire. Sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert.": {
+    "Claude, Codex, Copilot, dot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, comme vous l’autorisez plus bas, y écrire. Sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert.": {
       "extractionState": "manual",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, comme vous l’autorisez plus bas, y écrire. Sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert."
+            "value": "Claude, Codex, Copilot, dot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, comme vous l’autorisez plus bas, y écrire. Sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot or another assistant read your vault through MCP: search, read a document, the entities; and, as you allow below, write to it. On this Mac only, with a token. md Viewer sends nothing; the assistant you connect does the work, while md Viewer is open."
+            "value": "Claude, Codex, Copilot, dot or another assistant read your vault through MCP: search, read a document, the entities; and, as you allow below, write to it. On this Mac only, with a token. md Viewer sends nothing; the assistant you connect does the work, while md Viewer is open."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot oder ein anderer Assistent lesen Ihre Ablage über MCP: suchen, ein Dokument lesen, die Entitäten; und, wie Sie es unten erlauben, darin schreiben. Nur auf diesem Mac, mit einem Token. md Viewer sendet nichts; es handelt der Assistent, den Sie verbinden, solange md Viewer geöffnet ist."
+            "value": "Claude, Codex, Copilot, dot oder ein anderer Assistent lesen Ihre Ablage über MCP: suchen, ein Dokument lesen, die Entitäten; und, wie Sie es unten erlauben, darin schreiben. Nur auf diesem Mac, mit einem Token. md Viewer sendet nichts; es handelt der Assistent, den Sie verbinden, solange md Viewer geöffnet ist."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot u otro asistente leen su archivo por MCP: buscar, leer un documento, las entidades; y, como usted lo permite más abajo, escribir en él. Solo en este Mac, con un token. md Viewer no envía nada; actúa el asistente que usted conecta, mientras md Viewer esté abierto."
+            "value": "Claude, Codex, Copilot, dot u otro asistente leen su archivo por MCP: buscar, leer un documento, las entidades; y, como usted lo permite más abajo, escribir en él. Solo en este Mac, con un token. md Viewer no envía nada; actúa el asistente que usted conecta, mientras md Viewer esté abierto."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot o un altro assistente leggono il tuo archivio tramite MCP: cercare, leggere un documento, le entità; e, come consenti più sotto, scriverci. Solo su questo Mac, con un token. md Viewer non invia nulla; agisce l’assistente che colleghi, finché md Viewer è aperto."
+            "value": "Claude, Codex, Copilot, dot o un altro assistente leggono il tuo archivio tramite MCP: cercare, leggere un documento, le entità; e, come consenti più sotto, scriverci. Solo su questo Mac, con un token. md Viewer non invia nulla; agisce l’assistente che colleghi, finché md Viewer è aperto."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude、Codex、Copilot などのアシスタントが MCP で保管庫を読みます（検索、書類の閲覧、エンティティ）。下で許可しているため、書き込みもできます。この Mac のみ、トークンが必要です。md Viewer は何も送信しません。md Viewer を開いている間、接続したアシスタントが操作します。"
+            "value": "Claude、Codex、Copilot、dot などのアシスタントが MCP で保管庫を読みます（検索、書類の閲覧、エンティティ）。下で許可しているため、書き込みもできます。この Mac のみ、トークンが必要です。md Viewer は何も送信しません。md Viewer を開いている間、接続したアシスタントが操作します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot 등 어시스턴트가 MCP로 보관함을 읽습니다: 검색, 문서 읽기, 엔터티. 아래에서 허용했으므로 쓰기도 할 수 있습니다. 이 Mac에서만, 토큰이 필요합니다. md Viewer는 아무것도 보내지 않으며, md Viewer가 열려 있는 동안 연결한 어시스턴트가 작업합니다."
+            "value": "Claude, Codex, Copilot, dot 등 어시스턴트가 MCP로 보관함을 읽습니다: 검색, 문서 읽기, 엔터티. 아래에서 허용했으므로 쓰기도 할 수 있습니다. 이 Mac에서만, 토큰이 필요합니다. md Viewer는 아무것도 보내지 않으며, md Viewer가 열려 있는 동안 연결한 어시스턴트가 작업합니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude、Codex、Copilot 或其他助手通过 MCP 读取您的资料库：搜索、阅读文档、实体；按您在下方的允许，还可以写入。仅限这台 Mac，需要令牌。md Viewer 不发送任何内容；在 md Viewer 打开期间，由您连接的助手操作。"
+            "value": "Claude、Codex、Copilot、dot 或其他助手通过 MCP 读取您的资料库：搜索、阅读文档、实体；按您在下方的允许，还可以写入。仅限这台 Mac，需要令牌。md Viewer 不发送任何内容；在 md Viewer 打开期间，由您连接的助手操作。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot ou outro assistente leem seu cofre por MCP: pesquisar, ler um documento, as entidades; e, como você permite abaixo, escrever nele. Apenas neste Mac, com um token. O md Viewer não envia nada; quem age é o assistente que você conecta, enquanto o md Viewer estiver aberto."
+            "value": "Claude, Codex, Copilot, dot ou outro assistente leem seu cofre por MCP: pesquisar, ler um documento, as entidades; e, como você permite abaixo, escrever nele. Apenas neste Mac, com um token. O md Viewer não envia nada; quem age é o assistente que você conecta, enquanto o md Viewer estiver aberto."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot of een andere assistent lezen uw kluis via MCP: zoeken, een document lezen, de entiteiten; en, zoals u hieronder toestaat, erin schrijven. Alleen op deze Mac, met een token. md Viewer verstuurt niets; de assistent die u koppelt handelt, zolang md Viewer open is."
+            "value": "Claude, Codex, Copilot, dot of een andere assistent lezen uw kluis via MCP: zoeken, een document lezen, de entiteiten; en, zoals u hieronder toestaat, erin schrijven. Alleen op deze Mac, met een token. md Viewer verstuurt niets; de assistent die u koppelt handelt, zolang md Viewer open is."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot или другой ассистент читают ваше хранилище через MCP: поиск, чтение документа, сущности; а поскольку вы разрешили это ниже, — и запись. Только на этом Mac, с токеном. md Viewer ничего не отправляет; действует подключённый вами ассистент, пока md Viewer открыт."
+            "value": "Claude, Codex, Copilot, dot или другой ассистент читают ваше хранилище через MCP: поиск, чтение документа, сущности; а поскольку вы разрешили это ниже, — и запись. Только на этом Mac, с токеном. md Viewer ничего не отправляет; действует подключённый вами ассистент, пока md Viewer открыт."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot або інший асистент читають ваше сховище через MCP: пошук, читання документа, сутності; а оскільки ви дозволили це нижче, — і запис. Лише на цьому Mac, з токеном. md Viewer нічого не надсилає; діє підключений вами асистент, поки md Viewer відкритий."
+            "value": "Claude, Codex, Copilot, dot або інший асистент читають ваше сховище через MCP: пошук, читання документа, сутності; а оскільки ви дозволили це нижче, — і запис. Лише на цьому Mac, з токеном. md Viewer нічого не надсилає; діє підключений вами асистент, поки md Viewer відкритий."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot veya başka bir asistan kasanızı MCP ile okur: arama, belge okuma, varlıklar; aşağıda izin verdiğiniz için yazabilir de. Yalnızca bu Mac’te, bir belirteçle. md Viewer hiçbir şey göndermez; md Viewer açıkken bağladığınız asistan işlem yapar."
+            "value": "Claude, Codex, Copilot, dot veya başka bir asistan kasanızı MCP ile okur: arama, belge okuma, varlıklar; aşağıda izin verdiğiniz için yazabilir de. Yalnızca bu Mac’te, bir belirteçle. md Viewer hiçbir şey göndermez; md Viewer açıkken bağladığınız asistan işlem yapar."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot hoặc trợ lý khác đọc kho của bạn qua MCP: tìm kiếm, đọc tài liệu, các thực thể; và vì bạn cho phép ở bên dưới, có thể ghi vào kho. Chỉ trên máy Mac này, cần mã. md Viewer không gửi gì; trợ lý bạn kết nối sẽ thực hiện, khi md Viewer đang mở."
+            "value": "Claude, Codex, Copilot, dot hoặc trợ lý khác đọc kho của bạn qua MCP: tìm kiếm, đọc tài liệu, các thực thể; và vì bạn cho phép ở bên dưới, có thể ghi vào kho. Chỉ trên máy Mac này, cần mã. md Viewer không gửi gì; trợ lý bạn kết nối sẽ thực hiện, khi md Viewer đang mở."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex, Copilot या कोई अन्य सहायक MCP के ज़रिए आपका वॉल्ट पढ़ते हैं: खोज, दस्तावेज़ पढ़ना, एंटिटी; और चूँकि आपने नीचे अनुमति दी है, उसमें लिखना भी। केवल इस Mac पर, टोकन के साथ। md Viewer कुछ नहीं भेजता; md Viewer खुला रहने तक आपका जोड़ा सहायक काम करता है।"
+            "value": "Claude, Codex, Copilot, dot या कोई अन्य सहायक MCP के ज़रिए आपका वॉल्ट पढ़ते हैं: खोज, दस्तावेज़ पढ़ना, एंटिटी; और चूँकि आपने नीचे अनुमति दी है, उसमें लिखना भी। केवल इस Mac पर, टोकन के साथ। md Viewer कुछ नहीं भेजता; md Viewer खुला रहने तक आपका जोड़ा सहायक काम करता है।"
           }
         }
       }
@@ -126703,97 +126703,97 @@
         }
       }
     },
-    "Claude, Codex ou Copilot lisent votre coffre sur ce Mac, et peuvent y écrire.": {
+    "Claude, Codex, Copilot ou dot lisent votre coffre sur ce Mac, et peuvent y écrire.": {
       "extractionState": "manual",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex ou Copilot lisent votre coffre sur ce Mac, et peuvent y écrire."
+            "value": "Claude, Codex, Copilot ou dot lisent votre coffre sur ce Mac, et peuvent y écrire."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex or Copilot read your vault on this Mac, and can write to it."
+            "value": "Claude, Codex, Copilot or dot read your vault on this Mac, and can write to it."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex oder Copilot lesen Ihre Ablage auf diesem Mac und können darin schreiben."
+            "value": "Claude, Codex, Copilot oder dot lesen Ihre Ablage auf diesem Mac und können darin schreiben."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex o Copilot leen su archivo en este Mac y pueden escribir en él."
+            "value": "Claude, Codex, Copilot o dot leen su archivo en este Mac y pueden escribir en él."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex o Copilot leggono il tuo archivio su questo Mac e possono scriverci."
+            "value": "Claude, Codex, Copilot o dot leggono il tuo archivio su questo Mac e possono scriverci."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude、Codex、Copilot がこの Mac の保管庫を読み、書き込むこともできます。"
+            "value": "Claude、Codex、Copilot、dot がこの Mac の保管庫を読み、書き込むこともできます。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex 또는 Copilot이 이 Mac의 보관함을 읽고 쓸 수도 있습니다."
+            "value": "Claude, Codex, Copilot 또는 dot이 이 Mac의 보관함을 읽고 쓸 수도 있습니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude、Codex 或 Copilot 在这台 Mac 上读取你的资料库，也可以写入。"
+            "value": "Claude、Codex、Copilot 或 dot 在这台 Mac 上读取你的资料库，也可以写入。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex ou Copilot leem seu cofre neste Mac e podem escrever nele."
+            "value": "Claude, Codex, Copilot ou dot leem seu cofre neste Mac e podem escrever nele."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex of Copilot lezen uw kluis op deze Mac en kunnen erin schrijven."
+            "value": "Claude, Codex, Copilot of dot lezen uw kluis op deze Mac en kunnen erin schrijven."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex или Copilot читают ваше хранилище на этом Mac и могут в него писать."
+            "value": "Claude, Codex, Copilot или dot читают ваше хранилище на этом Mac и могут в него писать."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex або Copilot читають ваше сховище на цьому Mac і можуть у нього писати."
+            "value": "Claude, Codex, Copilot або dot читають ваше сховище на цьому Mac і можуть у нього писати."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex veya Copilot bu Mac’teki kasanızı okur ve ona yazabilir."
+            "value": "Claude, Codex, Copilot veya dot bu Mac’teki kasanızı okur ve ona yazabilir."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex hoặc Copilot đọc kho của bạn trên máy Mac này và có thể ghi vào đó."
+            "value": "Claude, Codex, Copilot hoặc dot đọc kho của bạn trên máy Mac này và có thể ghi vào đó."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude, Codex या Copilot इस Mac पर आपका वॉल्ट पढ़ते हैं और उसमें लिख भी सकते हैं।"
+            "value": "Claude, Codex, Copilot या dot इस Mac पर आपका वॉल्ट पढ़ते हैं और उसमें लिख भी सकते हैं।"
           }
         }
       }
@@ -138578,97 +138578,97 @@
         }
       }
     },
-    "Avec l’option Analytic : Claude, Codex ou Copilot lisent votre coffre et écrivent dans le document ouvert, et ce Mac sert le coffre à vos autres appareils.": {
+    "Avec l’option Analytic : Claude, Codex, Copilot ou dot lisent votre coffre et écrivent dans le document ouvert, et ce Mac sert le coffre à vos autres appareils.": {
       "extractionState": "manual",
       "localizations": {
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Avec l’option Analytic : Claude, Codex ou Copilot lisent votre coffre et écrivent dans le document ouvert, et ce Mac sert le coffre à vos autres appareils."
+            "value": "Avec l’option Analytic : Claude, Codex, Copilot ou dot lisent votre coffre et écrivent dans le document ouvert, et ce Mac sert le coffre à vos autres appareils."
           }
         },
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "With the Analytic option: Claude, Codex or Copilot read your vault and write in the open document, and this Mac serves the vault to your other devices."
+            "value": "With the Analytic option: Claude, Codex, Copilot or dot read your vault and write in the open document, and this Mac serves the vault to your other devices."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Mit der Option Analytic: Claude, Codex oder Copilot lesen Ihre Ablage und schreiben in das geöffnete Dokument, und dieser Mac stellt die Ablage Ihren anderen Geräten bereit."
+            "value": "Mit der Option Analytic: Claude, Codex, Copilot oder dot lesen Ihre Ablage und schreiben in das geöffnete Dokument, und dieser Mac stellt die Ablage Ihren anderen Geräten bereit."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con la opción Analytic: Claude, Codex o Copilot leen su archivo y escriben en el documento abierto, y este Mac sirve el archivo a sus otros dispositivos."
+            "value": "Con la opción Analytic: Claude, Codex, Copilot o dot leen su archivo y escriben en el documento abierto, y este Mac sirve el archivo a sus otros dispositivos."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Con l’opzione Analytic: Claude, Codex o Copilot leggono il tuo archivio e scrivono nel documento aperto, e questo Mac serve l’archivio agli altri tuoi dispositivi."
+            "value": "Con l’opzione Analytic: Claude, Codex, Copilot o dot leggono il tuo archivio e scrivono nel documento aperto, e questo Mac serve l’archivio agli altri tuoi dispositivi."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analytic オプションで：Claude、Codex、Copilot が保管庫を読み、開いている書類に書き込みます。このMacはほかのデバイスに保管庫を提供します。"
+            "value": "Analytic オプションで：Claude、Codex、Copilot、dot が保管庫を読み、開いている書類に書き込みます。このMacはほかのデバイスに保管庫を提供します。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analytic 옵션으로: Claude, Codex, Copilot이 보관함을 읽고 열린 문서에 쓰며, 이 Mac이 다른 기기에 보관함을 제공합니다."
+            "value": "Analytic 옵션으로: Claude, Codex, Copilot, dot이 보관함을 읽고 열린 문서에 쓰며, 이 Mac이 다른 기기에 보관함을 제공합니다."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "使用 Analytic 选项：Claude、Codex 或 Copilot 可以阅读您的资料库并在打开的文稿中写入，此 Mac 还会向您的其他设备提供资料库。"
+            "value": "使用 Analytic 选项：Claude、Codex、Copilot 或 dot 可以阅读您的资料库并在打开的文稿中写入，此 Mac 还会向您的其他设备提供资料库。"
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Com a opção Analytic: Claude, Codex ou Copilot leem seu cofre e escrevem no documento aberto, e este Mac serve o cofre aos seus outros dispositivos."
+            "value": "Com a opção Analytic: Claude, Codex, Copilot ou dot leem seu cofre e escrevem no documento aberto, e este Mac serve o cofre aos seus outros dispositivos."
           }
         },
         "nl": {
           "stringUnit": {
             "state": "translated",
-            "value": "Met de optie Analytic: Claude, Codex of Copilot lezen uw kluis en schrijven in het geopende document, en deze Mac stelt de kluis beschikbaar aan uw andere apparaten."
+            "value": "Met de optie Analytic: Claude, Codex, Copilot of dot lezen uw kluis en schrijven in het geopende document, en deze Mac stelt de kluis beschikbaar aan uw andere apparaten."
           }
         },
         "ru": {
           "stringUnit": {
             "state": "translated",
-            "value": "С опцией Analytic: Claude, Codex или Copilot читают ваше хранилище и пишут в открытом документе, а этот Mac раздаёт хранилище другим вашим устройствам."
+            "value": "С опцией Analytic: Claude, Codex, Copilot или dot читают ваше хранилище и пишут в открытом документе, а этот Mac раздаёт хранилище другим вашим устройствам."
           }
         },
         "uk": {
           "stringUnit": {
             "state": "translated",
-            "value": "З опцією Analytic: Claude, Codex або Copilot читають ваше сховище й пишуть у відкритому документі, а цей Mac надає сховище іншим вашим пристроям."
+            "value": "З опцією Analytic: Claude, Codex, Copilot або dot читають ваше сховище й пишуть у відкритому документі, а цей Mac надає сховище іншим вашим пристроям."
           }
         },
         "tr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analytic seçeneğiyle: Claude, Codex veya Copilot kasanızı okur ve açık belgeye yazar; bu Mac kasayı diğer aygıtlarınıza sunar."
+            "value": "Analytic seçeneğiyle: Claude, Codex, Copilot veya dot kasanızı okur ve açık belgeye yazar; bu Mac kasayı diğer aygıtlarınıza sunar."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Với tùy chọn Analytic: Claude, Codex hoặc Copilot đọc kho của bạn và viết vào tài liệu đang mở, còn máy Mac này cung cấp kho cho các thiết bị khác của bạn."
+            "value": "Với tùy chọn Analytic: Claude, Codex, Copilot hoặc dot đọc kho của bạn và viết vào tài liệu đang mở, còn máy Mac này cung cấp kho cho các thiết bị khác của bạn."
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Analytic विकल्प के साथ: Claude, Codex या Copilot आपका वॉल्ट पढ़ते हैं और खुले दस्तावेज़ में लिखते हैं, और यह Mac आपके दूसरे डिवाइसों को वॉल्ट देता है।"
+            "value": "Analytic विकल्प के साथ: Claude, Codex, Copilot या dot आपका वॉल्ट पढ़ते हैं और खुले दस्तावेज़ में लिखते हैं, और यह Mac आपके दूसरे डिवाइसों को वॉल्ट देता है।"
           }
         }
       }
@@ -146255,6 +146255,1621 @@
           "stringUnit": {
             "state": "translated",
             "value": "मज़े के लिए"
+          }
+        }
+      }
+    },
+    "Note pour l’assistant": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note pour l’assistant"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note for the assistant"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz für den Assistenten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota para el asistente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota per l’assistente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスタントへのメモ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어시스턴트에게 남기는 메모"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "给助手的备注"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota para o assistente"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notitie voor de assistent"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметка для ассистента"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нотатка для асистента"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asistana not"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi chú cho trợ lý"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहायक के लिए नोट"
+          }
+        }
+      }
+    },
+    "Ce que l’assistant doit faire ici": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que l’assistant doit faire ici"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "What the assistant should do here"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was der Assistent hier tun soll"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qué debe hacer aquí el asistente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cosa deve fare qui l’assistente"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここでアシスタントにしてほしいこと"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기서 어시스턴트가 할 일"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "希望助手在这里做什么"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que o assistente deve fazer aqui"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat de assistent hier moet doen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Что ассистенту сделать здесь"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Що асистентові зробити тут"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asistanın burada yapması gereken"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trợ lý cần làm gì ở đây"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहायक को यहाँ क्या करना है"
+          }
+        }
+      }
+    },
+    "Poser la note": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Poser la note"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Add note"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz setzen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Añadir nota"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aggiungi nota"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモを追加"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모 추가"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "添加备注"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Adicionar nota"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notitie plaatsen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Добавить заметку"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Додати нотатку"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notu ekle"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Thêm ghi chú"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नोट जोड़ें"
+          }
+        }
+      }
+    },
+    "Ce que vous écrivez ici, l’assistant le lira par MCP.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce que vous écrivez ici, l’assistant le lira par MCP."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The assistant will read what you write here through MCP."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Was Sie hier schreiben, liest der Assistent über MCP."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lo que escriba aquí, el asistente lo leerá por MCP."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ciò che scrive qui, l’assistente lo leggerà tramite MCP."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ここに書いた内容は、アシスタントが MCP で読み取ります。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "여기에 쓴 내용은 어시스턴트가 MCP로 읽습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你在这里写的内容，助手会通过 MCP 读取。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O que você escrever aqui, o assistente lerá por MCP."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wat u hier schrijft, leest de assistent via MCP."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "То, что вы здесь напишете, ассистент прочтёт через MCP."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Те, що ви тут напишете, асистент прочитає через MCP."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Buraya yazdıklarınızı asistan MCP ile okur."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Những gì bạn viết ở đây, trợ lý sẽ đọc qua MCP."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आप यहाँ जो लिखेंगे, सहायक उसे MCP से पढ़ेगा।"
+          }
+        }
+      }
+    },
+    "Note pour l’assistant · à traiter": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note pour l’assistant · à traiter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Note for the assistant · to do"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz für den Assistenten · offen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota para el asistente · pendiente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota per l’assistente · da fare"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスタントへのメモ・未対応"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어시스턴트에게 남기는 메모 · 처리 대기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "给助手的备注 · 待处理"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Nota para o assistente · a fazer"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notitie voor de assistent · te doen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметка для ассистента · ждёт"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нотатка для асистента · очікує"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asistana not · yapılacak"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi chú cho trợ lý · cần xử lý"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहायक के लिए नोट · बाकी"
+          }
+        }
+      }
+    },
+    "Traitée par %@ · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traitée par %@ · %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done by %@ · %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erledigt von %@ · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resuelta por %@ · %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risolta da %@ · %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ が対応・%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 처리 완료 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已由 %@ 处理 · %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolvida por %@ · %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afgehandeld door %@ · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выполнено: %@ · %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Виконано: %@ · %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ tarafından yapıldı · %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ đã xử lý · %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ने पूरा किया · %@"
+          }
+        }
+      }
+    },
+    "Traitée · %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Traitée · %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Done · %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Erledigt · %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resuelta · %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Risolta · %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "対応済み・%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "처리 완료 · %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "已处理 · %@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Resolvida · %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Afgehandeld · %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Выполнено · %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Виконано · %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yapıldı · %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đã xử lý · %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पूरा हुआ · %@"
+          }
+        }
+      }
+    },
+    "Le passage": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le passage"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The passage"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Die Textstelle"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El pasaje"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il passaggio"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該当箇所"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "해당 구절"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "所选段落"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O trecho"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De passage"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фрагмент"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фрагмент"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasaj"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đoạn văn"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अंश"
+          }
+        }
+      }
+    },
+    "Votre note": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Votre note"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Your note"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ihre Notiz"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Su nota"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "La sua nota"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモ"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내 메모"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你的备注"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sua nota"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uw notitie"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваша заметка"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ваша нотатка"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notunuz"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ghi chú của bạn"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "आपका नोट"
+          }
+        }
+      }
+    },
+    "Un assistant relié par MCP (Claude, Codex, GitHub Copilot, dot) lit les notes à traiter, fait la retouche, puis marque la note comme traitée.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un assistant relié par MCP (Claude, Codex, GitHub Copilot, dot) lit les notes à traiter, fait la retouche, puis marque la note comme traitée."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "An assistant connected through MCP (Claude, Codex, GitHub Copilot, dot) reads the notes to do, makes the edit, then marks the note as done."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ein über MCP verbundener Assistent (Claude, Codex, GitHub Copilot, dot) liest die offenen Notizen, nimmt die Änderung vor und markiert die Notiz dann als erledigt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un asistente conectado por MCP (Claude, Codex, GitHub Copilot, dot) lee las notas pendientes, hace el cambio y marca la nota como resuelta."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un assistente collegato tramite MCP (Claude, Codex, GitHub Copilot, dot) legge le note da fare, esegue la modifica, poi segna la nota come risolta."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP で接続したアシスタント（Claude、Codex、GitHub Copilot、dot）が未対応のメモを読み、修正を行ってから、メモを対応済みにします。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP로 연결된 어시스턴트(Claude, Codex, GitHub Copilot, dot)가 처리할 메모를 읽고 수정한 뒤, 메모를 처리 완료로 표시합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "通过 MCP 连接的助手（Claude、Codex、GitHub Copilot、dot）会读取待处理的备注，完成修改，然后将备注标记为已处理。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um assistente conectado por MCP (Claude, Codex, GitHub Copilot, dot) lê as notas pendentes, faz a alteração e marca a nota como resolvida."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een via MCP verbonden assistent (Claude, Codex, GitHub Copilot, dot) leest de open notities, voert de wijziging uit en markeert de notitie daarna als afgehandeld."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ассистент, подключённый через MCP (Claude, Codex, GitHub Copilot, dot), читает ждущие заметки, вносит правку и отмечает заметку выполненной."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Асистент, під’єднаний через MCP (Claude, Codex, GitHub Copilot, dot), читає нотатки, що очікують, вносить правку й позначає нотатку виконаною."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP ile bağlı bir asistan (Claude, Codex, GitHub Copilot, dot) yapılacak notları okur, düzeltmeyi yapar, ardından notu yapıldı olarak işaretler."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một trợ lý kết nối qua MCP (Claude, Codex, GitHub Copilot, dot) đọc các ghi chú cần xử lý, chỉnh sửa, rồi đánh dấu ghi chú là đã xử lý."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "MCP से जुड़ा सहायक (Claude, Codex, GitHub Copilot, dot) बाकी नोट पढ़ता है, बदलाव करता है, फिर नोट को पूरा हुआ चिह्नित करता है।"
+          }
+        }
+      }
+    },
+    "Supprimer la note": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Supprimer la note"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete note"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notiz löschen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eliminar nota"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elimina nota"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "メモを削除"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "메모 삭제"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "删除备注"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Apagar nota"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notitie verwijderen"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Удалить заметку"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Видалити нотатку"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Notu sil"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xóa ghi chú"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "नोट हटाएँ"
+          }
+        }
+      }
+    },
+    "Qui a changé": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Qui a changé"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Who changed it"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wer es geändert hat"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quién lo cambió"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chi l’ha modificato"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更した人"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경한 사람"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改者"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Quem alterou"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wie het wijzigde"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Кто изменил"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Хто змінив"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kim değiştirdi"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ai đã thay đổi"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "किसने बदला"
+          }
+        }
+      }
+    },
+    "par %@": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "par %@"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "by %@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "von %@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "por %@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "da %@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "変更：%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "변경: %@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "修改者：%@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "por %@"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "door %@"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "кем: %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "ким: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "değiştiren: %@"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "bởi %@"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बदलाव: %@"
+          }
+        }
+      }
+    },
+    "Passage retiré.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passage retiré."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passage removed."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Textstelle entfernt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasaje eliminado."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passaggio rimosso."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "該当箇所は削除されました。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "구절이 삭제되었습니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "段落已删除。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trecho removido."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Passage verwijderd."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фрагмент удалён."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Фрагмент видалено."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pasaj kaldırıldı."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Đoạn văn đã bị xóa."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "अंश हटा दिया गया।"
+          }
+        }
+      }
+    },
+    "Une note pour l’assistant à traiter": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une note pour l’assistant à traiter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "One note for the assistant to handle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Notiz für den Assistenten zu erledigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una nota para el asistente pendiente"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Una nota per l’assistente da gestire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスタント宛ての未処理メモが1件"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "처리할 어시스턴트용 메모 1개"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "1 条待助手处理的备注"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Uma nota para o assistente a tratar"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eén notitie voor de assistent te verwerken"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одна заметка для ассистента ждёт обработки"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Одна нотатка для асистента чекає на обробку"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asistanın ele alacağı bir not"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Một ghi chú cho trợ lý cần xử lý"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहायक के लिए एक नोट बाकी है"
+          }
+        }
+      }
+    },
+    "%@ notes pour l’assistant à traiter": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ notes pour l’assistant à traiter"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ notes for the assistant to handle"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ Notizen für den Assistenten zu erledigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ notas para el asistente pendientes"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ note per l’assistente da gestire"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "アシスタント宛ての未処理メモが%@件"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "처리할 어시스턴트용 메모 %@개"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ 条待助手处理的备注"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ notas para o assistente a tratar"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ notities voor de assistent te verwerken"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Заметок для ассистента ждут обработки: %@"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Нотаток для асистента чекають на обробку: %@"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Asistanın ele alacağı %@ not"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ ghi chú cho trợ lý cần xử lý"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "सहायक के लिए %@ नोट बाकी हैं"
+          }
+        }
+      }
+    },
+    "Voir": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voir"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Show"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Zeigen"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vedi"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "表示"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보기"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "查看"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ver"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Toon"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показать"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Показати"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Göster"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Xem"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "देखें"
           }
         }
       }

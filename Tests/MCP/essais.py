@@ -289,6 +289,55 @@ def annotations(C):
         C.notes.append("annotation ajoutée sur le disque pas encore vue par mdviewer_list_annotations (seul le fichier est vérifié)")
 
 
+@essai("notes", "Une note pour l'assistant : lue par MCP, la retouche faite, la note traitée avec sa réponse",
+       plan=["Notes pour l'assistant"])
+def notes(C):
+    c = C.client()
+    p = c.ok("mdviewer_create_document", {"title": "Essai notes",
+                                          "content": "# Essai notes\n\nCette phrase est beaucoup trop longue et elle se répète, elle se répète vraiment.\n\nUne autre phrase.\n"})["path"]
+    # La note telle que l'app l'inscrit : un surlignage qui porte `note`.
+    bloc = ('<!-- md-viewer-annotations\n{"version":1,"annotations":[{"couleur":"bleu","type":"surligne",'
+            '"date":818378686.2,"id":"0B0B0B0B-0000-4000-8000-000000000002","note":"Raccourcis cette phrase",'
+            '"ancre":{"prefix":"","exact":"Cette phrase est beaucoup trop longue","suffix":""}}],'
+            '"ecrit":818378686.3}\n-->\n')
+    with open(C.coffre / p, "a", encoding="utf-8") as f:
+        f.write("\n" + bloc)
+    def ouvertes():
+        return c.ok("mdviewer_list_notes", {"path": p}).get("notes")
+    vues = C.attendre(ouvertes, delai=15)
+    verifier(vues and vues[0]["note"] == "Raccourcis cette phrase" and vues[0]["status"] == "open",
+             f"mdviewer_list_notes : {vues}")
+    verifier("trop longue" in vues[0].get("passage", ""), f"le passage manque : {vues[0]}")
+    tout = c.ok("mdviewer_list_notes", {}).get("notes", [])
+    verifier(any(n["id"] == vues[0]["id"] for n in tout), "la note n'est pas dans la liste de tout le coffre")
+    # L'assistant fait la retouche, puis marque la note traitée.
+    c.ok("mdviewer_update_document", {"path": p, "old_text": "Cette phrase est beaucoup trop longue et elle se répète, elle se répète vraiment.",
+                                      "new_text": "Cette phrase est courte.", "reason": "note de l'utilisateur"})
+    apres = C.attendre(ouvertes, delai=10)
+    verifier(apres and apres[0]["id"] == vues[0]["id"], f"la note disparaît après la retouche : {apres}")
+    c.ok("mdviewer_resolve_note", {"path": p, "id": vues[0]["id"], "reply": "Phrase raccourcie à quatre mots."})
+    t = C.fichier(p)
+    verifier('"reponse":"Phrase raccourcie à quatre mots."' in t and '"traitee"' in t and '"traiteePar":"essais-mcp' in t,
+             "la note n'est pas marquée traitée dans le fichier")
+    verifier("Cette phrase est courte." in C.corps(p), "la retouche a disparu")
+    verifier(not c.ok("mdviewer_list_notes", {"path": p}).get("notes"), "la note est encore à traiter")
+    faites = c.ok("mdviewer_list_notes", {"path": p, "status": "done"}).get("notes", [])
+    verifier(faites and faites[0].get("reply") == "Phrase raccourcie à quatre mots." and faites[0].get("resolved_by"),
+             f"status done : {faites}")
+    # L'avant et l'après, tirés des révisions ; la note rattachée au passage réécrit.
+    verifier("trop longue" in faites[0].get("before", "") and faites[0].get("after", "").strip() == "Cette phrase est courte.",
+             f"avant/après : {faites[0]}")
+    verifier(faites[0].get("passage") == "Cette phrase est courte.", f"la note n'est pas rattachée au nouveau passage : {faites[0]}")
+    a = c.ok("mdviewer_list_annotations", {"path": p}).get("annotations") or []
+    if a:
+        verifier(a[0].get("note_status") == "done", f"mdviewer_list_annotations : {a[0]}")
+    # Une note inconnue : refus clair. Rouvrir : de nouveau à traiter.
+    c.refus("mdviewer_resolve_note", {"path": p, "id": "inconnue", "reply": "x"})
+    c.ok("mdviewer_resolve_note", {"path": p, "id": vues[0]["id"], "reply": "", "status": "open"})
+    verifier(c.ok("mdviewer_list_notes", {"path": p}).get("notes"), "la note rouverte n'est pas à traiter")
+    C.notes.append("note lue, retouche faite, note traitée avec son avant/après, puis rouverte")
+
+
 @essai("inserer", "Insérer du texte et un diagramme : à la bonne place, un Mermaid faux refusé",
        plan=["Insérer", "Diagramme Mermaid"])
 def inserer(C):

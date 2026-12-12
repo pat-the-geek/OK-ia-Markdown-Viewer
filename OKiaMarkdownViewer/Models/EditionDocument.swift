@@ -583,6 +583,7 @@ final class SessionEdition: ObservableObject {
         let nom = mots.joined(separator: " ")
         let p = nom.lowercased().replacingOccurrences(of: "-", with: " ")
         if p.contains("codex") { return "Codex" }
+        if p.range(of: #"(^|\s)dot(\s|$)"#, options: .regularExpression) != nil { return "dot" }
         if p.contains("claude code") { return "Claude Code" }
         if p.hasPrefix("claude") { return "Claude" }
         if p.contains("visual studio code") || p == "vscode" { return "VS Code" }

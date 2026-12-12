@@ -23,7 +23,9 @@ enum FamilleIA: String, CaseIterable, Identifiable {
         let p = auteur.lowercased().replacingOccurrences(of: "-", with: " ").replacingOccurrences(of: "_", with: " ")
         if p.hasPrefix("apple intelligence") { return .appleIntelligence }
         if p.contains("claude") || p.contains("anthropic") { return .claude }
-        if p.contains("codex") || p.contains("chatgpt") || p.contains("openai") { return .openai }
+        // dot : les conversations de ChatGPT relayées au Mac du coffre (Patrick, 13/12/2026).
+        if p.contains("codex") || p.contains("chatgpt") || p.contains("openai")
+            || p.range(of: #"(^|\s)dot(\s|$)"#, options: .regularExpression) != nil { return .openai }
         if p.contains("copilot") || p.contains("visual studio code") || p == "vscode" || p.hasPrefix("vscode ") { return .copilot }
         if p.contains("gemini") || p.contains("google") { return .gemini }
         if p.contains("mistral") || p.contains("le chat") { return .mistral }
@@ -82,7 +84,7 @@ enum FamilleIA: String, CaseIterable, Identifiable {
         switch self {
         case .appleIntelligence: "Apple Intelligence"
         case .claude: "Claude"
-        case .openai: "ChatGPT, Codex"
+        case .openai: "ChatGPT, Codex, dot"
         case .copilot: "GitHub Copilot"
         case .gemini: "Gemini"
         case .mistral: "Mistral"

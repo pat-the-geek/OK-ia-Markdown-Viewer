@@ -113,8 +113,8 @@ struct ServeurMCPView: View {
             } footer: {
                 // 1.7 : « en lecture seule » tant qu'un assistant ne peut pas ajouter de document.
                 Text((assistantAjoute || assistantModifie) && !lectureSeule
-                     ? tr("Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, comme vous l’autorisez plus bas, y écrire. Sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert.")
-                     : tr("Claude, Codex, Copilot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités. En lecture seule, sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui lit, tant que md Viewer est ouvert."))
+                     ? tr("Claude, Codex, Copilot, dot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités ; et, comme vous l’autorisez plus bas, y écrire. Sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui agit, tant que md Viewer est ouvert.")
+                     : tr("Claude, Codex, Copilot, dot ou un autre assistant lisent votre coffre par MCP : chercher, lire un document, les entités. En lecture seule, sur ce Mac seulement, avec un jeton. md Viewer n’envoie rien ; c’est l’assistant que vous branchez qui lit, tant que md Viewer est ouvert."))
             }
 
             // Des dossiers exclus et des motifs masqués : avant même d'ouvrir le serveur.

@@ -1001,7 +1001,8 @@ struct OKiaMarkdownViewerApp: App {
         }
         // OKIA_ANNOTER=<mot> : surligne ce mot dans le document ouvert, huit secondes après le
         // lancement — comme un surlignage fait à la main (1.6 : un client l'envoie au Mac).
-        if let mot = env["OKIA_ANNOTER"], !mot.isEmpty {
+        // Un nom d'outil (surligner, assistant…) ouvre le mode Annoter (ReaderView) : rien à surligner.
+        if let mot = env["OKIA_ANNOTER"], !mot.isEmpty, AnnotationsDocument.Outil(rawValue: mot) == nil {
             DispatchQueue.main.asyncAfter(deadline: .now() + 8) {
                 guard let d = store.document else { return }
                 let a = Annotation(type: .surligne, couleur: .jaune, ancre: AncreAnnotation(exact: mot, prefix: "", suffix: ""))

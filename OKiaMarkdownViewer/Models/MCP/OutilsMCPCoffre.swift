@@ -63,7 +63,10 @@ enum OutilsMCPCoffre {
         l'assistant ne fournit jamais les chiffres. Si l'utilisateur veut voir chaque modification \
         avant qu'elle s'écrive (`shows_changes_before_applying` dans mdviewer_editor_state), une \
         écriture dans le document ouvert attend sa décision : acceptée, elle revient avec \
-        `user_decision` ; refusée ou encore en attente, elle revient en erreur, qui dit laquelle.
+        `user_decision` ; refusée ou encore en attente, elle revient en erreur, qui dit laquelle. \
+        L'utilisateur pose aussi des notes pour l'assistant sur des passages (« raccourcis ici ») : \
+        mdviewer_list_notes les donne ; une fois la retouche faite, mdviewer_resolve_note marque la \
+        note traitée, avec une courte réponse qu'il lira en la touchant.
 
         Commencer par mdviewer_vault_info, puis mdviewer_search ou mdviewer_list_documents. Lire un long \
         document par sections : mdviewer_get_outline, puis mdviewer_get_document avec `section`.
@@ -246,7 +249,7 @@ enum OutilsMCPCoffre {
                   proprietes: ["name": .texte("Le nom de l'entité."),
                                "qid": .texte("Ou son identifiant Wikidata (Q…).")]),
 
-    ] + outilsInsertion + outilsEditeur + outilsEditionFine + outilsDiapositives + outilsFichiers + outilsImages + outilsGraphiques
+    ] + outilsInsertion + outilsEditeur + outilsEditionFine + outilsDiapositives + outilsFichiers + outilsImages + outilsGraphiques + outilsNotes
 
     /// Exécute un outil ; rend le résultat MCP et le document lu (pour le journal).
     static func executer(_ nom: String, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
@@ -310,6 +313,11 @@ enum OutilsMCPCoffre {
             let d = await lireImage(vault, a)
             return (d, resoudre(vault, chemin) != nil ? chemin : nil)
         case "mdviewer_insert_chart": return await insererGraphique(vault, a)
+        case "mdviewer_list_notes":
+            let chemin = a["path"]?.texteOuNil
+            let d = await listerNotes(vault, a)
+            return (d, chemin.flatMap { resoudre(vault, $0) != nil ? $0 : nil })
+        case "mdviewer_resolve_note": return await resoudreNote(vault, a)
         case "mdviewer_list_annotations":
             // Un seul document demandé, et trouvé : il entre au journal.
             let chemin = a["path"]?.texteOuNil
@@ -376,7 +384,7 @@ enum OutilsMCPCoffre {
     /// Les outils des assistants qui écrivent dans le coffre (le journal des opérations les garde).
     static let ecrivent: Set<String> = Set(["mdviewer_create_document", "mdviewer_update_document", "mdviewer_delete_document",
                                         "mdviewer_insert_markdown", "mdviewer_insert_mermaid"]).union(nomsEditionFine).union(nomsDiapositives).union(["mdviewer_move_document", "mdviewer_insert_image", "mdviewer_replace_image",
-                                        "mdviewer_remove_image", "mdviewer_insert_chart"])
+                                        "mdviewer_remove_image", "mdviewer_insert_chart"]).union(nomsNotes)
     /// Sur un Mac client (l'Atelier seul), la lecture seule est celle du Mac qui garde le coffre.
     static var lectureSeule: Bool {
         ModeCoffre.courant == .client ? UserDefaults.standard.bool(forKey: ClientMac.cleMacLectureSeule)
@@ -622,6 +630,10 @@ enum OutilsMCPCoffre {
         // mais leurs retours peuvent revenir dans le désordre ; le numéro d'ordre écarte le plus ancien.
         if let ouverte, let (texte, numero, _) = ecrit.1 {
             ouverte.reprendreEcritureAssistant(texte, numero: numero, auteur: auteur)
+        } else if ecrit.1 != nil {
+            // 1.7 : le lecteur qui montre ce document le relit ; la retouche paraît sans le rouvrir.
+            NotificationCenter.default.post(name: .okiaDocumentEcrit, object: nil,
+                                            userInfo: ["chemin": racine.appendingPathComponent(c).cheminComparable])
         }
         // 1.7 — l'Atelier d'un Mac client : il a écrit la copie en cache du document ; le texte part
         // au Mac qui garde le coffre, qui l'inscrit dans ses révisions au nom de l'assistant.
@@ -999,6 +1011,8 @@ enum OutilsMCPCoffre {
             if let t = l.texte { d["text"] = t }
             if let p = l.presDe { d["near_text"] = p }
             if let s = l.sur { d["on"] = s; d["position"] = l.rang ?? 1 }
+            // 1.7 : une note pour l'assistant (le détail : mdviewer_list_notes).
+            if let n = l.note { d["note_for_assistant"] = n; d["note_status"] = l.etatNote ?? "open" }
             return d
         }
         var r: [String: Any] = ["annotations": lignes, "total": choisies.count]
@@ -1121,6 +1135,18 @@ enum OutilsMCPCoffre {
         }
         let c = await Task.detached { VersionsLues.comparer(ancien: avant.texte, nouveau: texte, depuis: avant.date) }.value
         res["changed"] = !c.vide
+        // 1.7 : qui a changé le document depuis cette lecture (le journal des révisions du fichier).
+        let journal = await Task.detached { RevisionsFichier.lire(url, racine: racine).journal }.value
+        let iso = ISO8601DateFormatter()
+        let par = (journal?.revisions ?? []).filter { $0.fin > avant.date }.sorted { $0.fin > $1.fin }
+        if !par.isEmpty {
+            res["changed_by"] = par.map { r -> [String: Any] in
+                var d: [String: Any] = ["who": r.qui.rawValue, "date": iso.string(from: r.fin)]
+                if let n = r.nom { d["name"] = n }
+                if let raison = r.raison { d["reason"] = raison }
+                return d
+            }
+        }
         res["added"] = c.ajoutes.map(couper)
         res["removed"] = c.retires.map(couper)
         if c.vide { res["note"] = "Seuls l'ordre des paragraphes ou les espaces ont changé." }
@@ -1607,4 +1633,15 @@ enum OutilsMCPCoffre {
     /// L'adresse MCP d'un document du coffre : `mdviewer://coffre/` et son chemin, chaque segment
     /// encodé.
     static func uri(_ chemin: String) -> String { RessourcesMCPCoffre.uriDocument(chemin) }
+}
+
+extension Notification.Name {
+    /// 1.7 — Un assistant a écrit un document du coffre (userInfo `chemin`, voir `cheminComparable`),
+    /// sans éditeur ouvert dessus : le lecteur qui le montre le relit.
+    static let okiaDocumentEcrit = Notification.Name("okia.documentEcrit")
+}
+
+extension URL {
+    /// Le chemin d'un fichier, pour comparer deux adresses du même document.
+    var cheminComparable: String { standardizedFileURL.resolvingSymlinksInPath().path }
 }

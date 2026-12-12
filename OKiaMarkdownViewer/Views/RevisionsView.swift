@@ -252,8 +252,11 @@ struct RevisionsView: View {
                     Text("« " + raison + " »").font(.subheadline.italic())
                 }
                 // Le compte des lignes, et pour une IA sa version ou où elle a rédigé.
-                if let c = [compte(r), precision(r)].compactMap({ $0 }).joined(separator: " · ") as String?, !c.isEmpty {
-                    Text(c).font(.caption.monospacedDigit()).foregroundStyle(.secondary)
+                if let c = compteEnCouleur(r) ?? precision(r).map(Text.init) {
+                    Group {
+                        if compteEnCouleur(r) != nil, let p = precision(r) { c + Text(" · " + p) } else { c }
+                    }
+                    .font(.caption.monospacedDigit()).foregroundStyle(.secondary)
                 }
             }
         }
@@ -328,6 +331,16 @@ struct RevisionsView: View {
     }
 
     /// « +3 lignes », « −1 ligne », « +2 −1 lignes ».
+    /// « +3 −1 lignes », le +3 en vert et le −1 en rouge, comme dans un diff (1.7).
+    static func compteEnCouleur(_ r: RevisionsDocument.Revision) -> Text? {
+        guard let a = r.ajoutees, let s = r.retirees, a + s > 0 else { return nil }
+        let modele = a + s == 1 ? tr("%@ ligne", "\u{1}") : tr("%@ lignes", "\u{1}")
+        let morceaux = modele.components(separatedBy: "\u{1}")
+        let chiffres = ChangementsView.compte(ajoutees: a, retirees: s)
+        guard morceaux.count == 2 else { return chiffres }
+        return Text(morceaux[0]) + chiffres + Text(morceaux[1])
+    }
+
     static func compte(_ r: RevisionsDocument.Revision) -> String? {
         guard let a = r.ajoutees, let s = r.retirees, a + s > 0 else { return nil }
         let parts = [a > 0 ? "+\(a)" : nil, s > 0 ? "−\(s)" : nil].compactMap { $0 }.joined(separator: " ")
@@ -418,12 +431,43 @@ private struct DetailRevisionView: View {
     }
 
     private func passage(_ t: String, couleur: Color, barre: Bool) -> some View {
-        Text(t.trimmingCharacters(in: .newlines))
-            .font(.callout.monospaced())
-            .strikethrough(barre, color: couleur.opacity(0.6))
-            .padding(8)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            .background(couleur.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
-            .textSelection(.enabled)
+        PassageModifie(texte: t, retire: barre)
+    }
+}
+
+/// Un passage d'avant (rouge, barré) ou d'après (vert), comme dans un diff de code : le détail d'une
+/// révision, l'avant/après d'une note traitée, ce qui a changé depuis la lecture (1.7).
+struct PassageModifie: View {
+    let texte: String
+    /// Le passage d'avant, retiré.
+    var retire: Bool
+    var monospace = true
+    var lignes: Int? = nil
+
+    static let vert = Color(red: 0x1F/255, green: 0x9D/255, blue: 0x55/255)
+    static let rouge = Color(red: 0xD7/255, green: 0x3A/255, blue: 0x49/255)
+
+    var body: some View {
+        let couleur = retire ? Self.rouge : Self.vert
+        HStack(alignment: .top, spacing: 8) {
+            Text(retire ? "−" : "+")
+                .font(.callout.monospaced().weight(.bold))
+                .foregroundStyle(couleur)
+                .accessibilityHidden(true)
+            Text(texte.trimmingCharacters(in: .newlines))
+                .font(monospace ? .callout.monospaced() : .callout)
+                .strikethrough(retire, color: couleur.opacity(0.6))
+                .foregroundStyle(retire ? AnyShapeStyle(.secondary) : AnyShapeStyle(.primary))
+                .lineLimit(lignes)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .textSelection(.enabled)
+        }
+        .padding(8)
+        .background(couleur.opacity(0.10), in: RoundedRectangle(cornerRadius: 8))
+        .overlay(alignment: .leading) {
+            UnevenRoundedRectangle(topLeadingRadius: 8, bottomLeadingRadius: 8).fill(couleur).frame(width: 3)
+        }
+        .accessibilityElement(children: .combine)
+        .accessibilityLabel((retire ? tr("Avant") : tr("Après")) + " : " + texte)
     }
 }

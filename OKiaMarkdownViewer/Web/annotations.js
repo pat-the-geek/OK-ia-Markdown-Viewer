@@ -321,8 +321,10 @@
     if (!c || !window.CSS || !CSS.highlights) return;
     occupe = true;
     c.querySelectorAll('.okia-encre').forEach(function (img) { img.remove(); });
+    retirerBulles(c);
     var t = noeudsTexte(c);
     var groupes = {}, orphelines = [];
+    bulles = [];
     annotations.forEach(function (a) {
       if (a.type === 'encre') {
         var m = a.ancre.media ? retrouverMedia(a.ancre) : null;
@@ -356,12 +358,15 @@
       }
       var r = resoudre(t, a.ancre);
       if (!r) { orphelines.push(a.id); return; }
-      var cle = 'okia-' + a.type + '-' + a.couleur;
+      // 1.7 : une note pour l'assistant a son propre aspect, à traiter ou traitée.
+      var cle = a.note ? 'okia-note-' + a.note : 'okia-' + a.type + '-' + a.couleur;
       (groupes[cle] = groupes[cle] || []).push(r);
+      if (a.note) bulles.push({ id: a.id, etat: a.note, range: r });
     });
     // Effacer les anciens surlignages, poser les nouveaux, une couleur par nom.
     Array.from(CSS.highlights.keys()).forEach(function (k) { if (k.indexOf('okia-') === 0) CSS.highlights.delete(k); });
     Object.keys(groupes).forEach(function (cle) { CSS.highlights.set(cle, new Highlight(...groupes[cle])); });
+    placerBulles();
     setTimeout(function () { occupe = false; }, 0);
     post('annotationsPosees', { orphelines: orphelines });
     // Une annotation demandée par la liste, que le document vient d'apporter : la mise en page
@@ -392,6 +397,64 @@
     return null;
   }
 
+  /* ---- Les notes pour l'assistant (1.7) ----------------------------------------------- */
+
+  // Toucher une note pour l'assistant la montre : sa demande, et la réponse de l'assistant. Avant
+  // render.js (phase de capture) : le toucher ne montre ni ne cache la barre, n'ouvre pas d'entité.
+  document.addEventListener('click', function (e) {
+    var bulle = e.target && e.target.closest && e.target.closest('.okia-bulle');
+    if (bulle) {
+      e.preventDefault();
+      e.stopPropagation();
+      post('noteTouchee', { id: bulle.getAttribute('data-id') });
+      return;
+    }
+    if (!annotations.some(function (a) { return a.note; })) return;
+    if (window.getSelection && String(window.getSelection()).length) return;
+    if (e.target && e.target.closest && e.target.closest('a, button, input, textarea, select')) return;
+    var id = sousLePoint(e.pageX, e.pageY);
+    var a = id && annotations.find(function (x) { return x.id === id; });
+    if (!a || !a.note) return;
+    e.preventDefault();
+    e.stopPropagation();
+    post('noteTouchee', { id: id });
+  }, true);
+
+  /* ---- La bulle en fin de passage noté (1.7) --------------------------------------------- */
+
+  // Chaque note pour l'assistant se signale par une petite bulle au bout de son passage, comme un
+  // appel de note : orange à traiter, verte traitée. Un élément sans texte, glissé dans la ligne :
+  // le texte de la page ne change pas (la recherche, la lecture à voix haute, les entités le
+  // parcourent), et la bulle prend sa place au lieu de couvrir le mot suivant.
+  var bulles = [];
+  var SVG_BULLE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H8l-3.2 2.6c-.3.25-.8.03-.8-.37V11.5H3a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z"/></svg>';
+  var SVG_COCHE = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2.5h10a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2H8l-3.2 2.6c-.3.25-.8.03-.8-.37V11.5H3a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2z"/><path class="okia-bulle-coche" d="M5.2 7.1l1.9 1.9 3.7-3.7" fill="none"/></svg>';
+  function retirerBulles(c) {
+    var parents = [];
+    c.querySelectorAll('.okia-bulle').forEach(function (b) {
+      if (parents.indexOf(b.parentNode) < 0) parents.push(b.parentNode);
+      b.remove();
+    });
+    // Recoller les morceaux de texte que la bulle avait séparés.
+    parents.forEach(function (p) { if (p && p.normalize) p.normalize(); });
+  }
+  function placerBulles() {
+    // Le diaporama : pas de bulles.
+    if (!document.getElementById('content')) return;
+    bulles.forEach(function (b) {
+      var el = document.createElement('span');
+      el.className = 'okia-bulle okia-bulle-' + b.etat;
+      el.setAttribute('data-id', b.id);
+      el.setAttribute('role', 'button');
+      el.setAttribute('aria-label', b.etat === 'faite' ? 'Note traitée' : 'Note pour l’assistant');
+      el.contentEditable = 'false';
+      el.innerHTML = b.etat === 'faite' ? SVG_COCHE : SVG_BULLE;
+      var fin = b.range.cloneRange();
+      fin.collapse(false);
+      try { fin.insertNode(el); } catch (e) { /* un passage dans un nœud qu'on ne peut couper */ }
+    });
+  }
+
   /* ---- L'impression ------------------------------------------------------------------- */
 
   // Le moteur d'impression (le PDF) ne peint pas les surlignages natifs : le temps de l'export,
@@ -402,12 +465,13 @@
     var c = contenu();
     if (!c) return;
     occupe = true;
+    retirerBulles(c);   // pas de bulles dans le PDF ; poser() les remet au défigeage
     var t = noeudsTexte(c), morceaux = [];
     annotations.forEach(function (a) {
       if (a.type === 'encre') return;
       var r = resoudre(t, a.ancre);
       if (!r) return;
-      var classe = 'okia-fige okia-' + a.type + '-' + a.couleur;
+      var classe = 'okia-fige ' + (a.note ? 'okia-note-' + a.note : 'okia-' + a.type + '-' + a.couleur);
       t.noeuds.forEach(function (x) {
         if (!r.intersectsNode(x.n)) return;
         var debut = x.n === r.startContainer ? r.startOffset : 0;

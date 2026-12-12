@@ -1766,6 +1766,40 @@ assistants », point A) ; il n'a été vu qu'au simulateur iPad, sur un coffre d
 - [x] **Voir le réglage à l'écran** (popover des réglages du coffre), et la mise à jour du fichier
       après une annotation posée à l'écran.
 
+### 2 quater. Notes pour l'assistant, et qui a changé le document (13/12/2026)
+
+Patrick, le 13/12/2026, après l'analyse des concurrents (Twain MD ancre des commentaires pour
+l'agent, Mochi.md surligne ce qui a changé) : « Ajoute pour la 1.7. Commence maintenant ».
+
+- [x] **Une note pour l'assistant** : un cinquième outil du mode Annoter (la bulle), posé sur un
+      passage comme le stabilo ; la note s'écrit dans `Annotation.note`, donc dans le bloc
+      `md-viewer-annotations` du fichier, et voyage avec lui. Orange pointillé à traiter, vert une
+      fois traitée ; la toucher ouvre sa fiche (`NoteAssistantView`). Pas dans le diaporama.
+- [x] **Par MCP** : `mdviewer_list_notes` (open, done, all ; le passage, la note, l'état) et
+      `mdviewer_resolve_note` (une écriture : `can_edit_documents`) qui marque la note traitée dans le
+      fichier, avec la réponse et le nom de l'assistant ; les annotations locales et un lecteur
+      ouvert suivent (`NotesDuCoffre.suivre`). Les notes se lisent dans le fichier, seul à les garder
+      quand l'assistant a déjà réécrit le texte. Essai « notes » de `Tests/MCP/essais.py`.
+- [x] **Qui a changé** : le bandeau « Depuis votre lecture… » finit par « · par Claude, vous » (le
+      journal des révisions après la dernière lecture) ; « Détails » ajoute la section « Qui a
+      changé », avec la raison de chaque révision ; `mdviewer_get_changes` rend `changed_by`.
+- [x] **Le rouge et le vert d'un diff** (Patrick : « comme dans le code ») : une note traitée montre
+      « Avant » (rouge, barré) et « Après » (vert), tirés des révisions du fichier ou donnés par
+      `new_passage` dans `mdviewer_resolve_note` ; la note se rattache au passage réécrit si l'ancien
+      a disparu. « Ce qui a changé » : nouveaux en vert « + », retirés en rouge barré « − » ; le compte
+      « +3 −1 » des révisions en couleur ; le trait des paragraphes nouveaux vert dans la page
+      (`PassageModifie`).
+- [x] **La bulle et le compteur** : une petite bulle au bout de chaque passage noté, dans la ligne
+      comme un appel de note (orange à traiter, verte traitée ; la toucher ouvre la note) ; en tête
+      du document, « 2 notes pour l’assistant à traiter · Voir ».
+- [x] Le lecteur relit le document qu'un assistant vient d'écrire par MCP (avis
+      `okiaDocumentEcrit`, sans éditeur ouvert dessus) : la retouche, le bandeau « par Claude » et la
+      note verte paraissent sans rouvrir le document ; avant, il fallait le rouvrir.
+- [x] dot cité avec Claude, Codex et Copilot dans les six textes du coffre par MCP (15 langues) ;
+      pas dans ceux de l'Atelier ni d'AGENTS.md (dot n'est pas sur ce Mac et n'ouvre pas de dossier).
+- [ ] Sur un vrai appareil : poser une note au Pencil, la faire traiter par Claude ou Codex ; une
+      note posée sur l'iPhone relié au Mac.
+
 ---
 
 ### 3. Comparer deux versions — avancé à la 1.6 (29/11/2026)

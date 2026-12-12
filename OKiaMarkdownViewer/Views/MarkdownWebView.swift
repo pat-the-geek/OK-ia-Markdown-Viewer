@@ -32,7 +32,7 @@ struct MarkdownWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche", "noteTouchee"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -342,6 +342,9 @@ struct MarkdownWebView: UIViewRepresentable {
                 guard AchatAnalytic.partage.acces, let d = message.body as? [String: Any],
                       let json = d["json"] as? String else { return }
                 BaliseEntites.inscrire(json, document: parent.document)
+            case "noteTouchee":
+                // 1.7 : une note pour l'assistant touchée dans la page.
+                if let id = (message.body as? [String: Any])?["id"] as? String { parent.webController.onNoteTouchee?(id) }
             case "annotationsPosees":
                 let orphelines = (message.body as? [String: Any])?["orphelines"] as? [String] ?? []
                 parent.webController.onAnnotationsOrphelines?(orphelines)

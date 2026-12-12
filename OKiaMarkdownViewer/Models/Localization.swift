@@ -272,11 +272,11 @@ struct SettingsView: View {
                         }
                     } footer: {
                         Text(ModeCoffre.courant == .client
-                             ? tr("Claude, Codex ou Copilot lisent le coffre sur le Mac fournisseur, par Tailscale.")
+                             ? tr("Claude, Codex, Copilot ou dot lisent le coffre sur le Mac fournisseur, par Tailscale.")
                              // 1.7 : écrire, si l'un des interrupteurs des assistants l'autorise.
                              : (OutilsMCPCoffre.ajoutAutorise || OutilsMCPCoffre.modificationAutorisee)
-                                ? tr("Claude, Codex ou Copilot lisent votre coffre sur ce Mac, et peuvent y écrire.")
-                                : tr("Claude, Codex ou Copilot lisent votre coffre, en lecture seule, sur ce Mac."))
+                                ? tr("Claude, Codex, Copilot ou dot lisent votre coffre sur ce Mac, et peuvent y écrire.")
+                                : tr("Claude, Codex, Copilot ou dot lisent votre coffre, en lecture seule, sur ce Mac."))
                     }
                 } else {
                     // 1.6 : sans serveur MCP, « Envoyer à un assistant » suit les mêmes règles.
@@ -309,7 +309,7 @@ struct SettingsView: View {
                             ligneVerrouillee(tr("Mode serveur"), image: "menubar.rectangle")
                         }
                     } footer: {
-                        Text(tr("Avec l’option Analytic : Claude, Codex ou Copilot lisent votre coffre et écrivent dans le document ouvert, et ce Mac sert le coffre à vos autres appareils."))
+                        Text(tr("Avec l’option Analytic : Claude, Codex, Copilot ou dot lisent votre coffre et écrivent dans le document ouvert, et ce Mac sert le coffre à vos autres appareils."))
                     }
                 }
 

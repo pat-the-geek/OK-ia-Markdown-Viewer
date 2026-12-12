@@ -78,6 +78,8 @@ final class ReaderWebController: ObservableObject {
     var onRecouper: (() -> Void)?
     /// Un toucher sur la page elle-même (ni lien, ni image, ni carte…).
     var onTapPage: (() -> Void)?
+    /// 1.7 : une note pour l'assistant touchée dans la page (son identifiant).
+    var onNoteTouchee: ((String) -> Void)?
     /// 1.7 : l'aperçu de l'éditeur touché — le titre de la section et le début du passage.
     var onBlocTouche: ((String, String) -> Void)?
     /// 1.7 : le badge du langage d'un bloc de code touché dans l'aperçu de l'éditeur (étiquette, code).

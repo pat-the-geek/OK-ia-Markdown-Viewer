@@ -13,6 +13,11 @@
 ::highlight(okia-souligne-rose) { text-decoration-line: underline; text-decoration-color: rgb(230, 40, 120); text-decoration-thickness: 2.5px; text-underline-offset: 3px; }
 ::highlight(okia-souligne-bleu) { text-decoration-line: underline; text-decoration-color: rgb(10, 110, 230); text-decoration-thickness: 2.5px; text-underline-offset: 3px; }
 
+/* 1.7 — Une note pour l'assistant : le passage en orange, souligné en pointillé ; traitée, le
+   pointillé passe au vert et le fond s'efface. */
+::highlight(okia-note-ouverte) { background-color: rgba(232, 151, 46, 0.22); text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: rgb(201, 118, 26); text-decoration-thickness: 2.5px; text-underline-offset: 3px; }
+::highlight(okia-note-faite) { background-color: rgba(52, 199, 89, 0.12); text-decoration-line: underline; text-decoration-style: dotted; text-decoration-color: rgb(36, 160, 72); text-decoration-thickness: 2px; text-underline-offset: 3px; }
+
 /* Une note manuscrite : l'image du tracé, posée sur son bloc, sans prendre le doigt ni la sélection. */
 .okia-encre {
   position: absolute;
@@ -44,6 +49,8 @@ mark.okia-fige.okia-souligne-jaune { text-decoration-color: rgb(232, 151, 46); }
 mark.okia-fige.okia-souligne-vert  { text-decoration-color: rgb(36, 160, 72); }
 mark.okia-fige.okia-souligne-rose  { text-decoration-color: rgb(230, 40, 120); }
 mark.okia-fige.okia-souligne-bleu  { text-decoration-color: rgb(10, 110, 230); }
+mark.okia-fige.okia-note-ouverte { background-color: rgba(232, 151, 46, 0.22); }
+mark.okia-fige.okia-note-faite { background-color: rgba(52, 199, 89, 0.12); }
 
 /* Une image posée en absolu dans son cadre — l'en-tête des fiches d'article fornews (photo en
    `position:absolute`, 100 % × 100 %, sous les pastilles source et temps de lecture). Le plein
@@ -76,3 +83,16 @@ mark.okia-fige.okia-souligne-bleu  { text-decoration-color: rgb(10, 110, 230); }
   100% { opacity: 0; }
 }
 @media print { .okia-halo { display: none; } }
+
+/* La bulle en fin de passage noté (1.7) : orange à traiter, verte traitée, comme un appel de note. */
+.okia-bulle {
+  display: inline-block; position: relative; width: 0.95em; height: 0.95em; margin: 0 0.1em 0 0.15em;
+  vertical-align: 0.35em; cursor: pointer; -webkit-user-select: none; user-select: none;
+  -webkit-tap-highlight-color: transparent; line-height: 0;
+}
+.okia-bulle svg { width: 100%; height: 100%; display: block; }
+.okia-bulle-ouverte svg path { fill: rgb(232, 151, 46); }
+.okia-bulle-faite svg path { fill: rgb(31, 157, 85); }
+.okia-bulle svg path.okia-bulle-coche { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.okia-bulle::before { content: ''; position: absolute; inset: -10px; }   /* une cible au doigt */
+@media print { .okia-bulle { display: none !important; } }

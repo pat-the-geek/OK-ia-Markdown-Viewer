@@ -87,6 +87,8 @@ final class CalqueAnnotation: NSObject, PKCanvasViewDelegate {
         case .surligner: canvas.tool = PKInkingTool(.marker, color: Self.fond(c), width: 24)
         case .souligner: canvas.tool = PKInkingTool(.pen, color: Self.encre(c), width: 3)
         case .ecrire:    canvas.tool = PKInkingTool(.pen, color: Self.encre(c), width: 3)
+        // 1.7 : la note pour l'assistant, le stabilo orange de md Viewer.
+        case .assistant: canvas.tool = PKInkingTool(.marker, color: UIColor(red: 0.91, green: 0.59, blue: 0.18, alpha: 0.4), width: 24)
         case .gomme:     canvas.tool = PKInkingTool(.pen, color: UIColor.systemGray.withAlphaComponent(0.35), width: 14)
         }
     }
@@ -129,7 +131,7 @@ final class CalqueAnnotation: NSObject, PKCanvasViewDelegate {
             minuterie = Timer.scheduledTimer(withTimeInterval: 1.4, repeats: false) { [weak self] _ in
                 MainActor.assumeIsolated { self?.fixerEcriture() }
             }
-        case .surligner, .souligner:
+        case .surligner, .souligner, .assistant:
             effacerDernier()
             Task { await ancrerTexte(trait) }
         case .gomme:
@@ -151,6 +153,14 @@ final class CalqueAnnotation: NSObject, PKCanvasViewDelegate {
     }
 
     private func ancrerTexte(_ trait: PKStroke) async {
+        // 1.7 : une note pour l'assistant se pose sur du texte, et attend ce qu'on veut lui dire.
+        if annotations.outil == .assistant {
+            let pts = points(trait)
+            guard let premier = pts.first, let dernier = pts.last, let vue = webView,
+                  let ancre = await PontAnnotations.ancrerTexte(vue, de: premier, a: dernier) else { return }
+            annotations.noteEnAttente = Annotation(type: .surligne, couleur: .bleu, ancre: ancre)
+            return
+        }
         if await poserSurMedia(trait) { return }
         var pts = points(trait)
         guard let premier = pts.first, let dernier = pts.last else { return }
@@ -347,7 +357,8 @@ struct PaletteAnnotation: View {
     }
 
     private func outils(_ cote: CGFloat) -> some View {
-        ForEach(AnnotationsDocument.Outil.allCases) { o in
+        // 1.7 : la note pour l'assistant se pose dans le lecteur, pas dans le diaporama.
+        ForEach(AnnotationsDocument.Outil.allCases.filter { precedente == nil || $0 != .assistant }) { o in
             Button { annotations.outil = o } label: {
                 Image(systemName: o.symbole)
                     .font(.system(size: 18, weight: .medium))
@@ -369,7 +380,9 @@ struct PaletteAnnotation: View {
                     .overlay(Circle().stroke(Color.primary, lineWidth: annotations.couleur == c ? 2.5 : 0).padding(-4))
                     .frame(width: cote, height: 40)
             }
-            .disabled(annotations.outil == .gomme)
+            .disabled(annotations.outil == .gomme || annotations.outil == .assistant)
+            // 1.7 : estompées quand l'outil ne s'en sert pas (la note a sa couleur, la gomme aucune).
+            .opacity(annotations.outil == .gomme || annotations.outil == .assistant ? 0.3 : 1)
             .accessibilityLabel(nomCouleur(c))
             .accessibilityAddTraits(annotations.couleur == c ? .isSelected : [])
         }

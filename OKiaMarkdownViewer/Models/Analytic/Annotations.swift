@@ -45,6 +45,22 @@ struct Annotation: Codable, Identifiable, Equatable {
     /// Le tracé PencilKit d'origine, pour pouvoir un jour le reprendre.
     var trace: Data?
     var date = Date()
+    /// 1.7 — Une note pour l'assistant, posée sur ce passage (« raccourcis ici », « vérifie ce
+    /// chiffre ») : l'assistant la lit par MCP (`mdviewer_list_notes`), fait la retouche, puis la
+    /// marque traitée (`mdviewer_resolve_note`) avec sa réponse. Inscrite dans le fichier avec les
+    /// autres annotations : elle suit le document d'un appareil à l'autre.
+    var note: String?
+    /// Traitée : quand, par quel assistant, et ce qu'il en dit.
+    var traitee: Date?
+    var traiteePar: String?
+    var reponse: String?
+    /// Une note traitée : le passage d'avant et celui d'après, quand l'assistant l'a réécrit (tirés
+    /// des révisions du fichier, ou donnés par l'assistant). Montrés en rouge et en vert.
+    var avant: String?
+    var apres: String?
+
+    /// Une note pour l'assistant, traitée ou non.
+    var estNote: Bool { !(note ?? "").trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
 }
 
 /// Le document auquel des annotations appartiennent — **un seul** (Patrick, 27/10/2026 : « les
@@ -287,13 +303,14 @@ enum AnnotationsStore {
 @MainActor
 final class AnnotationsDocument: ObservableObject {
     enum Outil: String, CaseIterable, Identifiable {
-        case surligner, souligner, ecrire, gomme
+        case surligner, souligner, ecrire, assistant, gomme
         var id: String { rawValue }
         var symbole: String {
             switch self {
             case .surligner: return "highlighter"
             case .souligner: return "underline"
             case .ecrire:    return "pencil.tip"
+            case .assistant: return "text.bubble"
             case .gomme:     return "eraser"
             }
         }
@@ -302,6 +319,7 @@ final class AnnotationsDocument: ObservableObject {
             case .surligner: return tr("Surligner")
             case .souligner: return tr("Souligner")
             case .ecrire:    return tr("Écrire")
+            case .assistant: return tr("Note pour l’assistant")
             case .gomme:     return tr("Gomme")
             }
         }
@@ -313,6 +331,10 @@ final class AnnotationsDocument: ObservableObject {
     @Published var couleur: Annotation.Couleur = .jaune
     /// Annotations que la page n'a pas retrouvées (le document a changé, ou il est traduit).
     @Published private(set) var orphelines: Set<String> = []
+    /// 1.7 — Le passage choisi avec l'outil « Note pour l'assistant », en attente de sa note.
+    @Published var noteEnAttente: Annotation?
+    /// 1.7 — La note pour l'assistant touchée dans la page : le lecteur la montre.
+    @Published var noteMontree: Annotation?
 
     private var document: MarkdownDocument?
     /// Le document annoté, tel qu'on le reconnaît (`IdentiteDocument`).
@@ -361,12 +383,49 @@ final class AnnotationsDocument: ObservableObject {
         enregistrer()
     }
 
+    /// 1.7 — Le passage en attente reçoit sa note pour l'assistant ; une note vide n'est pas posée.
+    func poserNote(_ texte: String) {
+        defer { noteEnAttente = nil }
+        let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard var a = noteEnAttente, !t.isEmpty else { return }
+        a.note = t
+        ajouter(a)
+    }
+
+    /// 1.7 — Change le texte d'une note pour l'assistant : elle redevient à traiter.
+    func modifierNote(_ id: String, texte: String) {
+        let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let i = annotations.firstIndex(where: { $0.id == id }), !t.isEmpty else { return }
+        annotations[i].note = t
+        annotations[i].traitee = nil
+        annotations[i].traiteePar = nil
+        annotations[i].reponse = nil
+        annotations[i].avant = nil
+        annotations[i].apres = nil
+        enregistrer()
+    }
+
+    /// 1.7 — Une note pour l'assistant touchée dans la page.
+    func montrerNote(_ id: String) {
+        noteMontree = annotations.first { $0.id == id && $0.estNote }
+    }
+
+    /// Les notes pour l'assistant du document, celles à traiter d'abord.
+    var notes: [Annotation] {
+        annotations.filter(\.estNote).sorted { ($0.traitee == nil ? 0 : 1, $0.date) < ($1.traitee == nil ? 0 : 1, $1.date) }
+    }
+
     func toutEffacer() {
         annotations = []
         enregistrer()
     }
 
-    func signalerOrphelines(_ ids: [String]) { orphelines = Set(ids) }
+    /// 1.7 : une note pour l'assistant traitée dont le passage a été réécrit — ce qu'on lui demandait —
+    /// n'est pas « non retrouvée ».
+    func signalerOrphelines(_ ids: [String]) {
+        let traitees = Set(annotations.filter { $0.traitee != nil }.map(\.id))
+        orphelines = Set(ids).subtracting(traitees)
+    }
 
     private func enregistrer() {
         let maintenant = Date()
@@ -378,9 +437,11 @@ final class AnnotationsDocument: ObservableObject {
 
     /// Le JSON que la page attend (`OKIA_ANNOT.appliquer`), sans le tracé PencilKit.
     var json: String {
-        struct Vue: Encodable { let id, type, couleur: String; let ancre: AncreAnnotation; let image: String? }
+        // 1.7 : `note` — une note pour l'assistant, `ouverte` ou `faite`, qui a son propre aspect.
+        struct Vue: Encodable { let id, type, couleur: String; let ancre: AncreAnnotation; let image: String?; let note: String? }
         let vues = annotations.map { Vue(id: $0.id, type: $0.type.rawValue, couleur: $0.couleur.rawValue,
-                                         ancre: $0.ancre, image: $0.image) }
+                                         ancre: $0.ancre, image: $0.image,
+                                         note: $0.estNote ? ($0.traitee == nil ? "ouverte" : "faite") : nil) }
         return (try? String(data: JSONEncoder().encode(vues), encoding: .utf8)) ?? "[]"
     }
 

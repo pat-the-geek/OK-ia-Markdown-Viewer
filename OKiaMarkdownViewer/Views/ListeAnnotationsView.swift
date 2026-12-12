@@ -280,7 +280,7 @@ struct ListeAnnotationsView: View {
         } label: {
             HStack(alignment: .top, spacing: 10) {
                 RoundedRectangle(cornerRadius: 2)
-                    .fill(Color(uiColor: CalqueAnnotation.encre(a.couleur)))
+                    .fill(a.estNote ? NoteAssistantView.orange : Color(uiColor: CalqueAnnotation.encre(a.couleur)))
                     .frame(width: 4)
                 VStack(alignment: .leading, spacing: 4) {
                     if a.type == .encre, let image = d.vignettes[a.id] {
@@ -295,8 +295,22 @@ struct ListeAnnotationsView: View {
                             .font(.callout)
                             .foregroundStyle(.primary)
                             .lineLimit(3)
-                            .background(a.type == .surligne ? Color(uiColor: CalqueAnnotation.fond(a.couleur)) : .clear)
-                            .underline(a.type == .souligne, color: Color(uiColor: CalqueAnnotation.encre(a.couleur)))
+                            .background(a.type == .surligne && !a.estNote ? Color(uiColor: CalqueAnnotation.fond(a.couleur)) : .clear)
+                            .underline(a.type == .souligne || a.estNote,
+                                       color: a.estNote ? NoteAssistantView.orange : Color(uiColor: CalqueAnnotation.encre(a.couleur)))
+                    }
+                    // 1.7 : la note pour l'assistant, et sa réponse.
+                    if let note = a.note, a.estNote {
+                        Label(note, systemImage: "text.bubble")
+                            .font(.callout.italic())
+                            .foregroundStyle(NoteAssistantView.orange)
+                            .lineLimit(3)
+                        if let reponse = a.reponse, !reponse.isEmpty {
+                            Label(reponse, systemImage: "checkmark.bubble")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .lineLimit(3)
+                        }
                     }
                     Text(genre(a) + " · " + a.date.formatted(date: .abbreviated, time: .shortened))
                         .font(.caption)
@@ -332,6 +346,7 @@ struct ListeAnnotationsView: View {
     }
 
     private func genre(_ a: Annotation) -> String {
+        if a.estNote { return NoteAssistantView.etat(a) }
         switch a.type {
         case .surligne: return tr("Surligné")
         case .souligne: return tr("Souligné")
