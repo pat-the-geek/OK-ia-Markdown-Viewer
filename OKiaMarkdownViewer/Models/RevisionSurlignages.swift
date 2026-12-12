@@ -178,21 +178,40 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
     func application(_ application: UIApplication,
                      didFinishLaunchingWithOptions launchOptions: [UIApplication.LaunchOptionsKey: Any]? = nil) -> Bool {
         UNUserNotificationCenter.current().delegate = self
+        #if DEBUG
+        // Harnais : OKIA_NOTIF_ESSAI demande l'autorisation et pose le rappel du matin dans 8 s,
+        // pour essayer le toucher sur une notification (plantage du build 297, 12/12/2026).
+        if ProcessInfo.processInfo.environment["OKIA_NOTIF_ESSAI"] != nil {
+            Task {
+                let centre = UNUserNotificationCenter.current()
+                _ = try? await centre.requestAuthorization(options: [.alert, .sound])
+                let contenu = UNMutableNotificationContent()
+                contenu.title = "md Viewer"
+                contenu.body = "Essai : toucher cette notification"
+                try? await centre.add(UNNotificationRequest(identifier: RevisionSurlignages.identifiantRappel, content: contenu,
+                                                            trigger: UNTimeIntervalNotificationTrigger(timeInterval: 8, repeats: false)))
+            }
+        }
+        #endif
         return true
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse) async {
-        // 1.6, un nom suivi : son document, par son lien md Viewer (`NomsSuivis`).
-        if response.notification.request.identifier.hasPrefix(NomsSuivis.prefixeNotification) {
-            guard let lien = response.notification.request.content.userInfo["lien"] as? String,
-                  let url = URL(string: lien) else { return }
-            await MainActor.run {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { UIApplication.shared.open(url) }
+    // Les formes à `completionHandler`, pas les `async` : celles-ci rendent la main au système
+    // depuis un fil de Swift Concurrency, et UIKit arrête l'app (« Call must be made on main
+    // thread ») — le plantage au toucher d'une notification, depuis la 1.6 (builds 245 et 297).
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse,
+                                            withCompletionHandler completionHandler: @escaping () -> Void) {
+        let identifiant = response.notification.request.identifier
+        let lien = (response.notification.request.content.userInfo["lien"] as? String).flatMap(URL.init(string:))
+        DispatchQueue.main.async {
+            defer { completionHandler() }
+            // 1.6, un nom suivi : son document, par son lien md Viewer (`NomsSuivis`).
+            if identifiant.hasPrefix(NomsSuivis.prefixeNotification) {
+                guard let lien else { return }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { UIApplication.shared.open(lien) }
+                return
             }
-            return
-        }
-        guard response.notification.request.identifier == RevisionSurlignages.identifiantRappel else { return }
-        await MainActor.run {
+            guard identifiant == RevisionSurlignages.identifiantRappel else { return }
             // Un instant : au lancement par la notification, l'accueil doit d'abord être là.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
                 NotificationCenter.default.post(name: .okiaRevision, object: nil)
@@ -200,7 +219,8 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         }
     }
 
-    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .sound]
+    nonisolated func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification,
+                                            withCompletionHandler completionHandler: @escaping (UNNotificationPresentationOptions) -> Void) {
+        DispatchQueue.main.async { completionHandler([.banner, .sound]) }
     }
 }
