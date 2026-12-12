@@ -6,7 +6,8 @@ Le serveur et son jeton sont ceux que Claude utilise déjà (la configuration de
 serveur « md-viewer ») ; le jeton n'est jamais affiché. Deux écritures, chacune une révision signée
 « tests-mcp » :
 - la case d'état de chaque ligne couverte : « ☑ 🤖 » (passé, rien à faire à la main), « ☑ 🤖 + ☐ »
-  (le fond passé, ce qui se voit reste à regarder), « ✗ 🤖 » (en échec) ;
+  (le fond passé, ce qui se voit reste à regarder ; « ☑ 🤖 + ☑ » quand c'est fait, et gardé),
+  « ✗ 🤖 » (en échec) ;
 - la sous-section « Dernier passage des tests automatiques » : la date, le commit, chaque essai et
   son résultat.
 """
@@ -93,6 +94,9 @@ def ecrire(resultats, simulateur, chemin=PLAN, quand=None, complet=True):
         if len(lignes) != 1 or nouveau is None:
             continue
         ancienne = lignes[0]
+        # Ce qui se voit, déjà regardé à la main (« ☑ 🤖 + ☑ ») : un passage réussi le garde.
+        if nouveau == "☑ 🤖 + ☐" and re.search(r"\|\s*☑ 🤖 \+ ☑\s*\|\s*$", ancienne):
+            nouveau = "☑ 🤖 + ☑"
         neuve = re.sub(r"\|[^|]*\|\s*$", f"| {nouveau} |", ancienne.rstrip())
         if neuve != ancienne:
             c.ok("mdviewer_update_document", {"path": chemin, "old_text": ancienne, "new_text": neuve, "reason": raison})
