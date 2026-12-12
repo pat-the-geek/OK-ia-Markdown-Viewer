@@ -1396,6 +1396,32 @@ disque ; deux clients sur le même passage, un seul écrit et c'est lui qui sign
 **À faire avant la sortie** : le site (page MCP, confidentialité) dit « lecture seule » ; à
 réécrire, sur « publie ».
 
+**Finitions** (Patrick, 11/12/2026 : « on doit mieux gérer ces noms longs », capture du Duo
+replié) :
+- **un lien `[[…]]` au nom long** sort de l'écran : dans « Les principaux thèmes du coffre MD
+  Viewer », `[[Novembre 2026 en cinq fils : Nvidia sans Huang, Anthropic en Bourse, agents offensifs,
+  orbite, gigawatts]]` s'affiche en une seule pastille rose qui ne passe pas à la ligne ; elle file
+  sous la colonne de boutons et hors de l'écran, début et fin coupés. Le lien doit revenir à la ligne
+  comme du texte (ou être abrégé, nom entier au toucher) ; vérifier aussi les entités, les liens de
+  la carte et les titres de la barre.
+
+✅ **Remplacer une image par MCP** (Patrick, 11/12/2026, remarque d'un assistant ; fait le 12/12/2026 :
+`mdviewer_replace_image` et `mdviewer_remove_image`, signés, annulables par `mdviewer_editor_undo`,
+essai `images` de Tests/MCP) : le serveur MCP
+sait insérer une image (`mdviewer_insert_image`), mais ni la remplacer ni la retirer par son
+identifiant (`illustration-3`, celui que nomment `mdviewer_get_document` et `mdviewer_get_image`).
+Une nouvelle illustration d'ouverture s'est donc ajoutée avant l'ancienne, restée dans la note :
+les mises à jour empilent les images. À faire : `mdviewer_replace_image` (ou `replace` dans
+`mdviewer_insert_image`), qui garde l'emplacement et la légende de l'image remplacée, et un retrait
+par identifiant ; les deux signés et annulables dans les révisions, comme les autres écritures de
+l'Atelier. Avancé de la 1.8 (la note « ⏭ 1.8 » de `mdviewer_get_image`, plus haut).
+
+✅ **Nom du fichier illisible, éditeur en nuit** (captures du Duo, 11/12/2026 ; corrigé le 12/12/2026 :
+texte et aperçu de jour ou de nuit différents, le titre reste dans la colonne du texte) : texte et aperçu côte à
+côte, l'éditeur en nuit et l'aperçu en jour, le nom du fichier de la barre du haut s'écrit en blanc
+et déborde sur l'aperçu clair, où il disparaît (« Note de veille — saison d'h… »). Le borner à la
+colonne du texte, ou lui donner la couleur de ce qu'il recouvre. Après les captures.
+
 **Avant la soumission de la 1.7** (Patrick, 10/12/2026) :
 - **refaire les captures d'écran App Store dans le style de fornews 1.9.1** (« Note dans la todo
   list de refaire les capture d'écran dans le style du fornews 1.9.1 avant la soumission ») : celui de
@@ -1464,8 +1490,8 @@ réécrire, sur « publie ».
   (« [image illustration-3 : texte] ») ; `mdviewer_get_image` rend le code d'un SVG et ce que le
   lecteur en fait (`display` ok / adjusted / broken, `notes`), son rendu avec `preview: true`, ou
   l'image même pour un PNG / JPEG (1 568 px au plus). Lecture seule ; aucune image jointe quand le
-  masquage est actif (il ne lit pas dans une image). Essai MCP « images » complété. ⏭ 1.8 :
-  remplacer une image existante (`replace` dans `mdviewer_insert_image`).
+  masquage est actif (il ne lit pas dans une image). Essai MCP « images » complété. Remplacer et
+  retirer une image : avancé à la 1.7 (« Remplacer une image par MCP », plus bas).
 - **Les illustrations de Codex invisibles** (Patrick, 11/12/2026 : « je peux voir la vignette de
   présentation du fichier mais pas les images dans le contenu ») : les SVG d'assistants n'ont souvent
   pas de taille en pixels (`viewBox` seul, `width="100%"`). Dans l'enveloppe du bouton ⤢ (1.7,

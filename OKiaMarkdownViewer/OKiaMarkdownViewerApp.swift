@@ -958,7 +958,11 @@ struct OKiaMarkdownViewerApp: App {
             // Avec son fichier : les notes de l'orateur (1.5) s'y écrivent, comme dans un vrai document.
             let (lu, integrees) = AnnotationsIntegrees.separer(texte)
             store.document = MarkdownDocument(filename: name, text: lu, sourceURL: URL(fileURLWithPath: chemin), integrees: integrees)
-            // OKIA_EDITER : le document s'ouvre dans l'éditeur (1.7).
+            // OKIA_EDITER : le document s'ouvre dans l'éditeur (1.7) ; OKIA_EDITEUR_MODE=texte|lesDeux|apercu
+            // y choisit l'affichage (captures App Store 1.7).
+            if let m = env["OKIA_EDITEUR_MODE"], EditeurDocumentView.Mode(rawValue: m) != nil {
+                UserDefaults.standard.set(m, forKey: EditeurDocumentView.Mode.cle)
+            }
             if env["OKIA_EDITER"] != nil { store.editionDemandee = URL(fileURLWithPath: chemin) }
         }
         // OKIA_COFFRE=<dossier> : le coffre, sans le sélecteur (un dossier du conteneur au simulateur) ;

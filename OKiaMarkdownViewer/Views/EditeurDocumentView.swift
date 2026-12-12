@@ -103,6 +103,7 @@ struct EditeurDocumentView: View {
     @AppStorage("okia.readerTheme") private var readerTheme = ReaderTheme.okia.rawValue
     @AppStorage("okia.fontScale") private var fontScale: Double = 1.0
     @AppStorage(ThemeEditeur.cle) private var themeEditeur = ThemeEditeur.document.rawValue
+    @Environment(\.colorScheme) private var schemaAutour
     @AppStorage(ApparenceEditeur.cle) private var apparence = ApparenceEditeur.appareil.rawValue
     /// Le jour ou la nuit de l'aperçu, à part de celui du texte ; il part du réglage commun d'avant.
     @AppStorage(ApparenceEditeur.cleApercu) private var apparenceApercu =
@@ -280,7 +281,7 @@ struct EditeurDocumentView: View {
             }
             // Laptop Mode : le clavier se pose sur la moitié du bas sans rien pousser vers le haut.
             .ignoresSafeArea(.keyboard, edges: laptopMode ? .bottom : [])
-            .navigationTitle(session.nom)
+            .navigationTitle(titreDansLeTexte ? "" : session.nom)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { barre }
             // La barre du haut prend le jour ou la nuit de la partie qu'elle couvre : le texte, à
@@ -312,6 +313,10 @@ struct EditeurDocumentView: View {
             texte.surRetoucher = { r in retoucher(r) }
             texte.surCarte = { Task { await carteDesLieux() } }
             #if DEBUG
+            // Harnais (captures 1.7) : OKIA_ECRIRE_IA ouvre « Écrire avec Apple Intelligence » au lancement.
+            if ProcessInfo.processInfo.environment["OKIA_ECRIRE_IA"] != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { ecrireIAVoix = false; ecrireIA = true }
+            }
             // Harnais : OKIA_RETOUCHE=<passage>|<retouche> sélectionne le passage et le retouche.
             // Aussi <passage>|consigne (le curseur sur le passage, puis la consigne) et <passage>|relire.
             if let h = ProcessInfo.processInfo.environment["OKIA_RETOUCHE"]?.components(separatedBy: "|"), h.count == 2 {
@@ -671,6 +676,21 @@ struct EditeurDocumentView: View {
     private var schemaTexte: ColorScheme? { ApparenceEditeur(rawValue: apparence)?.schema }
     private var schemaApercu: ColorScheme? { ApparenceEditeur(rawValue: apparenceApercu)?.schema }
 
+    /// 1.7 — Texte et aperçu côte à côte, l'un en nuit, l'autre en jour : la barre prend la nuit
+    /// du texte, et le titre du système, écrit en blanc, filait sur l'aperçu clair où il
+    /// disparaissait (« Note de veille — saison d'h… », captures du Duo, 11/12/2026). Le titre
+    /// reste alors dans la colonne du texte.
+    private var titreDansLeTexte: Bool {
+        coteACote && pliHorizontal != true && (schemaTexte ?? schemaAutour) != (schemaApercu ?? schemaAutour)
+    }
+
+    /// La place du titre : la colonne du texte, moins l'état d'enregistrement et le sélecteur.
+    private var largeurTitre: CGFloat {
+        let colonne = disposition(CGSize(width: largeur, height: 100)).texte.width
+        let occupe: CGFloat = 44 + (pliHorizontal == false ? (assezLarge ? 150 : 104) : 0) + 72
+        return max(60, colonne - occupe)
+    }
+
     private var editeur: some View {
         EditeurTexte(session: session, controleur: texte, theme: theme)
             .background(Color(uiColor: theme.palette.fond))
@@ -736,6 +756,17 @@ struct EditeurDocumentView: View {
         } else {
             ToolbarItem(placement: .principal) { selecteurAffichage }
             ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
+        }
+        if titreDansLeTexte {
+            ToolbarItem(placement: .topBarLeading) {
+                Text(session.nom)
+                    .font(.headline)
+                    .lineLimit(1)
+                    .truncationMode(.middle)
+                    .frame(width: largeurTitre, alignment: .leading)
+                    .accessibilityAddTraits(.isHeader)
+            }
+            .sharedBackgroundVisibility(.hidden)
         }
         ToolbarItemGroup(placement: .primaryAction) {
             if laptopMode {
@@ -1538,6 +1569,10 @@ private struct EcrireIAView: View {
                 pcc = pccDisponible && OptionPCC.active(pour: document)
                 dictee.surFin = { demande = dictee.texte; Task { await rediger() } }
                 if aLaVoix && InsertionIA.disponible { ecouter() } else { focus = true }
+                #if DEBUG
+                // Harnais (captures 1.7) : OKIA_ECRIRE_IA=<demande> ouvre la feuille la demande tapée, sans clavier.
+                if let d = ProcessInfo.processInfo.environment["OKIA_ECRIRE_IA"] { demande = d; focus = false }
+                #endif
             }
             .onChange(of: dictee.texte) { _, t in if dictee.ecoute { demande = t } }
             .onDisappear { dictee.arreter() }
