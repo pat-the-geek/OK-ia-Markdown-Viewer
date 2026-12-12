@@ -1,0 +1,248 @@
+import SwiftUI
+
+/// 1.7 — Les langages d'un bloc de code, chacun avec sa petite illustration (Patrick, 12/12/2026 :
+/// « créer le bloc de code avec choix du langage : petite illustration du langage avec également
+/// bibliothèque des illustrations »).
+///
+/// Comme les badges des IA (`BadgesIA`), ce sont nos dessins : une tuile en dégradé et un symbole ou
+/// un sigle, jamais le logo d'un langage (souvent une marque). L'étiquette est ce qui s'écrit après
+/// ``` ; `coloration.js` la reconnaît pour colorer le bloc.
+enum LangageCode: String, CaseIterable, Identifiable {
+    case texte, swift, python, javascript, typescript, json, shell, sql, html, css, markdown, yaml,
+         toml, xml, java, kotlin, c, cpp, csharp, go, rust, php, ruby, diff, dockerfile, math
+
+    var id: String { rawValue }
+
+    /// Ce qui s'écrit après ``` (rien pour un bloc sans langage).
+    var etiquette: String {
+        switch self {
+        case .texte: ""
+        case .shell: "bash"
+        default: rawValue
+        }
+    }
+
+    var nom: String {
+        switch self {
+        case .texte: tr("Sans langage")
+        case .swift: "Swift"
+        case .python: "Python"
+        case .javascript: "JavaScript"
+        case .typescript: "TypeScript"
+        case .json: "JSON"
+        case .shell: "Shell"
+        case .sql: "SQL"
+        case .html: "HTML"
+        case .css: "CSS"
+        case .markdown: "Markdown"
+        case .yaml: "YAML"
+        case .toml: "TOML"
+        case .xml: "XML"
+        case .java: "Java"
+        case .kotlin: "Kotlin"
+        case .c: "C"
+        case .cpp: "C++"
+        case .csharp: "C#"
+        case .go: "Go"
+        case .rust: "Rust"
+        case .php: "PHP"
+        case .ruby: "Ruby"
+        case .diff: "Diff"
+        case .dockerfile: "Dockerfile"
+        case .math: tr("Formule")
+        }
+    }
+
+    /// Un symbole quand il en existe un juste ; sinon un sigle (`sigle`).
+    var symbole: String? {
+        switch self {
+        case .texte: "doc.plaintext"
+        case .swift: "swift"
+        case .java: "cup.and.saucer.fill"
+        case .ruby: "diamond.fill"
+        case .diff: "plus.forwardslash.minus"
+        case .dockerfile: "shippingbox.fill"
+        case .sql: "cylinder.split.1x2.fill"
+        case .shell: "terminal.fill"
+        case .math: "function"
+        default: nil
+        }
+    }
+
+    var sigle: String {
+        switch self {
+        case .python: "Py"
+        case .javascript: "JS"
+        case .typescript: "TS"
+        case .json: "{ }"
+        case .html: "</>"
+        case .css: "#"
+        case .markdown: "M↓"
+        case .yaml: "YML"
+        case .toml: "[ ]"
+        case .xml: "<x/>"
+        case .kotlin: "K"
+        case .c: "C"
+        case .cpp: "C++"
+        case .csharp: "C#"
+        case .go: "Go"
+        case .rust: "Rs"
+        case .php: "php"
+        default: ""
+        }
+    }
+
+    /// Les deux teintes du dégradé, qui évoquent le langage sans copier son logo.
+    var couleurs: [Color] {
+        switch self {
+        case .texte: [Color(hexLangage: 0xAEAEB2), Color(hexLangage: 0x7C7C80)]
+        case .swift: [Color(hexLangage: 0xF7743C), Color(hexLangage: 0xE0442A)]
+        case .python: [Color(hexLangage: 0x4B8BBE), Color(hexLangage: 0x2B5B84)]
+        case .javascript: [Color(hexLangage: 0xF7DF1E), Color(hexLangage: 0xE2B100)]
+        case .typescript: [Color(hexLangage: 0x3178C6), Color(hexLangage: 0x235A97)]
+        case .json: [Color(hexLangage: 0x7D8590), Color(hexLangage: 0x4B535C)]
+        case .shell: [Color(hexLangage: 0x3A3F44), Color(hexLangage: 0x1B1F21)]
+        case .sql: [Color(hexLangage: 0x0097A7), Color(hexLangage: 0x00626E)]
+        case .html: [Color(hexLangage: 0xF06529), Color(hexLangage: 0xC23B16)]
+        case .css: [Color(hexLangage: 0x2D8FD5), Color(hexLangage: 0x663399)]
+        case .markdown: [Color(hexLangage: 0x48484A), Color(hexLangage: 0x1C1C1E)]
+        case .yaml: [Color(hexLangage: 0xD9363E), Color(hexLangage: 0x9E1016)]
+        case .toml: [Color(hexLangage: 0xA0522D), Color(hexLangage: 0x6E3416)]
+        case .xml: [Color(hexLangage: 0x0A7BC4), Color(hexLangage: 0x004A85)]
+        case .java: [Color(hexLangage: 0xF08A24), Color(hexLangage: 0xB05400)]
+        case .kotlin: [Color(hexLangage: 0x7F52FF), Color(hexLangage: 0xC711E1)]
+        case .c: [Color(hexLangage: 0x6E7FD6), Color(hexLangage: 0x3949AB)]
+        case .cpp: [Color(hexLangage: 0x0B74C2), Color(hexLangage: 0x004482)]
+        case .csharp: [Color(hexLangage: 0xA661C2), Color(hexLangage: 0x68217A)]
+        case .go: [Color(hexLangage: 0x29BEB0), Color(hexLangage: 0x0089AB)]
+        case .rust: [Color(hexLangage: 0xDE5833), Color(hexLangage: 0x8E2F1E)]
+        case .php: [Color(hexLangage: 0x8892BF), Color(hexLangage: 0x4F5B93)]
+        case .ruby: [Color(hexLangage: 0xE0393E), Color(hexLangage: 0x9B1B16)]
+        case .diff: [Color(hexLangage: 0x2DA44E), Color(hexLangage: 0xCF222E)]
+        case .dockerfile: [Color(hexLangage: 0x2496ED), Color(hexLangage: 0x1D63ED)]
+        case .math: [Color(hexLangage: 0x5E5CE6), Color(hexLangage: 0x3634A3)]
+        }
+    }
+
+    /// Le sigle en noir sur les fonds clairs (le jaune de JavaScript).
+    var encre: Color { self == .javascript ? Color(hexLangage: 0x1C1C1E) : .white }
+
+    /// Les plus courants d'abord ; les autres par ordre alphabétique.
+    static let courants: [LangageCode] = [.texte, .swift, .python, .javascript, .typescript, .json, .shell, .sql,
+                                          .html, .css, .markdown, .yaml]
+
+    static func de(etiquette: String) -> LangageCode? {
+        let e = etiquette.lowercased()
+        if e.isEmpty { return .texte }
+        if ["sh", "zsh", "shell", "console"].contains(e) { return .shell }
+        return allCases.first { $0.etiquette == e || $0.rawValue == e }
+    }
+}
+
+/// La petite illustration d'un langage.
+struct BadgeLangage: View {
+    let langage: LangageCode
+    var taille: CGFloat = 28
+
+    var body: some View {
+        RoundedRectangle(cornerRadius: taille * 0.24, style: .continuous)
+            .fill(LinearGradient(colors: langage.couleurs, startPoint: .topLeading, endPoint: .bottomTrailing))
+            .overlay {
+                if let s = langage.symbole {
+                    Image(systemName: s)
+                        .font(.system(size: taille * 0.48, weight: .semibold))
+                        .foregroundStyle(langage.encre)
+                } else {
+                    Text(langage.sigle)
+                        .font(.system(size: taille * (langage.sigle.count > 2 ? 0.30 : 0.40), weight: .heavy, design: .rounded))
+                        .foregroundStyle(langage.encre)
+                        .minimumScaleFactor(0.5)
+                        .lineLimit(1)
+                        .padding(.horizontal, taille * 0.08)
+                }
+            }
+            .frame(width: taille, height: taille)
+            .accessibilityHidden(true)
+    }
+}
+
+/// Le choix du langage d'un nouveau bloc de code : la bibliothèque des illustrations, les derniers
+/// choisis en tête.
+struct ChoixLangageView: View {
+    var choisir: (LangageCode) -> Void
+    @Environment(\.dismiss) private var fermer
+    @State private var recherche = ""
+    @AppStorage("okia.langagesRecents") private var recentsBruts = ""
+
+    static func retenir(_ l: LangageCode) {
+        let cle = "okia.langagesRecents"
+        var r = (UserDefaults.standard.string(forKey: cle) ?? "").split(separator: ",").map(String.init)
+        r.removeAll { $0 == l.rawValue }
+        r.insert(l.rawValue, at: 0)
+        UserDefaults.standard.set(r.prefix(6).joined(separator: ","), forKey: cle)
+    }
+
+    private var recents: [LangageCode] {
+        recentsBruts.split(separator: ",").compactMap { LangageCode(rawValue: String($0)) }
+    }
+
+    private var tous: [LangageCode] {
+        let autres = LangageCode.allCases.filter { !LangageCode.courants.contains($0) }.sorted { $0.nom < $1.nom }
+        let liste = LangageCode.courants + autres
+        let q = recherche.trimmingCharacters(in: .whitespaces).lowercased()
+        guard !q.isEmpty else { return liste }
+        return liste.filter { $0.nom.lowercased().contains(q) || $0.etiquette.contains(q) }
+    }
+
+    private let grille = [GridItem(.adaptive(minimum: 86), spacing: 12)]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    if recherche.isEmpty, !recents.isEmpty {
+                        section(tr("Récents"), recents)
+                    }
+                    section(recherche.isEmpty ? tr("Tous les langages") : tr("Résultats"), tous)
+                }
+                .padding()
+            }
+            .searchable(text: $recherche, prompt: Text(tr("Langage")))
+            .navigationTitle(tr("Bloc de code"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { fermer() } }
+            }
+        }
+    }
+
+    private func section(_ titre: String, _ liste: [LangageCode]) -> some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text(titre).font(.subheadline.weight(.semibold)).foregroundStyle(.secondary)
+            LazyVGrid(columns: grille, spacing: 14) {
+                ForEach(liste) { l in
+                    Button {
+                        Self.retenir(l)
+                        choisir(l)
+                        fermer()
+                    } label: {
+                        VStack(spacing: 6) {
+                            BadgeLangage(langage: l, taille: 46)
+                            Text(l.nom).font(.caption).foregroundStyle(.primary).lineLimit(1).minimumScaleFactor(0.8)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(l.nom)
+                }
+            }
+        }
+    }
+}
+
+private extension Color {
+    init(hexLangage v: UInt32) {
+        self.init(red: Double((v >> 16) & 0xFF) / 255, green: Double((v >> 8) & 0xFF) / 255, blue: Double(v & 0xFF) / 255)
+    }
+}

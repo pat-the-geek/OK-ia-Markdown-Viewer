@@ -70,6 +70,9 @@ struct EditeurDocumentView: View {
     @State private var listeEntites = false
     /// 1.7 : la galerie des diagrammes Mermaid, et celui choisi, inséré une fois la feuille fermée.
     @State private var galerieMermaid = false
+    /// 1.7 : le choix du langage d'un bloc de code, avec ses illustrations (`BadgesLangages`).
+    @State private var choixLangage = false
+    @State private var langageChoisi: LangageCode?
     /// 1.7 : les couleurs des diagrammes de ce document, dans son en-tête (`diagram-colors`).
     private var paletteDiagrammes: Binding<PaletteDiagrammes> {
         Binding(get: { PaletteDiagrammes.lue(session.entete) },
@@ -328,6 +331,13 @@ struct EditeurDocumentView: View {
                     Task { await session.ecritureIA(pcc: pcc, geste: .ajout) { texte.insererMarkdown(texteIA) } }
                 }
             }
+            // Harnais (1.7) : OKIA_CHOIX_LANGAGE ouvre le choix du langage d'un bloc de code ; avec une
+            // étiquette (« swift »), l'insère sans la feuille.
+            if let e = ProcessInfo.processInfo.environment["OKIA_CHOIX_LANGAGE"] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    if let l = LangageCode.de(etiquette: e), !e.isEmpty { texte.insererBlocCode(l.etiquette) } else { choixLangage = true }
+                }
+            }
             // Harnais : OKIA_RETOUCHE=<passage>|<retouche> sélectionne le passage et le retouche.
             // Aussi <passage>|consigne (le curseur sur le passage, puis la consigne) et <passage>|relire.
             if let h = ProcessInfo.processInfo.environment["OKIA_RETOUCHE"]?.components(separatedBy: "|"), h.count == 2 {
@@ -556,6 +566,13 @@ struct EditeurDocumentView: View {
         }
         .sheet(isPresented: $proprietes) {
             ProprietesView(entete: $session.entete)
+        }
+        // Le bloc de code, inséré une fois la feuille fermée, le curseur à l'intérieur.
+        .sheet(isPresented: $choixLangage, onDismiss: {
+            if let l = langageChoisi { langageChoisi = nil; texte.insererBlocCode(l.etiquette) }
+        }) {
+            ChoixLangageView { langageChoisi = $0 }
+                .presentationDetents([.medium, .large])
         }
         // Inséré une fois la feuille fermée : tant que son champ a le clavier, ses tirets
         // « intelligents » s'appliquent au texte inséré (« | --- | » devenait « | — | »).
@@ -820,6 +837,9 @@ struct EditeurDocumentView: View {
                     Button { galerieMermaid = true } label: {
                         Label(tr("Diagramme Mermaid"), systemImage: "flowchart")
                     }
+                    Button { choixLangage = true } label: {
+                        Label(tr("Bloc de code"), systemImage: "curlybraces")
+                    }
                     // Sur une liste de villes sélectionnée, leur carte ; sans sélection, une carte exemple.
                     Button { Task { await carteDesLieux() } } label: {
                         Label(tr("Carte"), systemImage: "map")
@@ -1030,7 +1050,11 @@ struct EditeurDocumentView: View {
                 .accessibilityLabel(tr("Insérer une carte"))
                 .help(tr("Insérer une carte"))
                 bouton(.tableau, "tablecells", tr("Tableau"))
-                bouton(.blocCode, "curlybraces", tr("Bloc de code"))
+                Button { choixLangage = true } label: {
+                    Image(systemName: "curlybraces").frame(width: 36, height: 32)
+                }
+                .accessibilityLabel(tr("Bloc de code"))
+                .help(tr("Bloc de code"))
                 Button { galerieMermaid = true } label: {
                     Image(systemName: "flowchart").frame(width: 36, height: 32)
                 }
@@ -2682,6 +2706,20 @@ final class ControleurTexte: ObservableObject {
     }
 
     /// Un bloc sur ses propres lignes, entouré de lignes vides.
+    /// 1.7 — Un bloc de code du langage choisi (`ChoixLangageView`) : autour de la sélection, ou
+    /// vide, le curseur dedans.
+    func insererBlocCode(_ etiquette: String) {
+        guard let tv = vue else { return }
+        let r = tv.selectedRange
+        let ouverture = "```" + etiquette
+        if r.length > 0 {
+            let choisi = (tv.text as NSString).substring(with: r).trimmingCharacters(in: .newlines)
+            insererBloc(tv, ouverture + "\n" + choisi + "\n```")
+        } else {
+            insererBloc(tv, ouverture + "\n\n```", curseur: (ouverture as NSString).length + 1)
+        }
+    }
+
     private func insererBloc(_ tv: UITextView, _ bloc: String, curseur: Int? = nil) {
         let ns = tv.text as NSString
         var r = tv.selectedRange
