@@ -2071,6 +2071,7 @@
       attachImageZoom(container);                                 // tap image → full-screen
       svgSeuls(container);                                        // un <svg> seul se centre
       poserBoutonsAgrandir(container);                            // ⤢ sur chaque objet agrandissable
+      if (window.OKIA_COLORATION) window.OKIA_COLORATION.poser(container); // le code en couleurs (1.7)
       if (window.OKIA_GRAPHIQUES) window.OKIA_GRAPHIQUES.poser(container); // un tableau devient graphique
       if (window.OKIA_ENTITES_GRAPHE) window.OKIA_ENTITES_GRAPHE.poser(container); // les entités en diagramme
       clearSearch();
@@ -2112,6 +2113,7 @@
     attachImageZoom(container);
     svgSeuls(container);
     poserBoutonsAgrandir(container);
+    if (window.OKIA_COLORATION) window.OKIA_COLORATION.poser(container);
     if (window.OKIA_GRAPHIQUES) window.OKIA_GRAPHIQUES.poser(container);
     // Le diagramme des entités, vivant sur sa diapositive (Patrick, 6/12/2026), d'après ce que le
     // lecteur a gardé du document.
