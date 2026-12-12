@@ -94,6 +94,8 @@ struct EditeurDocumentView: View {
     @State private var comparaison: ComparaisonConflit?
     /// 1.7 : l'historique des versions, et le retour au texte de l'ouverture.
     @State private var historique = false
+    /// 1.7 : les statistiques du texte, et de la sélection.
+    @State private var statistiques = false
     @State private var annulerDepuisOuverture = false
     /// 1.7 (1 bis) : le document est un diaporama (deux diapositives au moins) ; le diaporama
     /// ouvert depuis l'éditeur, et la place du curseur dans le fichier, d'où il part.
@@ -338,6 +340,13 @@ struct EditeurDocumentView: View {
                     if let l = LangageCode.de(etiquette: e), !e.isEmpty { texte.insererBlocCode(l.etiquette) } else { choixLangage = true }
                 }
             }
+            // Harnais (1.7) : OKIA_STATISTIQUES_EDITEUR=<passage> sélectionne le passage et ouvre les statistiques.
+            if let p = ProcessInfo.processInfo.environment["OKIA_STATISTIQUES_EDITEUR"] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    if !p.isEmpty { _ = texte.selectionner(p.precomposedStringWithCanonicalMapping) }
+                    statistiques = true
+                }
+            }
             // Harnais : OKIA_RETOUCHE=<passage>|<retouche> sélectionne le passage et le retouche.
             // Aussi <passage>|consigne (le curseur sur le passage, puis la consigne) et <passage>|relire.
             if let h = ProcessInfo.processInfo.environment["OKIA_RETOUCHE"]?.components(separatedBy: "|"), h.count == 2 {
@@ -542,6 +551,9 @@ struct EditeurDocumentView: View {
                 case .plusTard: break
                 }
             }
+        }
+        .sheet(isPresented: $statistiques) {
+            StatistiquesView(texte: session.complet, url: session.url, selection: texte.texteSelectionne())
         }
         .sheet(isPresented: $historique) {
             HistoriqueVersionsView(url: session.url, actuel: session.complet) { texteVersion in
@@ -910,6 +922,9 @@ struct EditeurDocumentView: View {
                     }
                     Button { historique = true } label: {
                         Label(tr("Historique des versions…"), systemImage: "clock.arrow.circlepath")
+                    }
+                    Button { statistiques = true } label: {
+                        Label(tr("Statistiques"), systemImage: "chart.bar.doc.horizontal")
                     }
                     Button { annulerDepuisOuverture = true } label: {
                         Label(tr("Annuler les modifications depuis l’ouverture…"), systemImage: "arrow.uturn.backward.circle")
@@ -2708,6 +2723,12 @@ final class ControleurTexte: ObservableObject {
     /// Un bloc sur ses propres lignes, entouré de lignes vides.
     /// 1.7 — Un bloc de code du langage choisi (`ChoixLangageView`) : autour de la sélection, ou
     /// vide, le curseur dedans.
+    /// Le texte sélectionné, pour les statistiques ; nil sans sélection.
+    func texteSelectionne() -> String? {
+        guard let tv = vue, tv.selectedRange.length > 0 else { return nil }
+        return (tv.text as NSString).substring(with: tv.selectedRange)
+    }
+
     func insererBlocCode(_ etiquette: String) {
         guard let tv = vue else { return }
         let r = tv.selectedRange

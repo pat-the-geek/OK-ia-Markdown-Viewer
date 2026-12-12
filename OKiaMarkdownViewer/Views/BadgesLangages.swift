@@ -162,6 +162,16 @@ enum LangageCode: String, CaseIterable, Identifiable {
         let e = etiquette.lowercased()
         if e.isEmpty { return .texte }
         if ["sh", "zsh", "shell", "console"].contains(e) { return .shell }
+        let alias: [String: LangageCode] = [
+            "js": .javascript, "jsx": .javascript, "mjs": .javascript, "ts": .typescript, "tsx": .typescript,
+            "py": .python, "python3": .python, "rb": .ruby, "rs": .rust, "kt": .kotlin, "kts": .kotlin,
+            "golang": .go, "cs": .csharp, "c#": .csharp, "c++": .cpp, "cc": .cpp, "hpp": .cpp, "h": .c,
+            "yml": .yaml, "md": .markdown, "htm": .html, "xhtml": .html, "svg": .xml, "plist": .xml,
+            "jsonc": .json, "json5": .json, "docker": .dockerfile, "patch": .diff, "postgresql": .sql,
+            "mysql": .sql, "sqlite": .sql, "scss": .css, "less": .css, "text": .texte, "txt": .texte,
+            "plaintext": .texte, "latex": .math, "katex": .math,
+        ]
+        if let l = alias[e] { return l }
         return allCases.first { $0.etiquette == e || $0.rawValue == e }
     }
 }

@@ -155,6 +155,8 @@ struct ReaderView: View {
     /// 1.7 : les révisions inscrites dans le fichier (`RevisionsDocument`), et leur liste.
     @State private var revisionsDoc: (journal: RevisionsDocument.Journal, date: Date?)?
     @State private var afficheRevisions = false
+    /// 1.7 : les statistiques du document.
+    @State private var afficheStatistiques = false
     /// La langue du document, devinée dès le rendu. Elle sert à griser la langue d'arrivée
     /// qui n'aurait rien à traduire, et à annoncer d'où l'on part.
     @State private var langueDetectee: String?
@@ -612,6 +614,9 @@ struct ReaderView: View {
                     else { revisionsDoc = (RevisionsDocument.Journal(revisions: []), r.date) }
                 }
             }
+        }
+        .sheet(isPresented: $afficheStatistiques) {
+            StatistiquesView(texte: document.text, url: document.sourceURL)
         }
         // 1.6 : à l'ouverture, ce document comparé à la version lue la dernière fois (option Analytic).
         .task(id: document.id) {
@@ -1650,6 +1655,7 @@ struct ReaderView: View {
         #if DEBUG
         // Harnais : OKIA_REVISIONS ouvre les révisions du document (les badges des IA, 1.7).
         if ProcessInfo.processInfo.environment["OKIA_REVISIONS"] != nil { afficheRevisions = true }
+        if ProcessInfo.processInfo.environment["OKIA_STATISTIQUES"] != nil { afficheStatistiques = true }
         #endif
     }
 
@@ -1933,6 +1939,7 @@ struct ReaderView: View {
             if revisionsDoc != nil {
                 Button { afficheRevisions = true } label: { Label(tr("Révisions"), systemImage: "clock.arrow.circlepath") }
             }
+            Button { afficheStatistiques = true } label: { Label(tr("Statistiques"), systemImage: "chart.bar.doc.horizontal") }
             Divider()
             Menu { elementsPartage } label: { Label(tr("Partager"), systemImage: "square.and.arrow.up") }
             Button(action: onOpen) { Label(tr("Ouvrir un fichier"), systemImage: "folder") }
@@ -1965,6 +1972,7 @@ struct ReaderView: View {
             if revisionsDoc != nil {
                 Button { afficheRevisions = true } label: { Label(tr("Révisions"), systemImage: "clock.arrow.circlepath") }
             }
+            Button { afficheStatistiques = true } label: { Label(tr("Statistiques"), systemImage: "chart.bar.doc.horizontal") }
             // 1.6 : l'écoute du document.
             Button { if ecoute.etat == .arret { ecouter() } else { ecoute.arreter() } } label: {
                 Label(ecoute.etat == .arret ? tr("Écouter le document") : tr("Arrêter l’écoute"),

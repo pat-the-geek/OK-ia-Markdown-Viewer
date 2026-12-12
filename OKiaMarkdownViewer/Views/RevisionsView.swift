@@ -18,6 +18,13 @@ enum RevisionsFichier {
         }
     }
 
+    /// La date de création du fichier, pour le début du travail (les statistiques, 1.7).
+    nonisolated static func creation(_ u: URL, racine: URL?) -> Date? {
+        acceder(u, racine: racine) {
+            (try? FileManager.default.attributesOfItem(atPath: u.path))?[.creationDate] as? Date
+        }
+    }
+
     enum Erreur: LocalizedError {
         case annulation(RevisionsDocument.RefusAnnulation)
         case ecriture(String)
