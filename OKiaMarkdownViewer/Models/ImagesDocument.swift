@@ -119,11 +119,16 @@ enum ImagesLocales {
             guard estLocale(a), let u = fichier(a, dossier: dossier) else { continue }
             if let h = try? FileHandle(forReadingFrom: u) { try? h.close() } else { n += 1 }
         }
-        // `![[photo.png]]` d'Obsidian : le nom seul ne dit pas où chercher ; on regarde à côté.
+        // `![[photo.png]]` d'Obsidian : cherchée comme au rendu (`CoffreObsidian.trouver`) — à côté,
+        // dans `images/`, ou au chemin donné, sous-dossiers compris (`![[pieces/photo.png]]`).
+        // Une fois le dossier autorisé, le rendu la cherche dans tout le dossier.
         if let obsidian = try? NSRegularExpression(pattern: #"!\[\[([^\]|\n]+)"#) {
             for m in obsidian.matches(in: texte, range: tout) {
-                let u = dossier.appendingPathComponent(ns.substring(with: m.range(at: 1)))
-                if let h = try? FileHandle(forReadingFrom: u) { try? h.close() } else { n += 1 }
+                let cible = ns.substring(with: m.range(at: 1)).trimmingCharacters(in: .whitespaces)
+                    .components(separatedBy: "#")[0]
+                guard CoffreObsidian.extensionsImage.contains((cible as NSString).pathExtension.lowercased()) else { continue }
+                let u = CoffreObsidian.trouver(cible, document: source, coffre: nil)
+                if let u, let h = try? FileHandle(forReadingFrom: u) { try? h.close() } else { n += 1 }
             }
         }
         return n
