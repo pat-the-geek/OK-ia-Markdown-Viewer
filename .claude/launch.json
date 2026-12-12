@@ -48,6 +48,102 @@
         "/Users/patrickostertag/Developer/OK-ia/public"
       ],
       "port": 8767
+    },
+    {
+      "name": "okia-site-graphiques",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8768",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-graphiques/public"
+      ],
+      "port": 8768
+    },
+    {
+      "name": "okia-site-diagramme",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8769",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-diagramme/public"
+      ],
+      "port": 8769
+    },
+    {
+      "name": "okia-site-photos",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8770",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-photos/public"
+      ],
+      "port": 8770
+    },
+    {
+      "name": "okia-site-capture",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8771",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-mailles/public"
+      ],
+      "port": 8771
+    },
+    {
+      "name": "okia-site-vente-16",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8772",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-vente-16/public"
+      ],
+      "port": 8772
+    },
+    {
+      "name": "okia-site-tableau",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8773",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-tableau/public"
+      ],
+      "port": 8773
+    },
+    {
+      "name": "okia-site-galerie",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8774",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-galerie/public"
+      ],
+      "port": 8774
+    },
+    {
+      "name": "okia-site-hero",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8775",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-hero/public"
+      ],
+      "port": 8775
     }
   ]
 }

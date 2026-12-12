@@ -18,17 +18,20 @@ CHROME = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
 VERSIONS = [
     ("1.5.1", "Présenter, et le coffre partout", "Presenting, and the vault everywhere", "test", [
         ("smartphone", "L'iPhone télécommande", "avancer, dessiner, pointer", "iPhone as a remote", "advance, draw, point", False),
-        ("timer", "Répéter", "chaque diapositive chronométrée", "Rehearse", "every slide timed", False),
+        ("timer", "Répéter, tenir son temps", "chronomètre, la couleur du temps", "Rehearse, keep to time", "timer, the colour of time", False),
         ("message-square-text", "Notes de l'orateur", "écrites dans l'app, proposées par l'IA", "Speaker notes", "written in the app, suggested by AI", False),
         ("file-text", "Polycopié PDF", "une à trois diapositives par page", "PDF handouts", "one to three slides per page", False),
-        ("palette", "Vos couleurs", "logo, couleurs, police, PowerPoint", "Your colours", "logo, colours, font, PowerPoint", False),
+        ("palette", "Vos couleurs", "logo, police, pied de page", "Your colours", "logo, font, footer", False),
         ("calendar-days", "Le point de la semaine", "ce qui est entré dans le coffre", "The week in review", "what came into the vault", False),
         ("file-spreadsheet", "Excel, CSV, Pages", "Keynote et Numbers aussi", "Excel, CSV, Pages", "Keynote and Numbers too", False),
         ("cloud", "Un coffre partout", "iCloud ou partage réseau", "One vault everywhere", "iCloud or a network share", False),
         ("highlighter", "Toutes vos annotations", "inscrites dans le fichier", "All your annotations", "written into the file", False),
+        ("images", "Diapositives en images", "16:9, carré ou portrait", "Slides as images", "16:9, square or portrait", True),
+        ("sigma", "Formules", "à l'écran et dans les exports", "Formulas", "on screen and in exports", True),
+        ("file-code-2", "AGENTS.md", "un coffre qui s'explique", "AGENTS.md", "a vault that explains itself", True),
     ]),
     ("1.6", "Le coffre ouvert à vos assistants", "Your vault, open to your assistants", "prevu", [
-        ("file-code-2", "AGENTS.md", "un coffre qui s'explique", "AGENTS.md", "a vault that explains itself", True),
+        ("highlighter", "Vos surlignages", "indexés pour les assistants", "Your highlights", "indexed for assistants", True),
         ("plug", "Serveur MCP sur le Mac", "Claude, Codex, Copilot, ChatGPT", "MCP server on the Mac", "Claude, Codex, Copilot, ChatGPT", False),
         ("send", "Envoyer à un assistant", "documents et sources, d'un geste", "Send to an assistant", "documents and sources, in one gesture", True),
         ("search", "Interroger sur l'appareil", "sans aucune IA extérieure", "Ask on the device", "with no outside AI", False),
@@ -85,6 +88,10 @@ def page(v, langue):
       <div><div class="titre">{html.escape(titre)}{marque}</div><div class="ligne">{html.escape(ligne)}</div></div></div>''')
     taille_titre = 30 if colonnes == 3 else (40 if colonnes == 1 else 34)
     taille_ligne = 21 if colonnes == 3 else (28 if colonnes == 1 else 24)
+    # Quatre rangées de trois (la 1.5.1, 26/11/2026) : des cartes plus basses, un texte plus petit.
+    serre = colonnes == 3 and rangees >= 4
+    if serre:
+        taille_titre, taille_ligne = 26, 19
     return f'''<!doctype html>
 <html lang="{langue}">
 <head>
@@ -109,9 +116,9 @@ def page(v, langue):
   .appareils{{margin-top:auto;font-size:24px;color:#a7a79c;letter-spacing:.5px}}
   .grille{{position:absolute;left:560px;right:70px;top:70px;bottom:70px;display:grid;
     grid-template-columns:repeat({colonnes},minmax(0,1fr));grid-template-rows:repeat({rangees},minmax(0,1fr));gap:18px}}
-  .carte{{background:#1d1d21;border:1px solid #34343a;border-radius:22px;padding:20px 24px;
-    display:flex;align-items:center;gap:20px}}
-  .carte svg{{flex:none;width:{56 if colonnes == 2 else 46}px;height:{56 if colonnes == 2 else 46}px;color:#E8972E;stroke-width:1.8}}
+  .carte{{background:#1d1d21;border:1px solid #34343a;border-radius:22px;padding:{"16px 20px" if serre else "20px 24px"};
+    display:flex;align-items:center;gap:{16 if serre else 20}px}}
+  .carte svg{{flex:none;width:{56 if colonnes == 2 else (40 if serre else 46)}px;height:{56 if colonnes == 2 else (40 if serre else 46)}px;color:#E8972E;stroke-width:1.8}}
   .titre{{font-size:{taille_titre}px;font-weight:700;line-height:1.15}}
   .ligne{{font-size:{taille_ligne}px;color:#a7a79c;line-height:1.25;margin-top:6px}}
   .tous{{display:inline-block;margin-left:10px;vertical-align:4px;font-size:15px;font-weight:700;

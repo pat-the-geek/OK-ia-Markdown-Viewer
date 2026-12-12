@@ -182,9 +182,10 @@ widgets sur Mac ».
   nombre de nouveaux depuis la veille.
 
 À trancher :
-- **App de montre ou seulement des widgets** : une vraie app (lire un document court, faire défiler
-  la liste) ou un widget WidgetKit pour watchOS, plus léger. fornews a déjà une app de montre
-  (`montre.html` sur le site) : son patron peut servir.
+- ~~**App de montre ou seulement des widgets**~~ — **décidé : une vraie app de montre** (Patrick,
+  12/12/2026 : « on fait une vrai app de montre ») : faire défiler la liste, lire un document court,
+  ouvrir le document d'une notification ; les complications et le widget du Smart Stack viennent
+  avec elle. fornews a déjà une app de montre (`montre.html` sur le site) : son patron peut servir.
 - **D'où viennent les documents** : par l'iPhone (`WatchConnectivity`) ou par iCloud ; et si le
   coffre est sur le Mac (mode Coffre), par l'iPhone qui y est relié.
 - **Quoi envoyer** : les titres et un extrait suffisent pour la liste ; le document entier
