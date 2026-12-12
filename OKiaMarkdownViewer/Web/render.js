@@ -202,24 +202,48 @@
   var FORMULE_CLOTUREE = /^ {0,3}(`{3,}|~{3,})[ \t]*math[ \t]*\n([\s\S]*?)\n {0,3}\1[ \t]*(?:\n+|$)/;
   var FORMULE_LIGNE = /^\$(?!\s)((?:\\\$|[^$\n])*?[^\s\\])\$(?![0-9])/;
   var FORMULE_LIGNE_DOUBLE = /^\$\$(?!\s)([^$\n]+?)\$\$/;
+  // `\(…\)` dans la ligne, `\[…\]` en bloc : la notation de LaTeX, celle qu'écrivent ChatGPT et
+  // souvent Claude (11/12/2026). Sans elles, marked y voyait des caractères échappés : `\(x^2\)`
+  // s'affichait « (x^2) », la formule perdue. Une formule ne traverse pas une ligne vide.
+  var FORMULE_BLOC_CROCHETS = /^ {0,3}\\\[((?:(?!\\\]|\n[ \t]*\n)[\s\S])+?)\\\][ \t]*(?:\n+|$)/;
+  var FORMULE_LIGNE_PARENTHESES = /^\\\(((?:(?!\\\)|\n[ \t]*\n)[\s\S])+?)\\\)/;
+  var FORMULE_LIGNE_CROCHETS = /^\\\[((?:(?!\\\]|\n[ \t]*\n)[\s\S])+?)\\\]/;
+  // Un `\[…\]` au milieu d'une phrase est souvent un crochet échappé (« \[1\] », « \[sic\] ») : il
+  // n'est une formule que s'il en a l'air (une commande, un exposant, un indice, une accolade, un
+  // signe de comparaison ou d'opération).
+  function aLAirDUneFormule(tex) { return /[\\^_{}=<>+]|[0-9a-z]\s*[-*/]\s*[0-9a-z(]/i.test(tex); }
+  function debutFormuleLigne(src) {
+    var i = -1;
+    [/\$/, /\\\(/, /\\\[/].forEach(function (re) {
+      var m = src.search(re);
+      if (m >= 0 && (i < 0 || m < i)) i = m;
+    });
+    return i < 0 ? undefined : i;
+  }
   if (window.marked && window.marked.use) {
     window.marked.use({ extensions: [
       { name: 'formuleBloc', level: 'block',
-        start: function (src) { var m = src.match(/(^|\n) {0,3}(\$\$|`{3,}[ \t]*math|~{3,}[ \t]*math)/); return m ? m.index + m[1].length : undefined; },
+        start: function (src) { var m = src.match(/(^|\n) {0,3}(\$\$|\\\[|`{3,}[ \t]*math|~{3,}[ \t]*math)/); return m ? m.index + m[1].length : undefined; },
         tokenizer: function (src) {
           var m = FORMULE_CLOTUREE.exec(src);
           if (m) return { type: 'formuleBloc', raw: m[0], tex: m[2] };
           m = FORMULE_BLOC.exec(src);
           if (m) return { type: 'formuleBloc', raw: m[0], tex: m[1] };
+          m = FORMULE_BLOC_CROCHETS.exec(src);
+          if (m) return { type: 'formuleBloc', raw: m[0], tex: m[1] };
         },
         renderer: function (t) { return formule(t.tex, true) + '\n'; } },
       { name: 'formuleLigne', level: 'inline',
-        start: function (src) { var i = src.indexOf('$'); return i < 0 ? undefined : i; },
+        start: debutFormuleLigne,
         tokenizer: function (src) {
           var m = FORMULE_LIGNE_DOUBLE.exec(src);
           if (m) return { type: 'formuleLigne', raw: m[0], tex: m[1], bloc: true };
           m = FORMULE_LIGNE.exec(src);
           if (m) return { type: 'formuleLigne', raw: m[0], tex: m[1] };
+          m = FORMULE_LIGNE_PARENTHESES.exec(src);
+          if (m) return { type: 'formuleLigne', raw: m[0], tex: m[1] };
+          m = FORMULE_LIGNE_CROCHETS.exec(src);
+          if (m && aLAirDUneFormule(m[1])) return { type: 'formuleLigne', raw: m[0], tex: m[1], bloc: true };
         },
         renderer: function (t) { return formule(t.tex, !!t.bloc, 'span'); } }
     ] });
