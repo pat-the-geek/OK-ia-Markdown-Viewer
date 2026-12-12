@@ -133,7 +133,18 @@ struct MarkdownWebView: UIViewRepresentable {
         /// quand la page se charge.
         var imagesEnvoyees: Set<String> = []
 
-        init(_ parent: MarkdownWebView) { self.parent = parent }
+        init(_ parent: MarkdownWebView) {
+            self.parent = parent
+            super.init()
+            // 1.7 : un dossier autorisé (`BandeauImagesDossier`) — ses images se lisent désormais.
+            NotificationCenter.default.addObserver(self, selector: #selector(dossierAutorise),
+                                                   name: .okiaDossierAutorise, object: nil)
+        }
+
+        @objc private func dossierAutorise() {
+            guard pageReady else { return }
+            renderCurrentDocument()
+        }
 
         func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
             pageReady = true

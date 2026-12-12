@@ -38,9 +38,7 @@ enum ImagesLocales {
     /// `data:` ; nil s'il n'y a rien à changer. Hors du fil principal : lit des dossiers.
     nonisolated static func integrer(_ document: String, source: URL, racine: URL?) -> String? {
         guard document.contains("![") || document.range(of: "<img", options: .caseInsensitive) != nil else { return nil }
-        let coffre = racine.flatMap { r in
-            source.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
-        }
+        let coffre = acces(source: source, racine: racine)
         defer { coffre?.stopAccessingSecurityScopedResource() }
         // Les longues images `data:` mises de côté d'abord : sur une photo intégrée de deux millions
         // de caractères, l'expression régulière d'ICU renonce — et toutes les images du document
@@ -86,11 +84,49 @@ enum ImagesLocales {
     /// coffre. Hors du fil principal.
     nonisolated static func octets(_ adresse: String, source: URL, racine: URL?) -> Data? {
         guard let u = fichier(adresse, dossier: source.deletingLastPathComponent()) else { return nil }
-        let coffre = racine.flatMap { r in
-            source.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
-        }
+        let coffre = acces(source: source, racine: racine)
         defer { coffre?.stopAccessingSecurityScopedResource() }
         return try? Data(contentsOf: u)
+    }
+
+    /// Le dossier dont l'accès permet de lire les voisins du document, accès ouvert (à refermer) :
+    /// le coffre s'il le contient, sinon un dossier que l'utilisateur a autorisé (`DossiersAutorises`,
+    /// 1.7). Nil sinon — un fichier ouvert seul ne donne pas son dossier.
+    nonisolated private static func acces(source: URL, racine: URL?) -> URL? {
+        let chemin = source.standardizedFileURL.path
+        if let r = racine, chemin.hasPrefix(r.standardizedFileURL.path + "/"), r.startAccessingSecurityScopedResource() {
+            return r
+        }
+        if let d = DossiersAutorises.portee(pour: source), d.startAccessingSecurityScopedResource() { return d }
+        return nil
+    }
+
+    /// 1.7 — Les images locales du document qu'on ne peut pas lire, faute d'accès à son dossier :
+    /// leur nombre (le bandeau qui propose d'autoriser le dossier). Hors du fil principal : ouvre
+    /// des fichiers. Une image absente du disque compte aussi : sans accès, on ne peut pas le dire.
+    nonisolated static func illisibles(_ document: String, source: URL) -> Int {
+        guard document.contains("![") || document.range(of: "<img", options: .caseInsensitive) != nil else { return 0 }
+        let (texte, _) = document.contains("⟦image ") ? (document, [:]) : TexteEditable.replier(document)
+        let ns = texte as NSString
+        let tout = NSRange(location: 0, length: ns.length)
+        let dossier = source.deletingLastPathComponent()
+        var n = 0
+        for m in markdown.matches(in: texte, range: tout) + html.matches(in: texte, range: tout) {
+            let r = m.range(at: 1)
+            guard r.location != NSNotFound, r.length > 0 else { continue }
+            var a = ns.substring(with: r)
+            if a.hasPrefix("<") { a = String(a.dropFirst().dropLast()) }
+            guard estLocale(a), let u = fichier(a, dossier: dossier) else { continue }
+            if let h = try? FileHandle(forReadingFrom: u) { try? h.close() } else { n += 1 }
+        }
+        // `![[photo.png]]` d'Obsidian : le nom seul ne dit pas où chercher ; on regarde à côté.
+        if let obsidian = try? NSRegularExpression(pattern: #"!\[\[([^\]|\n]+)"#) {
+            for m in obsidian.matches(in: texte, range: tout) {
+                let u = dossier.appendingPathComponent(ns.substring(with: m.range(at: 1)))
+                if let h = try? FileHandle(forReadingFrom: u) { try? h.close() } else { n += 1 }
+            }
+        }
+        return n
     }
 
     nonisolated private static func fichier(_ adresse: String, dossier: URL) -> URL? {
