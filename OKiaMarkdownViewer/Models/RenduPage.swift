@@ -15,13 +15,16 @@ final class RenduPage: NSObject, WKNavigationDelegate {
 
     private let texte: String
     private let nom: String
+    /// 1.7 : la taille de la page, en points CSS ; le widget d'un document la prend à son rapport.
+    private let taillePage: CGSize
     private var fenetre: UIWindow?
     private var web: WKWebView?
     private var fin: ((Data?) -> Void)?
 
-    init(texte: String, nom: String) {
+    init(texte: String, nom: String, page: CGSize = RenduPage.page) {
         self.texte = HautDocument.texte(texte)
         self.nom = nom
+        self.taillePage = page
     }
 
     func prendre(_ fin: @escaping (Data?) -> Void) {
@@ -31,13 +34,13 @@ final class RenduPage: NSObject, WKNavigationDelegate {
         }
         let reglages = WKWebViewConfiguration()
         reglages.defaultWebpagePreferences.allowsContentJavaScript = true
-        let web = WKWebView(frame: CGRect(origin: .zero, size: Self.page), configuration: reglages)
+        let web = WKWebView(frame: CGRect(origin: .zero, size: taillePage), configuration: reglages)
         web.navigationDelegate = self
         web.overrideUserInterfaceStyle = .light
         web.backgroundColor = .white
         web.isOpaque = true
         // Une page web ne se dessine que dans une fenêtre : une fenêtre invisible, hors écran.
-        let fenetre = UIWindow(frame: CGRect(origin: CGPoint(x: -10_000, y: 0), size: Self.page))
+        let fenetre = UIWindow(frame: CGRect(origin: CGPoint(x: -10_000, y: 0), size: taillePage))
         fenetre.overrideUserInterfaceStyle = .light
         fenetre.addSubview(web)
         fenetre.isHidden = false
@@ -55,11 +58,15 @@ final class RenduPage: NSObject, WKNavigationDelegate {
         window.OKIA.setTheme('okia');
         await window.OKIA.render(md, nom);
         var style = document.createElement('style');
-        style.textContent = '.okia-agrandir{display:none !important}';
+        style.textContent = '.okia-agrandir{display:none !important}'
+          + (large ? '.markdown-body{padding-left:32px !important;padding-right:32px !important}' : '');
         document.head.appendChild(style);
         return true;
         """
-        webView.callAsyncJavaScript(corps, arguments: ["md": texte, "nom": nom], in: nil, in: .page) { [weak self] _ in
+        // 1.7 : une page en largeur (le très grand widget « Document ») passe en mode paysage, où la
+        // colonne n'a presque plus de marge : on lui en redonne.
+        let large = taillePage.width > taillePage.height
+        webView.callAsyncJavaScript(corps, arguments: ["md": texte, "nom": nom, "large": large], in: nil, in: .page) { [weak self] _ in
             // Les images du web arrivent après le texte : un court délai pour qu'elles se posent.
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) { self?.photographier() }
         }
@@ -71,7 +78,7 @@ final class RenduPage: NSObject, WKNavigationDelegate {
     private func photographier() {
         guard fin != nil, let web else { return }
         let reglage = WKPDFConfiguration()
-        reglage.rect = CGRect(origin: .zero, size: Self.page)
+        reglage.rect = CGRect(origin: .zero, size: taillePage)
         web.createPDF(configuration: reglage) { [weak self] resultat in
             self?.finir(try? resultat.get())
         }
@@ -92,9 +99,9 @@ final class RenduPage: NSObject, WKNavigationDelegate {
 extension RenduPage {
     /// La page en image, `largeur` pixels de large : pour l'app, qui n'a pas de contexte Quick Look.
     @MainActor
-    static func image(texte: String, nom: String, largeur: CGFloat) async -> UIImage? {
+    static func image(texte: String, nom: String, largeur: CGFloat, page: CGSize = RenduPage.page) async -> UIImage? {
         let pdf: Data? = await withCheckedContinuation { suite in
-            let rendu = RenduPage(texte: texte, nom: nom)
+            let rendu = RenduPage(texte: texte, nom: nom, page: page)
             rendu.prendre { pdf in
                 _ = rendu  // gardé en vie jusqu'à la fin du rendu
                 suite.resume(returning: pdf)

@@ -251,6 +251,8 @@ targets:
       - path: Widget
       - path: OKiaMarkdownViewer/Models/Analytic/InstantaneCoffre.swift
       - path: OKiaMarkdownViewer/Models/InstantaneDocuments.swift
+      # 1.7 : le widget « Document » (le choix du document, ses pages).
+      - path: OKiaMarkdownViewer/Models/DocumentEpingle.swift
       # 1.7 : le code et les prompts colorés dans l'extrait.
       - path: OKiaMarkdownViewer/Views/ColorationExtrait.swift
       - path: OKiaMarkdownViewer/Models/MotsQuiCrient.swift

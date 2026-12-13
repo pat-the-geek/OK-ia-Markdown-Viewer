@@ -41,6 +41,8 @@ enum WidgetDocuments {
             WidgetCenter.shared.reloadTimelines(ofKind: "DernierAjoute")
             WidgetCenter.shared.reloadTimelines(ofKind: "DocumentsRecents")
         }
+        // 1.7 : le widget « Document », aux mêmes moments.
+        await DocumentsEpingles.mettreAJour()
     }
 
     // MARK: Le dernier document ajouté
@@ -218,5 +220,95 @@ enum WidgetDocuments {
         for n in noms where !garder.contains(n) {
             try? FileManager.default.removeItem(at: dossier.appendingPathComponent(n))
         }
+    }
+}
+
+// MARK: - Le widget « Document » (1.7)
+
+extension DocumentsEpingles {
+    /// La liste des documents pour le choix, puis la page de chaque document choisi dans un widget,
+    /// rendue à sa taille ; une page déjà rendue pour cette version du document ne se refait pas.
+    @MainActor
+    static func mettreAJour() async {
+        let client = ModeCoffre.courant == .client
+        let vault = VaultStore.partage
+        let recherche = RechercheCoffre.partage
+        // 1. La liste, les plus récents d'abord. Une liste vide ou en cours de lecture ne remplace
+        //    pas la précédente.
+        var entrees: [Liste.Entree] = []
+        if client {
+            for (id, fiche) in recherche.documents where id.hasPrefix("coffre:") {
+                var c = String(id.dropFirst("coffre:".count))
+                if c.hasPrefix("/") { c.removeFirst() }
+                entrees.append(.init(chemin: c, titre: ((c as NSString).lastPathComponent as NSString).deletingPathExtension,
+                                     dossier: (c as NSString).deletingLastPathComponent, date: fiche.date))
+            }
+        } else if vault.hasFolder, !vault.enLecture, !vault.injoignable {
+            for r in vault.reports {
+                let c = r.subfolder.isEmpty ? r.name : r.subfolder + "/" + r.name
+                entrees.append(.init(chemin: c, titre: (r.name as NSString).deletingPathExtension,
+                                     dossier: r.subfolder, date: recherche.dateDuRapport(r)))
+            }
+        }
+        if !entrees.isEmpty {
+            entrees.sort { $0.date > $1.date }
+            ecrire(Liste(maj: Date(), documents: Array(entrees.prefix(5000))), fichierListe)
+        }
+
+        // 2. Les documents choisis dans les widgets posés, et la taille de chacun.
+        guard let infos = try? await WidgetCenter.shared.currentConfigurations() else { return }
+        var voulus: [(chemin: String, titre: String, taille: Taille)] = []
+        for info in infos where info.kind == kind {
+            guard let d = info.widgetConfigurationIntent(of: ChoisirDocumentWidget.self)?.document else { continue }
+            voulus.append((d.id, d.titre, info.family == .systemExtraLarge ? .tresGrand : .grand))
+        }
+        var pages = lirePages()
+        let avant = pages
+        let gardees = Set(voulus.map { cle($0.chemin, $0.taille) })
+        for (cle, p) in pages where !gardees.contains(cle) {
+            pages[cle] = nil
+            if let u = dossierPages?.appendingPathComponent(p.image) { try? FileManager.default.removeItem(at: u) }
+        }
+        for v in voulus {
+            guard let (url, portee, modifie) = await fichier(v.chemin, client: client) else { continue }
+            let k = cle(v.chemin, v.taille)
+            if let p = pages[k], p.modifie == modifie, let u = dossierPages?.appendingPathComponent(p.image),
+               FileManager.default.fileExists(atPath: u.path) { continue }
+            let acces = portee.startAccessingSecurityScopedResource()
+            let octets = try? Data(contentsOf: url, options: .mappedIfSafe)
+            if acces { portee.stopAccessingSecurityScopedResource() }
+            guard let octets else { continue }
+            let part = octets.prefix(512 * 1024)
+            let texte = String(data: part, encoding: .utf8) ?? String(decoding: part, as: UTF8.self)
+            guard let image = await RenduPage.image(texte: texte, nom: url.lastPathComponent,
+                                                    largeur: v.taille.pixels, page: v.taille.page),
+                  let jpeg = image.jpegData(compressionQuality: 0.82),
+                  let dossier = dossierPages else { continue }
+            try? FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+            // Un nom par version : le widget ne garde pas en mémoire une image d'avant.
+            let nom = k + "-" + String(Int(modifie.timeIntervalSince1970)) + ".jpg"
+            guard (try? jpeg.write(to: dossier.appendingPathComponent(nom), options: .atomic)) != nil else { continue }
+            if let ancienne = pages[k]?.image, ancienne != nom { try? FileManager.default.removeItem(at: dossier.appendingPathComponent(ancienne)) }
+            pages[k] = Page(image: nom, titre: v.titre, modifie: modifie)
+        }
+        if pages != avant {
+            ecrire(pages, fichierPages)
+            WidgetCenter.shared.reloadTimelines(ofKind: kind)
+        }
+    }
+
+    /// Le fichier d'un document, la portée qui l'ouvre et sa date de modification. Un appareil client
+    /// du Mac a seulement les documents déjà ouverts (son cache).
+    @MainActor
+    private static func fichier(_ chemin: String, client: Bool) async -> (URL, URL, Date)? {
+        if client {
+            guard let u = ClientMac.cheminCache("coffre:/" + chemin), FileManager.default.fileExists(atPath: u.path) else { return nil }
+            let m = (try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
+            return (u, u, m)
+        }
+        let vault = VaultStore.partage
+        guard let r = vault.reports.first(where: { ($0.subfolder.isEmpty ? $0.name : $0.subfolder + "/" + $0.name) == chemin }),
+              r.downloaded, let racine = await vault.racinePourVignettes() else { return nil }
+        return (r.url(dans: racine), racine, r.modified)
     }
 }

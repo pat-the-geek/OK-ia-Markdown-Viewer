@@ -12,6 +12,8 @@ struct WidgetsMdViewer: WidgetBundle {
         DernierAjouteWidget()
         DocumentsRecentsWidget()
         RechercheCoffreControle()
+        // 1.7 : un document choisi, en grand (`DocumentEpingleWidget.swift`).
+        DocumentEpingleWidget()
     }
 }
 

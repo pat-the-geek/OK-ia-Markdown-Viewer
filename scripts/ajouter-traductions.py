@@ -5,7 +5,8 @@
 # Depuis la 1.4 (27/10/2026), l'app parle quinze langues : le script signale celles qui manquent
 # (elles liraient l'anglais, voir `tr` dans Localization.swift).
 import json, collections, sys
-CAT = "OKiaMarkdownViewer/Localizable.xcstrings"
+# Un second argument désigne un autre catalogue (1.7 : celui du widget, Widget/Localizable.xcstrings).
+CAT = sys.argv[2] if len(sys.argv) > 2 else "OKiaMarkdownViewer/Localizable.xcstrings"
 LANGUES = ["en", "de", "es", "it", "ja", "ko", "zh-Hans", "pt-BR", "nl", "ru", "uk", "tr", "vi", "hi"]
 nouvelles = json.load(open(sys.argv[1]), object_pairs_hook=collections.OrderedDict)
 c = json.load(open(CAT), object_pairs_hook=collections.OrderedDict)
