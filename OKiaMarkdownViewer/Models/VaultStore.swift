@@ -381,6 +381,13 @@ final class VaultStore: ObservableObject {
         return !Self.dans(url, note)
     }
 
+    /// `url` est-il dans le coffre ? Sans toucher au disque : la racine déjà résolue, sinon le chemin
+    /// noté dans le signet (l'accueil le demande pour chaque carte des récents).
+    func contientSansDisque(_ url: URL) -> Bool {
+        guard let r = racine ?? bookmark.flatMap(Self.cheminNote) else { return false }
+        return Self.dans(url, r)
+    }
+
     /// `url` est-il sous `dossier` ? (« /private/var » et « /var » sont le même dossier.)
     nonisolated static func dans(_ url: URL, _ dossier: URL) -> Bool {
         let d = dossier.cheminSansDisque

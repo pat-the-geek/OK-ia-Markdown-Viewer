@@ -158,6 +158,13 @@ final class RecentFilesStore: ObservableObject {
         url.standardizedFileURL.resolvingSymlinksInPath().path
     }
 
+    /// Le chemin d'un récent local tel que son signet l'a noté, sans le résoudre ni toucher au disque.
+    func cheminNote(_ item: RecentFile) -> URL? {
+        if let c = chemins[item.id] { return URL(fileURLWithPath: c) }
+        return item.bookmark.flatMap { URL.resourceValues(forKeys: [.pathKey], fromBookmarkData: $0)?.path }
+            .map { URL(fileURLWithPath: $0) }
+    }
+
     /// Le chemin d'un récent local, sans rafraîchir son signet (au contraire de `resolve`).
     private func cheminSansEffet(_ item: RecentFile) -> String? {
         if let c = chemins[item.id] { return c }

@@ -524,8 +524,36 @@ struct EmptyStateView: View {
             BoutonNouvelleFenetre {
                 DocumentAOuvrir(nom: item.name, signet: item.bookmark, adresse: item.remoteURLString)
             }
+            boutonSupprimerRecent(item)
             Button(role: .destructive) { recentsStore.remove(item) } label: {
-                Label(tr("Retirer de la liste"), systemImage: "trash")
+                Label(tr("Retirer de la liste"), systemImage: "minus.circle")
+            }
+        }
+    }
+
+    /// « Supprimer » sur un récent du coffre. Un document qu'on vient de créer arrive en tête des
+    /// récents, où il n'y avait que « Retirer de la liste » (Patrick, 13/12/2026 : « On ne peut pas
+    /// supprimer un fichier qu'on vient de créer »). Seulement pour un fichier du coffre : un fichier
+    /// ouvert depuis Fichiers n'est pas à md Viewer.
+    @ViewBuilder private func boutonSupprimerRecent(_ item: RecentFile) -> some View {
+        if ModeCoffre.courant != .client, !item.isRemote,
+           let chemin = recentsStore.cheminNote(item), vault.contientSansDisque(chemin) {
+            Button(role: .destructive) {
+                aSupprimer = Suppression(nom: (item.name as NSString).deletingPathExtension,
+                                         precision: dateComplete(item.openedAt), duCoffre: true) {
+                    guard let url = await recentsStore.resoudrePourOuvrir(item) else {
+                        throw CocoaError(.fileNoSuchFile)
+                    }
+                    let racine = await vault.porteeHorsFil(de: url)
+                    let ouvert = racine?.startAccessingSecurityScopedResource() ?? false
+                    defer { if ouvert { racine?.stopAccessingSecurityScopedResource() } }
+                    try SuppressionDocument.supprimer(url)
+                    recentsStore.remove(item)
+                    RechercheCoffre.partage.indexerSpotlight()
+                    await vault.rafraichirEnArrierePlan(forcee: true)
+                }
+            } label: {
+                Label(tr("Supprimer"), systemImage: "trash")
             }
         }
     }
@@ -580,8 +608,9 @@ struct EmptyStateView: View {
             BoutonNouvelleFenetre {
                 DocumentAOuvrir(nom: item.name, signet: item.bookmark, adresse: item.remoteURLString)
             }
+            boutonSupprimerRecent(item)
             Button(role: .destructive) { recentsStore.remove(item) } label: {
-                Label(tr("Retirer de la liste"), systemImage: "trash")
+                Label(tr("Retirer de la liste"), systemImage: "minus.circle")
             }
         }
     }
