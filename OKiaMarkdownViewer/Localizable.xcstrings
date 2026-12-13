@@ -153782,13 +153782,13 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Wie verbinde ich Claude mit meinem Tresor?"
+            "value": "Wie verbinde ich Claude mit meiner Ablage?"
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "¿Cómo conecto Claude a mi cofre?"
+            "value": "¿Cómo conecto Claude a mi archivo?"
           }
         },
         "it": {
@@ -153848,13 +153848,13 @@
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Làm sao kết nối Claude với kho tài liệu của tôi?"
+            "value": "Làm sao kết nối Claude với kho của tôi?"
           }
         },
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Claude को अपनी तिजोरी से कैसे जोड़ें?"
+            "value": "Claude को अपने वॉल्ट से कैसे जोड़ें?"
           }
         }
       }
@@ -155280,6 +155280,101 @@
           "stringUnit": {
             "state": "translated",
             "value": "md Viewer के दस्तावेज़ के अनुसार"
+          }
+        }
+      }
+    },
+    "Une aide intégrée : posez vos questions sur md Viewer, la réponse vient de sa documentation, dans votre langue.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Une aide intégrée : posez vos questions sur md Viewer, la réponse vient de sa documentation, dans votre langue."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Built-in help: ask your questions about md Viewer, and the answer comes from its documentation, in your language."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Integrierte Hilfe: Stellen Sie Ihre Fragen zu md Viewer – die Antwort stammt aus seiner Dokumentation, in Ihrer Sprache."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ayuda integrada: haga sus preguntas sobre md Viewer; la respuesta viene de su documentación, en su idioma."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Aiuto integrato: faccia le sue domande su md Viewer, la risposta viene dalla sua documentazione, nella sua lingua."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内蔵ヘルプ：md Viewer について質問すると、ドキュメントをもとにあなたの言語で回答します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "내장 도움말: md Viewer에 대해 질문하면 문서를 바탕으로 사용자의 언어로 답합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "内置帮助：就 md Viewer 提问，答案来自它的文档，并以您的语言给出。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ajuda integrada: faça suas perguntas sobre o md Viewer; a resposta vem da documentação dele, no seu idioma."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ingebouwde help: stel uw vragen over md Viewer; het antwoord komt uit de documentatie, in uw taal."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Встроенная справка: задавайте вопросы о md Viewer — ответ берётся из его документации, на вашем языке."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Вбудована довідка: ставте питання про md Viewer — відповідь береться з його документації, вашою мовою."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Yerleşik yardım: md Viewer hakkında sorularınızı sorun; yanıt, belgelerinden, sizin dilinizde gelir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Trợ giúp tích hợp: đặt câu hỏi về md Viewer, câu trả lời lấy từ tài liệu của ứng dụng, bằng ngôn ngữ của bạn."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "बिल्ट-इन सहायता: md Viewer के बारे में सवाल पूछें, जवाब उसके दस्तावेज़ से, आपकी भाषा में आता है।"
           }
         }
       }

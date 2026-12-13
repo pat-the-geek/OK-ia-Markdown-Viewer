@@ -514,7 +514,9 @@ private struct BrancheFichiersCoffre: ViewModifier {
 }
 
 /// 1.7 : l'aide de md Viewer (Réglages de l'accueil, menu Aide du Mac). Une feuille, pas le plein
-/// écran : on y pose une question en gardant l'app derrière.
+/// écran : on y pose une question en gardant l'app derrière. Réservée à l'option Analytic
+/// (Patrick, 13/12/2026 : « L'aide intégrée est possible uniquement avec l'option ») : sans elle,
+/// la vitrine, puis l'aide après l'achat. La garde est ici, pour les deux chemins.
 private struct BrancheAide: ViewModifier {
     let store: DocumentStore
     @State private var ouverte = false
@@ -523,7 +525,7 @@ private struct BrancheAide: ViewModifier {
         content
             .onReceive(NotificationCenter.default.publisher(for: .okiaAide)) { note in
                 guard note.estPour(store) else { return }
-                ouverte = true
+                store.avecOption { ouverte = true }
             }
             .sheet(isPresented: $ouverte) { AideView() }
             #if DEBUG

@@ -24,6 +24,8 @@ struct OptionAnalyticView: View {
          // 1.7 : l'écriture par l'IA et les modèles (Patrick, 8/12/2026 : « dans option »).
          ("apple.intelligence", tr("Écrivez avec Apple Intelligence : un texte, un tableau ou un diagramme rédigé sur demande, à la voix ou par Siri, et la sélection retouchée.")),
          ("doc.badge.plus", tr("Partez d’un modèle : compte rendu de réunion, fiche de lecture, note de veille, diaporama, ou les vôtres.")),
+         // 1.7 : l'aide intégrée (Patrick, 13/12/2026 : « uniquement avec l'option »).
+         ("questionmark.bubble", tr("Une aide intégrée : posez vos questions sur md Viewer, la réponse vient de sa documentation, dans votre langue.")),
          ("newspaper", tr("Un rapport fornews est exploité d’abord : ce qu’il donne n’est jamais redemandé.")),
          ("square.and.arrow.down.on.square", tr("Importez vos documents Word, PDF, PowerPoint, Excel, CSV, Pages, Keynote et Numbers, un à un ou par dossier entier : titres, listes, tableaux, images et commentaires repris en Markdown.")),
          ("safari", tr("Partagez une page depuis Safari : md Viewer en fait une fiche de lecture, traduite dans votre langue.")),

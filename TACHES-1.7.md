@@ -1886,6 +1886,9 @@ Patrick, le 13/12/2026 (capture du terminal d'assistance d'ok-ia.ch) : « Est-ce
 intégrer l'assistance en ligne de ok-ia dans l'app mais optimisée pour l'application et qui ne parle
 que de md Viewer ? », puis « Pour la 1.7 ».
 
+- [x] **Réservée à l'option Analytic** (Patrick, 13/12/2026 : « L'aide intégrée est possible
+      uniquement avec l'option ») : sans elle, la vitrine, puis l'aide après l'achat
+      (`BrancheAide`, pour le menu de l'accueil comme pour celui du Mac) ; une ligne dans la vitrine.
 - [x] **L'écran** (`AideView`) : menu de la roue dentée de l'accueil › « Aide » ; sur Mac, aussi
       Aide › « Aide de md Viewer » (⌘?). Quatre questions toutes prêtes, la conversation, le compte
       des questions du jour, « Écrire à OK-ia ». Réponse en Markdown simple (gras, code, puces).
@@ -1900,6 +1903,12 @@ que de md Viewer ? », puis « Pour la 1.7 ».
       les modifier, écrire avec l'IA, document prompt, Atelier, notes pour l'assistant, l'aide).
 - [x] Essayé au simulateur du Duo avec un serveur local et un faux Euria (`OKIA_AIDE=1`,
       `OKIA_AIDE_URL`, debug seulement) : la question, la réponse, le compte ; tests et Mac compilés.
+- [x] **La version et les noms de l'interface** (Patrick, 13/12/2026 : « Oui corrige ») : une vraie
+      question en allemand à Euria répondait que les modèles étaient « encore en test » (la base
+      dit la 1.7 en test) et nommait le coffre « Safe » (l'app dit « Ablage »). L'app envoie sa
+      version et les noms de son interface dans sa langue (`ClientAide.nomsInterface`) ; le serveur
+      les met dans le prompt (OK-ia#793). La question toute prête « … mon coffre ? » reprend le mot
+      de l'app (de, es, hi, vi).
 - [ ] **Avant la sortie** : publier la PR du site (sinon l'aide répond « ne répond pas »), puis une
       vraie question par Euria depuis un appareil ; l'étiquette de confidentialité de l'App Store
       (« Autre contenu de l'utilisateur », non lié, pas de suivi) à revoir avec Patrick.

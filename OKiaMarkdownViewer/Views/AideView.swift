@@ -441,6 +441,41 @@ enum ClientAide {
         let messages: [Message]
         let langue: String
         let plateforme: String
+        /// La version de l'app (« 1.7 ») : le serveur décrit ses fonctions comme disponibles. Sans
+        /// elle, la base disait la 1.7 « en test » et Euria répondait que les modèles n'étaient pas
+        /// encore sortis — à quelqu'un qui avait la 1.7 en main (13/12/2026).
+        let version: String
+        /// Les noms de l'interface tels que l'app les affiche dans sa langue (clé : le français de la
+        /// base). Euria traduisait lui-même, et le coffre devenait « Safe » en allemand quand l'app
+        /// dit « Ablage » (13/12/2026). Vide en français.
+        let libelles: [String: String]
+    }
+
+    static var version: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? ""
+    }
+
+    /// Les noms que la documentation emploie le plus, pour que la réponse parle comme l'app.
+    static let nomsInterface = [
+        "Coffre", "Modèles", "Mes modèles", "Nouveau document", "Dans le coffre", "Ailleurs (Fichiers)…",
+        "Enregistrer comme modèle", "Modifier", "Terminé", "Réglages", "Annoter", "Note pour l’assistant",
+        "Révisions", "Historique des versions", "Statistiques", "Écrire avec Apple Intelligence…",
+        "Retoucher la sélection", "Décrire l’image", "Document prompt", "Vérifier et copier…",
+        "Copier le prompt", "Plus précis", "Version mini", "Fichiers du coffre", "Rechercher dans le coffre…",
+        "Interroger le coffre…", "Analyse du coffre", "Importer un document…", "Envoyer à un assistant",
+        "Taille des vignettes", "Aide", "Assistants (MCP)", "Télécommande d’un diaporama…",
+        "Convertir en présentation", "Résumé", "Traduire", "Ouvrir un fichier", "Voir un exemple",
+        "Langue de l’app", "Option Analytic", "Toutes les annotations…",
+    ]
+
+    @MainActor static var libelles: [String: String] {
+        guard Localization.shared.code != "fr" else { return [:] }
+        var l: [String: String] = [:]
+        for nom in nomsInterface {
+            let traduit = tr(nom)
+            if traduit != nom { l[nom] = traduit }
+        }
+        return l
     }
 
     private struct Reponse: Decodable { let content: String? }
@@ -452,7 +487,9 @@ enum ClientAide {
                               Corps.Message(role: $0.deLUtilisateur ? "user" : "assistant", content: $0.texte)
                           },
                           langue: Localization.shared.code,
-                          plateforme: plateforme)
+                          plateforme: plateforme,
+                          version: version,
+                          libelles: libelles)
         var requete = URLRequest(url: adresse, timeoutInterval: 60)
         requete.httpMethod = "POST"
         requete.setValue("application/json", forHTTPHeaderField: "Content-Type")
