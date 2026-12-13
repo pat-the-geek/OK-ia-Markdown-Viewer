@@ -122,6 +122,7 @@ struct InsererLienWebView: View {
     @State private var resume = ""
     @State private var avecVignette = true
     @State private var avecResume = true
+    @State private var avecIcone = true
     @State private var iaPermise = false
     @State private var resumeEnCours = false
 
@@ -173,9 +174,9 @@ struct InsererLienWebView: View {
                 if page != nil {
                     Section(tr("Titre")) {
                         TextField(tr("Titre"), text: $titre, axis: .vertical)
-                        // Le site, avec son icône : ce que la carte montre sous le titre.
+                        // Le site, avec son icône si elle est choisie : ce que la carte montre sous le titre.
                         HStack(spacing: 8) {
-                            if let icone {
+                            if avecIcone, let icone {
                                 AsyncImage(url: icone) { $0.resizable().scaledToFit() } placeholder: { Color.clear }
                                     .frame(width: 18, height: 18)
                                     .clipShape(RoundedRectangle(cornerRadius: 4))
@@ -183,6 +184,9 @@ struct InsererLienWebView: View {
                             Text(LienWeb.site(page, adresse: lue ?? url ?? URL(string: "https://")!))
                                 .foregroundStyle(.secondary)
                         }
+                    }
+                    Section {
+                        Toggle(tr("Favicon du site"), isOn: $avecIcone).disabled(icone == nil)
                     }
                     Section {
                         Toggle(tr("Vignette"), isOn: $avecVignette).disabled(image == nil)
@@ -287,7 +291,7 @@ struct InsererLienWebView: View {
                               site: LienWeb.site(lu ? page : nil, adresse: u),
                               vignette: lu && avecVignette ? image : nil,
                               resume: lu && avecResume && !r.isEmpty ? r : nil,
-                              icone: lu ? icone : nil))
+                              icone: lu && avecIcone ? icone : nil))
         fermer()
     }
 }

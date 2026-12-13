@@ -1642,11 +1642,11 @@ struct EditeurDocumentView: View {
         return await Task.detached(priority: .userInitiated) { ImagesLocales.octets(a, source: source, racine: racine) }.value
     }
 
-    /// 1.7 — Le lien internet choisi : sans vignette ni résumé, un lien dans la ligne ; sinon une carte
+    /// 1.7 — Le lien internet choisi : sans vignette, résumé ni favicon, un lien dans la ligne ; sinon une carte
     /// de lien (`LienWeb.markdown`). Dans un document du coffre, la vignette est copiée à côté du
     /// document (réduite) : la carte garde son image même si le site la retire.
     private func insererLienWeb(_ l: LienWebChoisi) async {
-        guard l.vignette != nil || l.resume != nil else {
+        guard l.vignette != nil || l.resume != nil || l.icone != nil else {
             texte.insererLien(titre: l.titre, adresse: LienWeb.adresse(l.adresse.absoluteString))
             return
         }
