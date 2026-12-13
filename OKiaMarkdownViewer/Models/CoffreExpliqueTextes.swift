@@ -364,7 +364,7 @@ extension CoffreExplique {
 
             - 사용자가 요청하지 않는 한 파일을 삭제, 이동, 이름 변경하지 마세요.
             - 새 문서는 가급적 `coffre md viewer/YYYY/MM/`에 YAML 헤더(`titre`, `date`)와 함께 두세요.
-            - 템플릿(이후 ‘새 문서’ › ‘내 템플릿’에 표시): `coffre md viewer/템플릿/` 안의 `.md` 파일.
+            - 템플릿(이후 ‘새로운 문서’ › ‘내 템플릿’에 표시): `coffre md viewer/템플릿/` 안의 `.md` 파일.
               `{{title}}`, `{{date}}`, `{{time}}`은 문서를 만들 때 채워집니다.
               MCP에서는 `mdviewer_create_document`에 `template: true`를 씁니다.
             - `.mdviewer/` 폴더는 수정하지 마세요. md Viewer가 다시 작성합니다.
@@ -410,7 +410,7 @@ extension CoffreExplique {
 
             - 除非用户要求，不要删除、移动或重命名任何文件。
             - 新文档最好放在 `coffre md viewer/YYYY/MM/`，并带 YAML 头（`titre`、`date`）。
-            - 模板（之后出现在“新建文档”›“我的模板”中）：`coffre md viewer/模板/` 中的 `.md` 文件；
+            - 模板（之后出现在“新建文稿”›“我的模板”中）：`coffre md viewer/模板/` 中的 `.md` 文件；
               `{{title}}`、`{{date}}` 和 `{{time}}` 会在创建时填入。
               通过 MCP：`mdviewer_create_document` 加上 `template: true`。
             - 不要修改 `.mdviewer/` 文件夹：md Viewer 会重写它。
@@ -640,7 +640,7 @@ extension CoffreExplique {
 
             - Kullanıcı istemedikçe hiçbir dosyayı silmeyin, taşımayın veya yeniden adlandırmayın.
             - Yeni bir belge tercihen `coffre md viewer/YYYY/AA/` içine, bir YAML başlığıyla (`titre`, `date`) konur.
-            - Bir şablon (sonra “Yeni Belge” › “Şablonlarım” altında sunulur): `coffre md viewer/Şablonlar/`
+            - Bir şablon (sonra “Yeni belge” › “Şablonlarım” altında sunulur): `coffre md viewer/Şablonlar/`
               içinde bir `.md` dosyası; `{{title}}`, `{{date}}` ve `{{time}}` oluşturulurken doldurulur.
               MCP ile: `template: true` ile `mdviewer_create_document`.
             - `.mdviewer/` klasörünü değiştirmeyin: md Viewer onu yeniden yazar.

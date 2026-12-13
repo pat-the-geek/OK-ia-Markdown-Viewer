@@ -1,6 +1,7 @@
 import SwiftUI
 import AppIntents
 import CoreSpotlight
+import os
 
 extension Notification.Name {
     /// Posted by the macOS File ▸ Open menu command; observed by RootView.
@@ -948,6 +949,17 @@ struct OKiaMarkdownViewerApp: App {
         // Screenshot harness (Debug/simulator only): render a document handed in via
         // environment so App Store captures can be scripted headlessly.
         let env = ProcessInfo.processInfo.environment
+        // OKIA_PREPARER_MODELE=<demande> : « Prépare un modèle » comme par Siri (« pcc: » en tête : par
+        // Private Cloud Compute) ; la réponse de Siri va au journal (OKIA_MODELE).
+        if let demande = env["OKIA_PREPARER_MODELE"], !demande.isEmpty {
+            let pcc = demande.hasPrefix("pcc:")
+            let d = pcc ? String(demande.dropFirst(4)) : demande
+            Task { @MainActor in
+                try? await Task.sleep(for: .seconds(4))
+                let dit = await PreparerModeleIntent.preparer(d, pcc: pcc) { store.open(url: $0) }
+                Logger(subsystem: "ch.ok-ia.markdownviewer", category: "insertion").info("OKIA_MODELE siri=\(dit, privacy: .public)")
+            }
+        }
         if let content = env["OKIA_RENDER_CONTENT"], !content.isEmpty {
             let name = env["OKIA_RENDER_NAME"] ?? "Demo.md"
             store.document = MarkdownDocument(filename: name, text: content)
@@ -1268,11 +1280,16 @@ struct MdViewerShortcuts: AppShortcutsProvider {
                               "Summarize a report in \(.applicationName)"],
                     shortTitle: "Résumer un rapport",
                     systemImageName: "sparkles")
-        AppShortcut(intent: OpenReportIntent(),
-                    phrases: ["Ouvre un rapport dans \(.applicationName)",
-                              "Open a report in \(.applicationName)"],
-                    shortTitle: "Ouvrir un rapport",
-                    systemImageName: "folder")
+        // 1.7 : « Ouvre un rapport » cède sa phrase à « Prépare un modèle » (dix phrases au plus) ;
+        // l'action reste dans Raccourcis.
+        AppShortcut(intent: PreparerModeleIntent(),
+                    phrases: ["Prépare un modèle dans \(.applicationName)",
+                              "Prépare un modèle avec \(.applicationName)",
+                              "Crée un modèle dans \(.applicationName)",
+                              "Prepare a template in \(.applicationName)",
+                              "Make a template with \(.applicationName)"],
+                    shortTitle: "Préparer un modèle",
+                    systemImageName: "doc.badge.gearshape")
         // Option Analytic (1.4, fonction Mac n° 6).
         AppShortcut(intent: ImporterDocumentsIntent(),
                     phrases: ["Importe dans \(.applicationName)",

@@ -66,3 +66,72 @@ struct InsererDansDocumentIntent: AppIntent {
         }
     }
 }
+
+/// 1.7 — « Prépare un modèle dans md Viewer », puis « une fiche client » (Patrick, 13/12/2026) :
+/// Apple Intelligence bâtit le modèle (`ModeleIA`) et le range dans le dossier « Modèles » du coffre
+/// — ou de celui du Mac, pour un appareil qui en est le client —, d'où il se propose dans « Nouveau
+/// document » › « Mes modèles ».
+/// Private Cloud Compute : demandé par Patrick pour Siri (« depuis Siri avec pcc ») ; seule la
+/// demande part, aucun document. Réglable dans Raccourcis ; sans lui, ou s'il ne répond pas, la
+/// rédaction se fait sur l'appareil.
+struct PreparerModeleIntent: AppIntent {
+    static var title: LocalizedStringResource = "Préparer un modèle"
+    static var description = IntentDescription("Prépare le modèle d’un document — une fiche client, le compte rendu d’une visite… — avec ses champs et ses sections, et le range dans le dossier Modèles du coffre : il se propose ensuite dans « Nouveau document ». Rédigé par Private Cloud Compute s’il est proposé, sinon sur cet appareil.")
+    static var openAppWhenRun = true
+
+    @Parameter(title: "Modèle", requestValueDialog: "Un modèle pour quoi ?")
+    var demande: String
+    @Parameter(title: "Private Cloud Compute", default: true)
+    var pcc: Bool
+    @Dependency var store: DocumentStore
+
+    static var parameterSummary: some ParameterSummary {
+        Summary("Préparer un modèle : \(\.$demande)") { \.$pcc }
+    }
+
+    @MainActor func perform() async throws -> some IntentResult & ProvidesDialog {
+        guard await AchatAnalytic.partage.accesSur() else { throw ErreurCoffreRaccourci.option }
+        let cible = store.cible
+        let dit = await Self.preparer(demande, pcc: pcc) { cible.open(url: $0) }
+        return .result(dialog: IntentDialog(stringLiteral: dit))
+    }
+
+    /// Prépare le modèle, le range, et rend ce que Siri dit. `ouvrir` : le modèle rangé dans ce coffre-ci.
+    /// Aussi appelé par le harnais OKIA_PREPARER_MODELE (Debug), le simulateur n'ayant pas Siri.
+    @MainActor static func preparer(_ demande: String, pcc: Bool, ouvrir: (URL) -> Void) async -> String {
+        let client = ModeCoffre.courant == .client
+        guard client || RangementDocuments.racineCoffre() != nil else {
+            return tr("Choisissez d’abord un coffre dans md Viewer, puis recommencez.")
+        }
+        let r: ModeleIA.Resultat
+        do {
+            r = try await ModeleIA.preparer(demande, pcc: pcc)
+        } catch {
+            return error.localizedDescription
+        }
+        let dossier = tr("Modèles")
+        let nom: String
+        if client {
+            do { nom = try await ClientMac.partage.enregistrerCommeModele(texte: r.markdown, nom: r.nom) } catch {
+                return tr("Le Mac n’a pas pu enregistrer le modèle : %@", error.localizedDescription)
+            }
+        } else {
+            let texte = r.markdown, base = r.nom
+            let e = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
+                Result { try EditionDocument.enregistrerCommeModele(texte: texte, nom: base, dossierModeles: dossier) }
+            }.value
+            switch e {
+            case .failure(let err): return err.localizedDescription
+            case .success(let u):
+                nom = u.deletingPathExtension().lastPathComponent
+                VaultStore.partage.refresh()
+                ouvrir(u)
+            }
+        }
+        let fait = tr("« %@ » est dans le dossier %@ du coffre. Il se propose dans « Nouveau document », sous « Mes modèles ».", nom, dossier)
+        let note = r.parPCC ? tr("Rédigé par Private Cloud Compute : relisez-le.")
+            : r.replie ? tr("Private Cloud Compute n’a pas répondu : rédigé sur l’appareil. Relisez-le.")
+            : tr("Rédigé sur l’appareil : relisez-le.")
+        return fait + " " + note
+    }
+}

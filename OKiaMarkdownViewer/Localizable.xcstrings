@@ -160698,6 +160698,766 @@
           }
         }
       }
+    },
+    "Préparer un modèle": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparer un modèle"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepare a Template"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorlage vorbereiten"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar una plantilla"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepara un modello"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テンプレートを準備"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿 준비"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备模板"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar um modelo"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjabloon voorbereiden"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подготовить шаблон"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Підготувати шаблон"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şablon hazırla"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuẩn bị mẫu"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "टेम्पलेट तैयार करें"
+          }
+        }
+      }
+    },
+    "Modèle": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modèle"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Template"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorlage"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Plantilla"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modello"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テンプレート"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "模板"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Modelo"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjabloon"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шаблон"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шаблон"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şablon"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mẫu"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "टेम्पलेट"
+          }
+        }
+      }
+    },
+    "Un modèle pour quoi ?": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modèle pour quoi ?"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "A template for what?"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Eine Vorlage wofür?"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "¿Una plantilla para qué?"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Un modello per cosa?"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "何のテンプレートですか？"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "어떤 템플릿인가요?"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "做什么用的模板？"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Um modelo para quê?"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Een sjabloon waarvoor?"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шаблон для чего?"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Шаблон для чого?"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ne için bir şablon?"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Mẫu cho việc gì?"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "किस चीज़ का टेम्पलेट?"
+          }
+        }
+      }
+    },
+    "Préparer un modèle : ${demande}": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Préparer un modèle : ${demande}"
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepare a template: ${demande}"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vorlage vorbereiten: ${demande}"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar una plantilla: ${demande}"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepara un modello: ${demande}"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "テンプレートを準備：${demande}"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "템플릿 준비: ${demande}"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备模板：${demande}"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Preparar um modelo: ${demande}"
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Sjabloon voorbereiden: ${demande}"
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Подготовить шаблон: ${demande}"
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Підготувати шаблон: ${demande}"
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Şablon hazırla: ${demande}"
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuẩn bị mẫu: ${demande}"
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "टेम्पलेट तैयार करें: ${demande}"
+          }
+        }
+      }
+    },
+    "Choisissez d’abord un coffre dans md Viewer, puis recommencez.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Choisissez d’abord un coffre dans md Viewer, puis recommencez."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "First choose a vault in md Viewer, then try again."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Wählen Sie zuerst eine Ablage in md Viewer und versuchen Sie es dann erneut."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Elija primero un archivo en md Viewer y vuelva a intentarlo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scegli prima un archivio in md Viewer, poi riprova."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "まず md Viewer で保管庫を選んでから、もう一度お試しください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "먼저 md Viewer에서 보관함을 선택한 다음 다시 시도하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "请先在 md Viewer 中选择一个资料库，然后重试。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Primeiro escolha um cofre no md Viewer e tente de novo."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kies eerst een kluis in md Viewer en probeer het opnieuw."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Сначала выберите хранилище в md Viewer, затем повторите попытку."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Спершу виберіть сховище в md Viewer, а потім спробуйте ще раз."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Önce md Viewer'da bir kasa seçin, sonra yeniden deneyin."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Hãy chọn một kho trong md Viewer trước, rồi thử lại."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पहले md Viewer में एक वॉल्ट चुनें, फिर दोबारा कोशिश करें।"
+          }
+        }
+      }
+    },
+    "Rédigé par Private Cloud Compute : relisez-le.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rédigé par Private Cloud Compute : relisez-le."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Written by Private Cloud Compute: check it over."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Von Private Cloud Compute verfasst: Bitte prüfen Sie es."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redactado por Private Cloud Compute: revíselo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scritto da Private Cloud Compute: rileggilo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute が作成しました。内容を確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute가 작성했습니다. 다시 확인하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "由 Private Cloud Compute 撰写：请检查一遍。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigido pelo Private Cloud Compute: revise-o."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschreven door Private Cloud Compute: lees het na."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Составлено Private Cloud Compute: перечитайте его."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Складено Private Cloud Compute: перечитайте його."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute tarafından yazıldı: gözden geçirin."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Do Private Cloud Compute soạn: hãy đọc lại."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Private Cloud Compute ने लिखा है: इसे दोबारा पढ़ लें।"
+          }
+        }
+      }
+    },
+    "Rédigé sur l’appareil : relisez-le.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Rédigé sur l’appareil : relisez-le."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Written on this device: check it over."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Auf dem Gerät verfasst: Bitte prüfen Sie es."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redactado en el dispositivo: revíselo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scritto sul dispositivo: rileggilo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "このデバイスで作成しました。内容を確認してください。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "기기에서 작성했습니다. 다시 확인하세요."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "在设备上撰写：请检查一遍。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Redigido no dispositivo: revise-o."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Geschreven op het apparaat: lees het na."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Составлено на устройстве: перечитайте его."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Складено на пристрої: перечитайте його."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Cihazda yazıldı: gözden geçirin."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Soạn trên thiết bị: hãy đọc lại."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "डिवाइस पर लिखा गया: इसे दोबारा पढ़ लें।"
+          }
+        }
+      }
+    },
+    "Prépare le modèle d’un document — une fiche client, le compte rendu d’une visite… — avec ses champs et ses sections, et le range dans le dossier Modèles du coffre : il se propose ensuite dans « Nouveau document ». Rédigé par Private Cloud Compute s’il est proposé, sinon sur cet appareil.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prépare le modèle d’un document — une fiche client, le compte rendu d’une visite… — avec ses champs et ses sections, et le range dans le dossier Modèles du coffre : il se propose ensuite dans « Nouveau document ». Rédigé par Private Cloud Compute s’il est proposé, sinon sur cet appareil."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepares a document template — a client sheet, a visit report… — with its fields and sections, and files it in the vault’s Templates folder: it is then offered in “New Document”. Written by Private Cloud Compute when available, otherwise on this device."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereitet eine Dokumentvorlage vor – ein Kundenblatt, einen Besuchsbericht … – mit ihren Feldern und Abschnitten und legt sie im Ordner „Vorlagen“ der Ablage ab: Sie wird dann unter „Neues Dokument“ angeboten. Von Private Cloud Compute verfasst, falls verfügbar, sonst auf diesem Gerät."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepara la plantilla de un documento —una ficha de cliente, el informe de una visita…— con sus campos y secciones, y la guarda en la carpeta Plantillas del archivo: después se ofrece en «Nuevo documento». Redactada por Private Cloud Compute si está disponible; si no, en este dispositivo."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepara il modello di un documento — una scheda cliente, il resoconto di una visita… — con i suoi campi e le sue sezioni, e lo salva nella cartella Modelli dell’archivio: viene poi proposto in «Nuovo documento». Scritto da Private Cloud Compute se disponibile, altrimenti su questo dispositivo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "書類のテンプレート（顧客シート、訪問報告など）を項目とセクションつきで準備し、保管庫の「テンプレート」フォルダに保存します。以後「新規書類」に表示されます。利用できる場合は Private Cloud Compute が、それ以外はこのデバイスが作成します。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "고객 카드, 방문 보고서 같은 문서 템플릿을 항목과 섹션까지 준비해 보관함의 ‘템플릿’ 폴더에 저장합니다. 이후 ‘새로운 문서’에 표시됩니다. 가능하면 Private Cloud Compute가, 아니면 이 기기에서 작성합니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "准备一份文档模板（客户信息表、拜访纪要等），包含字段和各个部分，并存入资料库的“模板”文件夹：之后会出现在“新建文稿”中。可用时由 Private Cloud Compute 撰写，否则在此设备上撰写。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Prepara o modelo de um documento — uma ficha de cliente, o relatório de uma visita… — com seus campos e seções, e o guarda na pasta Modelos do cofre: ele passa a ser oferecido em “Novo documento”. Redigido pelo Private Cloud Compute quando disponível; senão, neste dispositivo."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bereidt een documentsjabloon voor – een klantenfiche, een bezoekverslag… – met velden en secties, en zet het in de map Sjablonen van de kluis: daarna wordt het aangeboden bij ‘Nieuw document’. Geschreven door Private Cloud Compute als dat beschikbaar is, anders op dit apparaat."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готовит шаблон документа — карточку клиента, отчёт о визите… — с полями и разделами и сохраняет его в папке «Шаблоны» хранилища: затем он предлагается в «Новый документ». Составляется Private Cloud Compute, если он доступен, иначе на этом устройстве."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Готує шаблон документа — картку клієнта, звіт про візит… — з полями й розділами та зберігає його в теці «Шаблони» сховища: далі він пропонується в «Новий документ». Складається Private Cloud Compute, якщо він доступний, інакше на цьому пристрої."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Bir belge şablonu hazırlar — müşteri kartı, ziyaret raporu… — alanları ve bölümleriyle birlikte kasanın Şablonlar klasörüne kaydeder: ardından “Yeni belge” içinde sunulur. Varsa Private Cloud Compute, yoksa bu cihaz yazar."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chuẩn bị mẫu cho một tài liệu — phiếu khách hàng, biên bản một chuyến thăm… — với các trường và phần, rồi lưu vào thư mục Mẫu của kho: sau đó mẫu xuất hiện trong “Tài liệu mới”. Do Private Cloud Compute soạn nếu có, nếu không thì trên thiết bị này."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "किसी दस्तावेज़ का टेम्पलेट तैयार करता है — ग्राहक शीट, विज़िट रिपोर्ट… — उसके फ़ील्ड और खंडों के साथ, और उसे वॉल्ट के टेम्पलेट फ़ोल्डर में रखता है: फिर वह “नया दस्तावेज़” में दिखता है। उपलब्ध होने पर Private Cloud Compute लिखता है, नहीं तो यह डिवाइस।"
+          }
+        }
+      }
     }
   }
 }
