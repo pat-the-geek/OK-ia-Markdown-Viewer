@@ -3057,6 +3057,11 @@
       if (/^https?:\/\/(www\.|m\.|music\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com)\//i.test(a.getAttribute('href'))) {
         bq.classList.add('okia-lien-video');
       }
+      // Un album, un titre ou un épisode qui joue dans md Viewer (Apple Music, Spotify, Deezer, TIDAL) :
+      // le même bouton de lecture.
+      if (/^https?:\/\/(music\.apple\.com|open\.spotify\.com\/(intl-[a-z-]+\/)?(album|track|playlist|artist|episode|show)\/|(www\.)?deezer\.com\/([a-z]{2}\/)?(album|track|playlist)\/|(listen\.)?tidal\.com\/(browse\/)?(album|track|playlist)\/)/i.test(a.getAttribute('href'))) {
+        bq.classList.add('okia-lien-video', 'okia-lien-musique');
+      }
       // Un épisode : le lien vers son fichier audio devient un lecteur dans la carte.
       Array.prototype.forEach.call(bq.querySelectorAll(':scope > p > a[href]'), function (l) {
         var h = l.getAttribute('href') || '';

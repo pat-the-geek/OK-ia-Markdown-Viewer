@@ -9,7 +9,7 @@ import Foundation
 
 /// Ce qu'un service de vidéo ou de podcast dit d'un lien.
 struct MediaLien: Equatable {
-    enum Genre: Equatable { case video, podcast, publication }
+    enum Genre: Equatable { case video, podcast, publication, musique }
     var genre: Genre
     /// « YouTube », « Vimeo », « Apple Podcasts », « Spotify », « X », « Bluesky », « Mastodon »,
     /// sinon le site.
@@ -26,12 +26,22 @@ struct MediaLien: Equatable {
     var date: Date? = nil
     /// L'icône du réseau, quand son site n'a pas de `/favicon.ico` (Bluesky, un serveur Mastodon).
     var icone: URL? = nil
+    /// Un album ou un titre : l'année de sortie et le nombre de titres.
+    var annee: Int? = nil
+    var titres: Int? = nil
+    /// L'album d'un titre.
+    var album: String? = nil
+    /// Le son est un extrait (30 secondes d'un titre), pas l'épisode entier.
+    var extrait = false
 
     /// Le site sous le titre de la carte : « Chaîne · YouTube · 12 min ».
     var mention: String {
         var m: [String] = []
         if let a = auteur?.trimmingCharacters(in: .whitespacesAndNewlines), !a.isEmpty { m.append(a) }
+        if let a = album?.trimmingCharacters(in: .whitespacesAndNewlines), !a.isEmpty, a != titre { m.append(a) }
         if !m.contains(service) { m.append(service) }
+        if let a = annee { m.append(String(a)) }
+        if let t = titres, t > 1 { m.append(tr("%@ titres", String(t))) }
         if let d = duree, d > 0 { m.append(Self.duree(d)) }
         if let d = date {
             m.append(d.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted)
@@ -80,6 +90,40 @@ struct MediaLien: Equatable {
         hote(u) == "open.spotify.com" && ["episode", "show"].contains(where: { u.path.contains("/" + $0 + "/") })
     }
 
+    // MARK: Musique (1.7, 13/12/2026 : « Tu as oublié les albums de musique »)
+
+    /// Le genre et l'identifiant d'un lien de musique : `album`, `track`, `playlist`, `artist`.
+    /// La langue dans l'adresse (`/intl-fr/`, `/fr/`) et le pays d'Apple Music sont sautés.
+    static func idsMusique(_ u: URL) -> (service: String, genre: String, id: String)? {
+        let h = hote(u)
+        let m = u.path.split(separator: "/").map(String.init)
+        func suivant(_ genres: [String]) -> (String, String)? {
+            for (i, g) in m.enumerated() where genres.contains(g) && i + 1 < m.count { return (g, m[i + 1]) }
+            return nil
+        }
+        switch h {
+        case "music.apple.com":
+            // music.apple.com/ch/album/ok-computer/1097861387?i=… ; /song/<titre>/<id>
+            guard let g = suivant(["album", "song", "playlist", "artist"]), let id = m.last else { return nil }
+            return ("Apple Music", g.0, id)
+        case "open.spotify.com":
+            guard let g = suivant(["album", "track", "playlist", "artist"]) else { return nil }
+            return ("Spotify", g.0, g.1)
+        case "deezer.com":
+            guard let g = suivant(["album", "track", "playlist", "artist"]), g.1.allSatisfy(\.isNumber) else { return nil }
+            return ("Deezer", g.0, g.1)
+        case "tidal.com", "listen.tidal.com":
+            guard let g = suivant(["album", "track", "playlist", "artist"]) else { return nil }
+            return ("TIDAL", g.0, g.1)
+        case "open.qobuz.com", "qobuz.com", "play.qobuz.com":
+            guard let g = suivant(["album", "track", "playlist", "artist", "interpreter"]), let id = m.last else { return nil }
+            return ("Qobuz", g.0, id)
+        default:
+            if h.hasSuffix(".bandcamp.com"), let g = suivant(["album", "track"]) { return ("Bandcamp", g.0, g.1) }
+            return nil
+        }
+    }
+
     /// Apple Podcasts : l'émission (`id123`) et, pour un épisode, `?i=`.
     static func idsApplePodcasts(_ u: URL) -> (emission: String, episode: String?)? {
         guard hote(u) == "podcasts.apple.com",
@@ -118,13 +162,19 @@ struct MediaLien: Equatable {
     /// Ce lien demande-t-il un service plutôt que la page ? (La feuille ne lit alors pas la page.)
     static func reconnu(_ u: URL) -> Bool {
         idYouTube(u) != nil || estVimeo(u) || estSpotify(u) || idsApplePodcasts(u) != nil || estFichierAudio(u)
+            || idsMusique(u) != nil
             || estX(u) || idsBluesky(u) != nil || idMastodon(u) != nil
     }
 
     // MARK: - Lire
 
     static func lire(_ u: URL) async -> MediaLien? {
-        if let id = idYouTube(u) { return await youtube(u, id: id) }
+        if let m = idsMusique(u), let lu = await musique(u, m) { return lu }
+        if let id = idYouTube(u) {
+            var v = await youtube(u, id: id)
+            if hote(u) == "music.youtube.com" { v?.service = "YouTube Music"; v?.genre = .musique }
+            return v
+        }
         if estVimeo(u) { return await oembed("https://vimeo.com/api/oembed.json?url=", u, genre: .video, service: "Vimeo") }
         if estSpotify(u) { return await oembed("https://open.spotify.com/oembed?url=", u, genre: .podcast, service: "Spotify") }
         if let ids = idsApplePodcasts(u) { return await applePodcasts(ids.emission, episode: ids.episode) }
@@ -297,5 +347,98 @@ struct MediaLien: Equatable {
                          auteur: acct.map { "@" + $0 }, image: image.flatMap { URL(string: $0) },
                          description: avertissement ?? texte(deHTML: contenu), date: dateISO(s["created_at"]),
                          icone: (icone?["src"] as? String).flatMap { URL(string: $0) })
+    }
+
+    // MARK: - Musique
+
+    /// Les balises `og:` d'une page lue sans navigateur (TIDAL, Qobuz, Bandcamp, Spotify).
+    private static func og(_ u: URL) async -> [String: String] {
+        var r = URLRequest(url: u, timeoutInterval: 12)
+        // Un agent court : Spotify ne donne ses balises qu'à un lecteur de liens, pas à un navigateur.
+        r.setValue("Mozilla/5.0 (Macintosh)", forHTTPHeaderField: "User-Agent")
+        r.setValue(Localization.shared.code + ",en;q=0.5", forHTTPHeaderField: "Accept-Language")
+        guard let (d, _) = try? await URLSession.shared.data(for: r),
+              let html = String(data: d.prefix(400_000), encoding: .utf8) else { return [:] }
+        var meta: [String: String] = [:]
+        let motif = try? NSRegularExpression(pattern: "<meta[^>]+(?:property|name)=[\"']((?:og|music|twitter):[a-z_:]+)[\"'][^>]+content=[\"']([^\"']*)[\"']",
+                                            options: .caseInsensitive)
+        for t in motif?.matches(in: html, range: NSRange(html.startIndex..., in: html)) ?? [] {
+            guard let k = Range(t.range(at: 1), in: html), let v = Range(t.range(at: 2), in: html) else { continue }
+            let cle = html[k].lowercased()
+            if meta[cle] == nil { meta[cle] = texte(deHTML: String(html[v])) }
+        }
+        return meta
+    }
+
+    private static func annee(_ s: Any?) -> Int? {
+        guard let s = s as? String, s.count >= 4 else { return nil }
+        return Int(s.prefix(4))
+    }
+
+    private static func musique(_ u: URL, _ m: (service: String, genre: String, id: String)) async -> MediaLien? {
+        switch m.service {
+        case "Apple Music": return await appleMusic(u, m.genre, id: m.id)
+        case "Deezer": return await deezer(m.genre, id: m.id)
+        case "Spotify":
+            guard let o = await json("https://open.spotify.com/oembed?url=" + encode(u)) else { return nil }
+            // « Radiohead · Album · 1997 · 12 songs » : l'artiste et l'année (le reste dépend de la langue).
+            let parts = (await og(u))["og:description"]?.components(separatedBy: " · ") ?? []
+            let artiste = m.genre == "artist" || m.genre == "playlist" ? nil : parts.first
+            return MediaLien(genre: .musique, service: "Spotify", titre: o["title"] as? String, auteur: artiste,
+                             image: (o["thumbnail_url"] as? String).flatMap { URL(string: $0) },
+                             annee: parts.compactMap { $0.count == 4 ? Int($0) : nil }.first)
+        default:
+            // TIDAL (« Artiste - Album »), Qobuz, Bandcamp (« Album, by Artiste ») : leur page.
+            let o = await og(u)
+            guard var titre = o["og:title"], !titre.lowercased().contains("not found") else { return nil }
+            var artiste: String?
+            if m.service == "TIDAL", let r = titre.range(of: " - ") {
+                artiste = String(titre[..<r.lowerBound]); titre = String(titre[r.upperBound...])
+            } else if m.service == "Bandcamp", let r = titre.range(of: ", by ", options: .backwards) {
+                artiste = String(titre[r.upperBound...]); titre = String(titre[..<r.lowerBound])
+            }
+            return MediaLien(genre: .musique, service: m.service, titre: titre, auteur: artiste,
+                             image: o["og:image"].flatMap { URL(string: $0) })
+        }
+    }
+
+    /// Apple Music : la recherche d'Apple (pochette, artiste, année, titres, durée) ; un titre
+    /// (`?i=` ou `/song/`) porte en plus son extrait de 30 secondes.
+    private static func appleMusic(_ u: URL, _ genre: String, id: String) async -> MediaLien? {
+        let i = URLComponents(url: u, resolvingAgainstBaseURL: false)?.queryItems?.first { $0.name == "i" }?.value
+        let pays = u.path.split(separator: "/").first.map(String.init).flatMap { $0.count == 2 ? $0 : nil }
+            ?? Locale.current.region?.identifier.lowercased() ?? "us"
+        let cible = genre == "song" ? id : (i ?? id)
+        guard ["album", "song"].contains(genre),
+              let r = await json("https://itunes.apple.com/lookup?id=\(cible)&country=\(pays)&entity=song&limit=200")?["results"] as? [[String: Any]],
+              let premier = r.first else { return nil }
+        let pochette = ((premier["artworkUrl100"] as? String)?.replacingOccurrences(of: "100x100bb", with: "600x600bb"))
+            .flatMap { URL(string: $0) }
+        if premier["wrapperType"] as? String == "track" {
+            return MediaLien(genre: .musique, service: "Apple Music", titre: premier["trackName"] as? String,
+                             auteur: premier["artistName"] as? String, image: pochette,
+                             audio: (premier["previewUrl"] as? String).flatMap { URL(string: $0) },
+                             duree: (premier["trackTimeMillis"] as? Int).map { $0 / 1000 },
+                             annee: annee(premier["releaseDate"]), album: premier["collectionName"] as? String,
+                             extrait: true)
+        }
+        let pistes = r.dropFirst().filter { $0["wrapperType"] as? String == "track" }
+        let total = pistes.compactMap { $0["trackTimeMillis"] as? Int }.reduce(0, +) / 1000
+        return MediaLien(genre: .musique, service: "Apple Music", titre: premier["collectionName"] as? String,
+                         auteur: premier["artistName"] as? String, image: pochette, duree: total > 0 ? total : nil,
+                         annee: annee(premier["releaseDate"]), titres: premier["trackCount"] as? Int)
+    }
+
+    /// Deezer : son API publique. (Ses extraits expirent au bout de quelques heures : pas de lecteur.)
+    private static func deezer(_ genre: String, id: String) async -> MediaLien? {
+        guard ["album", "track", "playlist"].contains(genre),
+              let d = await json("https://api.deezer.com/\(genre)/\(id)"), d["error"] == nil else { return nil }
+        let album = d["album"] as? [String: Any]
+        let image = (d["cover_xl"] ?? d["picture_xl"] ?? album?["cover_xl"]) as? String
+        let auteur = ((d["artist"] as? [String: Any])?["name"] ?? (d["creator"] as? [String: Any])?["name"]) as? String
+        return MediaLien(genre: .musique, service: "Deezer", titre: d["title"] as? String, auteur: auteur,
+                         image: image.flatMap { URL(string: $0) }, duree: d["duration"] as? Int,
+                         annee: annee(d["release_date"]), titres: d["nb_tracks"] as? Int,
+                         album: album?["title"] as? String)
     }
 }

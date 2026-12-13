@@ -18,6 +18,8 @@ struct LienWebChoisi {
     var icone: URL?
     /// Le fichier audio d'un épisode de podcast : un lecteur dans la carte.
     var audio: URL? = nil
+    /// Ce son est l'extrait d'un titre de musique, pas un épisode.
+    var extrait = false
 }
 
 /// La carte de lien en Markdown : une citation que le lecteur reconnaît (`poserCartesLiens`, dans
@@ -41,7 +43,10 @@ enum LienWeb {
         let i = icone.map { "![|16](\(adresse($0))) " } ?? ""
         lignes += ["**[\(t)](\(a))**  ", i + "*\(echapper(l.site))*"]
         // Le lecteur reconnaît un lien vers un fichier audio et en fait un lecteur (`poserCartesLiens`).
-        if let audio = l.audio { lignes += ["", "🎧 [\(echapper(tr("Écouter l’épisode")))](\(adresse(audio.absoluteString)))"] }
+        if let audio = l.audio {
+            let libelle = l.extrait ? tr("Écouter un extrait") : tr("Écouter l’épisode")
+            lignes += ["", "🎧 [\(echapper(libelle))](\(adresse(audio.absoluteString)))"]
+        }
         // Le résumé, paragraphe par paragraphe (une publication en a parfois plusieurs).
         for r in (l.resume ?? "").components(separatedBy: "\n\n") {
             let r = r.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
@@ -193,11 +198,14 @@ struct InsererLienWebView: View {
                     Section {
                         Label(Self.genre(media) + " · " + media.service, systemImage: Self.symbole(media))
                         if media.audio != nil {
-                            Toggle(tr("Lecteur audio dans la carte"), isOn: $avecAudio)
+                            Toggle(media.extrait ? tr("Extrait audio dans la carte") : tr("Lecteur audio dans la carte"),
+                                   isOn: $avecAudio)
                         }
                     } footer: {
                         if media.audio != nil {
-                            Text(tr("L’épisode s’écoute dans le document ; le fichier reste chez son éditeur."))
+                            Text(media.extrait
+                                 ? tr("Trente secondes du titre, servies par Apple, s’écoutent dans le document.")
+                                 : tr("L’épisode s’écoute dans le document ; le fichier reste chez son éditeur."))
                         }
                     }
                 }
@@ -302,11 +310,15 @@ struct InsererLienWebView: View {
     }
 
     private static func genre(_ m: MediaLien) -> String {
-        switch m.genre { case .video: tr("Vidéo"); case .podcast: tr("Podcast"); case .publication: tr("Publication") }
+        switch m.genre {
+        case .video: tr("Vidéo"); case .podcast: tr("Podcast"); case .publication: tr("Publication"); case .musique: tr("Musique")
+        }
     }
 
     private static func symbole(_ m: MediaLien) -> String {
-        switch m.genre { case .video: "play.rectangle"; case .podcast: "headphones"; case .publication: "text.bubble" }
+        switch m.genre {
+        case .video: "play.rectangle"; case .podcast: "headphones"; case .publication: "text.bubble"; case .musique: "music.note"
+        }
     }
 
     private func montrer(_ p: PageWeb, de u: URL, media m: MediaLien?) {
@@ -347,7 +359,8 @@ struct InsererLienWebView: View {
                               vignette: lu && avecVignette ? image : nil,
                               resume: lu && avecResume && !r.isEmpty ? r : nil,
                               icone: lu && avecIcone ? icone : nil,
-                              audio: lu && avecAudio ? media?.audio : nil))
+                              audio: lu && avecAudio ? media?.audio : nil,
+                              extrait: media?.extrait ?? false))
         fermer()
     }
 }
