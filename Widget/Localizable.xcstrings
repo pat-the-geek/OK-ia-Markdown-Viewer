@@ -1824,19 +1824,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ein Dokument aus dem Tresor, immer im Blick; tippen Sie darauf, um es zu öffnen."
+            "value": "Ein Dokument aus der Ablage, immer im Blick; tippen Sie darauf, um es zu öffnen."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un documento de la bóveda, siempre a la vista; tócalo para abrirlo."
+            "value": "Un documento del archivo, siempre a la vista; tócalo para abrirlo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un documento della cassaforte, sempre sotto gli occhi; toccalo per aprirlo."
+            "value": "Un documento dell’archivio, sempre sotto gli occhi; toccalo per aprirlo."
           }
         },
         "ja": {
@@ -1854,7 +1854,7 @@
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "保险库中的一篇文稿，始终在眼前；轻点即可打开。"
+            "value": "资料库中的一篇文稿，始终在眼前；轻点即可打开。"
           }
         },
         "pt-BR": {
@@ -1896,7 +1896,7 @@
         "hi": {
           "stringUnit": {
             "state": "translated",
-            "value": "तिजोरी का एक दस्तावेज़, हमेशा सामने; खोलने के लिए टैप करें।"
+            "value": "वॉल्ट का एक दस्तावेज़, हमेशा सामने; खोलने के लिए टैप करें।"
           }
         }
       }
