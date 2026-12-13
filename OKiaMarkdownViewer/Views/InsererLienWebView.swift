@@ -1,0 +1,270 @@
+import SwiftUI
+import UIKit
+
+// 1.7 (Patrick, 13/12/2026 : « On ajoute une option pour insérer un lien internet avec option pour
+// vignette et résumé du site ») — « Insérer › Lien internet… » : md Viewer lit la page (le même
+// lecteur que la fiche de page web, `LecteurPageWeb`) pour en prendre le titre, l'image et la
+// description. Sans vignette ni résumé, un lien simple dans la ligne ; avec, une carte de lien.
+
+/// Ce que la feuille rend à l'éditeur.
+struct LienWebChoisi {
+    var adresse: URL
+    var titre: String
+    var site: String
+    /// L'image de la page, sur le web ; l'éditeur la copie à côté d'un document du coffre.
+    var vignette: URL?
+    var resume: String?
+}
+
+/// La carte de lien en Markdown : une citation que le lecteur reconnaît (`poserCartesLiens`, dans
+/// render.js) et pose en carte ; ailleurs (Obsidian, GitHub), une citation lisible, liens compris.
+///
+///     > [![Titre](vignette)](https://…)
+///     >
+///     > **[Titre](https://…)**
+///     > *site*
+///     >
+///     > Résumé.
+enum LienWeb {
+    static func markdown(_ l: LienWebChoisi, vignette: String?) -> String {
+        let t = echapper(l.titre)
+        let a = adresse(l.adresse.absoluteString)
+        var lignes: [String] = []
+        if let v = vignette { lignes += ["[![\(t)](\(adresse(v)))](\(a))", ""] }
+        lignes += ["**[\(t)](\(a))**  ", "*\(echapper(l.site))*"]
+        if let r = l.resume?.split(whereSeparator: \.isNewline).joined(separator: " ")
+            .trimmingCharacters(in: .whitespaces), !r.isEmpty {
+            lignes += ["", r]
+        }
+        return lignes.map { $0.isEmpty ? ">" : "> " + $0 }.joined(separator: "\n")
+    }
+
+    /// Un titre sans crochet ni astérisque : le lien Markdown ne se coupe pas. La barre `|` non plus :
+    /// « Titre | 300 » serait lu comme une largeur d'image (`poserLargeur`).
+    static func echapper(_ s: String) -> String {
+        var r = ""
+        for c in s.trimmingCharacters(in: .whitespacesAndNewlines) {
+            if "[]*_|\\".contains(c) { r.append("\\") }
+            r.append(c == "\n" ? " " : c)
+        }
+        return r
+    }
+
+    /// Une adresse sans espace ni parenthèse, qui couperaient le lien.
+    static func adresse(_ s: String) -> String {
+        s.replacingOccurrences(of: " ", with: "%20")
+            .replacingOccurrences(of: "(", with: "%28")
+            .replacingOccurrences(of: ")", with: "%29")
+    }
+
+    /// Le nom du site : celui que la page donne, sinon son domaine sans « www. ».
+    static func site(_ page: PageWeb?, adresse: URL) -> String {
+        if let m = page?.media?.trimmingCharacters(in: .whitespacesAndNewlines), !m.isEmpty { return m }
+        let h = adresse.host ?? adresse.absoluteString
+        return h.hasPrefix("www.") ? String(h.dropFirst(4)) : h
+    }
+
+    /// Le résumé du site : la description qu'il donne de la page, sinon, pour un article (daté ou
+    /// signé), le début de son texte, coupé en fin de phrase vers 300 caractères. Une page d'accueil
+    /// sans description n'en a pas : son premier paragraphe est celui d'un article parmi d'autres.
+    static func resume(_ page: PageWeb) -> String {
+        if let d = page.description?.trimmingCharacters(in: .whitespacesAndNewlines), d.count > 10 { return d }
+        guard page.date != nil || page.auteur != nil,
+              let p = (page.blocs ?? []).first(where: { $0.t == "p" && $0.x.count > 80 })?.x else { return "" }
+        guard p.count > 320 else { return p }
+        let debut = String(p.prefix(320))
+        if let fin = debut.range(of: ". ", options: .backwards), fin.lowerBound > debut.index(debut.startIndex, offsetBy: 120) {
+            return String(debut[..<fin.lowerBound]) + "."
+        }
+        return debut.trimmingCharacters(in: .whitespaces) + "…"
+    }
+
+    /// La vignette, réduite à 800 points de côté et en JPEG : une carte n'en demande pas plus, et
+    /// le coffre ne se charge pas d'une image de 3 000 points par lien.
+    static func reduire(_ octets: Data) -> Data? {
+        guard let image = UIImage(data: octets) else { return nil }
+        let cote: CGFloat = 800
+        let grand = max(image.size.width, image.size.height)
+        guard grand > 0 else { return nil }
+        let echelle = min(1, cote / grand)
+        let taille = CGSize(width: (image.size.width * echelle).rounded(), height: (image.size.height * echelle).rounded())
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 1
+        format.opaque = true
+        let reduite = UIGraphicsImageRenderer(size: taille, format: format).image { ctx in
+            UIColor.white.setFill()
+            ctx.fill(CGRect(origin: .zero, size: taille))
+            image.draw(in: CGRect(origin: .zero, size: taille))
+        }
+        return reduite.jpegData(compressionQuality: 0.82)
+    }
+}
+
+/// La feuille « Lien internet » : l'adresse (tapée ou collée), puis, la page lue, son titre, sa
+/// vignette et son résumé, chacun en option.
+struct InsererLienWebView: View {
+    var inserer: (LienWebChoisi) -> Void
+    @Environment(\.dismiss) private var fermer
+
+    // Harnais (1.7) : OKIA_LIEN_WEB=<adresse> — le simulateur ne tape pas.
+    @State private var adresse = ProcessInfo.processInfo.environment["OKIA_LIEN_WEB"] ?? "https://"
+    @State private var page: PageWeb?
+    @State private var lue: URL?
+    @State private var enLecture = false
+    @State private var erreur: String?
+    @State private var titre = ""
+    @State private var resume = ""
+    @State private var avecVignette = true
+    @State private var avecResume = true
+    @State private var iaPermise = false
+    @State private var resumeEnCours = false
+
+    private var url: URL? {
+        let t = adresse.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let u = URL(string: t), let s = u.scheme?.lowercased(), ["http", "https"].contains(s),
+              let h = u.host, h.contains(".") else { return nil }
+        return u
+    }
+
+    private var image: URL? { page?.image.flatMap { URL(string: $0) } }
+
+    var body: some View {
+        NavigationStack {
+            Form {
+                Section {
+                    HStack {
+                        TextField("https://", text: $adresse)
+                            .keyboardType(.URL)
+                            .textInputAutocapitalization(.never)
+                            .autocorrectionDisabled()
+                            .submitLabel(.go)
+                        PasteButton(payloadType: String.self) { textes in
+                            guard let t = textes.first?.trimmingCharacters(in: .whitespacesAndNewlines) else { return }
+                            DispatchQueue.main.async { adresse = t }
+                        }
+                        .labelStyle(.iconOnly)
+                        .buttonBorderShape(.capsule)
+                    }
+                    if enLecture {
+                        HStack(spacing: 10) {
+                            ProgressView()
+                            Text(tr("Lecture de la page…")).foregroundStyle(.secondary)
+                        }
+                    }
+                    if let erreur {
+                        Text(erreur).font(.footnote).foregroundStyle(.secondary)
+                    }
+                } footer: {
+                    Text(tr("md Viewer lit la page pour en prendre le titre, l’image et la description."))
+                }
+
+                if page != nil {
+                    Section(tr("Titre")) {
+                        TextField(tr("Titre"), text: $titre, axis: .vertical)
+                    }
+                    Section {
+                        Toggle(tr("Vignette"), isOn: $avecVignette).disabled(image == nil)
+                        if avecVignette, let image {
+                            AsyncImage(url: image) { i in
+                                i.resizable().aspectRatio(contentMode: .fit)
+                                    .clipShape(RoundedRectangle(cornerRadius: 10))
+                            } placeholder: {
+                                ProgressView()
+                            }
+                            .frame(maxWidth: .infinity, maxHeight: 160)
+                        }
+                    } footer: {
+                        if image == nil { Text(tr("Cette page ne propose pas d’image.")) }
+                    }
+                    Section {
+                        Toggle(tr("Résumé du site"), isOn: $avecResume)
+                        if avecResume {
+                            TextField(tr("Résumé"), text: $resume, axis: .vertical)
+                                .lineLimit(3...10)
+                            if iaPermise {
+                                Button { Task { await resumerIA() } } label: {
+                                    HStack {
+                                        Label(tr("Résumer avec Apple Intelligence"), systemImage: "wand.and.stars")
+                                        if resumeEnCours { Spacer(); ProgressView() }
+                                    }
+                                }
+                                .disabled(resumeEnCours)
+                            }
+                        }
+                    } footer: {
+                        Text(tr("Le résumé est la description que le site donne de sa page ; vous pouvez le modifier."))
+                    }
+                }
+            }
+            .navigationTitle(tr("Lien internet"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { fermer() } }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(tr("Insérer")) { choisir() }.disabled(url == nil)
+                }
+            }
+            // La page se lit d'elle-même, une fois l'adresse posée (tapée ou collée).
+            .task(id: adresse) {
+                guard let u = url, u != lue else { return }
+                try? await Task.sleep(nanoseconds: 700_000_000)
+                guard !Task.isCancelled else { return }
+                await lire(u)
+            }
+            .task {
+                guard MoteurRedaction.disponible else { return }
+                iaPermise = await AchatAnalytic.partage.accesSur()
+            }
+        }
+        .presentationDetents([.large])
+    }
+
+    private func lire(_ u: URL) async {
+        enLecture = true
+        erreur = nil
+        defer { enLecture = false }
+        do {
+            let p = try await LecteurPageWeb.lire(u.absoluteString)
+            guard url == u else { return }
+            lue = u
+            page = p
+            let t = p.titre?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+            titre = t.isEmpty ? LienWeb.site(p, adresse: u) : t
+            resume = LienWeb.resume(p)
+            avecVignette = p.image != nil
+            avecResume = !resume.isEmpty
+        } catch {
+            guard url == u else { return }
+            lue = u
+            page = nil
+            erreur = error.localizedDescription + " " + tr("Le lien sera inséré seul.")
+        }
+    }
+
+    /// Le résumé par Apple Intelligence (option Analytic), à partir du texte de la page.
+    private func resumerIA() async {
+        guard let p = page else { return }
+        resumeEnCours = true
+        defer { resumeEnCours = false }
+        let texte = (p.blocs ?? []).filter { $0.t != "img" }.map(\.x).joined(separator: "\n\n")
+        let langue = Localization.shared.code
+        if let r = await FichePageWeb.resumer(texte, langue: langue, langueArticle: String((p.langue ?? langue).prefix(2))) {
+            resume = r
+        } else {
+            erreur = tr("Apple Intelligence n’a pas pu résumer cette page.")
+        }
+    }
+
+    private func choisir() {
+        guard let u = url else { return }
+        let lu = page != nil && lue == u
+        let t = titre.trimmingCharacters(in: .whitespacesAndNewlines)
+        let r = resume.trimmingCharacters(in: .whitespacesAndNewlines)
+        inserer(LienWebChoisi(adresse: u,
+                              titre: lu && !t.isEmpty ? t : LienWeb.site(nil, adresse: u),
+                              site: LienWeb.site(lu ? page : nil, adresse: u),
+                              vignette: lu && avecVignette ? image : nil,
+                              resume: lu && avecResume && !r.isEmpty ? r : nil))
+        fermer()
+    }
+}

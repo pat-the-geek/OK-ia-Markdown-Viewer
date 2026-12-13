@@ -632,3 +632,11 @@ describe('La table des matières (13/12/2026)', () => {
     assert.match(R.transformTableDesMatieres('[TOC]', 'xx'), /Table des matières/);
   });
 });
+
+describe('La carte de lien (13/12/2026)', () => {
+  test('« Insérer › Lien internet » donne la citation que poserCartesLiens reconnaît', () => {
+    const h = html(['# T', '', '> [![Le titre](images/v.jpg)](https://exemple.ch/a)', '>',
+      '> **[Le titre](https://exemple.ch/a)**  ', '> *Exemple*', '>', '> Le résumé.'].join('\n'));
+    assert.match(h, /<blockquote>\s*<p><a href="https:\/\/exemple\.ch\/a"><img [^>]*src="images\/v\.jpg"[^>]*><\/a><\/p>\s*<p><strong><a href="https:\/\/exemple\.ch\/a">Le titre<\/a><\/strong><br><em>Exemple<\/em><\/p>\s*<p>Le résumé\.<\/p>\s*<\/blockquote>/);
+  });
+});

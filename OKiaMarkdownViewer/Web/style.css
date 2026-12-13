@@ -1243,3 +1243,48 @@ nav.okia-tdm > ol > li > a { font-weight: 600; }
 @keyframes okia-tdm-eclat { from { background: rgba(232, 151, 46, 0.28); } to { background: transparent; } }
 .okia-tdm-cible { animation: okia-tdm-eclat 1.6s ease-out; border-radius: 6px; }
 @media print { nav.okia-tdm { break-inside: avoid; background: none; } }
+
+/* 1.7 — Une carte de lien (« Insérer › Lien internet… », render.js `poserCartesLiens`) : la vignette
+   à gauche, le titre, le site et le résumé à droite ; en colonne sur un écran étroit. */
+blockquote.okia-lien {
+  display: grid;
+  grid-template-columns: 1fr;
+  column-gap: 16px;
+  align-items: start;
+  padding: 14px 16px;
+  border: 1px solid var(--rule);
+  border-left: 4px solid var(--accent);
+  border-radius: 12px;
+  background: var(--card-bg);
+  color: var(--fg);
+}
+blockquote.okia-lien > p { margin: 0 0 0.35em; grid-column: 1; }
+blockquote.okia-lien > p:last-child { margin-bottom: 0; }
+blockquote.okia-lien-avec-vignette { grid-template-columns: minmax(110px, 32%) 1fr; }
+blockquote.okia-lien-avec-vignette > p { grid-column: 2; }
+blockquote.okia-lien > p.okia-lien-vignette { grid-column: 1; grid-row: 1 / span 3; margin: 0; }
+.okia-lien-vignette a { display: block; border-bottom: 0; }
+.okia-lien-vignette img {
+  display: block;
+  width: 100%;
+  max-width: none;
+  aspect-ratio: 1.91 / 1;
+  /* Entière : un logo carré (souvent l'image d'une page d'accueil) n'est pas rogné. */
+  object-fit: contain;
+  background: var(--diagram-frame);
+  border-radius: 8px;
+  margin: 0;
+  box-shadow: none;
+}
+.okia-lien-titre { line-height: 1.35; }
+.okia-lien-titre a { text-decoration: none; color: var(--fg); }
+.okia-lien-titre strong { font-size: 1.05em; }
+.okia-lien-site { display: inline-block; margin-top: 2px; font-style: normal; font-size: 0.82em; color: var(--muted); }
+blockquote.okia-lien > p:not(.okia-lien-vignette):not(.okia-lien-titre) { color: var(--muted); font-size: 0.94em; }
+@media (max-width: 520px) {
+  blockquote.okia-lien-avec-vignette { grid-template-columns: 1fr; }
+  blockquote.okia-lien-avec-vignette > p, blockquote.okia-lien > p.okia-lien-vignette { grid-column: 1; grid-row: auto; }
+  blockquote.okia-lien > p.okia-lien-vignette { margin-bottom: 10px; }
+}
+/* Une carte reste une carte dans tous les thèmes (l'éditorial met les citations en grand italique). */
+html[data-okia-theme] blockquote.okia-lien { font-family: var(--font-body); font-size: 1em; font-style: normal; color: var(--fg); }

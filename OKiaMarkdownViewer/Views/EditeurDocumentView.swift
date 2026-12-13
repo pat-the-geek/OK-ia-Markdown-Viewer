@@ -96,6 +96,9 @@ struct EditeurDocumentView: View {
     @State private var illustration: DemandeIllustration?
     /// 1.7 : Insérer › Champ de formulaire… ; la ligne choisie s'insère à la fermeture de la feuille.
     @State private var champFormulaire = false
+    /// 1.7 : « Insérer › Lien internet… » (`InsererLienWebView`), et le lien choisi, inséré à la fermeture.
+    @State private var lienWeb = false
+    @State private var lienChoisi: LienWebChoisi?
     @State private var champChoisi: String?
     @State private var illustrationChoisie: (IllustrationChoisie, NSRange?)?
     /// 1.7 (1 ter) — « Relire… » : les remarques ; un appui sélectionne le passage.
@@ -345,6 +348,10 @@ struct EditeurDocumentView: View {
             // Harnais (captures 1.7) : OKIA_ECRIRE_IA ouvre « Écrire avec Apple Intelligence » au lancement.
             if ProcessInfo.processInfo.environment["OKIA_ECRIRE_IA"] != nil {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { ecrireIAVoix = false; ecrireIA = true }
+            }
+            // Harnais (1.7) : OKIA_LIEN_WEB=<adresse> ouvre « Lien internet » sur cette adresse, au lancement.
+            if ProcessInfo.processInfo.environment["OKIA_LIEN_WEB"] != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { lienWeb = true }
             }
             // Harnais (1.7) : OKIA_CHAMP_FORMULAIRE ouvre « Champ de formulaire » au lancement.
             if ProcessInfo.processInfo.environment["OKIA_CHAMP_FORMULAIRE"] != nil {
@@ -684,6 +691,13 @@ struct EditeurDocumentView: View {
                 aInsererPCC = pcc
             }
         }
+        .sheet(isPresented: $lienWeb, onDismiss: {
+            guard let l = lienChoisi else { return }
+            lienChoisi = nil
+            Task { await insererLienWeb(l) }
+        }) {
+            InsererLienWebView { lienChoisi = $0 }
+        }
         .sheet(isPresented: $champFormulaire, onDismiss: {
             guard let l = champChoisi else { return }
             champChoisi = nil
@@ -970,6 +984,10 @@ struct EditeurDocumentView: View {
                     // 1.7 : un champ de formulaire (`ChampsFormulaire`), rempli ensuite dans le lecteur.
                     Button { champFormulaire = true } label: {
                         Label(tr("Champ de formulaire"), systemImage: "character.textbox")
+                    }
+                    // 1.7 (Patrick, 13/12/2026) : un lien internet, avec sa vignette et son résumé en option.
+                    Button { lienWeb = true } label: {
+                        Label(tr("Lien internet…"), systemImage: "link.badge.plus")
                     }
                     // 1.7 (Patrick, 13/12/2026 : « il faut ajouter dans le menu : insérer table des
                     // matières ») : `[TOC]`, que le lecteur montre en liste des chapitres, cliquables
@@ -1622,6 +1640,28 @@ struct EditeurDocumentView: View {
         let source = session.url
         let racine = VaultStore.partage.resolveFolder()
         return await Task.detached(priority: .userInitiated) { ImagesLocales.octets(a, source: source, racine: racine) }.value
+    }
+
+    /// 1.7 — Le lien internet choisi : sans vignette ni résumé, un lien dans la ligne ; sinon une carte
+    /// de lien (`LienWeb.markdown`). Dans un document du coffre, la vignette est copiée à côté du
+    /// document (réduite) : la carte garde son image même si le site la retire.
+    private func insererLienWeb(_ l: LienWebChoisi) async {
+        guard l.vignette != nil || l.resume != nil else {
+            texte.insererLien(titre: l.titre, adresse: LienWeb.adresse(l.adresse.absoluteString))
+            return
+        }
+        var vignette = l.vignette?.absoluteString
+        if let v = l.vignette, session.dansLeCoffre, let octets = try? await URLSession.shared.data(from: v).0 {
+            let document = session.url
+            let racine = VaultStore.partage.resolveFolder()
+            let nom = tr("vignette") + " " + LienWeb.site(nil, adresse: l.adresse)
+            let chemin = await Task.detached(priority: .userInitiated) { () -> String? in
+                guard let jpeg = LienWeb.reduire(octets) else { return nil }
+                return try? ImageChoisie.copier(jpeg, nom: nom, ext: "jpg", aCoteDe: document, racine: racine)
+            }.value
+            if let chemin { vignette = chemin }
+        }
+        texte.insererMarkdown(LienWeb.markdown(l, vignette: vignette))
     }
 
     private func ouvrirAdresse() async {

@@ -129,7 +129,7 @@ enum FichePageWeb {
 
     /// « En bref » : trois phrases au plus, dans la langue de l'interface ; gardé seulement s'il est
     /// fidèle au texte (noms et nombres présents), sinon la fiche prend le chapeau de la page.
-    private static func resumer(_ texte: String, langue: String, langueArticle: String) async -> String? {
+    static func resumer(_ texte: String, langue: String, langueArticle: String) async -> String? {
         guard MoteurRedaction.disponible, texte.count > 400 else { return nil }
         // Le russe, l'ukrainien et le hindi, qu'Apple Intelligence ne parle pas : le résumé en
         // anglais, comme le reste de la prose de la fiche (`ConsignesAnalyste.consigne`).

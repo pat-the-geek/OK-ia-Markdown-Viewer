@@ -2154,7 +2154,8 @@
   // have exactly two images, and no heading may separate them — a heading means they belong
   // to different sections, so neither is a duplicate of the other.
   function hideRedundantSecondImage(container) {
-    var imgs = container.querySelectorAll('.markdown-body img, #content img');
+    var imgs = Array.prototype.filter.call(container.querySelectorAll('.markdown-body img, #content img'),
+      function (img) { return !img.closest('.okia-lien'); });
     if (imgs.length !== 2) return;
     var headings = container.querySelectorAll('h1, h2, h3, h4, h5, h6');
     for (var i = 0; i < headings.length; i++) {
@@ -2353,6 +2354,7 @@
       container.innerHTML = doc.html;
 
       dedupeTitle(container, header.title);                       // remove duplicate H1
+      poserCartesLiens(container);                                // un lien internet en carte (1.7)
       highlightEntities(container, ner.entities, ner.subtypes);   // 6 (DOM-safe)
       attachFootnotes(container);                                 // 3c aller-retour, aperçu
       hideRedundantSecondImage(container);
@@ -3005,6 +3007,52 @@
     return md.replace(TDM_MARQUEUR, function () {
       return '\n<nav class="okia-tdm" aria-label="' + escapeHtml(titre) + '"><p class="okia-tdm-titre">' +
         escapeHtml(titre) + '</p></nav>\n';
+    });
+  }
+
+  /* 1.7 — Une carte de lien (« Insérer › Lien internet… », `LienWeb.markdown`) : une citation qui
+     commence par la vignette liée (facultative), puis le titre en gras et lié, le site en italique, et
+     le résumé. Le lecteur la pose en carte ; ailleurs, elle reste une citation lisible. */
+  function seulEnfant(p, tag) {
+    var el = null, ok = true;
+    Array.prototype.forEach.call(p.childNodes, function (n) {
+      if (n.nodeType === 3) { if (n.textContent.trim()) ok = false; return; }
+      if (n.nodeType !== 1) return;
+      if (el || n.tagName !== tag) { if (!(el && n.tagName === 'BR')) ok = false; return; }
+      el = n;
+    });
+    return ok ? el : null;
+  }
+
+  function poserCartesLiens(container) {
+    container.querySelectorAll('blockquote').forEach(function (bq) {
+      var p = bq.firstElementChild, vignette = null;
+      if (!p || p.tagName !== 'P') return;
+      var lienImage = seulEnfant(p, 'A');
+      if (lienImage && lienImage.querySelector('img') && !lienImage.textContent.trim()) {
+        vignette = p;
+        p = p.nextElementSibling;
+        if (!p || p.tagName !== 'P') return;
+      }
+      var gras = p.firstElementChild;
+      if (!gras || gras.tagName !== 'STRONG' || (p.firstChild !== gras && p.firstChild.textContent.trim())) return;
+      var a = gras.querySelector('a');
+      if (!a || gras.children.length !== 1 || !/^https?:/i.test(a.getAttribute('href') || '')) return;
+      if (vignette && lienImage.getAttribute('href') !== a.getAttribute('href')) return;
+      bq.classList.add('okia-lien');
+      p.classList.add('okia-lien-titre');
+      var site = p.querySelector('em');
+      if (site) site.classList.add('okia-lien-site');
+      if (vignette) {
+        bq.classList.add('okia-lien-avec-vignette');
+        vignette.classList.add('okia-lien-vignette');
+        var img = vignette.querySelector('img');
+        // Une vignette qui ne se charge plus : la carte reste, sans elle.
+        img.addEventListener('error', function () {
+          bq.classList.remove('okia-lien-avec-vignette');
+          vignette.remove();
+        });
+      }
     });
   }
 
