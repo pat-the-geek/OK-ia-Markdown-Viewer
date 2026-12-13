@@ -1661,7 +1661,24 @@ struct EditeurDocumentView: View {
             }.value
             if let chemin { vignette = chemin }
         }
-        texte.insererMarkdown(LienWeb.markdown(l, vignette: vignette))
+        // L'icône du site, seulement si elle se télécharge (un `/favicon.ico` deviné peut manquer) :
+        // copiée à côté d'un document du coffre (64 points, en PNG) ; ailleurs, par son adresse.
+        var icone: String?
+        if let i = l.icone, let (octets, reponse) = try? await URLSession.shared.data(from: i),
+           (reponse as? HTTPURLResponse).map({ $0.statusCode < 400 }) ?? true,
+           let png = LienWeb.reduire(octets, cote: 64, png: true) {
+            icone = i.absoluteString
+            if session.dansLeCoffre {
+                let document = session.url
+                let racine = VaultStore.partage.resolveFolder()
+                let nom = "favicon " + LienWeb.site(nil, adresse: l.adresse)
+                let chemin = await Task.detached(priority: .userInitiated) {
+                    try? ImageChoisie.copier(png, nom: nom, ext: "png", aCoteDe: document, racine: racine)
+                }.value
+                if let chemin { icone = chemin }
+            }
+        }
+        texte.insererMarkdown(LienWeb.markdown(l, vignette: vignette, icone: icone))
     }
 
     private func ouvrirAdresse() async {

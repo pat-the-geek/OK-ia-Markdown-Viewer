@@ -1031,6 +1031,7 @@
     var imgs = Array.prototype.slice.call(container.querySelectorAll('img'));
     imgs.forEach(function (img) {
       if (img.closest('a')) return;                 // an image that is itself a link
+      if (img.closest('.okia-lien')) return;        // l'icône d'une carte de lien (1.7)
       if (img.getAttribute('data-okia-zoom') === '1') return;
       img.setAttribute('data-okia-zoom', '1');
       img.classList.add('okia-zoomable');
@@ -3043,6 +3044,9 @@
       p.classList.add('okia-lien-titre');
       var site = p.querySelector('em');
       if (site) site.classList.add('okia-lien-site');
+      // L'icône du site (sa favicon), devant son nom.
+      var icone = p.querySelector('img');
+      if (icone) icone.classList.add('okia-lien-icone');
       if (vignette) {
         bq.classList.add('okia-lien-avec-vignette');
         vignette.classList.add('okia-lien-vignette');

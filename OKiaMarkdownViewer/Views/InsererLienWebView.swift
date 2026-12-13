@@ -14,6 +14,8 @@ struct LienWebChoisi {
     /// L'image de la page, sur le web ; l'éditeur la copie à côté d'un document du coffre.
     var vignette: URL?
     var resume: String?
+    /// L'icône du site (sa favicon), devant son nom dans la carte.
+    var icone: URL?
 }
 
 /// La carte de lien en Markdown : une citation que le lecteur reconnaît (`poserCartesLiens`, dans
@@ -22,16 +24,18 @@ struct LienWebChoisi {
 ///     > [![Titre](vignette)](https://…)
 ///     >
 ///     > **[Titre](https://…)**
-///     > *site*
+///     > ![|16](icône) *site*
 ///     >
 ///     > Résumé.
 enum LienWeb {
-    static func markdown(_ l: LienWebChoisi, vignette: String?) -> String {
+    static func markdown(_ l: LienWebChoisi, vignette: String?, icone: String? = nil) -> String {
         let t = echapper(l.titre)
         let a = adresse(l.adresse.absoluteString)
         var lignes: [String] = []
         if let v = vignette { lignes += ["[![\(t)](\(adresse(v)))](\(a))", ""] }
-        lignes += ["**[\(t)](\(a))**  ", "*\(echapper(l.site))*"]
+        // L'icône à 16 points : `![|16](…)`, la largeur que lisent md Viewer (`poserLargeur`) et Obsidian.
+        let i = icone.map { "![|16](\(adresse($0))) " } ?? ""
+        lignes += ["**[\(t)](\(a))**  ", i + "*\(echapper(l.site))*"]
         if let r = l.resume?.split(whereSeparator: \.isNewline).joined(separator: " ")
             .trimmingCharacters(in: .whitespaces), !r.isEmpty {
             lignes += ["", r]
@@ -81,22 +85,24 @@ enum LienWeb {
 
     /// La vignette, réduite à 800 points de côté et en JPEG : une carte n'en demande pas plus, et
     /// le coffre ne se charge pas d'une image de 3 000 points par lien.
-    static func reduire(_ octets: Data) -> Data? {
+    static func reduire(_ octets: Data, cote: CGFloat = 800, png: Bool = false) -> Data? {
         guard let image = UIImage(data: octets) else { return nil }
-        let cote: CGFloat = 800
         let grand = max(image.size.width, image.size.height)
         guard grand > 0 else { return nil }
         let echelle = min(1, cote / grand)
         let taille = CGSize(width: (image.size.width * echelle).rounded(), height: (image.size.height * echelle).rounded())
         let format = UIGraphicsImageRendererFormat()
         format.scale = 1
-        format.opaque = true
+        format.opaque = !png
         let reduite = UIGraphicsImageRenderer(size: taille, format: format).image { ctx in
-            UIColor.white.setFill()
-            ctx.fill(CGRect(origin: .zero, size: taille))
+            if !png {
+                UIColor.white.setFill()
+                ctx.fill(CGRect(origin: .zero, size: taille))
+            }
             image.draw(in: CGRect(origin: .zero, size: taille))
         }
-        return reduite.jpegData(compressionQuality: 0.82)
+        // L'icône en PNG : sa transparence reste.
+        return png ? reduite.pngData() : reduite.jpegData(compressionQuality: 0.82)
     }
 }
 
@@ -127,6 +133,12 @@ struct InsererLienWebView: View {
     }
 
     private var image: URL? { page?.image.flatMap { URL(string: $0) } }
+    /// L'icône que la page déclare (la plus grande), sinon `/favicon.ico` à la racine du site.
+    private var icone: URL? {
+        if let l = page?.logo, !l.isEmpty, let u = URL(string: l) { return u }
+        guard let u = lue, let h = u.host else { return nil }
+        return URL(string: "\(u.scheme ?? "https")://\(h)/favicon.ico")
+    }
 
     var body: some View {
         NavigationStack {
@@ -161,6 +173,16 @@ struct InsererLienWebView: View {
                 if page != nil {
                     Section(tr("Titre")) {
                         TextField(tr("Titre"), text: $titre, axis: .vertical)
+                        // Le site, avec son icône : ce que la carte montre sous le titre.
+                        HStack(spacing: 8) {
+                            if let icone {
+                                AsyncImage(url: icone) { $0.resizable().scaledToFit() } placeholder: { Color.clear }
+                                    .frame(width: 18, height: 18)
+                                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                            }
+                            Text(LienWeb.site(page, adresse: lue ?? url ?? URL(string: "https://")!))
+                                .foregroundStyle(.secondary)
+                        }
                     }
                     Section {
                         Toggle(tr("Vignette"), isOn: $avecVignette).disabled(image == nil)
@@ -264,7 +286,8 @@ struct InsererLienWebView: View {
                               titre: lu && !t.isEmpty ? t : LienWeb.site(nil, adresse: u),
                               site: LienWeb.site(lu ? page : nil, adresse: u),
                               vignette: lu && avecVignette ? image : nil,
-                              resume: lu && avecResume && !r.isEmpty ? r : nil))
+                              resume: lu && avecResume && !r.isEmpty ? r : nil,
+                              icone: lu ? icone : nil))
         fermer()
     }
 }

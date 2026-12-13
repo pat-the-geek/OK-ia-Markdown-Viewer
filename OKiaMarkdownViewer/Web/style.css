@@ -1288,3 +1288,14 @@ blockquote.okia-lien > p:not(.okia-lien-vignette):not(.okia-lien-titre) { color:
 }
 /* Une carte reste une carte dans tous les thèmes (l'éditorial met les citations en grand italique). */
 html[data-okia-theme] blockquote.okia-lien { font-family: var(--font-body); font-size: 1em; font-style: normal; color: var(--fg); }
+/* L'icône du site (sa favicon), devant son nom. */
+.okia-lien-titre img.okia-lien-icone {
+  display: inline-block;
+  width: 16px;
+  height: 16px;
+  margin: 0 6px 0 0;
+  vertical-align: -2px;
+  border-radius: 3px;
+  object-fit: contain;
+  box-shadow: none;
+}
