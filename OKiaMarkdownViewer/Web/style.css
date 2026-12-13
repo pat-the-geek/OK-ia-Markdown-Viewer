@@ -1203,3 +1203,21 @@ li.okia-nouveau { box-shadow: -10px 0 0 -6px #1F9D55; }
 .okia-eg-type::before { content: ''; width: 9px; height: 9px; border-radius: 50%;
   background: rgba(var(--okia-eg-rgb), .25); border: 2px solid rgb(var(--okia-eg-rgb)); }
 @media print { .okia-eg-agrandir { display: none !important; } }
+
+/* 1.7 — Les champs de formulaire (`Libellé:: valeur`, render.js `poserChamps`). Le libellé, puis
+   la réponse : un contrôle dans le lecteur, le texte ailleurs (aperçu de l'éditeur, exports). */
+.okia-champ { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: 0.25em 0.6em; margin: 0.15em 0; }
+.okia-champ-libelle { font-weight: 600; }
+.okia-champ-vide { display: inline-block; min-width: 9em; border-bottom: 1px solid var(--rule); height: 1.1em; }
+.okia-champ input[type="text"], .okia-champ input[type="number"], .okia-champ input[type="date"],
+.okia-champ input[type="time"], .okia-champ select {
+  font: inherit; color: var(--fg); background: var(--card-bg); border: 1px solid var(--rule);
+  border-radius: 8px; padding: 0.2em 0.5em; min-height: 1.9em;
+}
+.okia-champ input[type="text"] { min-width: 14em; }
+.okia-champ input[type="number"] { width: 7em; }
+.okia-champ input:focus, .okia-champ select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.okia-champ input[type="checkbox"], .okia-champ input[type="radio"] { accent-color: var(--accent); }
+.okia-champ-boutons { display: inline-flex; flex-wrap: wrap; gap: 0.3em 1em; }
+.okia-champ-boutons label { display: inline-flex; align-items: center; gap: 0.35em; }
+li > input.okia-case { accent-color: var(--accent); }

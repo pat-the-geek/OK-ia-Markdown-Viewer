@@ -1029,6 +1029,179 @@
     });
   }
 
+  /* 1.7 — Les champs de formulaire (`ChampsFormulaire` dans l'app) : `Libellé:: valeur`, la valeur
+     dans la syntaxe classique des « Markdown Forms » — `___`, `AAAA-MM-JJ`, `HH:MM`, un nombre,
+     `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Avant marked, chaque ligne de champ devient un repère
+     (`transformChamps`), numéroté dans l'ordre du document sur les mêmes lignes que l'app
+     (`lignesDuDocument` = `LignesDuDocument`) ; après, le repère devient un contrôle dans le
+     lecteur, ou la réponse en texte ailleurs (aperçu de l'éditeur, exports) — `poserChamps`. */
+  var MOTIF_CHAMP = /^([ \t]*(?:>[ \t]?)*[ \t]*(?:(?:[-*+]|\d{1,9}[.)])[ \t]+)?)([^\s:`>\[\-+#|][^:`\n]{0,79}?)::(?:[ \t]+(.*?))?[ \t]*$/;
+
+  function lignesDuDocument(lignes) {
+    var r = [], cloture = null, commentaire = false;
+    for (var i = 0; i < lignes.length; i++) {
+      var ligne = lignes[i];
+      var nue = ligne.replace(/^[ \t>]*/, '');
+      if (cloture) {
+        var n = 0;
+        while (nue.charAt(n) === cloture.c) n++;
+        if (n >= cloture.n && /^[ \t]*$/.test(nue.slice(n))) cloture = null;
+        continue;
+      }
+      var c = nue.charAt(0);
+      if (c === '`' || c === '~') {
+        var k = 0;
+        while (nue.charAt(k) === c) k++;
+        if (k >= 3) { cloture = { c: c, n: k }; continue; }
+      }
+      if (commentaire) {
+        if (ligne.indexOf('-->') !== -1) commentaire = false;
+        continue;
+      }
+      if (nue.indexOf('<!--') === 0) {
+        if (ligne.indexOf('-->') === -1) commentaire = true;
+        continue;
+      }
+      r.push(i);
+    }
+    return r;
+  }
+
+  function lireChamp(ligne) {
+    var m = MOTIF_CHAMP.exec(ligne);
+    if (!m) return null;
+    var libelle = m[2].trim();
+    if (!libelle || libelle.indexOf('](') !== -1 || /^http/i.test(libelle)) return null;
+    return { prefixe: m[1], libelle: libelle, valeur: m[3] || '' };
+  }
+
+  function analyserChamp(brute) {
+    var v = (brute || '').trim(), c = { sorte: 'texte', valeur: v, options: [], retenu: '' };
+    var m;
+    if (!v || /^_{2,}$/.test(v)) c.valeur = '';
+    else if (/^\[[ xX]\]$/.test(v)) { c.sorte = 'case'; c.valeur = /x/i.test(v) ? 'x' : ''; }
+    else if (v.charAt(0) === '(' && (m = boutonsChamp(v)) && m.options.length >= 2) {
+      c.sorte = 'choix'; c.options = m.options; c.retenu = m.retenu; c.valeur = m.retenu;
+    } else if (v.charAt(0) === '{' && v.charAt(v.length - 1) === '}') {
+      c.sorte = 'liste';
+      v.slice(1, -1).split(',').forEach(function (brut) {
+        var o = brut.trim();
+        if (o.length > 2 && o.charAt(0) === '(' && o.charAt(o.length - 1) === ')') {
+          o = o.slice(1, -1).trim();
+          if (!c.retenu) c.retenu = o;
+        }
+        if (o) c.options.push(o);
+      });
+      c.valeur = c.retenu;
+    } else if (/^\d{4}-\d{2}-\d{2}$/.test(v)) c.sorte = 'date';
+    else if (/^[^\d\s:]{4}-[^\d\s:]{2}-[^\d\s:]{2}$/.test(v)) { c.sorte = 'date'; c.valeur = ''; }
+    else if (/^\d{1,2}:\d{2}$/.test(v)) c.sorte = 'heure';
+    else if (/^[^\d\s:]{2}:[^\d\s:]{2}$/.test(v)) { c.sorte = 'heure'; c.valeur = ''; }
+    else if (/^-?\d+(?:[.,]\d+)?$/.test(v)) c.sorte = 'nombre';
+    return c;
+  }
+
+  function boutonsChamp(v) {
+    var re = /\(([ xX]?)\)[ \t]*([^()]*)/g, m, fin = 0, options = [], retenu = '';
+    while ((m = re.exec(v))) {
+      if (v.slice(fin, m.index).trim()) return null;
+      var o = m[2].trim();
+      if (!o) return null;
+      options.push(o);
+      if (m[1].trim() && !retenu) retenu = o;
+      fin = m.index + m[0].length;
+    }
+    return fin === v.length ? { options: options, retenu: retenu } : null;
+  }
+
+  function transformChamps(body) {
+    if (body.indexOf('::') === -1) return body;
+    var lignes = body.split('\n'), rang = 0;
+    lignesDuDocument(lignes).forEach(function (i) {
+      var ch = lireChamp(lignes[i]);
+      if (!ch) return;
+      lignes[i] = ch.prefixe + '<span class="okia-champ" data-rang="' + rang + '" data-libelle="' +
+        encodeURIComponent(ch.libelle) + '" data-valeur="' + encodeURIComponent(ch.valeur) + '">' +
+        '<span class="okia-champ-libelle">' + ch.libelle + '</span>' +
+        '<span class="okia-champ-valeur"></span></span>';
+      rang++;
+    });
+    return lignes.join('\n');
+  }
+
+  function texteDateChamp(v) {
+    var d = new Date(v + 'T12:00:00');
+    if (isNaN(d.getTime())) return v;
+    try { return d.toLocaleDateString(window.OKIA_LANG || undefined, { day: 'numeric', month: 'long', year: 'numeric' }); }
+    catch (e) { return v; }
+  }
+
+  function poserChamps(container) {
+    var vivants = window.okiaCases && !window.okiaEdition;
+    Array.prototype.forEach.call(container.querySelectorAll('.okia-champ'), function (el) {
+      var rang = parseInt(el.getAttribute('data-rang'), 10);
+      var libelle = decodeURIComponent(el.getAttribute('data-libelle') || '');
+      var c = analyserChamp(decodeURIComponent(el.getAttribute('data-valeur') || ''));
+      var place = el.querySelector('.okia-champ-valeur');
+      if (!place) return;
+      el.classList.add('okia-champ-' + c.sorte);
+      function envoyer(reponse) { post('champRempli', { rang: rang, libelle: libelle, reponse: reponse }); }
+
+      if (!vivants) {
+        var t = c.valeur;
+        if (c.sorte === 'date' && t) t = texteDateChamp(t);
+        if (c.sorte === 'case') t = c.valeur ? '☑' : '☐';
+        if (c.sorte === 'choix') t = c.options.map(function (o) { return (o === c.retenu ? '◉ ' : '○ ') + o; }).join('   ');
+        if (t) place.textContent = t;
+        else place.classList.add('okia-champ-vide');
+        return;
+      }
+
+      var champ;
+      if (c.sorte === 'choix') {
+        champ = document.createElement('span');
+        champ.className = 'okia-champ-boutons';
+        c.options.forEach(function (o) {
+          var l = document.createElement('label');
+          var b = document.createElement('input');
+          b.type = 'radio'; b.name = 'okia-champ-' + rang; b.value = o; b.checked = o === c.retenu;
+          b.addEventListener('change', function () { if (b.checked) envoyer(o); });
+          l.appendChild(b);
+          l.appendChild(document.createTextNode(o));
+          champ.appendChild(l);
+        });
+      } else if (c.sorte === 'liste') {
+        champ = document.createElement('select');
+        var vide = document.createElement('option');
+        vide.value = ''; vide.textContent = '—';
+        champ.appendChild(vide);
+        c.options.forEach(function (o) {
+          var e = document.createElement('option');
+          e.value = o; e.textContent = o; e.selected = o === c.retenu;
+          champ.appendChild(e);
+        });
+        champ.addEventListener('change', function () { envoyer(champ.value); });
+      } else if (c.sorte === 'case') {
+        champ = document.createElement('input');
+        champ.type = 'checkbox';
+        champ.checked = !!c.valeur;
+        champ.addEventListener('change', function () { envoyer(champ.checked ? 'x' : ''); });
+      } else {
+        champ = document.createElement('input');
+        champ.type = { date: 'date', heure: 'time', nombre: 'number' }[c.sorte] || 'text';
+        if (c.sorte === 'nombre') { champ.inputMode = 'decimal'; champ.step = 'any'; }
+        champ.value = c.sorte === 'nombre' ? c.valeur.replace(',', '.') : c.valeur;
+        champ.setAttribute('aria-label', libelle.replace(/[*_`]/g, ''));
+        champ.addEventListener('change', function () { envoyer(champ.value); });
+        if (champ.type === 'text' || champ.type === 'number') {
+          champ.addEventListener('keydown', function (e) { if (e.key === 'Enter') champ.blur(); });
+        }
+      }
+      place.appendChild(champ);
+      el.classList.add('okia-champ-vivant');
+    });
+  }
+
   /* Un <svg> écrit sur une seule ligne n'est pas un bloc HTML pour CommonMark : il arrive dans un
      <p>, collé à gauche quand les images sont centrées (vu à l'export PDF, 12/11/2026). Seul dans
      son paragraphe, il est marqué pour se centrer comme une image ; dans une ligne de texte, une
@@ -2009,6 +2182,7 @@
     var legend = buildLegend(ner.subtypes, teintesPresentes(body));
 
     // 2 → 2b → 3c → 3d → 3 → 4 (string transforms before parse)
+    body = transformChamps(body);                               // les champs de formulaire (1.7)
     body = transformMermaid(body);
     body = transformLeaflet(body);
     body = transformFootnotes(body, langueDuDocument(body, meta)); // 3c, avant les callouts
@@ -2111,6 +2285,7 @@
       attachImageZoom(container);                                 // tap image → full-screen
       svgSeuls(container);                                        // un <svg> seul se centre
       poserCases(container);                                      // les cases se cochent (1.7)
+      poserChamps(container);                                     // les champs de formulaire (1.7)
       poserBoutonsAgrandir(container);                           // ⤢ sur chaque objet agrandissable
       if (window.OKIA_COLORATION) window.OKIA_COLORATION.poser(container); // le code en couleurs (1.7)
       if (window.OKIA_GRAPHIQUES) window.OKIA_GRAPHIQUES.poser(container); // un tableau devient graphique
@@ -4467,7 +4642,7 @@
       parseLeafletBlock: parseLeafletBlock, b64decode: b64decode, transformCallouts: transformCallouts,
       transformFootnotes: transformFootnotes, transformHighlights: transformHighlights,
       transformWikiLinks: transformWikiLinks, transformMermaid: transformMermaid,
-      reparerXychart: reparerXychart, reparerSankey: reparerSankey, imagesEmbarquees: imagesEmbarquees,
+      reparerXychart: reparerXychart, reparerSankey: reparerSankey, imagesEmbarquees: imagesEmbarquees, transformChamps: transformChamps, analyserChamp: analyserChamp,
       gestesDeCarte: gestesDeCarte
     };
   }

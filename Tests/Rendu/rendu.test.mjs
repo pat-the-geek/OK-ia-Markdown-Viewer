@@ -565,3 +565,36 @@ describe('Les images rangées en fin de fichier (13/12/2026)', () => {
     assert.doesNotMatch(h, /!\[Illustration\]/);
   });
 });
+
+describe('Les champs de formulaire (13/12/2026)', () => {
+  // Les mêmes lignes et le même ordre que `ChampsFormulaire` dans l'app : la page envoie le rang du
+  // champ rempli, l'app l'écrit à ce rang.
+  const doc = [
+    '# Inscription', '', 'Nom:: ___', '- **Prénom**:: Jean', "Date d'arrivée:: AAAA-MM-JJ", 'Heure:: HH:MM',
+    'Personnes:: 2', 'Repas:: (x) viande ( ) végétarien', 'Pays:: {Suisse, (France), Italie}',
+    "> J'accepte les conditions:: [ ]", '', '```cpp', 'Code:: std::vector', '```', '<!--', 'Note:: cachée', '-->',
+    'Utilise std::vector pour la liste.', '## Titre:: pas un champ', '[Lien](https://exemple.ch):: non',
+  ].join('\n');
+  test('chaque ligne de champ devient un repère, numéroté dans l’ordre', () => {
+    const h = html(doc);
+    const rangs = [...h.matchAll(/class="okia-champ" data-rang="(\d+)" data-libelle="([^"]*)"/g)].map((m) => [m[1], decodeURIComponent(m[2])]);
+    assert.deepEqual(rangs, [['0', 'Nom'], ['1', '**Prénom**'], ['2', "Date d'arrivée"], ['3', 'Heure'], ['4', 'Personnes'],
+      ['5', 'Repas'], ['6', 'Pays'], ['7', "J'accepte les conditions"]]);
+    assert.match(h, /<span class="okia-champ-libelle"><strong>Prénom<\/strong><\/span>/);
+    assert.match(h, /Code:: std::vector/);
+    assert.doesNotMatch(h, /data-libelle="Titre"/);
+  });
+  test('la sorte se lit à la valeur, comme dans l’app', () => {
+    const a = (v) => R.analyserChamp(v);
+    assert.equal(a('___').sorte, 'texte');
+    assert.equal(a('Jean').valeur, 'Jean');
+    assert.equal(a('AAAA-MM-JJ').sorte, 'date');
+    assert.equal(a('YYYY-MM-DD').valeur, '');
+    assert.equal(a('2026-12-20').valeur, '2026-12-20');
+    assert.equal(a('HH:MM').sorte, 'heure');
+    assert.equal(a('2,5').sorte, 'nombre');
+    assert.equal(JSON.stringify(a('(x) viande ( ) végétarien').options), '["viande","végétarien"]');
+    assert.equal(a('{Suisse, (France), Italie}').retenu, 'France');
+    assert.equal(a('[x]').valeur, 'x');
+  });
+});

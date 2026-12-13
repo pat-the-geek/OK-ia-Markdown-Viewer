@@ -56,6 +56,8 @@ extension CoffreExplique {
               `<!-- … -->` d'une diapositive sont les notes de l'orateur.
             - Les blocs ```` ```mermaid ```` sont des diagrammes, ```` ```leaflet ```` des cartes ; `$…$` et
               `$$…$$` des formules en LaTeX.
+            - Un formulaire : une ligne `Libellé:: valeur` par champ — `___` (vide), `AAAA-MM-JJ`, `HH:MM`, un nombre,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Pour le remplir, changez seulement la valeur après `::`, dans la même syntaxe.
             - Les rapports de fornews.ai ont une section « Entités » : des noms classés par genre, souvent
               reliés à Wikidata.
             - Un bloc `<!-- md-viewer-annotations … -->` à la fin d'un fichier garde les surlignages et les notes
@@ -111,6 +113,8 @@ extension CoffreExplique {
               the speaker notes.
             - ```` ```mermaid ```` blocks are diagrams, ```` ```leaflet ```` blocks are maps; `$…$` and `$$…$$`
               are LaTeX formulas.
+            - A form: one `Label:: value` line per field — `___` (empty), `YYYY-MM-DD`, `HH:MM`, a number,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. To fill it in, change only the value after `::`, in the same syntax.
             - fornews.ai reports have an "Entités" section: names grouped by kind, often linked to Wikidata.
             - A `<!-- md-viewer-annotations … -->` block at the end of a file holds the user's highlights and
               notes: never edit it and do not copy it.
@@ -156,6 +160,8 @@ extension CoffreExplique {
             - Ein optionaler YAML-Kopf zwischen zwei Zeilen `---`: `titre` oder `title`, `date`, `source` oder `url`, `auteur` (Autor), `tags`.
             - Eine Diashow: Die Folien sind durch eine Zeile `---` getrennt; die HTML-Kommentare `<!-- … -->` einer Folie sind die Sprechernotizen.
             - Blöcke ```` ```mermaid ```` sind Diagramme, ```` ```leaflet ```` Karten; `$…$` und `$$…$$` sind LaTeX-Formeln.
+            - Ein Formular: eine Zeile `Beschriftung:: Wert` je Feld — `___` (leer), `JJJJ-MM-TT`, `HH:MM`, eine Zahl,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Zum Ausfüllen nur den Wert nach `::` ändern, in derselben Syntax.
             - Berichte von fornews.ai haben einen Abschnitt „Entités“: Namen nach Art geordnet, oft mit Wikidata verknüpft.
             - Ein Block `<!-- md-viewer-annotations … -->` am Ende einer Datei enthält die Markierungen und Notizen des Benutzers: Ändern Sie ihn nie und kopieren Sie ihn nicht.
             - Bilder sind manchmal als `data:` (base64) eingebettet: Sie können sie ignorieren.
@@ -197,6 +203,8 @@ extension CoffreExplique {
             - Un encabezado YAML opcional entre dos líneas `---`: `titre` o `title`, `date`, `source` o `url`, `auteur` (autor), `tags`.
             - Una presentación: las diapositivas se separan con una línea `---`; los comentarios HTML `<!-- … -->` de una diapositiva son las notas del orador.
             - Los bloques ```` ```mermaid ```` son diagramas, ```` ```leaflet ```` mapas; `$…$` y `$$…$$` son fórmulas LaTeX.
+            - Un formulario: una línea `Etiqueta:: valor` por campo — `___` (vacío), `AAAA-MM-DD`, `HH:MM`, un número,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Para rellenarlo, cambie solo el valor tras `::`, con la misma sintaxis.
             - Los informes de fornews.ai tienen una sección «Entités»: nombres clasificados por tipo, a menudo enlazados con Wikidata.
             - Un bloque `<!-- md-viewer-annotations … -->` al final de un fichero guarda los subrayados y las notas del usuario: no lo modifiques nunca ni lo copies.
             - A veces hay imágenes incrustadas como `data:` (base64): puedes ignorarlas.
@@ -238,6 +246,8 @@ extension CoffreExplique {
             - Un'intestazione YAML facoltativa tra due righe `---`: `titre` o `title`, `date`, `source` o `url`, `auteur` (autore), `tags`.
             - Una presentazione: le diapositive sono separate da una riga `---`; i commenti HTML `<!-- … -->` di una diapositiva sono le note del relatore.
             - I blocchi ```` ```mermaid ```` sono diagrammi, ```` ```leaflet ```` mappe; `$…$` e `$$…$$` sono formule LaTeX.
+            - Un modulo: una riga `Etichetta:: valore` per campo — `___` (vuoto), `AAAA-MM-GG`, `HH:MM`, un numero,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Per compilarlo, cambiate solo il valore dopo `::`, con la stessa sintassi.
             - I rapporti di fornews.ai hanno una sezione «Entités»: nomi ordinati per tipo, spesso collegati a Wikidata.
             - Un blocco `<!-- md-viewer-annotations … -->` alla fine di un file conserva le evidenziazioni e le note dell'utente: non modificarlo mai e non copiarlo.
             - A volte le immagini sono incorporate come `data:` (base64): puoi ignorarle.
@@ -279,6 +289,8 @@ extension CoffreExplique {
             - 2本の `---` 行に挟まれた任意のYAMLヘッダ：`titre` または `title`、`date`、`source` または `url`、`auteur`（著者）、`tags`。
             - スライドショー：スライドは `---` の行で区切られ、スライド内のHTMLコメント `<!-- … -->` は発表者ノートです。
             - ```` ```mermaid ```` ブロックは図、```` ```leaflet ```` ブロックは地図、`$…$` と `$$…$$` はLaTeXの数式です。
+            - フォーム：フィールドごとに `ラベル:: 値` の1行 — `___`（空）、`YYYY-MM-DD`、`HH:MM`、数値、
+              `(x) a ( ) b`、`{a, (b), c}`、`[ ]`。記入するときは `::` の後の値だけを同じ書式で変更してください。
             - fornews.ai のレポートには「Entités」セクションがあり、名前が種類別に並び、多くはWikidataにリンクしています。
             - ファイル末尾の `<!-- md-viewer-annotations … -->` ブロックにはユーザーのハイライトとメモが入っています。決して変更せず、コピーもしないでください。
             - 画像が `data:`（base64）として埋め込まれていることがあります。無視してかまいません。
@@ -320,6 +332,8 @@ extension CoffreExplique {
             - 두 개의 `---` 줄 사이에 있는 선택적 YAML 헤더: `titre` 또는 `title`, `date`, `source` 또는 `url`, `auteur`(저자), `tags`.
             - 슬라이드쇼: 슬라이드는 `---` 줄로 구분되며, 슬라이드의 HTML 주석 `<!-- … -->`은 발표자 노트입니다.
             - ```` ```mermaid ```` 블록은 다이어그램, ```` ```leaflet ```` 블록은 지도이고, `$…$`와 `$$…$$`는 LaTeX 수식입니다.
+            - 양식: 필드마다 `레이블:: 값` 한 줄 — `___`(빈칸), `YYYY-MM-DD`, `HH:MM`, 숫자,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. 채울 때는 `::` 뒤의 값만 같은 형식으로 바꾸세요.
             - fornews.ai 보고서에는 "Entités" 섹션이 있습니다. 이름이 종류별로 정리되어 있고, 대개 Wikidata에 연결되어 있습니다.
             - 파일 끝의 `<!-- md-viewer-annotations … -->` 블록에는 사용자의 하이라이트와 메모가 담겨 있습니다. 절대 수정하거나 복사하지 마세요.
             - 이미지가 `data:`(base64)로 삽입되어 있기도 합니다. 무시해도 됩니다.
@@ -361,6 +375,8 @@ extension CoffreExplique {
             - 两行 `---` 之间可选的 YAML 头：`titre` 或 `title`、`date`、`source` 或 `url`、`auteur`（作者）、`tags`。
             - 幻灯片：幻灯片之间以一行 `---` 分隔；幻灯片中的 HTML 注释 `<!-- … -->` 是演讲者备注。
             - ```` ```mermaid ```` 代码块是示意图，```` ```leaflet ```` 代码块是地图；`$…$` 和 `$$…$$` 是 LaTeX 公式。
+            - 表单：每个字段一行 `标签:: 值` — `___`（空）、`YYYY-MM-DD`、`HH:MM`、数字、
+              `(x) a ( ) b`、`{a, (b), c}`、`[ ]`。填写时只修改 `::` 之后的值，保持相同写法。
             - fornews.ai 的报告有“Entités”一节：按类型归类的名称，通常链接到 Wikidata。
             - 文件末尾的 `<!-- md-viewer-annotations … -->` 块保存用户的高亮和笔记：切勿修改，也不要复制。
             - 图像有时以 `data:`（base64）形式嵌入：可以忽略。
@@ -402,6 +418,8 @@ extension CoffreExplique {
             - Um cabeçalho YAML opcional entre duas linhas `---`: `titre` ou `title`, `date`, `source` ou `url`, `auteur` (autor), `tags`.
             - Uma apresentação: os slides são separados por uma linha `---`; os comentários HTML `<!-- … -->` de um slide são as notas do apresentador.
             - Os blocos ```` ```mermaid ```` são diagramas, ```` ```leaflet ```` mapas; `$…$` e `$$…$$` são fórmulas LaTeX.
+            - Um formulário: uma linha `Rótulo:: valor` por campo — `___` (vazio), `AAAA-MM-DD`, `HH:MM`, um número,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Para preenchê-lo, altere só o valor após `::`, na mesma sintaxe.
             - Os relatórios do fornews.ai têm uma seção "Entités": nomes classificados por tipo, muitas vezes ligados ao Wikidata.
             - Um bloco `<!-- md-viewer-annotations … -->` no fim de um arquivo guarda os destaques e as notas do usuário: nunca o modifique nem o copie.
             - Às vezes há imagens incorporadas como `data:` (base64): você pode ignorá-las.
@@ -443,6 +461,8 @@ extension CoffreExplique {
             - Een optionele YAML-kop tussen twee regels `---`: `titre` of `title`, `date`, `source` of `url`, `auteur` (auteur), `tags`.
             - Een diavoorstelling: de dia's worden gescheiden door een regel `---`; de HTML-opmerkingen `<!-- … -->` van een dia zijn de notities van de spreker.
             - Blokken ```` ```mermaid ```` zijn diagrammen, ```` ```leaflet ```` kaarten; `$…$` en `$$…$$` zijn LaTeX-formules.
+            - Een formulier: één regel `Label:: waarde` per veld — `___` (leeg), `JJJJ-MM-DD`, `UU:MM`, een getal,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Om het in te vullen, wijzig alleen de waarde na `::`, in dezelfde syntaxis.
             - Rapporten van fornews.ai hebben een sectie 'Entités': namen per soort, vaak gekoppeld aan Wikidata.
             - Een blok `<!-- md-viewer-annotations … -->` aan het eind van een bestand bewaart de markeringen en notities van de gebruiker: wijzig het nooit en kopieer het niet.
             - Afbeeldingen zijn soms ingesloten als `data:` (base64): je kunt ze negeren.
@@ -484,6 +504,8 @@ extension CoffreExplique {
             - Необязательный заголовок YAML между двумя строками `---`: `titre` или `title`, `date`, `source` или `url`, `auteur` (автор), `tags`.
             - Слайд-шоу: слайды разделены строкой `---`; HTML-комментарии `<!-- … -->` слайда — это заметки докладчика.
             - Блоки ```` ```mermaid ```` — диаграммы, ```` ```leaflet ```` — карты; `$…$` и `$$…$$` — формулы LaTeX.
+            - Форма: одна строка `Подпись:: значение` на поле — `___` (пусто), `ГГГГ-ММ-ДД`, `ЧЧ:ММ`, число,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Чтобы заполнить её, меняйте только значение после `::`, в том же синтаксисе.
             - В отчётах fornews.ai есть раздел «Entités»: имена, сгруппированные по типам, часто со ссылками на Wikidata.
             - Блок `<!-- md-viewer-annotations … -->` в конце файла хранит выделения и заметки пользователя: никогда не изменяйте и не копируйте его.
             - Изображения иногда встроены как `data:` (base64): их можно пропускать.
@@ -525,6 +547,8 @@ extension CoffreExplique {
             - Необов'язковий заголовок YAML між двома рядками `---`: `titre` або `title`, `date`, `source` або `url`, `auteur` (автор), `tags`.
             - Слайд-шоу: слайди розділені рядком `---`; HTML-коментарі `<!-- … -->` слайда — це нотатки доповідача.
             - Блоки ```` ```mermaid ```` — діаграми, ```` ```leaflet ```` — карти; `$…$` і `$$…$$` — формули LaTeX.
+            - Форма: один рядок `Підпис:: значення` на поле — `___` (порожньо), `РРРР-ММ-ДД`, `ГГ:ХХ`, число,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Щоб заповнити її, змінюйте лише значення після `::`, у тому самому синтаксисі.
             - У звітах fornews.ai є розділ «Entités»: імена, згруповані за типами, часто з посиланнями на Wikidata.
             - Блок `<!-- md-viewer-annotations … -->` у кінці файлу зберігає виділення та нотатки користувача: ніколи не змінюйте й не копіюйте його.
             - Зображення іноді вбудовані як `data:` (base64): їх можна пропускати.
@@ -566,6 +590,8 @@ extension CoffreExplique {
             - İki `---` satırı arasında isteğe bağlı bir YAML başlığı: `titre` veya `title`, `date`, `source` veya `url`, `auteur` (yazar), `tags`.
             - Bir slayt gösterisi: slaytlar bir `---` satırıyla ayrılır; bir slayttaki `<!-- … -->` HTML yorumları konuşmacı notlarıdır.
             - ```` ```mermaid ```` blokları diyagramdır, ```` ```leaflet ```` blokları haritadır; `$…$` ve `$$…$$` LaTeX formülleridir.
+            - Bir form: her alan için bir `Etiket:: değer` satırı — `___` (boş), `YYYY-AA-GG`, `SS:DD`, bir sayı,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Doldurmak için yalnızca `::` sonrasındaki değeri aynı sözdizimiyle değiştirin.
             - fornews.ai raporlarında bir "Entités" bölümü vardır: türe göre gruplanmış adlar, çoğu zaman Wikidata'ya bağlı.
             - Bir dosyanın sonundaki `<!-- md-viewer-annotations … -->` bloğu, kullanıcının vurgularını ve notlarını saklar: onu asla değiştirmeyin ve kopyalamayın.
             - Görseller bazen `data:` (base64) olarak gömülüdür: bunları yok sayabilirsiniz.
@@ -607,6 +633,8 @@ extension CoffreExplique {
             - Một phần đầu YAML tùy chọn nằm giữa hai dòng `---`: `titre` hoặc `title`, `date`, `source` hoặc `url`, `auteur` (tác giả), `tags`.
             - Một bài trình chiếu: các slide được ngăn bằng một dòng `---`; các chú thích HTML `<!-- … -->` của một slide là ghi chú của người thuyết trình.
             - Các khối ```` ```mermaid ```` là sơ đồ, ```` ```leaflet ```` là bản đồ; `$…$` và `$$…$$` là công thức LaTeX.
+            - Một biểu mẫu: mỗi trường một dòng `Nhãn:: giá trị` — `___` (trống), `YYYY-MM-DD`, `HH:MM`, một số,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Để điền, chỉ thay giá trị sau `::`, giữ nguyên cú pháp.
             - Báo cáo của fornews.ai có một mục "Entités": các tên được xếp theo loại, thường liên kết với Wikidata.
             - Khối `<!-- md-viewer-annotations … -->` ở cuối tệp lưu phần tô sáng và ghi chú của người dùng: tuyệt đối không sửa và không sao chép nó.
             - Đôi khi hình ảnh được nhúng dưới dạng `data:` (base64): bạn có thể bỏ qua.
@@ -648,6 +676,8 @@ extension CoffreExplique {
             - दो `---` पंक्तियों के बीच एक वैकल्पिक YAML हेडर: `titre` या `title`, `date`, `source` या `url`, `auteur` (लेखक), `tags`।
             - स्लाइडशो: स्लाइडें एक `---` पंक्ति से अलग होती हैं; किसी स्लाइड की HTML टिप्पणियाँ `<!-- … -->` प्रस्तुतकर्ता नोट्स हैं।
             - ```` ```mermaid ```` ब्लॉक डायग्राम हैं, ```` ```leaflet ```` ब्लॉक मैप हैं; `$…$` और `$$…$$` LaTeX फ़ॉर्मूले हैं।
+            - एक फ़ॉर्म: हर फ़ील्ड के लिए एक पंक्ति `लेबल:: मान` — `___` (खाली), `YYYY-MM-DD`, `HH:MM`, एक संख्या,
+              `(x) a ( ) b`, `{a, (b), c}`, `[ ]`। भरने के लिए केवल `::` के बाद का मान उसी सिंटैक्स में बदलें।
             - fornews.ai की रिपोर्टों में एक "Entités" सेक्शन होता है: प्रकार के अनुसार समूहित नाम, अक्सर Wikidata से जुड़े।
             - किसी फ़ाइल के अंत में `<!-- md-viewer-annotations … -->` ब्लॉक उपयोगकर्ता की हाइलाइट और नोट्स रखता है: इसे कभी न बदलें और न कॉपी करें।
             - इमेज कभी-कभी `data:` (base64) के रूप में जुड़ी होती हैं: आप उन्हें अनदेखा कर सकते हैं।

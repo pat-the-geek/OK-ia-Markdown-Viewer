@@ -742,6 +742,7 @@ struct ReaderView: View {
             }
             web.onEntite = { toucherEntite($0) }
             web.onCaseCochee = { rang, coche, indice in cocherCase(rang, coche: coche, indice: indice) }
+            web.onChampRempli = { rang, libelle, reponse in remplirChamp(rang, libelle: libelle, reponse: reponse) }
             // 1.6 : un [[Titre]] ouvre le document du coffre de ce nom, sinon la fiche de l'entité.
             web.onWikiLien = { nom in
                 if let r = LiensCoffre.resoudre(nom: nom, vault: store.vault) {
@@ -1838,22 +1839,40 @@ struct ReaderView: View {
     /// Une entité colorée touchée dans la page : sa fiche, celle du panneau des entités. L'analyse
     /// du document se lance au besoin, et la fiche s'ouvre quand elle a trouvé le nom. Sans l'option
     /// Analytic, le panneau des entités, qui la présente. En mode Annoter, le toucher sert à annoter.
-    /// 1.7 : une case touchée dans la page se coche dans le fichier (`CasesACocher`). Les annotations
-    /// suivent le document (son empreinte change avec le texte) ; sur un appareil relié, le texte
-    /// part aussi au Mac. Un fichier qui ne correspond plus à la page n'est pas touché, et la case
-    /// reprend son état.
+    /// 1.7 : une case touchée dans la page se coche dans le fichier (`CasesACocher`). Un fichier qui
+    /// ne correspond plus à la page n'est pas touché, et la case reprend son état.
     private func cocherCase(_ rang: Int, coche: Bool, indice: String) {
+        ecrireDansLeFichier({ CasesACocher.basculer($0, rang: rang, coche: coche, indice: indice) }) {
+            web.remettreCase(rang, coche: !coche)
+        }
+    }
+
+    /// 1.7 : un champ de formulaire rempli dans la page s'écrit dans le fichier (`ChampsFormulaire`).
+    private func remplirChamp(_ rang: Int, libelle: String, reponse: String) {
+        ecrireDansLeFichier({
+            ChampsFormulaire.remplir($0, rang: rang, libelle: libelle, reponse: reponse,
+                                     videDate: tr("AAAA-MM-JJ"), videHeure: tr("HH:MM"))
+        }) {
+            store.errorMessage = tr("Ce champ ne se retrouve plus dans le fichier : rouvrez le document.")
+        }
+    }
+
+    /// Le texte du document (sans ses blocs de fin), transformé, écrit à la place du fichier. Les
+    /// annotations suivent le document (son empreinte change avec le texte) ; sur un appareil relié,
+    /// le texte part aussi au Mac. `siEchec` : la transformation ne s'applique pas, ou l'écriture a
+    /// échoué.
+    private func ecrireDansLeFichier(_ transformer: (String) -> String?, siEchec: () -> Void) {
         let avant = NotesOrateur.aJour(document)
         let texte = AnnotationsIntegrees.sans(avant.text)
-        guard let u = avant.sourceURL,
-              let nouveau = CasesACocher.basculer(texte, rang: rang, coche: coche, indice: indice) else {
-            web.remettreCase(rang, coche: !coche)
+        guard let u = avant.sourceURL, let nouveau = transformer(texte) else {
+            siEchec()
             return
         }
+        guard nouveau != texte else { return }
         do {
             try NotesOrateur.enregistrer(nouveau, document: document)
         } catch {
-            web.remettreCase(rang, coche: !coche)
+            siEchec()
             store.errorMessage = error.localizedDescription
             return
         }

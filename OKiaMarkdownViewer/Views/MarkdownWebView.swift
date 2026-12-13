@@ -35,7 +35,7 @@ struct MarkdownWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche", "noteTouchee", "caseCochee"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche", "noteTouchee", "caseCochee", "champRempli"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -300,6 +300,10 @@ struct MarkdownWebView: UIViewRepresentable {
             case "caseCochee":
                 if let d = message.body as? [String: Any], let rang = d["rang"] as? Int {
                     parent.webController.onCaseCochee?(rang, d["coche"] as? Bool ?? false, d["texte"] as? String ?? "")
+                }
+            case "champRempli":
+                if let d = message.body as? [String: Any], let rang = d["rang"] as? Int {
+                    parent.webController.onChampRempli?(rang, d["libelle"] as? String ?? "", d["reponse"] as? String ?? "")
                 }
             case "blocTouche":
                 if let d = message.body as? [String: Any] {

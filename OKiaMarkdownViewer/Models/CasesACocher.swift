@@ -21,35 +21,7 @@ enum CasesACocher {
         guard rang >= 0, let motif else { return nil }
         var lignes = texte.components(separatedBy: "\n")
         var n = 0
-        var dansEnTete = lignes.first?.trimmingCharacters(in: .whitespaces) == "---"
-        var cloture: (Character, Int)?
-        var dansCommentaire = false
-        for (i, ligne) in lignes.enumerated() {
-            if dansEnTete {
-                let l = ligne.trimmingCharacters(in: .whitespaces)
-                if i > 0, l == "---" || l == "..." { dansEnTete = false }
-                continue
-            }
-            // Un bloc de code (« ``` » ou « ~~~ », dans une citation aussi) : ses lignes ne sont pas
-            // des cases.
-            let nue = ligne.drop { $0 == " " || $0 == "\t" || $0 == ">" }
-            if let (c, longueur) = cloture {
-                let suite = nue.prefix { $0 == c }.count
-                if suite >= longueur, nue.dropFirst(suite).allSatisfy({ $0 == " " || $0 == "\t" }) { cloture = nil }
-                continue
-            }
-            if let c = nue.first, c == "`" || c == "~" {
-                let suite = nue.prefix { $0 == c }.count
-                if suite >= 3 { cloture = (c, suite); continue }
-            }
-            if dansCommentaire {
-                if ligne.contains("-->") { dansCommentaire = false }
-                continue
-            }
-            if nue.hasPrefix("<!--") {
-                if !ligne.contains("-->") { dansCommentaire = true }
-                continue
-            }
+        for (i, ligne) in LignesDuDocument.lignes(texte) {
             let ns = ligne as NSString
             guard let m = motif.firstMatch(in: ligne, range: NSRange(location: 0, length: ns.length)) else { continue }
             if n == rang {

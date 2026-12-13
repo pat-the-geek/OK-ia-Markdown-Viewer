@@ -94,6 +94,9 @@ struct EditeurDocumentView: View {
     @State private var erreurRetouche: String?
     /// 1.7 — « Illustrer… » : la feuille, puis l'illustration choisie, insérée une fois fermée.
     @State private var illustration: DemandeIllustration?
+    /// 1.7 : Insérer › Champ de formulaire… ; la ligne choisie s'insère à la fermeture de la feuille.
+    @State private var champFormulaire = false
+    @State private var champChoisi: String?
     @State private var illustrationChoisie: (IllustrationChoisie, NSRange?)?
     /// 1.7 (1 ter) — « Relire… » : les remarques ; un appui sélectionne le passage.
     @State private var relecture: DemandeRelecture?
@@ -342,6 +345,10 @@ struct EditeurDocumentView: View {
             // Harnais (captures 1.7) : OKIA_ECRIRE_IA ouvre « Écrire avec Apple Intelligence » au lancement.
             if ProcessInfo.processInfo.environment["OKIA_ECRIRE_IA"] != nil {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) { ecrireIAVoix = false; ecrireIA = true }
+            }
+            // Harnais (1.7) : OKIA_CHAMP_FORMULAIRE ouvre « Champ de formulaire » au lancement.
+            if ProcessInfo.processInfo.environment["OKIA_CHAMP_FORMULAIRE"] != nil {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { champFormulaire = true }
             }
             // Harnais (1.7, révisions) : OKIA_INSERTION_IA=<markdown> l'insère comme le ferait Apple
             // Intelligence, par `ecritureIA` — le simulateur n'a pas le modèle. « pcc: » en tête : par PCC.
@@ -677,6 +684,15 @@ struct EditeurDocumentView: View {
                 aInsererPCC = pcc
             }
         }
+        .sheet(isPresented: $champFormulaire, onDismiss: {
+            guard let l = champChoisi else { return }
+            champChoisi = nil
+            texte.insererMarkdown(l)
+        }) {
+            InsererChampView(texteDocument: session.nom + "\n\n" + texte.texteDuDocument(), document: session.url) {
+                champChoisi = $0
+            }
+        }
         .sheet(item: $illustration, onDismiss: {
             guard let (choix, plage) = illustrationChoisie else { return }
             illustrationChoisie = nil
@@ -951,6 +967,10 @@ struct EditeurDocumentView: View {
                     Button { Task { await carteDesLieux() } } label: {
                         Label(tr("Carte"), systemImage: "map")
                     }
+                    // 1.7 : un champ de formulaire (`ChampsFormulaire`), rempli ensuite dans le lecteur.
+                    Button { champFormulaire = true } label: {
+                        Label(tr("Champ de formulaire"), systemImage: "character.textbox")
+                    }
                     // 1.7 (Patrick, 8/12/2026) : les entités du document, au format que md Viewer relit.
                     Button {
                         Task { if await AchatAnalytic.partage.accesSur() { listeEntites = true } else { optionRequise = true } }
@@ -1170,6 +1190,11 @@ struct EditeurDocumentView: View {
                 .accessibilityLabel(tr("Insérer une carte"))
                 .help(tr("Insérer une carte"))
                 bouton(.tableau, "tablecells", tr("Tableau"))
+                Button { champFormulaire = true } label: {
+                    Image(systemName: "character.textbox").frame(width: 36, height: 32)
+                }
+                .accessibilityLabel(tr("Champ de formulaire"))
+                .help(tr("Champ de formulaire"))
                 // 1.7 : le curseur dans un bloc de code, le bouton montre son langage et le change.
                 Button {
                     if let b = texte.blocCodeCourant { changerLangage(b) } else { choixLangage = true }

@@ -87,6 +87,8 @@ final class ReaderWebController: ObservableObject {
     /// 1.7 : une case d'une liste de tâches touchée dans le lecteur (son rang, cochée ou non, le
     /// début du texte de son point).
     var onCaseCochee: ((Int, Bool, String) -> Void)?
+    /// 1.7 : un champ de formulaire rempli dans le lecteur (son rang, son libellé, la réponse).
+    var onChampRempli: ((Int, String, String) -> Void)?
     /// Une carte à ouvrir en plein écran (depuis le livre).
     var onCarte: ((TappedCarte) -> Void)?
     /// Une entité colorée touchée dans la page : son nom, pour ouvrir sa fiche.
