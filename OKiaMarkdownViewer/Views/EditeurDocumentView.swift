@@ -92,6 +92,9 @@ struct EditeurDocumentView: View {
     /// « Retoucher la sélection » (option Analytic) : la proposition, avant / après.
     @State private var retouche: DemandeRetouche?
     @State private var erreurRetouche: String?
+    /// 1.7 — « Illustrer… » : la feuille, puis l'illustration choisie, insérée une fois fermée.
+    @State private var illustration: DemandeIllustration?
+    @State private var illustrationChoisie: (IllustrationChoisie, NSRange?)?
     /// 1.7 (1 ter) — « Relire… » : les remarques ; un appui sélectionne le passage.
     @State private var relecture: DemandeRelecture?
     /// Les différences entre ma version et l'autre, pendant un conflit.
@@ -329,6 +332,7 @@ struct EditeurDocumentView: View {
             texte.surDecrireImage = { decrireImage() }
             texte.surRetoucher = { r in retoucher(r) }
             texte.surCarte = { Task { await carteDesLieux() } }
+            texte.surIllustrer = { illustrer() }
             // 1.7 : le badge d'un bloc de code, dans le texte ou dans l'aperçu, change son langage.
             texte.surBadgeLangage = { b in changerLangage(b) }
             web.onLangageTouche = { [weak texte] etiquette, code in
@@ -393,6 +397,11 @@ struct EditeurDocumentView: View {
                         // OKIA_RETOUCHE=<passage>|dire:<phrase> (1 quinquies) : « dire* » garde la sélection.
                         if !h[1].hasPrefix("dire*:"), let tv = texte.vue { tv.selectedRange = NSRange(location: tv.selectedRange.location, length: 0) }
                         executerCommande(String(h[1].drop { $0 != ":" }.dropFirst()))
+                    }
+                    else if h[1] == "illustrer" { illustrer() }
+                    else if h[1] == "illustrer-haut" {
+                        if let tv = texte.vue { tv.selectedRange = NSRange(location: 0, length: 0) }
+                        illustrer()
                     }
                     else if h[1] == "couper" || h[1] == "notesProposees" { retoucherDiapositive(Retouche(rawValue: h[1])!) }
                     else if h[1] == "relire" {
@@ -666,6 +675,21 @@ struct EditeurDocumentView: View {
                          commande: { commandeDite = $0 }) { md, pcc in
                 aInserer = md
                 aInsererPCC = pcc
+            }
+        }
+        .sheet(item: $illustration, onDismiss: {
+            guard let (choix, plage) = illustrationChoisie else { return }
+            illustrationChoisie = nil
+            let marque = session.ajouterImage(choix.adresse)
+            Task {
+                await session.ecritureIA(pcc: choix.parPCC, geste: .ajout) {
+                    texte.insererIllustration(description: choix.description, adresse: marque,
+                                              legende: choix.legende, place: choix.place, plage: plage)
+                }
+            }
+        }) { d in
+            IllustrerView(texteDocument: d.texte, selection: d.selection, document: session.url) {
+                illustrationChoisie = ($0, d.plage)
             }
         }
         .sheet(item: $aDecrire) { img in
@@ -1127,6 +1151,9 @@ struct EditeurDocumentView: View {
                         Label(tr("Coller l’image"), systemImage: "doc.on.clipboard")
                     }
                     Divider()
+                    Button { illustrer() } label: {
+                        Label(tr("Illustrer avec Apple Intelligence…"), systemImage: "paintbrush.pointed")
+                    }
                     Button { decrireImage() } label: {
                         Label(tr("Décrire l’image…"), systemImage: "text.viewfinder")
                     }
@@ -1524,6 +1551,20 @@ struct EditeurDocumentView: View {
             return
         }
         avecOption { aDecrire = img }
+    }
+
+    /// 1.7 — « Illustrer avec Apple Intelligence… » (option Analytic) : le document entier, ou la
+    /// sélection s'il y en a une.
+    private func illustrer() {
+        avecOption {
+            guard InsertionIA.disponible || OptionPCC.disponible else {
+                erreurRetouche = InsertionIA.Erreur.indisponible.errorDescription
+                return
+            }
+            let sel = texte.selection()
+            illustration = DemandeIllustration(texte: session.nom + "\n\n" + texte.texteDuDocument(),
+                                               selection: sel?.1 ?? "", plage: sel?.0)
+        }
     }
 
     /// 1.7 : l'écriture par l'IA et les modèles font partie de l'option Analytic (Patrick,
@@ -2494,6 +2535,8 @@ final class ControleurTexte: ObservableObject {
     var surRetoucher: ((Retouche) -> Void)?
     /// « Carte des lieux » choisi dans le menu contextuel d'une sélection.
     var surCarte: (() -> Void)?
+    /// 1.7 — « Illustrer… » choisi dans le menu contextuel d'une sélection.
+    var surIllustrer: (() -> Void)?
     /// Le son de frappe, en Laptop Mode quand l'option est choisie.
     var sonDeFrappe = false
 
@@ -2724,6 +2767,65 @@ final class ControleurTexte: ObservableObject {
     func insererImage(legende: String, adresse: String) {
         guard let tv = vue else { return }
         insererBloc(tv, "![\(legende)](\(adresse))")
+    }
+
+    /// 1.7 — Le texte du document pour le modèle : sans l'en-tête YAML ni les images repliées.
+    func texteDuDocument(max: Int = 8000) -> String {
+        guard let tv = vue else { return "" }
+        var t = tv.text ?? ""
+        if t.hasPrefix("---\n"), let fin = t.range(of: "\n---", range: t.index(t.startIndex, offsetBy: 4)..<t.endIndex) {
+            t = String(t[fin.upperBound...])
+        }
+        t = t.replacingOccurrences(of: #"!\[[^\]\n]*\]\(⟦image \d+⟧\)"#, with: "", options: .regularExpression)
+            .replacingOccurrences(of: #"⟦image \d+⟧"#, with: "", options: .regularExpression)
+        return String(t.prefix(max))
+    }
+
+    /// 1.7 — L'illustration et sa légende : en haut du document (sous l'en-tête YAML et le titre
+    /// qui l'ouvre), avant la première ligne de la sélection, ou après sa dernière ligne.
+    func insererIllustration(description: String, adresse: String, legende: String,
+                             place: PlaceIllustration, plage: NSRange?) {
+        guard let tv = vue else { return }
+        let alt = description.replacingOccurrences(of: "[", with: "(").replacingOccurrences(of: "]", with: ")")
+            .components(separatedBy: .newlines).joined(separator: " ")
+        var bloc = "![\(alt)](\(adresse))"
+        let l = legende.components(separatedBy: .newlines).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+        if !l.isEmpty { bloc += "\n\n*" + l.replacingOccurrences(of: "*", with: "\\*") + "*" }
+        let ns = tv.text as NSString
+        switch place {
+        case .debut:
+            var debut = 0
+            let t = tv.text ?? ""
+            if t.hasPrefix("---\n"), let fin = t.range(of: "\n---", range: t.index(t.startIndex, offsetBy: 4)..<t.endIndex) {
+                debut = NSRange(fin.upperBound..<fin.upperBound, in: t).location
+            }
+            // Le titre qui ouvre le document reste au-dessus.
+            var i = debut
+            while i < ns.length, let c = UnicodeScalar(ns.character(at: i)), CharacterSet.whitespacesAndNewlines.contains(c) { i += 1 }
+            let premiere = ns.lineRange(for: NSRange(location: min(i, ns.length), length: 0))
+            if i < ns.length, ns.substring(with: premiere).hasPrefix("# ") {
+                tv.selectedRange = NSRange(location: premiere.location, length: 0)
+                insererBloc(tv, bloc)
+            } else if debut == 0 {
+                remplacer(tv, NSRange(location: 0, length: 0), par: bloc + "\n\n",
+                          selection: NSRange(location: (bloc as NSString).length + 2, length: 0))
+            } else {
+                tv.selectedRange = NSRange(location: debut, length: 0)
+                insererBloc(tv, bloc)
+            }
+        case .avant:
+            let p = plage.map { min($0.location, ns.length) } ?? tv.selectedRange.location
+            let ligne = ns.lineRange(for: NSRange(location: p, length: 0)).location
+            let avant = ligne >= 2 && ns.substring(with: NSRange(location: ligne - 2, length: 2)) != "\n\n" ? "\n" : ""
+            let t = avant + bloc + "\n\n"
+            remplacer(tv, NSRange(location: ligne, length: 0), par: t,
+                      selection: NSRange(location: ligne + (t as NSString).length, length: 0))
+        case .apres:
+            let p = plage.map { min(NSMaxRange($0), ns.length) } ?? NSMaxRange(tv.selectedRange)
+            let fin = p > 0 ? p - 1 : 0
+            tv.selectedRange = NSRange(location: min(fin, ns.length), length: 0)
+            insererBloc(tv, bloc)
+        }
     }
 
     /// `[titre](adresse)` là où est le curseur, dans la phrase : séparé du mot ou du lien d'avant
@@ -3076,7 +3178,9 @@ final class ControleurTexte: ObservableObject {
             let precedent = r.location >= 2 ? ns.substring(with: NSRange(location: r.location - 2, length: 2)) : ns.substring(to: r.location)
             avant = precedent.hasSuffix("\n\n") || precedent == "\n" && r.location == 1 ? "" : (precedent.hasSuffix("\n") ? "\n" : "\n\n")
         }
-        let apres = "\n\n"
+        // Les lignes vides qui suivent déjà le curseur comptent : pas de troisième ligne vide.
+        let suite = ns.substring(with: NSRange(location: NSMaxRange(r), length: min(2, ns.length - NSMaxRange(r))))
+        let apres = suite.hasPrefix("\n\n") ? "" : (suite.hasPrefix("\n") ? "\n" : "\n\n")
         let texte = avant + bloc + apres
         let position = r.location + (avant as NSString).length + (curseur ?? (bloc as NSString).length)
         remplacer(tv, r, par: texte, selection: NSRange(location: position, length: 0))
@@ -3413,6 +3517,11 @@ struct EditeurTexte: UIViewRepresentable {
             if range.length > 0 {
                 ajouts.append(UIAction(title: tr("Carte des lieux"), image: UIImage(systemName: "map")) { _ in
                     controleur.surCarte?()
+                })
+            }
+            if range.length > 0, InsertionIA.disponible || OptionPCC.disponible {
+                ajouts.append(UIAction(title: tr("Illustrer…"), image: UIImage(systemName: "paintbrush.pointed")) { _ in
+                    controleur.surIllustrer?()
                 })
             }
             if range.length > 0, InsertionIA.disponible {

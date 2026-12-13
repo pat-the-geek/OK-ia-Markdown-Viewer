@@ -283,6 +283,7 @@ targets:
       - path: OKiaMarkdownViewer/Models/ListesMarkdown.swift
       - path: OKiaMarkdownViewer/Models/EnteteYAML.swift
       - path: OKiaMarkdownViewer/Models/PromptDocument.swift
+      - path: OKiaMarkdownViewer/Models/DessinIllustration.swift
       - path: OKiaMarkdownViewer/Models/MotsQuiCrient.swift
       - path: OKiaMarkdownViewer/Models/DepotFichiers.swift
       - path: OKiaMarkdownViewer/Models/HautDocument.swift

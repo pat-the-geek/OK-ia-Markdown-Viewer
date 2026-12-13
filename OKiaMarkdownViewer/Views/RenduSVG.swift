@@ -20,7 +20,9 @@ enum RenduSVG {
     /// Au format des cartes (4:3) : le dessin entier, et les bandes qui restent peintes de sa
     /// couleur de fond (lue sur son bord). Le recadrage des photos (`Cadrage`) rognait une
     /// infographie 16:9 et coupait son texte (« 000 000 » au lieu de « 1 000 000 », 29/11/2026).
-    static func image(_ dataURL: String, largeur: Int = 1280) async -> UIImage? {
+    /// `proportionsDuDessin` : l'image garde les proportions du SVG (l'aperçu d'une illustration),
+    /// au lieu du format des cartes.
+    static func image(_ dataURL: String, largeur: Int = 1280, proportionsDuDessin: Bool = false) async -> UIImage? {
         let dataURL = avecTaille(dataURL, largeur: largeur)
         guard let page = await pagePrete() else { return nil }
         liberation?.cancel()
@@ -39,7 +41,7 @@ enum RenduSVG {
             let w = img.naturalWidth, h = img.naturalHeight;
             if (!w || !h) { w = 1600; h = 900; }
             // Le dessin seul, d'abord, pour lire sa couleur de fond au milieu de son bord haut.
-            const W = Math.min(largeur, Math.round(w)), H = Math.round(W * 3 / 4);
+            const W = Math.min(largeur, Math.round(w)), H = Math.round(W * (dessin ? h / w : 3 / 4));
             const k = Math.min(W / w, H / h);
             const dw = Math.round(w * k), dh = Math.round(h * k);
             const t = document.createElement('canvas');
@@ -58,7 +60,7 @@ enum RenduSVG {
             g.drawImage(t, Math.round((W - dw) / 2), Math.round((H - dh) / 2));
             try { return c.toDataURL('image/jpeg', 0.86); } catch (e) { return null; }
             """
-        guard let rendu = try? await page.callAsyncJavaScript(script, arguments: ["src": dataURL, "largeur": largeur],
+        guard let rendu = try? await page.callAsyncJavaScript(script, arguments: ["src": dataURL, "largeur": largeur, "dessin": proportionsDuDessin],
                                                               in: nil, contentWorld: .page) as? String,
               let virgule = rendu.firstIndex(of: ","),
               let donnees = Data(base64Encoded: String(rendu[rendu.index(after: virgule)...])) else { return nil }

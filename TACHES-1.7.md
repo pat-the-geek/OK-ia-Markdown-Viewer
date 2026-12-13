@@ -1913,6 +1913,33 @@ que de md Viewer ? », puis « Pour la 1.7 ».
       vraie question par Euria depuis un appareil ; l'étiquette de confidentialité de l'App Store
       (« Autre contenu de l'utilisateur », non lié, pas de suivi) à revoir avec Patrick.
 
+### 2 nonies. Illustrer avec Apple Intelligence (13/12/2026)
+
+Patrick, le 13/12/2026 : « Est-ce qu'on a une option pour insérer une illustration svg générée par le
+LLM intégré : en haut du document pour tout le texte ou avant ou après le texte sélectionné pour la
+génération. Option pcc proposée », puis « Fais l'illustration SVG pour la 1.7 ».
+
+- [x] **« Illustrer avec Apple Intelligence… »** (option Analytic) : bouton Image de la barre, et
+      « Illustrer… » dans le menu d'une sélection. Une feuille : l'aperçu, « Une autre proposition »,
+      la légende (modifiable), l'emplacement — en haut du document (sous l'en-tête YAML et le titre ;
+      elle illustre tout le texte), avant ou après la sélection (elle illustre le passage, lu avec le
+      titre du document). Rien n'entre sans « Insérer ».
+- [x] **Sur l'appareil, le code dessine** (`DessinIllustration`) : le modèle choisit une scène
+      (paysage, montagnes, ville, vagues, réseau, croissance, cosmos, idées), une palette et une
+      légende ; huit scènes vectorielles, 1200 × 600, une graine par proposition. Le modèle de
+      l'appareil écrit des SVG pauvres : une scène dessinée par le code s'affiche toujours. Sans
+      réponse du modèle, la scène vient des mots du texte et la légende de son titre.
+- [x] **Avec Private Cloud Compute** (l'option PCC du document, éteinte par défaut) : le modèle
+      dessine lui-même ; le SVG est vérifié comme ceux des assistants (pas de script, pas de lien,
+      pas d'image, XML bien formé, réparé) ; refusé, sans réseau ou au-delà du quota, la scène se
+      choisit sur l'appareil, et la feuille le dit.
+- [x] L'image est rangée dans le document (`data:`), avec sa description pour VoiceOver ; la légende
+      dessous, en italique. Notée « Apple Intelligence » (ou PCC) dans les révisions. 28 chaînes en
+      15 langues. 3 tests (`DessinIllustrationTests`) ; harnais `OKIA_RETOUCHE=<passage>|illustrer`
+      ou `|illustrer-haut` (debug). Vu au simulateur du Duo : en haut (montagnes, « Le Cervin, sommet
+      alpin majestueux et défiant ») et après une sélection ; l'aperçu, le fichier enregistré.
+- [ ] Private Cloud Compute sur un vrai appareil ; sur Mac.
+
 ### 3. Comparer deux versions — avancé à la 1.6 (29/11/2026)
 
 - Les différences entre deux documents, ou entre un document et une version précédente : versions
