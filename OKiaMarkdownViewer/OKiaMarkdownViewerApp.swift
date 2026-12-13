@@ -25,6 +25,8 @@ extension Notification.Name {
     /// La liste de toutes les annotations (option Analytic, 1.5.1) : Fichier ▸ Toutes les
     /// annotations sur Mac, la barre de l'accueil ailleurs.
     static let okiaAnnotations = Notification.Name("okia.annotations")
+    /// 1.7 : l'aide de md Viewer (menu Réglages de l'accueil, menu Aide du Mac).
+    static let okiaAide = Notification.Name("okia.aide")
     /// Tous les fichiers du coffre, par dossier (1.6) : Fichier ▸ Fichiers du coffre… sur Mac, la
     /// barre de l'accueil ailleurs.
     static let okiaFichiersCoffre = Notification.Name("okia.fichiersCoffre")
@@ -1104,6 +1106,13 @@ struct OKiaMarkdownViewerApp: App {
                 }
                 .keyboardShortcut("r", modifiers: .command)
                 #endif
+            }
+            // 1.7 : le menu Aide du Mac ouvre l'aide de md Viewer (⌘?), comme toute app Mac.
+            CommandGroup(replacing: .help) {
+                Button(tr("Aide de md Viewer")) {
+                    NotificationCenter.default.post(name: .okiaAide, object: nil)
+                }
+                .keyboardShortcut("?", modifiers: .command)
             }
         }
 

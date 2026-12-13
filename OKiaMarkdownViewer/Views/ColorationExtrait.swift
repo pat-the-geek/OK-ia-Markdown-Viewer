@@ -26,17 +26,24 @@ enum ColorationExtrait {
 
     private enum Genre { case commentaire, chaine, motCle, nombre, type, balise, variable, role, cri, titre }
 
+    private static func dyn(_ clair: UInt32, _ sombre: UInt32) -> UIColor {
+        func c(_ h: UInt32) -> UIColor {
+            UIColor(red: CGFloat((h >> 16) & 0xFF) / 255, green: CGFloat((h >> 8) & 0xFF) / 255, blue: CGFloat(h & 0xFF) / 255, alpha: 1)
+        }
+        return UIColor { $0.userInterfaceStyle == .dark ? c(sombre) : c(clair) }
+    }
+
     private static func couleur(_ g: Genre) -> Color {
         let c: UIColor
         switch g {
-        case .commentaire: c = .dyn(0x8A877D, 0x8C9096)
-        case .chaine: c = .dyn(0x3D7A2A, 0xA6D189)
-        case .motCle, .titre: c = .dyn(0xB4500F, 0xF5A05A)
-        case .nombre: c = .dyn(0x7B47A8, 0xC6A0F6)
-        case .type, .balise: c = .dyn(0x1D6A9E, 0x7DC4E4)
-        case .variable: c = .dyn(0xB4500F, 0xF5B565)
-        case .role: c = .dyn(0x9C3F86, 0xF4A6D7)
-        case .cri: c = .dyn(0xC2281F, 0xFF7B72)
+        case .commentaire: c = dyn(0x8A877D, 0x8C9096)
+        case .chaine: c = dyn(0x3D7A2A, 0xA6D189)
+        case .motCle, .titre: c = dyn(0xB4500F, 0xF5A05A)
+        case .nombre: c = dyn(0x7B47A8, 0xC6A0F6)
+        case .type, .balise: c = dyn(0x1D6A9E, 0x7DC4E4)
+        case .variable: c = dyn(0xB4500F, 0xF5B565)
+        case .role: c = dyn(0x9C3F86, 0xF4A6D7)
+        case .cri: c = dyn(0xC2281F, 0xFF7B72)
         }
         return Color(uiColor: c)
     }
@@ -54,7 +61,7 @@ enum ColorationExtrait {
     private static func regles(_ l: String) -> [(Genre, String)] {
         switch l {
         case "prompt", "prompts", "llm", "system-prompt":
-            let cris = PromptDocument.motsQuiCrient.sorted { $0.count > $1.count }
+            let cris = MotsQuiCrient.liste.sorted { $0.count > $1.count }
                 .map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|")
             return [(.commentaire, #"<!--.*?-->"#), (.variable, #"\{\{\s*[^{}\n]{1,60}?\s*\}\}"#),
                     (.balise, #"</?[A-Za-z][\w.-]*(?:\s[^<>\n]*)?/?>"#),
@@ -92,6 +99,36 @@ enum ColorationExtrait {
         return compilees[l]
     }
 
+    /// Un extrait entier : le texte par `enLigne`, les blocs entre leurs clôtures colorés, à la taille
+    /// `police` (la carte de l'accueil, le widget).
+    static func extrait(_ e: String, police: CGFloat, enLigne: (String) -> AttributedString) -> AttributedString {
+        guard e.contains("```") else { return enLigne(e) }
+        var sortie = AttributedString()
+        var texte: [String] = [], code: [String] = []
+        var bloc: String?
+        func ajouter(_ a: AttributedString) {
+            if !sortie.characters.isEmpty { sortie += AttributedString("\n") }
+            sortie += a
+        }
+        func vider() {
+            if !texte.isEmpty { ajouter(enLigne(texte.joined(separator: "\n"))); texte = [] }
+            if let l = bloc, !code.isEmpty { ajouter(colorer(code.joined(separator: "\n"), langage: l, police: police)) }
+            code = []
+        }
+        for ligne in e.components(separatedBy: "\n") {
+            if ligne.hasPrefix("```") {
+                vider()
+                bloc = bloc == nil ? (Self.langage(cloture: ligne) ?? "texte") : nil
+            } else if bloc != nil {
+                code.append(ligne)
+            } else {
+                texte.append(ligne)
+            }
+        }
+        vider()
+        return sortie
+    }
+
     /// Les lignes d'un bloc, en chasse fixe et colorées.
     static func colorer(_ texte: String, langage: String, police: CGFloat) -> AttributedString {
         let taille = police * 0.9
@@ -112,7 +149,7 @@ enum ColorationExtrait {
             if [.motCle, .titre, .variable, .role, .cri].contains(g) {
                 a.font = .system(size: taille, weight: .semibold, design: .monospaced)
             }
-            if g == .variable { a.backgroundColor = Color(uiColor: .dyn(0xE8972E, 0xE8972E)).opacity(0.18) }
+            if g == .variable { a.backgroundColor = Color(red: 0xE8 / 255, green: 0x97 / 255, blue: 0x2E / 255).opacity(0.18) }
             sortie += a
             dernier = NSMaxRange(m.range)
         }

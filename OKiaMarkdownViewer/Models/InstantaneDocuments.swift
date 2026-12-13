@@ -9,7 +9,8 @@ import UIKit
 struct InstantaneDocuments: Codable, Equatable {
     struct Document: Codable, Equatable, Hashable {
         var titre: String
-        /// Les premières lignes, en texte simple.
+        /// Les premières lignes, en texte simple ; 1.7 : avec du code ou un prompt, en lignes, ses blocs
+        /// entre leurs clôtures (`ColorationExtrait.extrait` les colore).
         var extrait: String
         /// Ajouté au coffre (le dernier ajouté), ou ouvert (un récent).
         var date: Date

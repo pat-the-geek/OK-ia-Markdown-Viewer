@@ -64,6 +64,15 @@ private struct Vignette: View {
     }
 }
 
+/// 1.7 : l'extrait, son code et ses prompts colorés comme sur les cartes de l'accueil ; le texte
+/// garde son gras et son italique.
+private func extraitColore(_ e: String, police: CGFloat) -> AttributedString {
+    ColorationExtrait.extrait(e, police: police) { t in
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace)
+        return (try? AttributedString(markdown: t, options: options)) ?? AttributedString(t)
+    }
+}
+
 private func quand(_ d: Date) -> Text {
     Text(d, format: .relative(presentation: .named)).font(.caption2)
 }
@@ -98,7 +107,7 @@ struct VueDernierAjoute: View {
                     VStack(alignment: .leading, spacing: 4) {
                         EnTete(titre: "Dernier ajout", symbole: "tray.and.arrow.down")
                         Text(d.titre).font(.subheadline.weight(.semibold)).lineLimit(2)
-                        Text(d.extrait).font(.caption).foregroundStyle(.secondary).lineLimit(3)
+                        Text(extraitColore(d.extrait, police: 12)).font(.caption).foregroundStyle(.secondary).lineLimit(3)
                         Spacer(minLength: 0)
                         quand(d.date).foregroundStyle(.secondary)
                     }
@@ -191,7 +200,7 @@ struct VueRecents: View {
             VStack(alignment: .leading, spacing: 1) {
                 Text(d.titre).font(.caption.weight(.semibold)).lineLimit(1)
                 if grand, !d.extrait.isEmpty {
-                    Text(d.extrait).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
+                    Text(extraitColore(d.extrait, police: 11)).font(.caption2).foregroundStyle(.secondary).lineLimit(2)
                 }
                 quand(d.date).foregroundStyle(.secondary)
             }

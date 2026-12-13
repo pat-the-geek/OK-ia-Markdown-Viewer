@@ -251,6 +251,9 @@ targets:
       - path: Widget
       - path: OKiaMarkdownViewer/Models/Analytic/InstantaneCoffre.swift
       - path: OKiaMarkdownViewer/Models/InstantaneDocuments.swift
+      # 1.7 : le code et les prompts colorés dans l'extrait.
+      - path: OKiaMarkdownViewer/Views/ColorationExtrait.swift
+      - path: OKiaMarkdownViewer/Models/MotsQuiCrient.swift
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: ch.ok-ia.markdownviewer.widget
@@ -280,6 +283,7 @@ targets:
       - path: OKiaMarkdownViewer/Models/ListesMarkdown.swift
       - path: OKiaMarkdownViewer/Models/EnteteYAML.swift
       - path: OKiaMarkdownViewer/Models/PromptDocument.swift
+      - path: OKiaMarkdownViewer/Models/MotsQuiCrient.swift
       - path: OKiaMarkdownViewer/Models/DepotFichiers.swift
       - path: OKiaMarkdownViewer/Models/HautDocument.swift
       - path: OKiaMarkdownViewer/Models/CoffreObsidian.swift

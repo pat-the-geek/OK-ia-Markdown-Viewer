@@ -172,9 +172,10 @@ enum WidgetDocuments {
                                  page: String? = nil,
                                  images: inout Set<String>) -> InstantaneDocuments.Document {
         let titre = a.titre.trimmingCharacters(in: .whitespacesAndNewlines)
-        var extrait = a.extrait
-            // 1.7 : les clôtures d'un bloc de code ou d'un prompt gardé dans l'extrait (« ```swift »).
-            .replacingOccurrences(of: #"(?m)^```[^\n]*$"#, with: "", options: .regularExpression)
+        // 1.7 : un extrait avec du code ou un prompt garde ses lignes et ses clôtures (« ```swift ») :
+        // le widget les colore (`ColorationExtrait`). Sinon, du texte simple d'un seul tenant.
+        var extrait = a.extrait.contains("```") ? a.extrait
+            : a.extrait
             .replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: "")
             .replacingOccurrences(of: "\n", with: " ")
             .trimmingCharacters(in: .whitespaces)

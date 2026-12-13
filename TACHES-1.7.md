@@ -1851,6 +1851,10 @@ l'appareil », puis « On devrait pouvoir lire le contenu du document avec une g
 - [x] Une grande vignette se lit : à partir de 145 %, le texte du document remplit la carte et
       s'efface en bas ; une carte illustrée garde son image en haut. L'extrait va jusqu'à 1 400
       caractères (forme 5 : les aperçus gardés sont refaits). Le titre n'est plus répété dans le texte.
+- [x] **La plus petite et la plus grande** (Patrick, 13/12/2026 : « Pour la taille on ajoute 2
+      options : min et max ») : le menu « Taille des vignettes » a quatre boutons (la plus petite,
+      −, +, la plus grande), dans l'accueil et dans la liste des fichiers (`ReglageTailleVignettes`).
+      − et + laissent le menu ouvert. Vu au simulateur du Duo.
 - [ ] Sur un vrai appareil (iPhone, iPad, Duo) et sur Mac.
 
 ### 2 septies. Le prompt coloré comme un langage (13/12/2026)
@@ -1867,11 +1871,38 @@ dans la vignette pour les prompts ou les parties de code ».
       sombre ; un bloc ```prompt aussi, dans tout document (`Surligneur.colorerPrompt`).
 - [x] La vignette : l'extrait garde les deux premiers blocs de code (huit lignes chacun) et tout un
       document prompt, en chasse fixe et colorés (`ColorationExtrait`) ; les balises n'y sont plus
-      retirées. Forme 6 : les aperçus gardés sont refaits. Le widget retire les clôtures.
+      retirées. Forme 6 : les aperçus gardés sont refaits.
 - [ ] Vu au simulateur Duo (lecteur, éditeur sombre, accueil petit et grand) ; pas vu : l'éditeur
       clair, un bloc ```prompt dans l'éditeur, la liste des fichiers, le Mac, un vrai appareil.
+- [x] **Le widget aussi** (Patrick, 13/12/2026 : « Tu colorise aussi dans les widgets ») : l'extrait
+      garde ses blocs de code, colorés par `ColorationExtrait` (partagé avec le widget, avec
+      `MotsQuiCrient`). Compilé ; pas vu sur l'écran d'accueil du simulateur.
 
 ---
+
+### 2 octies. L'aide dans l'app (13/12/2026)
+
+Patrick, le 13/12/2026 (capture du terminal d'assistance d'ok-ia.ch) : « Est-ce qu'on pourrait
+intégrer l'assistance en ligne de ok-ia dans l'app mais optimisée pour l'application et qui ne parle
+que de md Viewer ? », puis « Pour la 1.7 ».
+
+- [x] **L'écran** (`AideView`) : menu de la roue dentée de l'accueil › « Aide » ; sur Mac, aussi
+      Aide › « Aide de md Viewer » (⌘?). Quatre questions toutes prêtes, la conversation, le compte
+      des questions du jour, « Écrire à OK-ia ». Réponse en Markdown simple (gras, code, puces).
+- [x] **Ce qui part** : la conversation en cours (12 messages au plus), la langue de l'app et le
+      genre d'appareil (`iphone`, `ipad`, `mac`) ; jamais un document. Dit en tête de l'écran et sur
+      la page de confidentialité du site.
+- [x] **Le serveur** (dépôt du site, `api/main.py`) : `/api/mdviewer-chat`, la base
+      `mdviewer-kb.md` seule, les 15 langues de l'app, les gestes de l'appareil. **Euria seul** : pas
+      de secours chez Claude, l'app promet que la question reste en Suisse. Son propre quota
+      (`aide-app`, 10 par jour). nginx : même garde que le terminal (`X-OKIA-Client`, 20 par minute).
+- [x] **La base de connaissances** : une section « La 1.7 « Écrire » » (éditeur, modèles et comment
+      les modifier, écrire avec l'IA, document prompt, Atelier, notes pour l'assistant, l'aide).
+- [x] Essayé au simulateur du Duo avec un serveur local et un faux Euria (`OKIA_AIDE=1`,
+      `OKIA_AIDE_URL`, debug seulement) : la question, la réponse, le compte ; tests et Mac compilés.
+- [ ] **Avant la sortie** : publier la PR du site (sinon l'aide répond « ne répond pas »), puis une
+      vraie question par Euria depuis un appareil ; l'étiquette de confidentialité de l'App Store
+      (« Autre contenu de l'utilisateur », non lié, pas de suivi) à revoir avec Patrick.
 
 ### 3. Comparer deux versions — avancé à la 1.6 (29/11/2026)
 

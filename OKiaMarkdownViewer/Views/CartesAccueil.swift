@@ -53,31 +53,7 @@ struct ApercuDocument {
     /// 1.7 : un bloc de code ou un prompt, entre ses clôtures, en chasse fixe et en couleurs
     /// (`ColorationExtrait`), à la taille `police`.
     static func texteExtrait(_ e: String, police: CGFloat = 12) -> AttributedString {
-        guard e.contains("```") else { return texteEnLigne(e) }
-        var sortie = AttributedString()
-        var texte: [String] = [], code: [String] = []
-        var langage: String?
-        func ajouter(_ a: AttributedString) {
-            if !sortie.characters.isEmpty { sortie += AttributedString("\n") }
-            sortie += a
-        }
-        func vider() {
-            if !texte.isEmpty { ajouter(texteEnLigne(texte.joined(separator: "\n"))); texte = [] }
-            if let l = langage, !code.isEmpty { ajouter(ColorationExtrait.colorer(code.joined(separator: "\n"), langage: l, police: police)) }
-            code = []
-        }
-        for ligne in e.components(separatedBy: "\n") {
-            if ligne.hasPrefix("```") {
-                vider()
-                langage = langage == nil ? (ColorationExtrait.langage(cloture: ligne) ?? "texte") : nil
-            } else if langage != nil {
-                code.append(ligne)
-            } else {
-                texte.append(ligne)
-            }
-        }
-        vider()
-        return sortie
+        ColorationExtrait.extrait(e, police: police, enLigne: texteEnLigne)
     }
 
     private static func texteEnLigne(_ e: String) -> AttributedString {
@@ -746,6 +722,7 @@ enum TailleAccueil {
     }
 
     /// Le pincement : écarter les doigts agrandit d'un cran, les rapprocher réduit.
+    /// (Voir aussi `ReglageTailleVignettes`, le réglage des menus.)
     static func pincement(_ taille: Binding<Double>, crans: [Double] = TailleAccueil.crans) -> some Gesture {
         MagnifyGesture(minimumScaleDelta: 0.08).onEnded { v in
             guard abs(v.magnification - 1) > 0.12 else { return }
@@ -1101,5 +1078,44 @@ struct MarqueAnnoteeLigne: View {
                 cle = a.cleAnnotations
                 cleAncienne = a.cleAncienne
             }
+    }
+}
+
+/// 1.7 — La taille des vignettes dans un menu (l'accueil, la liste des fichiers) : la plus petite,
+/// un cran de moins, un cran de plus, la plus grande (Patrick, 13/12/2026 : « Pour la taille on
+/// ajoute 2 options : min et max »). − et + gardent le menu ouvert : plusieurs crans d'affilée sans
+/// le rouvrir ; les extrêmes le ferment.
+struct ReglageTailleVignettes: View {
+    @Binding var taille: Double
+    var crans: [Double] = TailleAccueil.crans
+
+    var body: some View {
+        ControlGroup {
+            Button { regler(crans.first!) } label: {
+                Label(tr("Vignettes les plus petites"), systemImage: "square.grid.3x3")
+            }
+            .disabled(taille <= crans.first!)
+            Button { regler(TailleAccueil.voisin(de: taille, plus: false, crans: crans)) } label: {
+                Label(tr("Réduire les vignettes"), systemImage: "minus.magnifyingglass")
+            }
+            .disabled(taille <= crans.first!)
+            .menuActionDismissBehavior(.disabled)
+            Button { regler(TailleAccueil.voisin(de: taille, plus: true, crans: crans)) } label: {
+                Label(tr("Agrandir les vignettes"), systemImage: "plus.magnifyingglass")
+            }
+            .disabled(taille >= crans.last!)
+            .menuActionDismissBehavior(.disabled)
+            Button { regler(crans.last!) } label: {
+                Label(tr("Vignettes les plus grandes"), systemImage: "square")
+            }
+            .disabled(taille >= crans.last!)
+        } label: {
+            Label(tr("Taille des vignettes"), systemImage: "square.grid.2x2")
+        }
+        .controlGroupStyle(.compactMenu)
+    }
+
+    private func regler(_ t: Double) {
+        withAnimation(.snappy) { taille = t }
     }
 }

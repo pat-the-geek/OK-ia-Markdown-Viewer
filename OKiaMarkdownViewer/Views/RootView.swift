@@ -507,6 +507,29 @@ private struct BrancheFichiersCoffre: ViewModifier {
             .feuilleOuFenetreEntiere(isPresented: $ouvert) {
                 FichiersCoffreView(ouvrir: { id in store.ouvrirTrouve(id) })
             }
+            // L'aide (1.7) se branche ici : un modificateur de plus dans la chaîne de RootView
+            // dépassait ce que le compilateur du Mac vérifie en temps raisonnable.
+            .modifier(BrancheAide(store: store))
+    }
+}
+
+/// 1.7 : l'aide de md Viewer (Réglages de l'accueil, menu Aide du Mac). Une feuille, pas le plein
+/// écran : on y pose une question en gardant l'app derrière.
+private struct BrancheAide: ViewModifier {
+    let store: DocumentStore
+    @State private var ouverte = false
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .okiaAide)) { note in
+                guard note.estPour(store) else { return }
+                ouverte = true
+            }
+            .sheet(isPresented: $ouverte) { AideView() }
+            #if DEBUG
+            // Captures et essais : `OKIA_AIDE=1` ouvre l'aide au lancement.
+            .onAppear { if ProcessInfo.processInfo.environment["OKIA_AIDE"] != nil { ouverte = true } }
+            #endif
     }
 }
 

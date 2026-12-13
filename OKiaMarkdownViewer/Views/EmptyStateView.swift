@@ -280,19 +280,7 @@ struct EmptyStateView: View {
                 Button { showSettings = true } label: { Label(tr("Réglages"), systemImage: "gearshape") }
                 // 1.7 : la taille des vignettes sur iPhone et iPad (sur Mac, − et + dans la barre).
                 if enGrille && !TailleAccueil.surMac {
-                    ControlGroup {
-                        Button { withAnimation(.snappy) { taille = TailleAccueil.voisin(de: taille, plus: false) } } label: {
-                            Label(tr("Réduire les vignettes"), systemImage: "minus.magnifyingglass")
-                        }
-                        .disabled(taille <= TailleAccueil.crans.first!)
-                        Button { withAnimation(.snappy) { taille = TailleAccueil.voisin(de: taille, plus: true) } } label: {
-                            Label(tr("Agrandir les vignettes"), systemImage: "plus.magnifyingglass")
-                        }
-                        .disabled(taille >= TailleAccueil.crans.last!)
-                    } label: {
-                        Label(tr("Taille des vignettes"), systemImage: "square.grid.2x2")
-                    }
-                    .controlGroupStyle(.compactMenu)
+                    ReglageTailleVignettes(taille: $taille)
                 }
                 #if !targetEnvironment(macCatalyst)
                 // La télécommande a quitté la barre de l'iPhone pour « Analyse » : ici, elle s'ouvre
@@ -302,6 +290,10 @@ struct EmptyStateView: View {
                     Label(tr("Télécommande d’un diaporama…"), systemImage: "appletvremote.gen4")
                 }
                 #endif
+                // 1.7 : l'aide de md Viewer, en ligne (Patrick, 13/12/2026).
+                Button { NotificationCenter.default.post(name: .okiaAide, object: store) } label: {
+                    Label(tr("Aide"), systemImage: "questionmark.circle")
+                }
                 // L'exemple quitte la barre pour faire place à la télécommande (Patrick, 13/11/2026).
                 Button(action: onSample) { Label(tr("Voir un exemple"), systemImage: "doc.text.image") }
                 Button { showAbout = true } label: {

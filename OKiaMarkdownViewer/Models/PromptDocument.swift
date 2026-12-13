@@ -129,15 +129,7 @@ enum PromptDocument {
 
     /// Des mots qui crient, en capitales : avec les modèles récents, ils font plus de mal que de bien
     /// (ils suivent la consigne trop loin). Une raison aide davantage.
-    nonisolated static let motsQuiCrient: Set<String> = [
-        "IMPORTANT", "CRITIQUE", "JAMAIS", "TOUJOURS", "OBLIGATOIRE", "INTERDIT", "ABSOLUMENT", "SURTOUT", "IMPÉRATIF",
-        "CRITICAL", "NEVER", "ALWAYS", "MUST", "MANDATORY", "FORBIDDEN", "ABSOLUTELY", "ESSENTIAL", "REQUIRED",
-        "WICHTIG", "NIEMALS", "IMMER", "MUSS", "VERBOTEN",
-        "NUNCA", "SIEMPRE", "OBLIGATORIO", "PROHIBIDO",
-        "MAI", "SEMPRE", "OBBLIGATORIO", "VIETATO",
-        "NUNCA", "SEMPRE", "PROIBIDO",
-        "NOOIT", "ALTIJD", "VERPLICHT", "VERBODEN",
-    ]
+    nonisolated static let motsQuiCrient: Set<String> = MotsQuiCrient.liste
 
     /// Une consigne en négatif, en tête de ligne ou de phrase : mieux vaut dire ce qu'il faut faire.
     nonisolated static let debutsNegatifs = [

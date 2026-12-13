@@ -214,19 +214,7 @@ struct FichiersCoffreView: View {
                     Label(tr("Tout marquer comme lu"), systemImage: "checkmark.circle")
                 }
                 .disabled(!documents(dans: dossierCourant).contains { lectures.nonLu($0.id, modifie: $0.modifie) })
-                ControlGroup {
-                    Button { withAnimation(.snappy) { tailleListe = TailleAccueil.voisin(de: tailleListe, plus: false, crans: TailleAccueil.cransListe) } } label: {
-                        Label(tr("Réduire les vignettes"), systemImage: "minus.magnifyingglass")
-                    }
-                    .disabled(tailleListe <= TailleAccueil.cransListe.first!)
-                    Button { withAnimation(.snappy) { tailleListe = TailleAccueil.voisin(de: tailleListe, plus: true, crans: TailleAccueil.cransListe) } } label: {
-                        Label(tr("Agrandir les vignettes"), systemImage: "plus.magnifyingglass")
-                    }
-                    .disabled(tailleListe >= TailleAccueil.cransListe.last!)
-                } label: {
-                    Label(tr("Taille des vignettes"), systemImage: "square.grid.2x2")
-                }
-                .controlGroupStyle(.compactMenu)
+                ReglageTailleVignettes(taille: $tailleListe, crans: TailleAccueil.cransListe)
             } label: {
                 Image(systemName: "arrow.up.arrow.down")
             }
