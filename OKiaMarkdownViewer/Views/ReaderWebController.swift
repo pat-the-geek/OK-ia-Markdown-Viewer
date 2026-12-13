@@ -84,6 +84,9 @@ final class ReaderWebController: ObservableObject {
     var onBlocTouche: ((String, String) -> Void)?
     /// 1.7 : le badge du langage d'un bloc de code touché dans l'aperçu de l'éditeur (étiquette, code).
     var onLangageTouche: ((String, String) -> Void)?
+    /// 1.7 : une case d'une liste de tâches touchée dans le lecteur (son rang, cochée ou non, le
+    /// début du texte de son point).
+    var onCaseCochee: ((Int, Bool, String) -> Void)?
     /// Une carte à ouvrir en plein écran (depuis le livre).
     var onCarte: ((TappedCarte) -> Void)?
     /// Une entité colorée touchée dans la page : son nom, pour ouvrir sa fiche.
@@ -600,6 +603,11 @@ final class ReaderWebController: ObservableObject {
     }
 
     private func eval(_ js: String) { webView?.evaluateJavaScript(js, completionHandler: nil) }
+
+    /// 1.7 : une case qui n'a pas pu s'écrire dans le fichier reprend son état d'avant.
+    func remettreCase(_ rang: Int, coche: Bool) {
+        eval("(function(){var c=document.querySelectorAll('input.okia-case')[\(rang)];if(c)c.checked=\(coche);})()")
+    }
 
     private func evalResult(_ js: String, _ handler: @escaping ([String: Any]?) -> Void) {
         webView?.evaluateJavaScript(js) { value, _ in

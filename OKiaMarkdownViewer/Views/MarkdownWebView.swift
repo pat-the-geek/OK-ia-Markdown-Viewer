@@ -27,12 +27,15 @@ struct MarkdownWebView: UIViewRepresentable {
     /// 1.7 : l'aperçu de l'éditeur. Un toucher y place le curseur du texte (`blocTouche`) au lieu
     /// d'ouvrir un diagramme ou une image en grand.
     var edition: Bool = false
+    /// 1.7 : les cases d'une liste de tâches se cochent, et l'app l'écrit dans le fichier
+    /// (`CasesACocher`) — le lecteur d'un document qui a un fichier où écrire.
+    var casesModifiables: Bool = false
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche", "noteTouchee"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche", "noteTouchee", "caseCochee"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -258,7 +261,7 @@ struct MarkdownWebView: UIViewRepresentable {
             let images = "window.__okiaImages = (function (a, garder, n) { var r = {}; " +
                 "garder.forEach(function (k) { if (a[k]) r[k] = a[k]; }); " +
                 "for (var k in n) r[k] = n[k]; return r; })(window.__okiaImages || {}, \(clesJSON), \(imagesJSON)); "
-            webView.evaluateJavaScript(images + "window.okiaAnalytic = \(AchatAnalytic.partage.acces); window.okiaEdition = \(parent.edition); window.OKIA && (\(theme), \(call));", completionHandler: nil)
+            webView.evaluateJavaScript(images + "window.okiaAnalytic = \(AchatAnalytic.partage.acces); window.okiaEdition = \(parent.edition); window.okiaCases = \(parent.casesModifiables); window.OKIA && (\(theme), \(call));", completionHandler: nil)
         }
 
         private func jsonString(_ value: String) -> String? {
@@ -293,6 +296,10 @@ struct MarkdownWebView: UIViewRepresentable {
             case "langageTouche":
                 if let d = message.body as? [String: Any] {
                     parent.webController.onLangageTouche?(d["etiquette"] as? String ?? "", d["code"] as? String ?? "")
+                }
+            case "caseCochee":
+                if let d = message.body as? [String: Any], let rang = d["rang"] as? Int {
+                    parent.webController.onCaseCochee?(rang, d["coche"] as? Bool ?? false, d["texte"] as? String ?? "")
                 }
             case "blocTouche":
                 if let d = message.body as? [String: Any] {

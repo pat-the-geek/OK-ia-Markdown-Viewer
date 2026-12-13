@@ -336,7 +336,8 @@ struct ReaderView: View {
                             // Le Duo ne compte pas toute la rangée du titre dans la marge de la vue
                             // web : on lui donne ce qui manque, pour que la page défile sous le verre
                             // sans s'y cacher.
-                            topInset: appareilPliable ? margeHauteDuo : 0)
+                            topInset: appareilPliable ? margeHauteDuo : 0,
+                            casesModifiables: NotesOrateur.modifiable(document))
                 // La page passe sous la barre, où le défilement se voile ; sur le Duo, aussi sous la
                 // colonne de droite, où le système range les commandes. Ailleurs, la marge latérale
                 // protège l'encoche de la caméra.
@@ -740,6 +741,7 @@ struct ReaderView: View {
                 modifier()
             }
             web.onEntite = { toucherEntite($0) }
+            web.onCaseCochee = { rang, coche, indice in cocherCase(rang, coche: coche, indice: indice) }
             // 1.6 : un [[Titre]] ouvre le document du coffre de ce nom, sinon la fiche de l'entité.
             web.onWikiLien = { nom in
                 if let r = LiensCoffre.resoudre(nom: nom, vault: store.vault) {
@@ -1836,6 +1838,33 @@ struct ReaderView: View {
     /// Une entité colorée touchée dans la page : sa fiche, celle du panneau des entités. L'analyse
     /// du document se lance au besoin, et la fiche s'ouvre quand elle a trouvé le nom. Sans l'option
     /// Analytic, le panneau des entités, qui la présente. En mode Annoter, le toucher sert à annoter.
+    /// 1.7 : une case touchée dans la page se coche dans le fichier (`CasesACocher`). Les annotations
+    /// suivent le document (son empreinte change avec le texte) ; sur un appareil relié, le texte
+    /// part aussi au Mac. Un fichier qui ne correspond plus à la page n'est pas touché, et la case
+    /// reprend son état.
+    private func cocherCase(_ rang: Int, coche: Bool, indice: String) {
+        let avant = NotesOrateur.aJour(document)
+        let texte = AnnotationsIntegrees.sans(avant.text)
+        guard let u = avant.sourceURL,
+              let nouveau = CasesACocher.basculer(texte, rang: rang, coche: coche, indice: indice) else {
+            web.remettreCase(rang, coche: !coche)
+            return
+        }
+        do {
+            try NotesOrateur.enregistrer(nouveau, document: document)
+        } catch {
+            web.remettreCase(rang, coche: !coche)
+            store.errorMessage = error.localizedDescription
+            return
+        }
+        if ClientMac.idDuCache(u) != nil {
+            ClientMac.partage.envoyerTexte(fichier: u, avant: texte, texte: nouveau)
+        }
+        let apres = NotesOrateur.aJour(document)
+        AnnotationsStore.relier(cle: IdentiteDocument(avant).cle, a: apres)
+        annotationsDoc.charger(apres)
+    }
+
     private func toucherEntite(_ nom: String) {
         guard !annotationsDoc.actif, ficheTouchee == nil, !showEntites else { return }
         guard achat.acces else { showEntites = true; return }

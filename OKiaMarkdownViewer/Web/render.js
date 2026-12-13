@@ -1001,6 +1001,34 @@
     });
   }
 
+  /* 1.7 — Les cases d'une liste de tâches (`- [ ] texte`) se cochent dans le lecteur : la case
+     touchée part à l'app avec son rang dans le document et le début du texte de son point, et l'app
+     l'écrit dans le fichier (`CasesACocher`). Seulement quand le document a un fichier où écrire
+     (`window.okiaCases`), et pas dans l'aperçu de l'éditeur, où le texte s'écrit à la main. */
+  function texteDuPoint(li) {
+    var t = '';
+    Array.prototype.forEach.call(li.childNodes, function (n) {
+      if (n.nodeType === 1 && /^(UL|OL)$/.test(n.tagName)) return;
+      t += n.textContent;
+    });
+    return t.replace(/\s+/g, ' ').trim().slice(0, 80);
+  }
+
+  function poserCases(container) {
+    var cases = container.querySelectorAll('li > input[type="checkbox"], li > p:first-child > input[type="checkbox"]');
+    if (!window.okiaCases || window.okiaEdition) return;
+    Array.prototype.forEach.call(cases, function (c, rang) {
+      c.disabled = false;
+      c.removeAttribute('disabled');
+      c.classList.add('okia-case');
+      c.addEventListener('click', function (e) {
+        e.stopPropagation();
+        var li = c.closest('li');
+        post('caseCochee', { rang: rang, coche: c.checked, texte: li ? texteDuPoint(li) : '' });
+      });
+    });
+  }
+
   /* Un <svg> écrit sur une seule ligne n'est pas un bloc HTML pour CommonMark : il arrive dans un
      <p>, collé à gauche quand les images sont centrées (vu à l'export PDF, 12/11/2026). Seul dans
      son paragraphe, il est marqué pour se centrer comme une image ; dans une ligne de texte, une
@@ -2082,7 +2110,8 @@
       watchImages(container);                                     // 5 drop images that fail
       attachImageZoom(container);                                 // tap image → full-screen
       svgSeuls(container);                                        // un <svg> seul se centre
-      poserBoutonsAgrandir(container);                            // ⤢ sur chaque objet agrandissable
+      poserCases(container);                                      // les cases se cochent (1.7)
+      poserBoutonsAgrandir(container);                           // ⤢ sur chaque objet agrandissable
       if (window.OKIA_COLORATION) window.OKIA_COLORATION.poser(container); // le code en couleurs (1.7)
       if (window.OKIA_GRAPHIQUES) window.OKIA_GRAPHIQUES.poser(container); // un tableau devient graphique
       if (window.OKIA_ENTITES_GRAPHE) window.OKIA_ENTITES_GRAPHE.poser(container); // les entités en diagramme
