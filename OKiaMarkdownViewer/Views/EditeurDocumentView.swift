@@ -1004,20 +1004,27 @@ struct EditeurDocumentView: View {
                 } label: {
                     Label(tr("Insérer"), systemImage: "plus.rectangle.on.rectangle")
                 }
+                // Les trois entrées d'Apple Intelligence en un sous-menu (Patrick, 13/12/2026 : « Lorsqu'on
+                // a le clavier : est-il possible d'agrandir le menu ») — sur deux lignes chacune au Duo
+                // plié, elles ne laissaient voir que trois entrées au-dessus du clavier.
                 if InsertionIA.disponible {
                     Menu {
-                        ForEach(Retouche.menu) { r in
-                            Button { retoucher(r) } label: { Label(r.libelle, systemImage: r.symbole) }
+                        Menu {
+                            ForEach(Retouche.menu) { r in
+                                Button { retoucher(r) } label: { Label(r.libelle, systemImage: r.symbole) }
+                            }
+                        } label: {
+                            Label(tr("Retoucher la sélection"), systemImage: "wand.and.stars")
+                        }
+                        // 1.7 (1 ter) : les consignes écrites dans le document, et la relecture.
+                        Button { executerConsigne() } label: {
+                            Label(tr("Exécuter la consigne « ia: »"), systemImage: Retouche.consigne.symbole)
+                        }
+                        Button { relire() } label: {
+                            Label(tr("Relire…"), systemImage: "checkmark.bubble")
                         }
                     } label: {
-                        Label(tr("Retoucher la sélection"), systemImage: "wand.and.stars")
-                    }
-                    // 1.7 (1 ter) : les consignes écrites dans le document, et la relecture.
-                    Button { executerConsigne() } label: {
-                        Label(tr("Exécuter la consigne « ia: »"), systemImage: Retouche.consigne.symbole)
-                    }
-                    Button { relire() } label: {
-                        Label(tr("Relire…"), systemImage: "checkmark.bubble")
+                        Label("Apple Intelligence", systemImage: "apple.intelligence")
                     }
                 }
                 if estDiaporama {
@@ -1083,49 +1090,51 @@ struct EditeurDocumentView: View {
                             Label(tr("Enregistrer comme modèle"), systemImage: "doc.badge.gearshape")
                         }
                     }
+                    // « Affichage » dans « Document » : au Duo plié, le menu n'a que trois ou quatre lignes
+                    // au-dessus du clavier (Patrick, 13/12/2026 : « agrandir le menu »).
+                    Menu {
+                        Picker(selection: $themeEditeur) {
+                            ForEach(ThemeEditeur.allCases) { Text($0.nom).tag($0.rawValue) }
+                        } label: {
+                            Label(tr("Thème du texte"), systemImage: "paintpalette")
+                        }
+                        .pickerStyle(.menu)
+                        Picker(selection: $apparence) {
+                            ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
+                        } label: {
+                            Label(tr("Jour ou nuit du texte"), systemImage: "moon")
+                        }
+                        .pickerStyle(.menu)
+                        // Le thème de lecture de l'app : le changer ici le change aussi dans le lecteur.
+                        Picker(selection: $readerTheme) {
+                            ForEach(ReaderTheme.allCases) { Text($0.nom).tag($0.rawValue) }
+                        } label: {
+                            Label(tr("Thème de l’aperçu"), systemImage: "eye")
+                        }
+                        .pickerStyle(.menu)
+                        Picker(selection: $apparenceApercu) {
+                            ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
+                        } label: {
+                            Label(tr("Jour ou nuit de l’aperçu"), systemImage: "moon")
+                        }
+                        .pickerStyle(.menu)
+                        // 1.7 : les couleurs des diagrammes de ce document, gardées dans son en-tête.
+                        Picker(selection: paletteDiagrammes) {
+                            ForEach(PaletteDiagrammes.allCases) { Text($0.nom).tag($0) }
+                        } label: {
+                            Label(tr("Couleurs des diagrammes"), systemImage: "chart.pie")
+                        }
+                        .pickerStyle(.menu)
+                        if laptopMode {
+                            Toggle(isOn: $sonClavier) {
+                                Label(tr("Son du clavier"), systemImage: "speaker.wave.2")
+                            }
+                        }
+                    } label: {
+                        Label(tr("Affichage"), systemImage: "textformat.size")
+                    }
                 } label: {
                     Label(tr("Document"), systemImage: "doc.text")
-                }
-                Menu {
-                    Picker(selection: $themeEditeur) {
-                        ForEach(ThemeEditeur.allCases) { Text($0.nom).tag($0.rawValue) }
-                    } label: {
-                        Label(tr("Thème du texte"), systemImage: "paintpalette")
-                    }
-                    .pickerStyle(.menu)
-                    Picker(selection: $apparence) {
-                        ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
-                    } label: {
-                        Label(tr("Jour ou nuit du texte"), systemImage: "moon")
-                    }
-                    .pickerStyle(.menu)
-                    // Le thème de lecture de l'app : le changer ici le change aussi dans le lecteur.
-                    Picker(selection: $readerTheme) {
-                        ForEach(ReaderTheme.allCases) { Text($0.nom).tag($0.rawValue) }
-                    } label: {
-                        Label(tr("Thème de l’aperçu"), systemImage: "eye")
-                    }
-                    .pickerStyle(.menu)
-                    Picker(selection: $apparenceApercu) {
-                        ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
-                    } label: {
-                        Label(tr("Jour ou nuit de l’aperçu"), systemImage: "moon")
-                    }
-                    .pickerStyle(.menu)
-                    // 1.7 : les couleurs des diagrammes de ce document, gardées dans son en-tête.
-                    Picker(selection: paletteDiagrammes) {
-                        ForEach(PaletteDiagrammes.allCases) { Text($0.nom).tag($0) }
-                    } label: {
-                        Label(tr("Couleurs des diagrammes"), systemImage: "chart.pie")
-                    }
-                    .pickerStyle(.menu)
-                    if laptopMode {
-                        Toggle(isOn: $sonClavier) {
-                            Label(tr("Son du clavier"), systemImage: "speaker.wave.2")
-                        }
-                    }
-                } label: {
-                    Label(tr("Affichage"), systemImage: "textformat.size")
                 }
             } label: {
                 Image(systemName: "ellipsis")
