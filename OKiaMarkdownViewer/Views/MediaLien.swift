@@ -9,18 +9,23 @@ import Foundation
 
 /// Ce qu'un service de vidéo ou de podcast dit d'un lien.
 struct MediaLien: Equatable {
-    enum Genre: Equatable { case video, podcast }
+    enum Genre: Equatable { case video, podcast, publication }
     var genre: Genre
-    /// « YouTube », « Vimeo », « Apple Podcasts », « Spotify », sinon le site.
+    /// « YouTube », « Vimeo », « Apple Podcasts », « Spotify », « X », « Bluesky », « Mastodon »,
+    /// sinon le site.
     var service: String
     var titre: String?
-    /// La chaîne (vidéo) ou l'émission (épisode).
+    /// La chaîne (vidéo), l'émission (épisode) ou le compte (« @nom », publication).
     var auteur: String?
     var image: URL?
     /// Le fichier audio d'un épisode : le lecteur en fait un lecteur dans la carte.
     var audio: URL?
     var duree: Int?
     var description: String?
+    /// Le jour d'une publication.
+    var date: Date? = nil
+    /// L'icône du réseau, quand son site n'a pas de `/favicon.ico` (Bluesky, un serveur Mastodon).
+    var icone: URL? = nil
 
     /// Le site sous le titre de la carte : « Chaîne · YouTube · 12 min ».
     var mention: String {
@@ -28,6 +33,10 @@ struct MediaLien: Equatable {
         if let a = auteur?.trimmingCharacters(in: .whitespacesAndNewlines), !a.isEmpty { m.append(a) }
         if !m.contains(service) { m.append(service) }
         if let d = duree, d > 0 { m.append(Self.duree(d)) }
+        if let d = date {
+            m.append(d.formatted(Date.FormatStyle(date: .abbreviated, time: .omitted)
+                .locale(Locale(identifier: Localization.shared.code))))
+        }
         return m.joined(separator: " · ")
     }
 
@@ -85,9 +94,31 @@ struct MediaLien: Equatable {
         ["mp3", "m4a", "aac", "ogg", "oga", "opus", "wav"].contains(u.pathExtension.lowercased())
     }
 
+    /// Une publication sur X : `x.com/<compte>/status/<n>`.
+    static func estX(_ u: URL) -> Bool {
+        ["x.com", "twitter.com", "mobile.twitter.com"].contains(hote(u))
+            && u.path.range(of: "^/[A-Za-z0-9_]+/status/[0-9]+", options: .regularExpression) != nil
+    }
+
+    /// Une publication sur Bluesky : `bsky.app/profile/<compte>/post/<clé>`.
+    static func idsBluesky(_ u: URL) -> (compte: String, cle: String)? {
+        let m = u.path.split(separator: "/").map(String.init)
+        guard hote(u) == "bsky.app", m.count >= 4, m[0] == "profile", m[2] == "post" else { return nil }
+        return (m[1], m[3])
+    }
+
+    /// Une publication sur Mastodon (ou un serveur qui parle comme lui) : `<serveur>/@<compte>/<n>`.
+    /// Rien ne distingue son adresse d'une autre : c'est le serveur qui confirme en répondant.
+    static func idMastodon(_ u: URL) -> String? {
+        guard let r = u.path.range(of: "^/@[A-Za-z0-9_.]+(@[A-Za-z0-9.-]+)?/([0-9]{6,})/?$", options: .regularExpression)
+        else { return nil }
+        return u.path[r].split(separator: "/").last.map(String.init)
+    }
+
     /// Ce lien demande-t-il un service plutôt que la page ? (La feuille ne lit alors pas la page.)
     static func reconnu(_ u: URL) -> Bool {
         idYouTube(u) != nil || estVimeo(u) || estSpotify(u) || idsApplePodcasts(u) != nil || estFichierAudio(u)
+            || estX(u) || idsBluesky(u) != nil || idMastodon(u) != nil
     }
 
     // MARK: - Lire
@@ -97,6 +128,9 @@ struct MediaLien: Equatable {
         if estVimeo(u) { return await oembed("https://vimeo.com/api/oembed.json?url=", u, genre: .video, service: "Vimeo") }
         if estSpotify(u) { return await oembed("https://open.spotify.com/oembed?url=", u, genre: .podcast, service: "Spotify") }
         if let ids = idsApplePodcasts(u) { return await applePodcasts(ids.emission, episode: ids.episode) }
+        if estX(u) { return await x(u) }
+        if let ids = idsBluesky(u) { return await bluesky(ids.compte, cle: ids.cle) }
+        if let id = idMastodon(u), let m = await mastodon(u, id: id) { return m }
         if estFichierAudio(u) {
             let nom = (u.deletingPathExtension().lastPathComponent.removingPercentEncoding ?? u.lastPathComponent)
                 .replacingOccurrences(of: "[-_]+", with: " ", options: .regularExpression)
@@ -169,5 +203,99 @@ struct MediaLien: Equatable {
         if episode != nil { return nil }
         return MediaLien(genre: .podcast, service: "Apple Podcasts", titre: show["collectionName"] as? String,
                          auteur: show["artistName"] as? String, image: pochette(show))
+    }
+
+    // MARK: - Réseaux sociaux (1.7, 13/12/2026)
+
+    /// Le texte d'un fragment HTML : paragraphes et retours gardés, balises ôtées, entités lues.
+    static func texte(deHTML h: String) -> String {
+        var t = h.replacingOccurrences(of: "<br ?/?>", with: "\n", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: "</p>\\s*<p[^>]*>", with: "\n\n", options: [.regularExpression, .caseInsensitive])
+            .replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
+        for (e, c) in [("&quot;", "\""), ("&#39;", "'"), ("&apos;", "'"), ("&lt;", "<"), ("&gt;", ">"),
+                       ("&mdash;", "—"), ("&nbsp;", " "), ("&hellip;", "…"), ("&amp;", "&")] {
+            t = t.replacingOccurrences(of: e, with: c)
+        }
+        t = t.replacingOccurrences(of: "&#([0-9]+);", with: "", options: .regularExpression)
+        return t.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    private static func dateISO(_ s: Any?) -> Date? {
+        guard let s = s as? String else { return nil }
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        if let d = f.date(from: s) { return d }
+        f.formatOptions = [.withInternetDateTime]
+        return f.date(from: s)
+    }
+
+    /// X : son oEmbed donne le texte et l'auteur, sans image (X n'en donne plus sans compte).
+    private static func x(_ u: URL) async -> MediaLien? {
+        guard let o = await json("https://publish.twitter.com/oembed?omit_script=1&dnt=true&url=" + encode(u)),
+              let html = o["html"] as? String else { return nil }
+        var corps = html
+        if let r = html.range(of: "<p[^>]*>[\\s\\S]*</p>", options: .regularExpression) { corps = String(html[r]) }
+        // Les liens « pic.twitter.com/… » sont les images de la publication : pas du texte.
+        corps = corps.replacingOccurrences(of: "<a[^>]*>pic\\.twitter\\.com[^<]*</a>", with: "", options: .regularExpression)
+        let compte = (o["author_url"] as? String).flatMap { URL(string: $0)?.lastPathComponent }.map { "@" + $0 }
+        // Le jour : le dernier lien du fragment, en anglais (« September 3, 2014 »).
+        let f = DateFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.dateFormat = "MMMM d, yyyy"
+        let jour = html.components(separatedBy: "<a ").last.flatMap { a in
+            a.range(of: ">([^<]+)</a>", options: .regularExpression).map { String(a[$0].dropFirst().dropLast(4)) }
+        }.flatMap { f.date(from: $0) }
+        return MediaLien(genre: .publication, service: "X", titre: o["author_name"] as? String,
+                         auteur: compte, description: texte(deHTML: corps), date: jour)
+    }
+
+    /// Bluesky : son API publique, sans compte — le texte, l'auteur, la première image (sinon
+    /// l'avatar), le jour.
+    private static func bluesky(_ compte: String, cle: String) async -> MediaLien? {
+        var did = compte
+        if !compte.hasPrefix("did:") {
+            guard let r = await json("https://public.api.bsky.app/xrpc/com.atproto.identity.resolveHandle?handle=" + compte),
+                  let d = r["did"] as? String else { return nil }
+            did = d
+        }
+        let uri = "at://\(did)/app.bsky.feed.post/\(cle)"
+        guard let r = await json("https://public.api.bsky.app/xrpc/app.bsky.feed.getPosts?uris="
+                                 + (uri.addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? uri)),
+              let post = (r["posts"] as? [[String: Any]])?.first else { return nil }
+        let auteur = post["author"] as? [String: Any] ?? [:]
+        let record = post["record"] as? [String: Any] ?? [:]
+        let embed = post["embed"] as? [String: Any] ?? [:]
+        let media = embed["media"] as? [String: Any] ?? embed
+        let image = ((media["images"] as? [[String: Any]])?.first?["thumb"] as? String)
+            ?? ((media["external"] as? [String: Any])?["thumb"] as? String)
+            ?? (media["thumbnail"] as? String)
+            ?? (auteur["avatar"] as? String)
+        let nom = (auteur["displayName"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let pseudo = (auteur["handle"] as? String).map { "@" + $0 }
+        return MediaLien(genre: .publication, service: "Bluesky", titre: nom ?? pseudo, auteur: pseudo,
+                         image: image.flatMap { URL(string: $0) }, description: record["text"] as? String,
+                         date: dateISO(record["createdAt"]),
+                         icone: URL(string: "https://bsky.app/static/apple-touch-icon.png"))
+    }
+
+    /// Mastodon : l'API du serveur, publique pour une publication publique.
+    private static func mastodon(_ u: URL, id: String) async -> MediaLien? {
+        guard let hote = u.host,
+              let s = await json("https://\(hote)/api/v1/statuses/\(id)"),
+              let compte = s["account"] as? [String: Any], let contenu = s["content"] as? String else { return nil }
+        let acct = (compte["acct"] as? String).map { $0.contains("@") ? $0 : $0 + "@" + hote }
+        let image = ((s["media_attachments"] as? [[String: Any]])?.first?["preview_url"] as? String)
+            ?? ((s["card"] as? [String: Any])?["image"] as? String)
+            ?? (compte["avatar"] as? String)
+        let nom = (compte["display_name"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        let avertissement = (s["spoiler_text"] as? String).flatMap { $0.isEmpty ? nil : $0 }
+        // L'icône du serveur (Mastodon 4.3 et après), la plus petite d'au moins 64 points.
+        let icones = (await json("https://\(hote)/api/v2/instance"))?["icon"] as? [[String: Any]] ?? []
+        let icone = icones.first { (Int(($0["size"] as? String)?.split(separator: "x").first ?? "") ?? 0) >= 64 }
+            ?? icones.last
+        return MediaLien(genre: .publication, service: "Mastodon", titre: nom ?? acct.map { "@" + $0 },
+                         auteur: acct.map { "@" + $0 }, image: image.flatMap { URL(string: $0) },
+                         description: avertissement ?? texte(deHTML: contenu), date: dateISO(s["created_at"]),
+                         icone: (icone?["src"] as? String).flatMap { URL(string: $0) })
     }
 }

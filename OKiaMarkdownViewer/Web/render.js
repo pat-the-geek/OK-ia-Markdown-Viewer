@@ -3043,7 +3043,13 @@
       bq.classList.add('okia-lien');
       p.classList.add('okia-lien-titre');
       var site = p.querySelector('em');
-      if (site) site.classList.add('okia-lien-site');
+      if (site) {
+        site.classList.add('okia-lien-site');
+        // Un compte Mastodon (« @nom@serveur ») n'est pas une adresse e-mail : pas de lien mailto.
+        Array.prototype.forEach.call(site.querySelectorAll('a[href^="mailto:"]'), function (m) {
+          m.replaceWith(document.createTextNode(m.textContent));
+        });
+      }
       // L'icône du site (sa favicon), devant son nom.
       var icone = p.querySelector('img');
       if (icone) icone.classList.add('okia-lien-icone');

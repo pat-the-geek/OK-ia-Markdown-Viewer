@@ -42,9 +42,10 @@ enum LienWeb {
         lignes += ["**[\(t)](\(a))**  ", i + "*\(echapper(l.site))*"]
         // Le lecteur reconnaît un lien vers un fichier audio et en fait un lecteur (`poserCartesLiens`).
         if let audio = l.audio { lignes += ["", "🎧 [\(echapper(tr("Écouter l’épisode")))](\(adresse(audio.absoluteString)))"] }
-        if let r = l.resume?.split(whereSeparator: \.isNewline).joined(separator: " ")
-            .trimmingCharacters(in: .whitespaces), !r.isEmpty {
-            lignes += ["", r]
+        // Le résumé, paragraphe par paragraphe (une publication en a parfois plusieurs).
+        for r in (l.resume ?? "").components(separatedBy: "\n\n") {
+            let r = r.split(whereSeparator: \.isNewline).joined(separator: " ").trimmingCharacters(in: .whitespaces)
+            if !r.isEmpty { lignes += ["", r] }
         }
         return lignes.map { $0.isEmpty ? ">" : "> " + $0 }.joined(separator: "\n")
     }
@@ -190,9 +191,7 @@ struct InsererLienWebView: View {
 
                 if page != nil, let media {
                     Section {
-                        Label(media.genre == .video ? tr("Vidéo") + " · " + media.service
-                                                    : tr("Podcast") + " · " + media.service,
-                              systemImage: media.genre == .video ? "play.rectangle" : "headphones")
+                        Label(Self.genre(media) + " · " + media.service, systemImage: Self.symbole(media))
                         if media.audio != nil {
                             Toggle(tr("Lecteur audio dans la carte"), isOn: $avecAudio)
                         }
@@ -285,7 +284,7 @@ struct InsererLienWebView: View {
         if MediaLien.reconnu(u), let m = await MediaLien.lire(u) {
             guard url == u else { return }
             let p = PageWeb(url: u.absoluteString, titre: m.titre, media: m.mention,
-                            image: m.image?.absoluteString, description: m.description)
+                            image: m.image?.absoluteString, logo: m.icone?.absoluteString, description: m.description)
             montrer(p, de: u, media: m)
             return
         }
@@ -302,6 +301,14 @@ struct InsererLienWebView: View {
         }
     }
 
+    private static func genre(_ m: MediaLien) -> String {
+        switch m.genre { case .video: tr("Vidéo"); case .podcast: tr("Podcast"); case .publication: tr("Publication") }
+    }
+
+    private static func symbole(_ m: MediaLien) -> String {
+        switch m.genre { case .video: "play.rectangle"; case .podcast: "headphones"; case .publication: "text.bubble" }
+    }
+
     private func montrer(_ p: PageWeb, de u: URL, media m: MediaLien?) {
         lue = u
         page = p
@@ -309,7 +316,8 @@ struct InsererLienWebView: View {
         avecAudio = m?.audio != nil
         let t = p.titre?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
         titre = t.isEmpty ? LienWeb.site(p, adresse: u) : t
-        resume = LienWeb.resume(p)
+        // Une publication se cite en entier (500 caractères au plus sur Mastodon), un article se résume.
+        resume = m?.genre == .publication ? (m?.description ?? "") : LienWeb.resume(p)
         avecVignette = p.image != nil
         avecResume = !resume.isEmpty
     }

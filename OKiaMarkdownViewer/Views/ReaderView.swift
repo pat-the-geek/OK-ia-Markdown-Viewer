@@ -32,6 +32,8 @@ struct ReaderView: View {
     /// 1.7 : le document ouvert dans l'éditeur.
     @State private var edition: MarkdownDocument?
     @State private var externalLink: ExternalLink?
+    /// Une vidéo YouTube ou Vimeo jouée dans md Viewer (1.7).
+    @State private var video: VideoIntegree?
     @State private var showTextSize = false
     @State private var showSummary = false
     @State private var showChat = false
@@ -727,6 +729,9 @@ struct ReaderView: View {
                 conversion.apresEdition()
                 if let u = fini.sourceURL { store.ouvrirHorsFil(url: u) }
             }
+        }
+        .sheet(item: $video) { v in
+            LecteurVideoView(video: v)
         }
 #if !targetEnvironment(macCatalyst)
         .sheet(item: $externalLink) { link in
@@ -2352,6 +2357,8 @@ struct ReaderView: View {
         let scheme = url.scheme?.lowercased() ?? ""
         // 1.6 : un lien vers un document du coffre ou une entité s'ouvre dans md Viewer.
         if scheme == "mdviewer" { store.handleIncoming(url); return }
+        // 1.7 : une vidéo YouTube ou Vimeo joue ici, sans ouvrir le site.
+        if let v = VideoIntegree(url) { video = v; return }
         #if targetEnvironment(macCatalyst)
         UIApplication.shared.open(url)                      // open in the default macOS browser
         #else
