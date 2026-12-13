@@ -1286,6 +1286,44 @@ blockquote.okia-lien > p:not(.okia-lien-vignette):not(.okia-lien-titre) { color:
   blockquote.okia-lien-avec-vignette > p, blockquote.okia-lien > p.okia-lien-vignette { grid-column: 1; grid-row: auto; }
   blockquote.okia-lien > p.okia-lien-vignette { margin-bottom: 10px; }
 }
+/* Plusieurs cartes qui se suivent : une liste, une ligne par lien (render.js `poserCartesLiens`).
+   Vignette carrée à gauche ; le site (et sa favicon), le titre sur une ligne, le résumé sur deux. */
+.okia-liens { margin: 1.2em 0; border-top: 1px solid var(--rule); }
+.okia-liens blockquote.okia-lien-ligne {
+  grid-template-columns: 1fr;
+  column-gap: 14px;
+  margin: 0;
+  padding: 12px 0;
+  border: 0;
+  border-bottom: 1px solid var(--rule);
+  border-radius: 0;
+  background: none;
+}
+.okia-liens blockquote.okia-lien-ligne.okia-lien-avec-vignette { grid-template-columns: 76px 1fr; }
+.okia-liens blockquote.okia-lien-ligne > p { grid-column: 2; margin: 0; min-width: 0; }
+.okia-liens blockquote.okia-lien-ligne:not(.okia-lien-avec-vignette) > p { grid-column: 1; }
+.okia-liens blockquote.okia-lien-ligne > p.okia-lien-vignette { grid-column: 1; grid-row: 1 / span 2; }
+/* Une ligne de liste : la vignette remplit son carré (une carte seule la montre entière). */
+.okia-liens .okia-lien-vignette img { aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; border: 1px solid var(--rule); }
+/* Le site au-dessus du titre, le titre sur une seule ligne. */
+.okia-liens .okia-lien-titre { display: flex; flex-wrap: wrap; align-items: center; }
+.okia-liens .okia-lien-titre br { display: none; }
+.okia-liens .okia-lien-titre img.okia-lien-icone { order: 0; }
+.okia-liens .okia-lien-titre .okia-lien-site { order: 1; margin: 0; }
+.okia-liens .okia-lien-titre strong {
+  order: 2; flex: 0 0 100%; min-width: 0;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.okia-liens blockquote.okia-lien-ligne > p:not(.okia-lien-vignette):not(.okia-lien-titre) {
+  display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  margin-top: 2px; line-height: 1.4;
+}
+.okia-liens blockquote.okia-lien-ligne > p:not(.okia-lien-vignette):not(.okia-lien-titre) ~ p:not(.okia-lien-titre) { display: none; }
+@media (max-width: 520px) {
+  .okia-liens blockquote.okia-lien-ligne.okia-lien-avec-vignette { grid-template-columns: 64px 1fr; }
+  .okia-liens blockquote.okia-lien-ligne.okia-lien-avec-vignette > p { grid-column: 2; grid-row: auto; }
+  .okia-liens blockquote.okia-lien-ligne > p.okia-lien-vignette { grid-column: 1; grid-row: 1 / span 2; margin: 0; }
+}
 /* Une carte reste une carte dans tous les thèmes (l'éditorial met les citations en grand italique). */
 html[data-okia-theme] blockquote.okia-lien { font-family: var(--font-body); font-size: 1em; font-style: normal; color: var(--fg); }
 /* L'icône du site (sa favicon), devant son nom. */

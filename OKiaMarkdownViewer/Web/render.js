@@ -3058,6 +3058,19 @@
         });
       }
     });
+    // Plusieurs cartes qui se suivent : une liste, une ligne par lien — vignette carrée, site,
+    // titre, début du résumé (Patrick, 13/12/2026 : « une idée de présentation pour les urls »).
+    // Une carte seule reste une carte.
+    container.querySelectorAll('blockquote.okia-lien').forEach(function (bq) {
+      if (bq.parentNode && bq.parentNode.classList && bq.parentNode.classList.contains('okia-liens')) return;
+      var suite = [bq], n = bq.nextElementSibling;
+      while (n && n.tagName === 'BLOCKQUOTE' && n.classList.contains('okia-lien')) { suite.push(n); n = n.nextElementSibling; }
+      if (suite.length < 2) return;
+      var liste = document.createElement('div');
+      liste.className = 'okia-liens';
+      bq.parentNode.insertBefore(liste, bq);
+      suite.forEach(function (c) { c.classList.add('okia-lien-ligne'); liste.appendChild(c); });
+    });
   }
 
   /** Les titres du document, sous chaque marqueur : trois niveaux, à partir du plus haut. Le titre

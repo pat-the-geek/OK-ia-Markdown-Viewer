@@ -639,4 +639,10 @@ describe('La carte de lien (13/12/2026)', () => {
       '> **[Le titre](https://exemple.ch/a)**  ', '> *Exemple*', '>', '> Le résumé.'].join('\n'));
     assert.match(h, /<blockquote>\s*<p><a href="https:\/\/exemple\.ch\/a"><img [^>]*src="images\/v\.jpg"[^>]*><\/a><\/p>\s*<p><strong><a href="https:\/\/exemple\.ch\/a">Le titre<\/a><\/strong><br><em>Exemple<\/em><\/p>\s*<p>Le résumé\.<\/p>\s*<\/blockquote>/);
   });
+  test('Deux liens insérés l\'un après l\'autre restent deux citations voisines (la liste compacte)', () => {
+    const carte = (u) => ['> [![T](images/v.jpg)](' + u + ')', '>', '> **[T](' + u + ')**  ', '> *Site*', '>', '> Résumé.'].join('\n');
+    const h = html(['# T', '', carte('https://a.ch/'), '', carte('https://b.ch/'), ''].join('\n'));
+    assert.match(h, /<\/blockquote>\s*<blockquote>/);
+    assert.equal((h.match(/<blockquote>/g) || []).length, 2);
+  });
 });
