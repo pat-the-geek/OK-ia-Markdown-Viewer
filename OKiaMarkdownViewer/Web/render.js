@@ -1925,14 +1925,26 @@
   // compilation du JavaScript, le rendu y passait plus d'une minute. Les définitions sont retirées
   // (par découpage de lignes, sans expression régulière), chaque image citée (« ![…][img3] ») reçoit
   // une adresse provisoire, et l'image est posée dans le HTML une fois le texte rendu.
-  var ADRESSE_PROVISOIRE = 'okia-image-embarquee:';
+  //
+  // 13/12/2026 — Aussi celles que l'app a déjà remplacées par leur clé (« [x]: okia-image-embarquee:g… »,
+  // `imagesDeCote`) : laissées à marked, un bloc de code resté ouvert plus haut (un `~~~` après une
+  // balise HTML) les avalait, et l'image s'affichait en « ![…][x] ». L'adresse provisoire des
+  // références a son propre nom, pour ne pas se confondre avec ces clés.
+  var ADRESSE_PROVISOIRE = 'okia-image-reference:';
+  var ADRESSE_RETENUE = 'okia-image-embarquee:';
+  function definitionImage(l) {
+    if (l.charAt(0) !== '[') return -1;
+    var d = l.indexOf(']: data:');
+    if (d < 0) d = l.indexOf(']: ' + ADRESSE_RETENUE);
+    return d > 0 && l.indexOf(']') === d ? d : -1;
+  }
   function imagesEmbarquees(texte) {
     var sans = { texte: texte, poser: function (html) { return html; } };
-    if (texte.indexOf(']: data:') === -1) return sans;
+    if (texte.indexOf(']: data:') === -1 && texte.indexOf(']: ' + ADRESSE_RETENUE) === -1) return sans;
     var gardees = [], donnees = {}, n = 0;
     texte.split('\n').forEach(function (l) {
-      var d = l.indexOf(']: data:');
-      if (d > 0 && l.charAt(0) === '[' && l.indexOf(']') === d) {
+      var d = definitionImage(l);
+      if (d > 0) {
         donnees[l.slice(1, d).toLowerCase()] = l.slice(d + 2).trim();
         n++;
       } else {
@@ -2049,7 +2061,7 @@
   // de la frappe dans l'éditeur. Une clé inconnue reste telle quelle (l'image, cassée, se retire).
   function imagesRetenues(html) {
     var retenues = window.__okiaImages;
-    if (!retenues || html.indexOf(ADRESSE_PROVISOIRE + 'g') === -1) return html;
+    if (!retenues || html.indexOf(ADRESSE_RETENUE + 'g') === -1) return html;
     return html.replace(/okia-image-embarquee:(g[0-9a-f]{16})/g, function (tout, cle) {
       return retenues[cle] || tout;
     });

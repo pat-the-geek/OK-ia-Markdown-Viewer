@@ -498,6 +498,17 @@ final class VaultStore: ObservableObject {
         // pas un instant ne vide plus l'accueil.
         guard l.lu else { return }
         if l.rapports != reports {
+            // Les documents changés depuis la lecture d'avant : leur vignette se refait (1.7).
+            let avant = Dictionary(reports.map { ($0.id, $0.modified) }, uniquingKeysWith: { a, _ in a })
+            let changes = l.rapports.filter { r in
+                r.downloaded && avant[r.id].map { abs($0.timeIntervalSince(r.modified)) >= 1 } == true
+            }
+            if !changes.isEmpty {
+                Task { [weak self] in
+                    guard let r = await self?.racinePourVignettes() else { return }
+                    ApercusDocuments.partage.renouvelerChanges(changes.map { $0.url(dans: r) }, racine: r)
+                }
+            }
             reports = l.rapports
             // Le coffre expliqué aux assistants (1.6), s'il est demandé.
             CoffreExplique.mettreAJour(self)

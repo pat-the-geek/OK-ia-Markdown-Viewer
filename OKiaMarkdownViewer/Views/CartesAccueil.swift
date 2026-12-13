@@ -106,6 +106,15 @@ final class ApercusDocuments {
         }
     }
 
+    /// 1.7 — Des documents du coffre changés depuis la dernière lecture de sa liste : écrits par un
+    /// assistant (MCP), un autre appareil, un autre éditeur. Ceux dont une carte a déjà un aperçu le
+    /// refont ; les autres le calculeront quand leur carte paraîtra (Patrick, 13/12/2026 : « il faut
+    /// rafraîchir plus rapidement les vignettes sur le Mac » — la mémoire gardait l'ancienne vignette
+    /// jusqu'au lancement suivant).
+    func renouvelerChanges(_ urls: [URL], racine: URL?) {
+        for u in urls where memoire[u.path] != nil { renouveler(u, racine: racine) }
+    }
+
     /// 1.7, appareil relié : des aperçus reçus du Mac. Une carte déjà dessinée gardait l'ancien —
     /// ou le titre seul, quand le Mac n'avait pas encore fait le sien — jusqu'au lancement suivant
     /// (Patrick, 10/12/2026 : « L'illustration n'apparaît pas dans la vignette »). Ceux qu'une carte

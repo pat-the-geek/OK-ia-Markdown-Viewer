@@ -551,3 +551,17 @@ describe('La coloration du code (301, 304)', () => {
     assert.ok(k.includes('c:&lt;!-- note --&gt;'), k.join(' | '));
   });
 });
+
+describe('Les images rangées en fin de fichier (13/12/2026)', () => {
+  // Un bloc de code resté ouvert (un `~~~` collé à une balise HTML) avalait la définition, une fois
+  // l'image remplacée par sa clé dans l'app : l'illustration s'affichait en « ![…][x] ».
+  const doc = (adresse) => '---\ntitre: Prompt\n---\n![Illustration][illustration-1]\n\n<exemple>\n~~~markdown\n# Exemple\n\ntexte\n~~~\n</exemple>\n\nFin.\n\n[illustration-1]: ' + adresse + '\n';
+  test('une définition en data: devient une image', () => {
+    assert.match(html(doc('data:image/png;base64,iVBORw0KGgo=')), /<img[^>]+src="data:image\/png;base64,iVBORw0KGgo="/);
+  });
+  test('une définition déjà remplacée par sa clé aussi', () => {
+    const h = html(doc('okia-image-embarquee:g0011223344556677'));
+    assert.match(h, /<img[^>]+src="okia-image-embarquee:g0011223344556677"/);
+    assert.doesNotMatch(h, /!\[Illustration\]/);
+  });
+});
