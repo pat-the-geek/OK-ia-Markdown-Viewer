@@ -9,6 +9,9 @@ import Foundation
 /// - `mdviewer_insert_link` l'insère dans un document du coffre ; la vignette et l'icône du site
 ///   sont rangées à côté du document, comme depuis l'éditeur : la carte reste entière hors ligne.
 ///
+/// - `mdviewer_remove_link` retire une carte (ou défait un lien simple, son texte gardé) ; la
+///   vignette et l'icône vont à la Corbeille si plus aucun document ne s'en sert.
+///
 /// Les liens d'un document se lisent avec mdviewer_get_links (`web_links`).
 extension OutilsMCPCoffre {
 
@@ -33,7 +36,18 @@ extension OutilsMCPCoffre {
                                "etag": .texte("Facultatif : l'`etag` rendu par mdviewer_get_document."),
                                "reason": .texte(raisonDescription)],
                   requis: ["path", "url"], ecrit: true, idempotent: false),
+        // Patrick, 13/12/2026 : « Est-ce qu'il manque une fonction pour supprimer un lien ? »
+        MCP.Outil("mdviewer_remove_link", "Retirer un lien internet",
+                  "Retire un lien internet d'un document du coffre par son adresse (celle que mdviewer_get_links rend dans `web_links`), si md Viewer l'autorise (can_edit_documents) : une carte de lien part entière (vignette, titre, site, lecteur audio, résumé) ; un lien simple dans une phrase perd son lien, son texte reste. Le reste du document ne bouge pas. La vignette et l'icône de la carte, rangées à côté du document, vont à la Corbeille du Mac si aucun document du coffre ne s'en sert plus (`trashed_images` ; `kept_images` : encore citées ; `keep_images: true` pour tout garder). Signé dans les révisions ; mdviewer_editor_undo remet le texte (une image mise à la Corbeille s'y reprend). Rend le nouvel `etag`.",
+                  proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
+                               "url": .texte("L'adresse du lien, telle que mdviewer_get_links la rend."),
+                               "keep_images": .booleen("Garder la vignette et l'icône dans le dossier du document (faux par défaut)."),
+                               "etag": .texte("Facultatif : l'`etag` rendu par mdviewer_get_document."),
+                               "reason": .texte(raisonDescription)],
+                  requis: ["path", "url"], ecrit: true, idempotent: false),
     ]
+
+    static let nomsLiens: Set<String> = ["mdviewer_insert_link", "mdviewer_remove_link"]
 
     // MARK: - Lire une adresse
 
@@ -164,6 +178,173 @@ extension OutilsMCPCoffre {
         return await inserer(vault, a, bloc: bloc, sorte: "link", plus: plus)
     }
 
+    // MARK: - Retirer
+
+    /// Le texte sans le lien : chaque carte vers l'adresse retirée (avec une ligne vide voisine),
+    /// chaque lien simple remplacé par son texte ; les images locales des cartes retirées. nil si
+    /// le texte n'a aucun lien vers cette adresse. `adresses` : les formes de l'adresse (telle
+    /// quelle, encodée comme l'écrit la carte).
+    nonisolated static func retirerLien(_ texte: String, adresses: Set<String>)
+        -> (texte: String, cartes: Int, liensSimples: Int, images: [String])? {
+        let lignes = texte.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
+        let lien = try! NSRegularExpression(pattern: #"(?<!!)\[((?:\\.|[^\]\\\n])*)\]\((https?://[^)\s]+)\)"#)
+        let image = try! NSRegularExpression(pattern: #"!\[[^\]\n]*\]\(([^)\s]+)\)"#)
+        func vide(_ i: Int) -> Bool { i >= 0 && i < lignes.count && lignes[i].trimmingCharacters(in: .whitespaces).isEmpty }
+        var retirer = Set<Int>(), images: [String] = [], cartes = 0
+        var i = 0
+        while i < lignes.count {
+            guard lignes[i].hasPrefix(">") else { i += 1; continue }
+            var j = i
+            while j < lignes.count && lignes[j].hasPrefix(">") { j += 1 }
+            // Une citation [i, j) : une carte si sa ligne de titre « > **[…](adresse)** » pointe là.
+            let estCarte = lignes[i..<j].contains { l in
+                guard l.hasPrefix("> **["), let m = lien.firstMatch(in: l, range: NSRange(l.startIndex..., in: l)),
+                      let a = Range(m.range(at: 2), in: l) else { return false }
+                return adresses.contains(String(l[a]))
+            }
+            if estCarte {
+                cartes += 1
+                for k in i..<j {
+                    retirer.insert(k)
+                    let l = lignes[k]
+                    for m in image.matches(in: l, range: NSRange(l.startIndex..., in: l)) {
+                        if let a = Range(m.range(at: 1), in: l), !l[a].contains("://"), !l[a].hasPrefix("data:") {
+                            images.append(String(l[a]))
+                        }
+                    }
+                }
+                if vide(j) { retirer.insert(j) } else if vide(i - 1) { retirer.insert(i - 1) }
+            }
+            i = j
+        }
+        var simples = 0
+        var sortie: [String] = []
+        for k in lignes.indices where !retirer.contains(k) {
+            var l = lignes[k]
+            let ms = lien.matches(in: l, range: NSRange(l.startIndex..., in: l)).reversed()
+            for m in ms {
+                guard let a = Range(m.range(at: 2), in: l), adresses.contains(String(l[a])),
+                      let t = Range(m.range(at: 1), in: l), !l[t].hasPrefix("!["), let tout = Range(m.range, in: l) else { continue }
+                let texteDuLien = String(l[t]).replacingOccurrences(of: #"\\(.)"#, with: "$1", options: .regularExpression)
+                l.replaceSubrange(tout, with: texteDuLien)
+                simples += 1
+            }
+            sortie.append(l)
+        }
+        guard cartes + simples > 0 else { return nil }
+        // Pas trois lignes vides de suite là où la carte était.
+        let t = sortie.joined(separator: "\n").replacingOccurrences(of: #"\n{3,}"#, with: "\n\n", options: .regularExpression)
+        return (t, cartes, simples, images)
+    }
+
+    static func retirerLienDuDocument(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
+        guard modificationAutorisee else { return (MCP.erreurOutil(lectureSeule ? refusLectureSeule : refusModification), nil) }
+        let demande = (a["url"]?.texteOuNil ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        guard demande.hasPrefix("http://") || demande.hasPrefix("https://") else {
+            return (MCP.erreurOutil("`url` : l'adresse du lien, telle que mdviewer_get_links la rend dans `web_links`."), nil)
+        }
+        let adresses: Set<String> = [demande, LienWeb.adresse(demande),
+                                     demande.removingPercentEncoding.map { LienWeb.adresse($0) } ?? demande]
+        let brut = a["path"]?.texteOuNil ?? ""
+        guard let r = resoudre(vault, brut), r.downloaded, let racine = await vault.racineHorsFil() else {
+            return (introuvable(vault, brut), nil)
+        }
+        let c = chemin(r)
+        let etag = a["etag"]?.texteOuNil.flatMap { $0.isEmpty ? nil : $0 }
+        let revision = RevisionsDocument.Nouvelle(qui: .assistant, nom: AuteurEcriture.nom, geste: .retouche,
+                                                  raison: a["reason"]?.texteOuNil, passages: true)
+        let bilan = Bilan()
+        let r2 = await ecrireDocument(racine: racine, chemin: c, etag: etag, revision: revision) { actuel in
+            let corps = separerEntete(actuel).corps
+            let entete = String(actuel.prefix(actuel.count - corps.count))
+            guard let x = retirerLien(corps, adresses: adresses) else {
+                let liens = liensWeb(corps).compactMap { $0["url"] as? String }
+                return .failure(Refus(message: liens.isEmpty
+                    ? "\(c) n'a aucun lien internet : rien n'a été écrit."
+                    : "Aucun lien vers \(demande) dans \(c) : rien n'a été écrit. Ses liens : \(liens.prefix(40).joined(separator: ", "))."))
+            }
+            bilan.poser(x.cartes, x.liensSimples, x.images)
+            return .success(entete + x.texte)
+        }
+        switch r2 {
+        case .failure(let e): return (MCP.erreurOutil(e.message), nil)
+        case .success(var res):
+            let (cartes, simples, images) = bilan.lire()
+            var corbeille: [String] = [], gardees: [String] = [], sansCorbeille: [String] = []
+            if !images.isEmpty {
+                if a["keep_images"]?.booleenOuNil == true {
+                    gardees = images
+                } else {
+                    let autres = vault.reports.filter { !ProtectionAssistants.exclu($0) }.map { chemin($0) }
+                    (corbeille, gardees, sansCorbeille) = await Task.detached(priority: .userInitiated) {
+                        jeterImages(images, document: c, racine: racine, documents: autres)
+                    }.value
+                }
+            }
+            relireLeCoffre(vault)
+            res["uri"] = uri(c)
+            res["removed_cards"] = cartes
+            res["unlinked"] = simples
+            if !corbeille.isEmpty { res["trashed_images"] = corbeille }
+            if !gardees.isEmpty { res["kept_images"] = gardees }
+            if !sansCorbeille.isEmpty {
+                res["untrashed_images"] = sansCorbeille
+                res["images_note"] = "Sans Corbeille sur cet appareil (seul le Mac en a une) : ces images, plus citées, restent dans le dossier du document."
+            }
+            res["note"] = "Retiré ; le reste du document n'a pas changé. mdviewer_editor_undo remet le texte"
+                + (corbeille.isEmpty ? "." : " ; les images mises à la Corbeille s'y reprennent.")
+            return (MCP.contenu(res), c)
+        }
+    }
+
+    /// Ce que l'écriture a retiré, rendu par la fermeture d'écriture.
+    private final class Bilan: @unchecked Sendable {
+        private var valeur: (Int, Int, [String]) = (0, 0, [])
+        private let verrou = NSLock()
+        func poser(_ a: Int, _ b: Int, _ c: [String]) { verrou.lock(); valeur = (a, b, c); verrou.unlock() }
+        func lire() -> (Int, Int, [String]) { verrou.lock(); defer { verrou.unlock() }; return valeur }
+    }
+
+    /// Met à la Corbeille les images d'une carte retirée qu'aucun document du coffre ne cite plus
+    /// (le document même compris : deux cartes d'un site partagent son icône). Rend (jetées, gardées
+    /// parce que citées ailleurs, gardées faute de Corbeille).
+    nonisolated static func jeterImages(_ images: [String], document c: String, racine: URL,
+                                        documents: [String]) -> ([String], [String], [String]) {
+        let acces = racine.startAccessingSecurityScopedResource()
+        defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+        let dossier = racine.appendingPathComponent(c).deletingLastPathComponent()
+        let base = racine.standardizedFileURL.path + "/"
+        var textes: [String]?
+        var jetees: [String] = [], gardees: [String] = [], sansCorbeille: [String] = []
+        for i in Array(Set(images)).sorted() {
+            let fichier = dossier.appendingPathComponent(i.removingPercentEncoding ?? i).standardizedFileURL
+            let nom = fichier.lastPathComponent
+            guard fichier.path.hasPrefix(base), FileManager.default.fileExists(atPath: fichier.path),
+                  ["jpg", "jpeg", "png", "webp", "gif"].contains(fichier.pathExtension.lowercased()) else { continue }
+            if textes == nil {
+                // Le texte visible seulement : les révisions cachées gardent le passage retiré, et
+                // avec lui le nom des images.
+                textes = documents.compactMap { d -> String? in
+                    guard let t = try? String(contentsOf: racine.appendingPathComponent(d), encoding: .utf8) else { return nil }
+                    let fins = ["<!-- md-viewer-revisions", "<!-- md-viewer-annotations"].compactMap { t.range(of: $0)?.lowerBound }
+                    return fins.min().map { String(t[..<$0]) } ?? t
+                }
+            }
+            let formes = [nom, nom.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? nom, LienWebNom.encoder(nom)]
+            if textes!.contains(where: { t in formes.contains { t.contains($0) } }) {
+                gardees.append(i)
+                continue
+            }
+            // La Corbeille du Mac, jamais un effacement ; sans elle (iPhone, iPad), l'image reste.
+            if (try? SuppressionDocument.mettreALaCorbeille(fichier)) != nil {
+                jetees.append(i)
+            } else {
+                sansCorbeille.append(i)
+            }
+        }
+        return (jetees, gardees, sansCorbeille)
+    }
+
     // MARK: - Les liens web d'un document (mdviewer_get_links)
 
     /// Les liens web d'un texte, dans l'ordre, sans doublon : l'adresse, le texte du lien, et
@@ -191,5 +372,12 @@ extension OutilsMCPCoffre {
             liens.append(l)
         }
         return liens
+    }
+}
+
+/// Un nom de fichier encodé comme l'écrit une carte (espaces et parenthèses).
+enum LienWebNom {
+    nonisolated static func encoder(_ s: String) -> String {
+        s.replacingOccurrences(of: " ", with: "%20").replacingOccurrences(of: "(", with: "%28").replacingOccurrences(of: ")", with: "%29")
     }
 }

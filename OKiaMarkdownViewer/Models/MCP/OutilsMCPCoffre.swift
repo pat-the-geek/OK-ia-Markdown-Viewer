@@ -58,7 +58,10 @@ enum OutilsMCPCoffre {
         mdviewer_slide_insert, _update, _move, _delete et _hide l'écrivent diapositive par diapositive \
         (notes de l'orateur comprises), mdviewer_present le lance depuis une diapositive. Une image : \
         mdviewer_insert_image (SVG ou PNG/JPEG, avec un texte de remplacement) ; la corriger : \
-        mdviewer_replace_image (même place, même légende), la retirer : mdviewer_remove_image. Un diagramme tiré d'un \
+        mdviewer_replace_image (même place, même légende), la retirer : mdviewer_remove_image. Un lien \
+        internet (article, vidéo, album de musique, publication) : mdviewer_insert_link en pose la \
+        carte, mdviewer_read_link la rend sans écrire, mdviewer_remove_link la retire ; les liens web \
+        d'un document sont dans mdviewer_get_links. Un diagramme tiré d'un \
         fichier de données du coffre (CSV, Excel, JSON) : mdviewer_insert_chart — md Viewer calcule, \
         l'assistant ne fournit jamais les chiffres. Si l'utilisateur veut voir chaque modification \
         avant qu'elle s'écrive (`shows_changes_before_applying` dans mdviewer_editor_state), une \
@@ -298,6 +301,7 @@ enum OutilsMCPCoffre {
         case "mdviewer_insert_mermaid": return await insererMermaid(vault, a)
         case "mdviewer_read_link": return (await lireLien(a), nil)
         case "mdviewer_insert_link": return await insererLien(vault, a)
+        case "mdviewer_remove_link": return await retirerLienDuDocument(vault, a)
         case "mdviewer_editor_state": return (etatEditeur(), nil)
         case "mdviewer_open_document": return await ouvrirDansEditeur(vault, a)
         case "mdviewer_editor_read": return (lireEditeur(a), nil)
@@ -387,7 +391,7 @@ enum OutilsMCPCoffre {
     /// Les outils des assistants qui écrivent dans le coffre (le journal des opérations les garde).
     static let ecrivent: Set<String> = Set(["mdviewer_create_document", "mdviewer_update_document", "mdviewer_delete_document",
                                         "mdviewer_insert_markdown", "mdviewer_insert_mermaid"]).union(nomsEditionFine).union(nomsDiapositives).union(["mdviewer_move_document", "mdviewer_insert_image", "mdviewer_replace_image",
-                                        "mdviewer_remove_image", "mdviewer_insert_chart"]).union(nomsNotes)
+                                        "mdviewer_remove_image", "mdviewer_insert_chart"]).union(nomsNotes).union(nomsLiens)
     /// Sur un Mac client (l'Atelier seul), la lecture seule est celle du Mac qui garde le coffre.
     static var lectureSeule: Bool {
         ModeCoffre.courant == .client ? UserDefaults.standard.bool(forKey: ClientMac.cleMacLectureSeule)

@@ -384,7 +384,7 @@ def inserer(C):
     verifier(C.fichier(p) == avant, "un Mermaid faux a écrit quelque chose")
 
 
-@essai("liens", "Liens internet : lire un album, l'insérer en carte (vignette rangée), le retrouver dans les liens",
+@essai("liens", "Liens internet : lire un album, l'insérer en carte (vignette rangée), le retrouver dans les liens, le retirer",
        plan=["Lien internet par MCP"])
 def liens(C):
     c = C.client()
@@ -414,7 +414,29 @@ def liens(C):
     web = c.ok("mdviewer_get_links", {"path": p}).get("web_links", [])
     cartes = [l for l in web if l.get("card")]
     verifier(len(web) == 2 and len(cartes) == 1 and cartes[0]["url"] == album, f"web_links : {web}")
-    C.notes.append(f"{lu.get('title')} · {lu.get('site')}")
+    # Retirer : la carte part entière ; un lien simple garde son texte. Un autre document du même
+    # dossier montre la vignette : elle reste ; l'icône, plus citée, part.
+    fichier_vignette = C.coffre / Path(p).parent / vignette.group(1).replace("%20", " ")
+    autre = c.ok("mdviewer_create_document", {"title": "Essai liens bis",
+                                              "content": f"# Bis\n\n![Pochette]({vignette.group(1)})\n"})["path"]
+    verifier(Path(autre).parent == Path(p).parent, f"pas le même dossier : {autre}")
+    r = c.ok("mdviewer_remove_link", {"path": p, "url": album, "reason": "essai : retirer l'album"})
+    t = C.corps(p)
+    verifier(r.get("removed_cards") == 1 and "deezer.com" not in t and "## Fin" in t and "À écouter." in t,
+             f"la carte n'est pas retirée proprement : {r}")
+    verifier(r.get("kept_images") == [vignette.group(1)], f"la vignette citée par l'autre document : {r}")
+    # Le serveur d'essai tourne au simulateur, sans Corbeille : la vignette, plus citée, y reste et
+    # la réponse le dit (au Mac, elle va à la Corbeille, comme un document supprimé).
+    verifier(any("favicon" in i for i in r.get("untrashed_images", [])) and r.get("images_note") and fichier_vignette.exists(),
+             f"l'icône, plus citée, sans Corbeille : {r}")
+    verifier("\n\n\n" not in t, "trois lignes vides là où était la carte")
+    r = c.ok("mdviewer_remove_link", {"path": p, "url": "https://essai-md-viewer.invalid/page"})
+    verifier(r.get("unlinked") == 1 and "Page d'essai" in C.corps(p) and "essai-md-viewer.invalid" not in C.corps(p),
+             f"le lien simple n'a pas gardé son texte : {r}")
+    avant = C.fichier(p)
+    c.refus("mdviewer_remove_link", {"path": p, "url": album})
+    verifier(C.fichier(p) == avant, "retirer un lien absent a écrit quelque chose")
+    C.notes.append(f"{lu.get('title')} · {lu.get('site')} ; carte retirée")
 
 
 @essai("concurrence", "Trois assistants à la fois : rien ne se perd, chacun signe ses révisions",
@@ -713,7 +735,7 @@ def outils(C):
     C.notes.append(f"{len(noms)} outils")
     verifier(len(noms) >= 39, f"{len(noms)} outils seulement")
     for o in ("mdviewer_insert_chart", "mdviewer_slide_insert", "mdviewer_editor_replace", "mdviewer_move_document",
-              "mdviewer_read_link", "mdviewer_insert_link"):
+              "mdviewer_read_link", "mdviewer_insert_link", "mdviewer_remove_link"):
         verifier(o in noms, f"{o} absent")
     verifier(info.get("can_create_documents") is True and info.get("can_edit_documents") is True, f"autorisations : {info}")
 
