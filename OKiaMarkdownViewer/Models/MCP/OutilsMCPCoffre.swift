@@ -41,7 +41,7 @@ enum OutilsMCPCoffre {
     static let presentation = """
         md Viewer — le coffre de documents Markdown de l'utilisateur, sur ce Mac. Lire est toujours permis. \
         Écrire seulement si l'utilisateur l'autorise dans md Viewer (voir mdviewer_vault_info) et le \
-        demande : mdviewer_create_document ajoute un document (`can_create_documents`) ; \
+        demande : mdviewer_create_document ajoute un document, ou un modèle avec `template: true` (`can_create_documents`) ; \
         mdviewer_update_document le modifie, mdviewer_move_document le renomme ou le déplace et \
         mdviewer_delete_document le met à la Corbeille \
         (`can_edit_documents`). Préférer old_text / new_text à un remplacement entier. Pour ajouter \
@@ -226,9 +226,10 @@ enum OutilsMCPCoffre {
                                "wait_seconds": .entier("Attendre la fin jusqu'à ce délai, de 0 à 60 secondes, avant de répondre.", defaut: 0)],
                   ecrit: true),
         MCP.Outil("mdviewer_create_document", "Ajouter un document au coffre",
-                  "Ajoute un NOUVEAU document Markdown au coffre, à la demande de l'utilisateur, si md Viewer l'autorise (can_create_documents dans mdviewer_vault_info). Il est rangé comme « Nouveau document » dans md Viewer : coffre md viewer/AAAA/MM/<title>.md. Un document existant n'est jamais modifié ni remplacé : un nom déjà pris devient « <title> 2.md ». Rend le `path` et l'`uri` du document créé. En-tête YAML conseillé : `titre` et `date` (AAAA-MM-JJ). Un SVG en clair : racine width=\"100%\" sans height.",
+                  "Ajoute un NOUVEAU document Markdown au coffre, à la demande de l'utilisateur, si md Viewer l'autorise (can_create_documents dans mdviewer_vault_info). Il est rangé comme « Nouveau document » dans md Viewer : coffre md viewer/AAAA/MM/<title>.md. Un document existant n'est jamais modifié ni remplacé : un nom déjà pris devient « <title> 2.md ». Rend le `path` et l'`uri` du document créé. En-tête YAML conseillé : `titre` et `date` (AAAA-MM-JJ). Un SVG en clair : racine width=\"100%\" sans height. Avec `template: true`, le document est un MODÈLE : il va dans coffre md viewer/<Modèles>/<title>.md (le nom du dossier suit la langue de l'app) et md Viewer le propose ensuite dans « Nouveau document », sous « Mes modèles » ; `{{title}}`, `{{date}}` et `{{time}}` y sont remplacés à la création de chaque document, et le `titre` et la `date` de l'en-tête prennent ceux du nouveau document.",
                   proprietes: ["title": .texte("Le titre, qui donne le nom du fichier (sans « .md »)."),
-                               "content": .texte("Le document entier, en Markdown (5 Mo au plus).")],
+                               "content": .texte("Le document entier, en Markdown (5 Mo au plus)."),
+                               "template": .booleen("Enregistrer comme modèle, dans le dossier « Modèles » du coffre (non par défaut).")],
                   requis: ["title", "content"], ecrit: true, idempotent: false),
         MCP.Outil("mdviewer_update_document", "Modifier un document du coffre",
                   "Modifie un document du coffre, à la demande de l'utilisateur, si md Viewer l'autorise (can_edit_documents dans mdviewer_vault_info). À préférer : `old_text` et `new_text` — un passage exact, présent une seule fois dans le document, remplacé par `new_text` (vide : le passage est retiré). Sinon `content`, le document ENTIER, en-tête YAML compris, avec l'`etag` rendu par mdviewer_get_document : refusé si le document a changé depuis, ou si des images intégrées disparaîtraient (mdviewer_get_document les montre en « [image nom : texte] » : ne jamais les réécrire ainsi). Le texte d'avant est gardé dans l'historique des versions de md Viewer ; les annotations de l'utilisateur restent ; la modification s'inscrit dans les révisions du document, avec `reason`. Rend le nouvel `etag`.",
@@ -419,9 +420,15 @@ enum OutilsMCPCoffre {
             return (MCP.erreurOutil("Le document dépasse 5 Mo : il n'a pas été ajouté."), nil)
         }
         let texte = contenu.hasSuffix("\n") ? contenu : contenu + "\n"
+        // 1.7 : un modèle, élaboré par l'assistant (Patrick, 13/12/2026 : « on pourra demander à une
+        // session Claude d'élaborer le modèle ») — rangé comme « Enregistrer comme modèle ».
+        let modele = a["template"]?.booleenOuNil == true || a["template"]?.texteOuNil == "true"
+        let dossierModeles = tr("Modèles")
         let r = await Task.detached(priority: .userInitiated) { () -> Result<String, Error> in
             Result {
-                let u = try EditionDocument.creerDansCoffre(titre: titre, texte: texte)
+                let u = modele
+                    ? try EditionDocument.enregistrerCommeModele(texte: texte, nom: titre, dossierModeles: dossierModeles)
+                    : try EditionDocument.creerDansCoffre(titre: titre, texte: texte)
                 guard let racine = RangementDocuments.racineCoffre() else { throw RangementDocuments.ErreurCoffre.aucun }
                 let base = racine.standardizedFileURL.resolvingSymlinksInPath().path
                 let chemin = u.standardizedFileURL.resolvingSymlinksInPath().path
@@ -437,6 +444,7 @@ enum OutilsMCPCoffre {
             relireLeCoffre(vault)
             return (MCP.contenu([
                 "created": true,
+                "template": modele,
                 "path": chemin,
                 "title": titre,
                 "uri": uri(chemin),

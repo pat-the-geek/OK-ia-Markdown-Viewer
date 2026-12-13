@@ -241,6 +241,25 @@ def doublon(C):
     verifier("Premier." in C.corps(a["path"]), "le premier a changé")
 
 
+@essai("modele", "Un modèle élaboré par l'assistant : rangé dans « Modèles », ses variables intactes, un doublon numéroté",
+       plan=["Modèle par MCP"])
+def modele(C):
+    c = C.client()
+    texte = "---\ntitre: {{title}}\ndate: {{date}}\n---\n\n# {{title}}\n\n## Points\n\n- \n"
+    a = c.ok("mdviewer_create_document", {"title": "Compte rendu client", "content": texte, "template": True})
+    verifier(a.get("template") is True, f"réponse sans « template » : {a}")
+    # Le chemin vient du disque : « è » peut y être décomposé (NFD).
+    dossier = unicodedata.normalize("NFC", a["path"]).rsplit("/", 1)[0]
+    verifier(dossier.split("/")[-1] in ("Modèles", "Templates"), f"pas dans le dossier des modèles : {a['path']}")
+    verifier(a["path"].startswith("coffre md viewer/"), f"hors du dossier de md Viewer : {a['path']}")
+    verifier("{{title}}" in C.corps(a["path"]), "les variables du modèle ont été remplacées à l'enregistrement")
+    b = c.ok("mdviewer_create_document", {"title": "Compte rendu client", "content": texte, "template": True})
+    verifier(b["path"].endswith("Compte rendu client 2.md"), f"nom du second modèle : {b['path']}")
+    # Sans `template`, rien ne change : le mois en cours.
+    d = c.ok("mdviewer_create_document", {"title": "Pas un modèle", "content": "# Pas un modèle\n"})
+    verifier("Modèles" not in unicodedata.normalize("NFC", d["path"]) and "Templates" not in d["path"], f"un document ordinaire rangé en modèle : {d['path']}")
+
+
 @essai("modifier", "Modifier un passage : seul ce passage change, la révision est signée, le journal reste caché",
        plan=["Modifier", "Révisions signées", "Journal invisible"])
 def modifier(C):

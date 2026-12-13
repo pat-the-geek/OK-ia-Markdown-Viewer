@@ -31,6 +31,7 @@ ANCIEN = "### Dernier passage des tests automatiques"  # l'ancienne place, retir
 LIGNES = {
     "| **Créer** : « Mets le plan de test 1.7": (["doublon"], True),
     "| Créer deux fois le même titre": (["doublon"], False),
+    "| **Modèle par MCP**": (["modele"], True),
     "| **Modifier** : « Dans le plan de test": (["modifier"], False),
     "| Un document annoté (stabilo) modifié par l'assistant": (["annotations"], False),
     "| Masquage des données actif": (["masquage"], False),
