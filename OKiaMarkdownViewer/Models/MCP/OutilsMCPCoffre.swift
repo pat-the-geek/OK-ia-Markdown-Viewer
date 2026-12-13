@@ -98,7 +98,7 @@ enum OutilsMCPCoffre {
     /// Le Coffre (chercher, lire, analyser, créer, déplacer…) reste sur ce Mac-là.
     static let nomsAtelier: Set<String> = ["mdviewer_editor_state", "mdviewer_open_document", "mdviewer_editor_read",
                                            "mdviewer_editor_replace", "mdviewer_editor_insert", "mdviewer_editor_delete",
-                                           "mdviewer_editor_undo"]
+                                           "mdviewer_editor_undo", "mdviewer_read_link"]
     static var atelierSeul: Bool { ModeCoffre.courant == .client }
     /// Les outils offerts aux assistants : tous, ou l'Atelier seul sur un Mac client.
     static var catalogueActif: [MCP.Outil] { atelierSeul ? catalogue.filter { nomsAtelier.contains($0.nom) } : catalogue }
@@ -156,7 +156,7 @@ enum OutilsMCPCoffre {
                   proprietes: ["since": .texte("Ne garder que les documents arrivés depuis cette date, AAAA-MM-JJ."),
                                "limit": .entier("Nombre de documents au plus par nom.", defaut: 10)]),
         MCP.Outil("mdviewer_get_links", "Liens d'un document",
-                  "Les liens d'un document du coffre : les documents qu'il cite (liens mdviewer://coffre/… et [[Titre]]), ceux qui le citent (rétroliens), et ses liens qui ne mènent à aucun document. Pour lier un document dans un texte, écrire son `uri` (mdviewer://coffre/…) en lien Markdown.",
+                  "Les liens d'un document du coffre : les documents qu'il cite (liens mdviewer://coffre/… et [[Titre]]), ceux qui le citent (rétroliens), ses liens qui ne mènent à aucun document, et ses liens internet (`web_links` : l'adresse, le texte, `card` quand c'est une carte de lien). Pour lier un document dans un texte, écrire son `uri` (mdviewer://coffre/…) en lien Markdown ; pour une carte de lien internet, mdviewer_insert_link.",
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre.")],
                   requis: ["path"]),
         MCP.Outil("mdviewer_get_outline", "Plan d'un document",
@@ -250,7 +250,7 @@ enum OutilsMCPCoffre {
                   proprietes: ["name": .texte("Le nom de l'entité."),
                                "qid": .texte("Ou son identifiant Wikidata (Q…).")]),
 
-    ] + outilsInsertion + outilsEditeur + outilsEditionFine + outilsDiapositives + outilsFichiers + outilsImages + outilsGraphiques + outilsNotes
+    ] + outilsInsertion + outilsLiens + outilsEditeur + outilsEditionFine + outilsDiapositives + outilsFichiers + outilsImages + outilsGraphiques + outilsNotes
 
     /// Exécute un outil ; rend le résultat MCP et le document lu (pour le journal).
     static func executer(_ nom: String, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
@@ -296,6 +296,8 @@ enum OutilsMCPCoffre {
         case "mdviewer_delete_document": return await supprimerDocument(vault, a)
         case "mdviewer_insert_markdown": return await insererMarkdown(vault, a)
         case "mdviewer_insert_mermaid": return await insererMermaid(vault, a)
+        case "mdviewer_read_link": return (await lireLien(a), nil)
+        case "mdviewer_insert_link": return await insererLien(vault, a)
         case "mdviewer_editor_state": return (etatEditeur(), nil)
         case "mdviewer_open_document": return await ouvrirDansEditeur(vault, a)
         case "mdviewer_editor_read": return (lireEditeur(a), nil)
@@ -1220,8 +1222,10 @@ enum OutilsMCPCoffre {
         let casses = l.introuvables(r, vault: vault)
         // Toujours là, même vide : un client qui attend la liste la trouve (recette MCP du 2/12/2026).
         res["unresolved"] = casses
-        if sortants.isEmpty && entrants.isEmpty && casses.isEmpty {
-            res["note"] = "Ce document ne cite aucun document du coffre, et aucun ne le cite."
+        let web = racine.flatMap { lireTout($0, chemin(r)) }.map { liensWeb(separerEntete($0).corps) } ?? []
+        res["web_links"] = web
+        if sortants.isEmpty && entrants.isEmpty && casses.isEmpty && web.isEmpty {
+            res["note"] = "Ce document ne cite aucun document du coffre ni aucune page web, et aucun ne le cite."
         }
         return MCP.contenu(res)
     }

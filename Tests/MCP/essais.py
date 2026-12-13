@@ -384,6 +384,39 @@ def inserer(C):
     verifier(C.fichier(p) == avant, "un Mermaid faux a écrit quelque chose")
 
 
+@essai("liens", "Liens internet : lire un album, l'insérer en carte (vignette rangée), le retrouver dans les liens",
+       plan=["Lien internet par MCP"])
+def liens(C):
+    c = C.client()
+    album = "https://www.deezer.com/fr/album/302127"   # Daft Punk, Discovery (API publique de Deezer)
+    lu = c.ok("mdviewer_read_link", {"url": album})
+    verifier(lu.get("kind") == "music" and lu.get("service") == "Deezer", f"album mal reconnu : {lu}")
+    verifier(lu.get("year") == 2001 and (lu.get("tracks") or 0) > 10 and lu.get("plays_in_md_viewer") is True,
+             f"année, titres ou lecteur : {lu}")
+    verifier(lu.get("markdown", "").startswith("> [![") and "> **[" in lu["markdown"], "la carte lue n'est pas une carte")
+    texte = "# Liens\n\n## Musique\n\nÀ écouter.\n\n## Fin\n\nLa fin.\n"
+    p = c.ok("mdviewer_create_document", {"title": "Essai liens", "content": texte})["path"]
+    r = c.ok("mdviewer_insert_link", {"path": p, "url": album, "after_section": "Musique"})
+    verifier(r.get("kind") == "music" and r.get("inserted") == "link", f"insertion : {r}")
+    t = C.corps(p)
+    verifier(t.index("> **[Discovery](https://www.deezer.com/fr/album/302127)**") < t.index("## Fin"),
+             "la carte n'est pas à la fin de la section Musique")
+    vignette = re.search(r"> \[!\[[^\]]*\]\((images/[^)]+)\)\]", t)
+    verifier(vignette, "la vignette n'est pas rangée à côté du document")
+    verifier((C.coffre / Path(p).parent / vignette.group(1).replace("%20", " ")).exists(), "le fichier de la vignette manque")
+    # Une adresse illisible : refusée sans titre, insérée avec.
+    avant = C.fichier(p)
+    c.refus("mdviewer_insert_link", {"path": p, "url": "https://essai-md-viewer.invalid/page"})
+    verifier(C.fichier(p) == avant, "une adresse illisible a écrit quelque chose")
+    r = c.ok("mdviewer_insert_link", {"path": p, "url": "https://essai-md-viewer.invalid/page", "title": "Page d'essai", "plain": True})
+    verifier("[Page d'essai](https://essai-md-viewer.invalid/page)" in C.corps(p) and r.get("kind") == "plain", f"lien simple : {r}")
+    c.refus("mdviewer_insert_link", {"path": p, "url": "javascript:alert(1)", "title": "x"})
+    web = c.ok("mdviewer_get_links", {"path": p}).get("web_links", [])
+    cartes = [l for l in web if l.get("card")]
+    verifier(len(web) == 2 and len(cartes) == 1 and cartes[0]["url"] == album, f"web_links : {web}")
+    C.notes.append(f"{lu.get('title')} · {lu.get('site')}")
+
+
 @essai("concurrence", "Trois assistants à la fois : rien ne se perd, chacun signe ses révisions",
        plan=["Plusieurs assistants"])
 def concurrence(C):
@@ -679,7 +712,8 @@ def outils(C):
     info = c.ok("mdviewer_vault_info")
     C.notes.append(f"{len(noms)} outils")
     verifier(len(noms) >= 39, f"{len(noms)} outils seulement")
-    for o in ("mdviewer_insert_chart", "mdviewer_slide_insert", "mdviewer_editor_replace", "mdviewer_move_document"):
+    for o in ("mdviewer_insert_chart", "mdviewer_slide_insert", "mdviewer_editor_replace", "mdviewer_move_document",
+              "mdviewer_read_link", "mdviewer_insert_link"):
         verifier(o in noms, f"{o} absent")
     verifier(info.get("can_create_documents") is True and info.get("can_edit_documents") is True, f"autorisations : {info}")
 
@@ -743,7 +777,7 @@ def editeur(C):
 # le MacBook ; « si un mac est client, il ne peut avoir que le mcp atelier »).
 
 ATELIER = {"mdviewer_editor_state", "mdviewer_open_document", "mdviewer_editor_read", "mdviewer_editor_replace",
-           "mdviewer_editor_insert", "mdviewer_editor_delete", "mdviewer_editor_undo"}
+           "mdviewer_editor_insert", "mdviewer_editor_delete", "mdviewer_editor_undo", "mdviewer_read_link"}
 
 
 def lancer_client(C, jeton):

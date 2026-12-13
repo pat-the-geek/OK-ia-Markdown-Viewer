@@ -94,7 +94,8 @@ extension OutilsMCPCoffre {
     }
 
     /// Le chemin commun : autorisation, document, emplacement, écriture.
-    private static func inserer(_ vault: VaultStore, _ a: [String: MCP.Valeur], bloc: String, sorte: String) async -> (Data, String?) {
+    static func inserer(_ vault: VaultStore, _ a: [String: MCP.Valeur], bloc: String, sorte: String,
+                        plus: [String: Any] = [:]) async -> (Data, String?) {
         guard modificationAutorisee else { return (MCP.erreurOutil(lectureSeule ? refusLectureSeule : refusModification), nil) }
         let brut = a["path"]?.texteOuNil ?? ""
         guard let r = resoudre(vault, brut), r.downloaded, let racine = await vault.racineHorsFil() else {
@@ -131,6 +132,7 @@ extension OutilsMCPCoffre {
             res["uri"] = uri(c)
             res["inserted"] = sorte
             res["note"] = "Inséré. Le texte d'avant est dans l'historique des versions de md Viewer ; le reste du document n'a pas changé."
+            for (k, v) in plus { res[k] = v }
             return (MCP.contenu(res), c)
         }
     }

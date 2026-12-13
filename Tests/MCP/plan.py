@@ -83,6 +83,7 @@ LIGNES = {
     "| Interrupteurs coupés (par défaut)": (["sans-autorisation"], True),
     "| **287** : la carte laissée plus d'une minute": (["proposer-tard"], True),
     "| **Appareil relié** (le 282 des deux côtés)": (["appareil-relie"], True),
+    "| **Lien internet par MCP**": (["liens"], True),
 }
 
 

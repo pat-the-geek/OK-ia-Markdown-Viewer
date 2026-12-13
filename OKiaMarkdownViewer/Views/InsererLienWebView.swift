@@ -66,6 +66,45 @@ enum LienWeb {
         return r
     }
 
+    /// Ce que md Viewer sait d'une adresse : une vidéo, un épisode, une musique ou une publication
+    /// par son service (YouTube cache sa page derrière son bandeau des cookies ; un fichier audio
+    /// n'a pas de page), sinon la page lue comme un navigateur. La feuille et l'outil MCP
+    /// (`mdviewer_insert_link`, `mdviewer_read_link`) passent par ici : la même carte.
+    static func lire(_ u: URL) async throws -> (page: PageWeb, media: MediaLien?) {
+        if MediaLien.reconnu(u), let m = await MediaLien.lire(u) {
+            return (PageWeb(url: u.absoluteString, titre: m.titre, media: m.mention,
+                            image: m.image?.absoluteString, logo: m.icone?.absoluteString, description: m.description), m)
+        }
+        let p = try await LecteurPageWeb.lire(u.absoluteString)
+        return (p, MediaLien.depuisPage(p, adresse: u))
+    }
+
+    /// Le titre proposé : celui de la page, sinon le nom du site.
+    static func titre(_ p: PageWeb, adresse u: URL) -> String {
+        let t = p.titre?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return t.isEmpty ? site(p, adresse: u) : t
+    }
+
+    /// Le résumé proposé : une publication se cite en entier (500 caractères au plus sur
+    /// Mastodon), un article se résume.
+    static func resume(_ p: PageWeb, media m: MediaLien?) -> String {
+        m?.genre == .publication ? (m?.description ?? "") : resume(p)
+    }
+
+    /// L'icône que la page déclare (la plus grande), sinon `/favicon.ico` à la racine du site.
+    static func icone(_ p: PageWeb?, adresse u: URL) -> URL? {
+        if let l = p?.logo, !l.isEmpty, let i = URL(string: l) { return i }
+        guard let h = u.host else { return nil }
+        return URL(string: "\(u.scheme ?? "https")://\(h)/favicon.ico")
+    }
+
+    /// Le genre d'un média, tel que la feuille l'écrit en tête (« Musique · Spotify »).
+    static func genre(_ m: MediaLien) -> String {
+        switch m.genre {
+        case .video: tr("Vidéo"); case .podcast: tr("Podcast"); case .publication: tr("Publication"); case .musique: tr("Musique")
+        }
+    }
+
     /// Une adresse sans espace ni parenthèse, qui couperaient le lien.
     static func adresse(_ s: String) -> String {
         s.replacingOccurrences(of: " ", with: "%20")
@@ -158,11 +197,7 @@ struct InsererLienWebView: View {
 
     private var image: URL? { page?.image.flatMap { URL(string: $0) } }
     /// L'icône que la page déclare (la plus grande), sinon `/favicon.ico` à la racine du site.
-    private var icone: URL? {
-        if let l = page?.logo, !l.isEmpty, let u = URL(string: l) { return u }
-        guard let u = lue, let h = u.host else { return nil }
-        return URL(string: "\(u.scheme ?? "https")://\(h)/favicon.ico")
-    }
+    private var icone: URL? { lue.flatMap { LienWeb.icone(page, adresse: $0) } }
 
     var body: some View {
         NavigationStack {
@@ -287,19 +322,10 @@ struct InsererLienWebView: View {
         enLecture = true
         erreur = nil
         defer { enLecture = false }
-        // Une vidéo ou un épisode : son service plutôt que la page (YouTube la cache derrière son
-        // bandeau des cookies ; un fichier audio n'a pas de page).
-        if MediaLien.reconnu(u), let m = await MediaLien.lire(u) {
-            guard url == u else { return }
-            let p = PageWeb(url: u.absoluteString, titre: m.titre, media: m.mention,
-                            image: m.image?.absoluteString, logo: m.icone?.absoluteString, description: m.description)
-            montrer(p, de: u, media: m)
-            return
-        }
         do {
-            let p = try await LecteurPageWeb.lire(u.absoluteString)
+            let (p, m) = try await LienWeb.lire(u)
             guard url == u else { return }
-            montrer(p, de: u, media: MediaLien.depuisPage(p, adresse: u))
+            montrer(p, de: u, media: m)
         } catch {
             guard url == u else { return }
             lue = u
@@ -309,11 +335,7 @@ struct InsererLienWebView: View {
         }
     }
 
-    private static func genre(_ m: MediaLien) -> String {
-        switch m.genre {
-        case .video: tr("Vidéo"); case .podcast: tr("Podcast"); case .publication: tr("Publication"); case .musique: tr("Musique")
-        }
-    }
+    private static func genre(_ m: MediaLien) -> String { LienWeb.genre(m) }
 
     private static func symbole(_ m: MediaLien) -> String {
         switch m.genre {
@@ -326,10 +348,8 @@ struct InsererLienWebView: View {
         page = p
         media = m
         avecAudio = m?.audio != nil
-        let t = p.titre?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-        titre = t.isEmpty ? LienWeb.site(p, adresse: u) : t
-        // Une publication se cite en entier (500 caractères au plus sur Mastodon), un article se résume.
-        resume = m?.genre == .publication ? (m?.description ?? "") : LienWeb.resume(p)
+        titre = LienWeb.titre(p, adresse: u)
+        resume = LienWeb.resume(p, media: m)
         avecVignette = p.image != nil
         avecResume = !resume.isEmpty
     }
