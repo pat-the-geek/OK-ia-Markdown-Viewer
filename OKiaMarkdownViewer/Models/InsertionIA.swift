@@ -445,6 +445,12 @@ struct LigneGeneree {
 }
 
 @Generable
+struct ExemplesGeneres {
+    @Guide(description: "Two or three complete example answers, each different from the others.", .count(2...3))
+    var exemples: [String]
+}
+
+@Generable
 struct TableauGenere {
     @Guide(description: "The column headers.")
     var entetes: [String]
@@ -588,12 +594,20 @@ enum Retouche: String, CaseIterable, Identifiable, Sendable {
     /// 1.7 (1 quinquies) : une demande dite, appliquée telle quelle au passage ; une diapositive
     /// neuve après celle du curseur. Pas dans les menus : elles viennent de la voix.
     case libre, nouvelleDiapositive
+    /// 1.7 (le document prompt) : une consigne rendue précise ; des consignes dites en positif ;
+    /// des exemples de la réponse attendue ; le prompt condensé sous sa limite (« version mini »).
+    /// Dans le menu Prompt seulement.
+    case plusPrecis, enPositif, exemples, versionMini
 
     var id: String { rawValue }
 
+    /// Les retouches du menu Prompt.
+    static var prompt: [Retouche] { [.plusPrecis, .enPositif, .exemples, .versionMini] }
+
     /// Les retouches d'une sélection, dans les menus.
     static var menu: [Retouche] {
-        allCases.filter { ![.consigne, .enDiapositive, .notesProposees, .couper, .libre, .nouvelleDiapositive].contains($0) }
+        allCases.filter { ![.consigne, .enDiapositive, .notesProposees, .couper, .libre, .nouvelleDiapositive].contains($0)
+            && !prompt.contains($0) }
     }
 
     var libelle: String {
@@ -616,6 +630,10 @@ enum Retouche: String, CaseIterable, Identifiable, Sendable {
         case .couper: tr("Découper cette diapositive")
         case .libre: tr("Demande")
         case .nouvelleDiapositive: tr("Nouvelle diapositive")
+        case .plusPrecis: tr("Plus précis")
+        case .enPositif: tr("Consignes en positif")
+        case .exemples: tr("Proposer des exemples")
+        case .versionMini: tr("Version mini")
         }
     }
 
@@ -639,13 +657,17 @@ enum Retouche: String, CaseIterable, Identifiable, Sendable {
         case .couper: "rectangle.split.2x1"
         case .libre: "waveform"
         case .nouvelleDiapositive: "rectangle.badge.plus"
+        case .plusPrecis: "scope"
+        case .enPositif: "plus.circle"
+        case .exemples: "text.badge.star"
+        case .versionMini: "arrow.down.right.and.arrow.up.left.circle"
         }
     }
 
     /// Le résultat est un bloc (liste, tableau) : il prend ses propres lignes.
     var estUnBloc: Bool {
         [.enListe, .enTableau, .depuisNotes, .titreEtChapeau, .consigne, .enDiagramme, .enDiapositive,
-         .notesProposees, .couper, .nouvelleDiapositive].contains(self)
+         .notesProposees, .couper, .nouvelleDiapositive, .exemples, .versionMini].contains(self)
     }
 
     /// Fait par le code seul : ni Apple Intelligence ni l'option.
@@ -657,29 +679,43 @@ extension InsertionIA {
     struct Proposition: Sendable {
         var texte: String
         var chiffresNouveaux: [String]
+        /// Rédigée par Private Cloud Compute ; ou PCC était voulu et la retouche s'est faite sur
+        /// l'appareil (réseau, quota).
+        var parPCC = false
+        var replie = false
     }
 
     /// Au-delà, le passage et sa réécriture ne tiennent plus dans la fenêtre du modèle.
     static let longueurMaxRetouche = 3000
+    /// Avec Private Cloud Compute, dont la fenêtre est plus grande : un prompt entier.
+    static let longueurMaxPCC = 12_000
 
     /// `bloc` : la formule est un paragraphe à elle seule (`$$…$$`). `consigne` : celle du
     /// document, exécutée sur sa section ; les chiffres sont alors vérifiés contre la section.
     static func retoucher(_ passage: String, _ r: Retouche, bloc: Bool = false, niveauTitre: Int = 1,
                           bords: (avant: Bool, apres: Bool) = (false, false),
                           consigne: ConsignesIA.Consigne? = nil, instruction: String? = nil,
-                          contexte: String = "") async throws -> Proposition {
+                          contexte: String = "", pcc: Bool = false) async throws -> Proposition {
         let p = passage.trimmingCharacters(in: .whitespacesAndNewlines)
         // Une diapositive neuve n'a pas de passage : elle naît de la demande et du contexte.
-        guard !p.isEmpty || r == .nouvelleDiapositive else { throw Erreur.vide }
+        // Des exemples peuvent naître du prompt entier (`contexte`), sans passage sélectionné.
+        guard !p.isEmpty || r == .nouvelleDiapositive || (r == .exemples && !contexte.isEmpty) else { throw Erreur.vide }
         if r == .couper {
             guard let t = DiapositiveIA.couper(p) else { throw Erreur.rienACouper }
             return Proposition(texte: t, chiffresNouveaux: [])
         }
-        guard p.count <= longueurMaxRetouche else { throw Erreur.tropLong }
         #if canImport(FoundationModels) && !os(tvOS)
-        guard disponible else { throw Erreur.indisponible }
-        // Explicitement sur l'appareil, quel que soit l'appelant.
-        let t: String? = await $nuage.withValue(false) {
+        // 1.7 : les retouches du prompt peuvent passer par Private Cloud Compute, l'option du
+        // document (Patrick, 13/12/2026 : « propose l'option pcc dans les outils d'assistance au
+        // prompt »). Les autres restent sur l'appareil, quel que soit l'appelant.
+        let nuageVoulu = pcc && Retouche.prompt.contains(r) && OptionPCC.disponible
+        let enNuage = nuageVoulu && !OptionPCC.quotaAtteint
+        let trace = Suivi()
+        if nuageVoulu && !enNuage { trace.replier() }
+        let maxi = enNuage ? longueurMaxPCC : longueurMaxRetouche
+        guard p.count <= maxi else { throw Erreur.tropLong }
+        guard disponible || enNuage else { throw Erreur.indisponible }
+        let t: String? = await $nuage.withValue(enNuage) { await $suivi.withValue(trace) {
             switch r {
             case .consigne:
                 guard let consigne else { return nil }
@@ -708,17 +744,24 @@ extension InsertionIA {
             case .nouvelleDiapositive:
                 guard let instruction else { return nil }
                 return await nouvelleDiapositive(instruction, contexte)
+            case .exemples:
+                // Le prompt entier quand il est donné (le passage est alors le bloc vide à remplacer).
+                return await exemples(contexte.isEmpty ? p : String(contexte.prefix(maxi)))
+            case .versionMini:
+                return await versionMini(p, limite: Int(instruction ?? "") ?? 0)
             default:
                 return await retouche(p, r)
             }
-        }
+        } }
         guard let t, !t.isEmpty else { throw Erreur.echec }
         // Une formule n'a pas de chiffres « inventés » : « au carré » devient « ^2 ».
         let source = r == .consigne ? (consigne?.section ?? p)
             : r == .nouvelleDiapositive ? contexte + "\n" + (instruction ?? "")
             : r == .libre ? p + "\n" + (instruction ?? "") : p
-        let nouveaux = r == .enFormule ? [] : chiffresAbsents(de: t, dans: source)
-        return Proposition(texte: t, chiffresNouveaux: nouveaux)
+        // Des exemples inventent leurs chiffres : c'est leur rôle.
+        let nouveaux = r == .enFormule || r == .exemples ? [] : chiffresAbsents(de: t, dans: source)
+        return Proposition(texte: t, chiffresNouveaux: nouveaux, parPCC: enNuage && !trace.replie,
+                           replie: nuageVoulu && trace.replie)
         #else
         throw Erreur.indisponible
         #endif
@@ -769,8 +812,11 @@ extension InsertionIA {
         case .plusFormel: "You rewrite a passage of a Markdown document in a more formal, professional register."
         case .plusSimple: "You rewrite a passage of a Markdown document with simpler words and shorter sentences, for everyone."
         case .enListe: "You turn a passage of a Markdown document into a Markdown bulleted list (\"- \"), one idea per item."
+        case .plusPrecis: "You rewrite instructions from a prompt written for an AI assistant so that they are precise and unambiguous: say exactly what to do, in what form, how long, and for whom, using only what the passage already implies. Keep the author's intent and every requirement. Keep the same structure (headings, lists, tags)."
+        case .enPositif: "You rewrite instructions from a prompt written for an AI assistant so that each one says what to do instead of what to avoid (\"Write in flowing paragraphs\" rather than \"Do not use lists\"). Keep every requirement and its meaning; keep the same structure (lists, tags)."
         case .orthographe, .enTableau, .depuisNotes, .titreEtChapeau, .enFormule, .expliquerFormule, .consigne,
-             .enDiagramme, .enDiapositive, .notesProposees, .couper, .libre, .nouvelleDiapositive: "You correct the spelling, grammar and punctuation of a passage of a Markdown document. Change nothing else: same words, same order."
+             .enDiagramme, .enDiapositive, .notesProposees, .couper, .libre, .nouvelleDiapositive, .exemples,
+             .versionMini: "You correct the spelling, grammar and punctuation of a passage of a Markdown document. Change nothing else: same words, same order."
         }
         let garde = """
         Keep the Markdown formatting (links, bold, italics, code) as it is. Answer with the rewritten \
@@ -791,6 +837,53 @@ extension InsertionIA {
         }
         if let d = t.range(of: "Passage:", options: [.anchored, .caseInsensitive]) {
             t = String(t[d.upperBound...]).trimmingCharacters(in: .whitespacesAndNewlines)
+        }
+        return separateursRepares(t)
+    }
+
+    /// 1.7 (le document prompt) — Deux ou trois exemples de la réponse que demande le prompt, chacun
+    /// entre balises `<exemple>` (le nom de la balise dans la langue de l'app, comme le modèle
+    /// « Prompt »). Des exemples variés guident mieux qu'une longue consigne.
+    private static func exemples(_ p: String) async -> String? {
+        let l = langue(p)
+        guard let g = await appel(90, {
+            let s = session("""
+            You help write a prompt for an AI assistant. From the prompt below, write two or three short \
+            examples of the answer it asks for: each one a complete, realistic answer in the requested \
+            format, and each different from the others (another case, another length, another tone). \
+            Write only the answers, without explanation.
+            """)
+            return try await s.respond(to: "Prompt:\n\(p)\n\nWrite the examples in \(l).",
+                                       generating: ExemplesGeneres.self).content
+        }) else { return nil }
+        let balise = tr("exemple")
+        let blocs = g.exemples.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { !$0.isEmpty }.prefix(3)
+        guard !blocs.isEmpty else { return nil }
+        return blocs.map { "<\(balise)>\n\($0)\n</\(balise)>" }.joined(separator: "\n\n")
+    }
+
+    /// 1.7 (le document prompt) — Le prompt condensé sous sa limite (Patrick : le « prompt mini »
+    /// de Siri, 3 650 caractères au plus) : le but, les faits, les exigences et le format restent ;
+    /// les répétitions, les politesses et les explications partent. Sans limite, environ la moitié.
+    private static func versionMini(_ p: String, limite: Int) async -> String? {
+        let l = langue(p)
+        // `limite` : la longueur visée pour ce passage (le menu Prompt la calcule d'après la
+        // limite du document) ; sans elle, la moitié.
+        let cible = limite > 0 ? min(limite, p.count) : max(80, p.count / 2)
+        let brut = await appel {
+            let s = session("""
+            You condense a prompt written for an AI assistant to at most \(cible) characters. Keep its \
+            goal, every fact, every name and number, every requirement and the output format. Drop \
+            repetitions, politeness, explanations and anything said twice. Keep its Markdown structure \
+            (headings, lists, tags such as <document>) and any {{variable}} as it is. Never add anything. \
+            Answer with the condensed prompt only.
+            """)
+            return try await s.respond(to: "Prompt:\n\(p)\n\nWrite the condensed prompt in \(l).",
+                                       options: GenerationOptions(maximumResponseTokens: min(2000, max(300, cible)))).content
+        }
+        guard var t = brut?.trimmingCharacters(in: .whitespacesAndNewlines), !t.isEmpty else { return nil }
+        if t.hasPrefix("```"), t.hasSuffix("```") {
+            t = t.components(separatedBy: "\n").dropFirst().dropLast().joined(separator: "\n")
         }
         return separateursRepares(t)
     }

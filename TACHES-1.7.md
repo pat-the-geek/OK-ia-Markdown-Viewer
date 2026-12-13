@@ -1800,6 +1800,59 @@ l'agent, Mochi.md surligne ce qui a changé) : « Ajoute pour la 1.7. Commence m
 - [ ] Sur un vrai appareil : poser une note au Pencil, la faire traiter par Claude ou Codex ; une
       note posée sur l'iPhone relié au Mac.
 
+### 2 quinquies. Le document prompt (13/12/2026)
+
+Patrick, le 13/12/2026 : « Peut-on donner de l'assistance pour les documents où on travaille sur un
+prompt ? Suivant les bonnes pratiques. Peut-être un modèle de document et des fonctions d'édition ? »,
+puis « On fait maintenant ». Les conseils suivis sont ceux qu'Anthropic et OpenAI publient : le rôle
+et le pourquoi, un objectif, les données entre balises et en tête, des consignes numérotées dites en
+positif, un format de sortie, des exemples variés, une vérification ; pas de cris en capitales.
+
+- [x] **Un document est un prompt** quand son en-tête porte `type: prompt` (`PromptDocument`) ;
+      « Document prompt » dans le menu Document le pose ou l'ôte. `limite:` (en caractères, celle de
+      Siri par exemple) est vérifiée.
+- [x] **Le modèle « Prompt »** (option, comme les autres modèles) : en-tête `type`, `modele`,
+      `limite`, `version` ; rubriques Rôle et contexte, Objectif, Données (`<document>{{document}}`),
+      Consignes, Contraintes, Format de sortie, Exemples (`<exemple>`), Vérification ; un commentaire
+      de conseil sous chaque rubrique. 15 langues.
+- [x] **Vérifier et copier** (pour tous, par le code) : caractères, jetons estimés, la limite en
+      barre verte ou rouge ; les variables `{{…}}` à remplir, dans le texte copié seulement ; les
+      remarques — rubrique essentielle absente (objectif, format de sortie, exemples, seulement si le
+      prompt a des rubriques), balise jamais fermée ou fermée sans ouverture, variable, mots qui crient
+      (au-delà de deux), consigne en négatif, consigne en double, longueur au-delà de la limite. Un
+      appui sélectionne le passage. « Copier le prompt » ôte l'en-tête et les commentaires.
+- [x] **Insérer** (pour tous) : une balise de données, un exemple, une variable `{{nom}}` (le nom
+      sélectionné).
+- [x] **Retouches du prompt** (option, Apple Intelligence sur l'appareil) : « Plus précis »,
+      « Consignes en positif », « Proposer des exemples » (lit tout le prompt ; remplace le bloc
+      d'exemple vide du modèle, sinon écrit à la fin de la rubrique Exemples, sinon au curseur ou à la
+      fin) et « Version mini » (la longueur visée : ce que le passage doit perdre pour que le prompt
+      tienne dans sa limite, au plus les deux tiers ; sans limite, la moitié).
+- [x] 10 tests (`PromptDocumentTests`) ; vu au simulateur du Duo : la feuille, les remarques, la
+      sélection, les exemples (trois, au format demandé, à la place du bloc vide), la version mini,
+      le verrou de l'option. Harnais `OKIA_PROMPT` (debug seulement, refusé à l'archive).
+- [x] **Private Cloud Compute pour les retouches du prompt** (Patrick, 13/12/2026 : « propose
+      l'option pcc dans les outils d'assistance au prompt ») : une bascule dans le menu Prompt,
+      l'option PCC du document (la même que l'écriture par Apple Intelligence), éteinte par défaut.
+      Avec elle, un passage jusqu'à 12 000 caractères ; sans réseau ou au-delà du quota, la retouche
+      se fait sur l'appareil, et la feuille le dit. Vu au simulateur : « Proposer des exemples » par
+      PCC (`useCase=FMFramework.PCC.Public`, aucun repli).
+- [ ] Sur un vrai appareil, et sur Mac.
+
+### 2 sexies. La taille des vignettes (13/12/2026)
+
+Patrick, le 13/12/2026 : « Je propose de pouvoir agrandir ou rétrécir la taille des vignettes de
+document dans la page principale ou les listes de fichiers. La taille choisie est persistée sur
+l'appareil », puis « On devrait pouvoir lire le contenu du document avec une grande vignette ».
+
+- [x] L'accueil : les crans de 70 % à 200 % du Mac (1.4) partout ; sur iPhone et iPad, pincer, ou
+      Réglages › « Taille des vignettes » (− et +). Gardée sur l'appareil (`UserDefaults`, pas iCloud).
+- [x] La liste des fichiers du coffre : sa propre taille (44 à 176 points), pincer ou le menu de tri.
+- [x] Une grande vignette se lit : à partir de 145 %, le texte du document remplit la carte et
+      s'efface en bas ; une carte illustrée garde son image en haut. L'extrait va jusqu'à 1 400
+      caractères (forme 5 : les aperçus gardés sont refaits). Le titre n'est plus répété dans le texte.
+- [ ] Sur un vrai appareil (iPhone, iPad, Duo) et sur Mac.
+
 ---
 
 ### 3. Comparer deux versions — avancé à la 1.6 (29/11/2026)

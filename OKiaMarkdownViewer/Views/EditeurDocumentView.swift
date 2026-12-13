@@ -104,6 +104,12 @@ struct EditeurDocumentView: View {
     /// 1.7 (1 bis) : le document est un diaporama (deux diapositives au moins) ; le diaporama
     /// ouvert depuis l'éditeur, et la place du curseur dans le fichier, d'où il part.
     @State private var estDiaporama = false
+    /// 1.7 : le document est un prompt (`type: prompt`) : le menu Prompt paraît.
+    @State private var estPrompt = false
+    @State private var promptOuvert = false
+    /// L'option Private Cloud Compute du document, pour les retouches du prompt (`OptionPCC`).
+    @State private var pccPrompt = false
+    @State private var promptCopie = false
     @State private var diaporama: DiaporamaDepuisEditeur?
     /// L'éditeur d'une diapositive, ouvert sur celle du curseur.
     @State private var diapositiveEnCours: DiapositiveAEditer?
@@ -358,6 +364,18 @@ struct EditeurDocumentView: View {
                     changerLangage(b)
                 }
             }
+            // Harnais (1.7) : OKIA_PROMPT=verifier ouvre la feuille du prompt ; OKIA_PROMPT=<retouche>
+            // (plusPrecis, enPositif, exemples, versionMini), avec OKIA_PROMPT_PASSAGE=<passage> à
+            // sélectionner d'abord, lance une retouche du menu Prompt.
+            if let p = ProcessInfo.processInfo.environment["OKIA_PROMPT"] {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
+                    if p == "verifier" { promptOuvert = true; return }
+                    if let passage = ProcessInfo.processInfo.environment["OKIA_PROMPT_PASSAGE"] {
+                        _ = texte.selectionner(passage.precomposedStringWithCanonicalMapping)
+                    }
+                    if let r = Retouche(rawValue: p) { retoucherPrompt(r) }
+                }
+            }
             // Harnais (1.7) : OKIA_STATISTIQUES_EDITEUR=<passage> sélectionne le passage et ouvre les statistiques.
             if let p = ProcessInfo.processInfo.environment["OKIA_STATISTIQUES_EDITEUR"] {
                 DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
@@ -430,6 +448,10 @@ struct EditeurDocumentView: View {
         .onChange(of: coteACote) { _, c in texte.apercuVisible = c || affichage == .apercu }
         .onChange(of: session.apercu.text, initial: true) { _, t in
             estDiaporama = ReaderView.slideCount(in: t) >= 2
+        }
+        .onChange(of: session.entete, initial: true) { _, e in
+            estPrompt = PromptDocument.estUnPrompt(entete: e)
+            pccPrompt = estPrompt && OptionPCC.disponible && OptionPCC.active(pour: session.url)
         }
         // 1.7 (1 bis) : le diaporama, depuis la diapositive du curseur ; au retour, l'éditeur
         // reprend ce qu'il a pu écrire (notes, plan).
@@ -553,6 +575,12 @@ struct EditeurDocumentView: View {
         } message: {
             Text(erreurFichier ?? "")
         }
+        .alert(tr("Prompt copié"), isPresented: $promptCopie) {
+            Button(tr("OK"), role: .cancel) {}
+        } message: {
+            Text(tr("%@ caractères, sans l’en-tête ni les commentaires.",
+                    PromptDocument.texteACopier(session.complet).count.formatted()))
+        }
         .alert(tr("Image non insérée"), isPresented: Binding(get: { erreurImage != nil },
                                                             set: { if !$0 { erreurImage = nil } })) {
             Button(tr("OK"), role: .cancel) {}
@@ -568,6 +596,13 @@ struct EditeurDocumentView: View {
                 case .lAutre: session.prendreLAutre()
                 case .plusTard: break
                 }
+            }
+        }
+        .sheet(isPresented: $promptOuvert) {
+            PromptView(corps: texte.vue?.text ?? "", complet: session.complet,
+                       limite: PromptDocument.limite(entete: session.entete)) { plage in
+                promptOuvert = false
+                DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { texte.selectionnerPlage(plage) }
             }
         }
         .sheet(isPresented: $statistiques) {
@@ -951,6 +986,7 @@ struct EditeurDocumentView: View {
                         Label(tr("Diapositive"), systemImage: "rectangle.on.rectangle")
                     }
                 }
+                if estPrompt { menuPrompt }
                 Menu {
                     Button { proprietes = true } label: { Label(tr("Propriétés…"), systemImage: "list.bullet.rectangle") }
                     Button { Task { await session.enregistrer() } } label: {
@@ -961,6 +997,12 @@ struct EditeurDocumentView: View {
                     }
                     Button { statistiques = true } label: {
                         Label(tr("Statistiques"), systemImage: "chart.bar.doc.horizontal")
+                    }
+                    // 1.7 : un document devient un prompt (`type: prompt` dans son en-tête), ou ne l'est plus.
+                    Toggle(isOn: Binding(get: { estPrompt }, set: { oui in
+                        session.entete = EnteteYAML.avec(session.entete, cle: "type", valeur: oui ? "prompt" : nil)
+                    })) {
+                        Label(tr("Document prompt"), systemImage: "text.bubble")
                     }
                     Button { annulerDepuisOuverture = true } label: {
                         Label(tr("Annuler les modifications depuis l’ouverture…"), systemImage: "arrow.uturn.backward.circle")
@@ -1268,7 +1310,7 @@ struct EditeurDocumentView: View {
         retoucher(r, plage: sel.0, passage: sel.1)
     }
 
-    private func retoucher(_ r: Retouche, plage: NSRange, passage: String, instruction: String? = nil) {
+    private func retoucher(_ r: Retouche, plage: NSRange, passage: String, instruction: String? = nil, pcc: Bool = false) {
         guard !passage.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
             erreurRetouche = tr("Sélectionnez d’abord le passage à retoucher.")
             return
@@ -1277,7 +1319,7 @@ struct EditeurDocumentView: View {
             erreurRetouche = tr("La sélection contient une image : sélectionnez seulement du texte.")
             return
         }
-        guard passage.count <= InsertionIA.longueurMaxRetouche else {
+        guard passage.count <= (pcc ? InsertionIA.longueurMaxPCC : InsertionIA.longueurMaxRetouche) else {
             erreurRetouche = InsertionIA.Erreur.tropLong.errorDescription
             return
         }
@@ -1288,7 +1330,7 @@ struct EditeurDocumentView: View {
         Task {
             if await AchatAnalytic.partage.accesSur() {
                 retouche = DemandeRetouche(plage: plage, texte: passage, genre: r, bloc: bloc, niveauTitre: niveau,
-                                           sepAvant: bords.avant, sepApres: bords.apres, instruction: instruction)
+                                           sepAvant: bords.avant, sepApres: bords.apres, instruction: instruction, pcc: pcc)
             } else {
                 optionRequise = true
             }
@@ -1340,6 +1382,116 @@ struct EditeurDocumentView: View {
         guard let d = texte.diapositiveDuCurseur(), !d.texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return }
         let demande = DemandeRetouche(plage: d.plage, texte: d.texte, genre: r)
         if r.sansModele { retouche = demande } else { avecOption { retouche = demande } }
+    }
+
+    // MARK: Le document prompt
+
+    /// 1.7 — Le menu Prompt : vérifier et copier (pour tous), insérer une balise, un exemple ou une
+    /// variable (pour tous), et les retouches propres aux prompts (option Analytic).
+    private var menuPrompt: some View {
+        Menu {
+            Button { promptOuvert = true } label: {
+                Label(tr("Vérifier et copier…"), systemImage: "checkmark.seal")
+            }
+            Button { copierPrompt() } label: {
+                Label(tr("Copier le prompt"), systemImage: "doc.on.doc")
+            }
+            Menu {
+                Button { insererDansPrompt(.donnees) } label: {
+                    Label(tr("Balise de données"), systemImage: "chevron.left.forwardslash.chevron.right")
+                }
+                Button { insererDansPrompt(.exemple) } label: {
+                    Label(tr("Exemple"), systemImage: "text.badge.star")
+                }
+                Button { insererDansPrompt(.variable) } label: {
+                    Label(tr("Variable"), systemImage: "curlybraces.square")
+                }
+            } label: {
+                Label(tr("Insérer"), systemImage: "plus.rectangle.on.rectangle")
+            }
+            if InsertionIA.disponible || OptionPCC.disponible {
+                Section {
+                    ForEach(Retouche.prompt) { r in
+                        Button { retoucherPrompt(r) } label: { Label(r.libelle, systemImage: r.symbole) }
+                    }
+                    // Private Cloud Compute pour ces retouches, l'option du document (la même que
+                    // celle d'« Écrire avec Apple Intelligence ») : éteinte par défaut.
+                    if OptionPCC.disponible {
+                        Toggle(isOn: Binding(get: { pccPrompt },
+                                             set: { pccPrompt = $0; OptionPCC.regler($0, pour: session.url) })) {
+                            Label(tr("Private Cloud Compute"), systemImage: "cloud")
+                        }
+                    }
+                }
+            }
+        } label: {
+            Label(tr("Prompt"), systemImage: "text.bubble")
+        }
+    }
+
+    private enum AjoutPrompt { case donnees, exemple, variable }
+
+    private func insererDansPrompt(_ a: AjoutPrompt) {
+        switch a {
+        case .donnees:
+            let b = tr("document")
+            texte.insererMarkdown("<\(b)>\n{{\(b)}}\n</\(b)>")
+        case .exemple:
+            let b = tr("exemple")
+            texte.insererMarkdown("<\(b)>\n\n</\(b)>")
+        case .variable:
+            let nom = tr("nom")
+            texte.insererEnLigne("{{\(nom)}}", aSelectionner: nom)
+        }
+    }
+
+    /// Le prompt copié tel quel ; s'il a des variables, la feuille les demande d'abord.
+    private func copierPrompt() {
+        let complet = session.complet
+        if PromptDocument.variables(complet).isEmpty {
+            UIPasteboard.general.string = PromptDocument.texteACopier(complet)
+            promptCopie = true
+        } else {
+            promptOuvert = true
+        }
+    }
+
+    /// Les retouches du prompt. Sans sélection, « Version mini » prend tout le prompt (s'il tient
+    /// dans la fenêtre du modèle de l'appareil) et « Proposer des exemples » le lit en entier, pour
+    /// écrire à la fin de la rubrique « Exemples » (sinon au curseur, ou à la fin).
+    private func retoucherPrompt(_ r: Retouche) {
+        guard let tv = texte.vue else { return }
+        let tout = tv.text ?? ""
+        if r == .exemples {
+            // Sans rubrique « Exemples » : au curseur si l'on écrit, sinon à la fin (le curseur d'un
+            // éditeur qui n'a pas encore le clavier est au début, avant le titre).
+            let ou = PromptDocument.finDeRubrique("Exemples", dans: tout)
+                ?? (tv.isFirstResponder ? tv.selectedRange.location : (tout as NSString).length)
+            let contexte = PromptDocument.texteACopier(tout)
+            // Le bloc d'exemple vide du modèle est remplacé ; sinon les exemples s'ajoutent.
+            let plage = PromptDocument.exempleVide(dans: tout) ?? NSRange(location: ou, length: 0)
+            let attendu = (tout as NSString).substring(with: plage)
+            avecOption {
+                retouche = DemandeRetouche(plage: plage, texte: attendu, genre: .exemples, contexte: contexte, pcc: pccPrompt)
+            }
+            return
+        }
+        // La longueur visée par « Version mini » : ce que le passage doit perdre pour que tout le
+        // prompt tienne dans sa limite (au plus les deux tiers), sinon la moitié.
+        func cible(_ passage: String) -> String {
+            let n = passage.count
+            guard let limite = PromptDocument.limite(entete: session.entete) else { return String(max(80, n / 2)) }
+            let total = PromptDocument.texteACopier(session.complet).count
+            let visee = total > limite ? n - (total - limite) : n / 2
+            return String(max(n / 3, min(n, visee)))
+        }
+        if let sel = texte.selection() {
+            retoucher(r, plage: sel.0, passage: sel.1, instruction: r == .versionMini ? cible(sel.1) : nil, pcc: pccPrompt)
+        } else if r == .versionMini {
+            retoucher(r, plage: NSRange(location: 0, length: (tout as NSString).length), passage: tout, instruction: cible(tout), pcc: pccPrompt)
+        } else {
+            erreurRetouche = tr("Sélectionnez d’abord le passage à retoucher.")
+        }
     }
 
     /// 1.7 (1 ter) — La consigne `<!-- ia: … -->` du curseur (sinon la suivante, sinon la première),
@@ -1770,6 +1922,8 @@ struct DemandeRetouche: Identifiable {
     /// 1.7 (1 quinquies) : la demande dite, et le contexte d'une diapositive neuve.
     var instruction: String?
     var contexte = ""
+    /// 1.7 : une retouche du prompt, par Private Cloud Compute (l'option du document, `OptionPCC`).
+    var pcc = false
 }
 
 /// La feuille de la retouche ; le remplacement se fait à sa fermeture, l'éditeur au clavier (comme
@@ -1810,6 +1964,10 @@ private struct RetoucheView: View {
     private var titre: String {
         if let r = reprise { return "« \(r.phrase) »" }
         if let c = demande.consigne { return "« \(c.demande) »" }
+        // Version mini : son instruction est une longueur, pas une phrase dite.
+        if demande.genre == .versionMini, let i = demande.instruction {
+            return tr("%@ · %@ caractères au plus", demande.genre.libelle, i)
+        }
         if let i = demande.instruction { return "« \(i) »" }
         return demande.genre.libelle
     }
@@ -1842,7 +2000,7 @@ private struct RetoucheView: View {
             Form {
                 if let p = proposition {
                     // Une consigne n'a rien de commun avec ce qu'elle fait écrire : pas de différences.
-                    let (avant, apres) = [.consigne, .nouvelleDiapositive].contains(demande.genre)
+                    let (avant, apres) = [.consigne, .nouvelleDiapositive, .exemples].contains(demande.genre)
                         ? (AttributedString(demande.texte), AttributedString(p.texte))
                         : DifferencesMots.marquer(demande.texte, p.texte)
                     Section(tr("Proposition")) {
@@ -1886,7 +2044,11 @@ private struct RetoucheView: View {
                             }
                         }
                     } footer: {
-                        if !demande.genre.sansModele {
+                        if p.parPCC {
+                            Text(tr("Rédigé par Apple Intelligence avec Private Cloud Compute. Relisez : le modèle peut se tromper."))
+                        } else if p.replie {
+                            Text(tr("Private Cloud Compute n’a pas répondu (réseau ou quota) : rédigé par Apple Intelligence sur l’appareil. Relisez : le modèle peut se tromper."))
+                        } else if !demande.genre.sansModele {
                             Text(tr("Rédigé par Apple Intelligence sur l’appareil. Relisez : le modèle peut se tromper."))
                         }
                     }
@@ -1924,14 +2086,15 @@ private struct RetoucheView: View {
                 #endif
                 do {
                     if let r = reprise {
-                        proposition = try await InsertionIA.retoucher(r.texte, r.genre, instruction: r.instruction)
+                        proposition = try await InsertionIA.retoucher(r.texte, r.genre, instruction: r.instruction,
+                                                                      pcc: demande.pcc)
                     } else {
                         proposition = try await InsertionIA.retoucher(demande.texte, demande.genre, bloc: demande.bloc,
                                                                       niveauTitre: demande.niveauTitre,
                                                                       bords: (demande.sepAvant, demande.sepApres),
                                                                       consigne: demande.consigne,
                                                                       instruction: demande.instruction,
-                                                                      contexte: demande.contexte)
+                                                                      contexte: demande.contexte, pcc: demande.pcc)
                     }
                 }
                 catch { erreur = error.localizedDescription }
@@ -2411,6 +2574,20 @@ final class ControleurTexte: ObservableObject {
         // guillemets « intelligents » (Siri, ou un champ resté actif, les appliqueraient).
         if !tv.isFirstResponder { tv.becomeFirstResponder() }
         insererBloc(tv, t)
+    }
+
+    /// 1.7 (le document prompt) — Un court texte au curseur, dans la ligne (une variable `{{nom}}`),
+    /// à la place de la sélection ; `aSelectionner` est sélectionné ensuite, à remplacer d'abord.
+    func insererEnLigne(_ s: String, aSelectionner: String? = nil) {
+        guard let tv = vue else { return }
+        if !tv.isFirstResponder { tv.becomeFirstResponder() }
+        let r = tv.selectedRange
+        var sel = NSRange(location: r.location + (s as NSString).length, length: 0)
+        if let a = aSelectionner {
+            let k = (s as NSString).range(of: a)
+            if k.location != NSNotFound { sel = NSRange(location: r.location + k.location, length: k.length) }
+        }
+        remplacer(tv, r, par: s, selection: sel)
     }
 
     /// 1.7 (1 bis) — Une mise en page prête, en diapositive neuve après celle du curseur ; son texte

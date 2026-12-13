@@ -477,7 +477,8 @@ final class ApercusDocuments {
                 lignes.append(retrait + marque + p)
                 total += p.count + marque.count
             }
-            if total > 280 { break }
+            // 1.7 : de quoi remplir une grande vignette (`TailleAccueil.lisible`).
+            if total > 1100 { break }
         }
         let source = (entete["source"] ?? "").lowercased()
         let origine: ApercuDocument.Origine? =
@@ -488,7 +489,7 @@ final class ApercusDocuments {
             : nom.hasSuffix(" — " + tr("analyse")) || nom.hasSuffix(" — analyse") ? .analyse
             : nil
         var extrait = lignes.joined(separator: "\n")
-        if extrait.count > 400 { extrait = String(extrait.prefix(400)) }
+        if extrait.count > 1400 { extrait = String(extrait.prefix(1400)) }
         return ApercuDocument(image: nil, titre: titre.isEmpty ? nom : titre, extrait: extrait, origine: origine)
     }
 
@@ -505,9 +506,9 @@ final class ApercusDocuments {
     }
 
     /// La forme de l'extrait : 2 depuis la 1.7 (une ligne par élément, marques dessinées), 3 avec les
-    /// numéros du rendu, 4 quand un en-tête « Sans titre » laisse la place au titre `#`. Un aperçu
-    /// gardé d'une autre forme est refait.
-    nonisolated static let formeExtrait = 4
+    /// numéros du rendu, 4 quand un en-tête « Sans titre » laisse la place au titre `#`, 5 quand il
+    /// s'allonge pour les grandes vignettes. Un aperçu gardé d'une autre forme est refait.
+    nonisolated static let formeExtrait = 5
 
     /// La première image du document : une balise HTML, une image Markdown en ligne ou par référence.
     nonisolated private static func premiereImage(_ texte: String, dossier: URL) -> String? {
@@ -617,10 +618,23 @@ final class ApercusDocuments {
 /// La taille de l'accueil sur Mac, réglée par les boutons − et + de la barre, ou ⌘− et ⌘+
 /// (Patrick, 29/10/2026 : « sur Mac, des boutons + − pour agrandir l'affichage ou le rétrécir ») :
 /// les cartes et leur texte. Sur iPhone et iPad, la taille du texte du système suffit.
+/// 1.7 : la taille des vignettes, sur tous les appareils (Patrick, 13/12/2026 : « agrandir ou
+/// rétrécir la taille des vignettes de document dans la page principale ou les listes de
+/// fichiers. La taille choisie est persistée sur l'appareil ») — jusque-là sur Mac seulement.
+/// `UserDefaults` de l'appareil, jamais iCloud : un iPhone et un Mac n'ont pas la même place.
+/// Les boutons − et +, ⌘− et ⌘+ sur Mac ; le pincement, et « Taille des vignettes » dans un menu.
 enum TailleAccueil {
     static let cle = "okia.accueil.taille"
     /// Les crans, de 70 % à 200 % ; 1 est la taille d'origine.
     static let crans: [Double] = [0.7, 0.85, 1, 1.2, 1.45, 1.7, 2]
+    /// La liste des fichiers du coffre : la vignette de ses lignes, de 44 points à 176.
+    static let cleListe = "okia.fichiers.taille"
+    static let cransListe: [Double] = [1, 1.75, 2.75, 4]
+
+    /// À partir de ce cran, une carte montre le texte du document, de quoi le lire (Patrick,
+    /// 13/12/2026 : « On devrait pouvoir lire le contenu du document avec une grande vignette ») ;
+    /// une carte illustrée garde son image en haut.
+    static let lisible = 1.45
 
     static var surMac: Bool {
         #if targetEnvironment(macCatalyst)
@@ -631,9 +645,19 @@ enum TailleAccueil {
     }
 
     /// Le cran voisin, plus grand ou plus petit ; le même au bout de l'échelle.
-    static func voisin(de t: Double, plus: Bool) -> Double {
-        let i = crans.indices.min { abs(crans[$0] - t) < abs(crans[$1] - t) } ?? 2
+    static func voisin(de t: Double, plus: Bool, crans: [Double] = TailleAccueil.crans) -> Double {
+        let i = crans.indices.min { abs(crans[$0] - t) < abs(crans[$1] - t) } ?? 0
         return crans[min(max(i + (plus ? 1 : -1), 0), crans.count - 1)]
+    }
+
+    /// Le pincement : écarter les doigts agrandit d'un cran, les rapprocher réduit.
+    static func pincement(_ taille: Binding<Double>, crans: [Double] = TailleAccueil.crans) -> some Gesture {
+        MagnifyGesture(minimumScaleDelta: 0.08).onEnded { v in
+            guard abs(v.magnification - 1) > 0.12 else { return }
+            withAnimation(.snappy) {
+                taille.wrappedValue = voisin(de: taille.wrappedValue, plus: v.magnification > 1, crans: crans)
+            }
+        }
     }
 
     /// Le texte suit les cartes, sans aller jusqu'aux tailles d'accessibilité : l'accueil y passe
@@ -651,8 +675,8 @@ enum TailleAccueil {
 }
 
 /// La grille d'une section de l'accueil : des cartes de 190 à 260 points, autant que la largeur
-/// en admet ; sur iPhone (et le Duo replié), de 140 à 220 points, deux par rangée au moins. Sur
-/// Mac, à la taille choisie (`TailleAccueil`).
+/// en admet ; sur iPhone (et le Duo replié), de 140 à 220 points, deux par rangée au moins. À la
+/// taille choisie (`TailleAccueil`).
 /// Hors d'une `List` (voir `EmptyStateView.body`), sur le fond groupé de l'accueil.
 struct GrilleCartes<Contenu: View>: View {
     @Environment(\.horizontalSizeClass) private var tailleHorizontale
@@ -661,7 +685,7 @@ struct GrilleCartes<Contenu: View>: View {
 
     var body: some View {
         let etroit = tailleHorizontale == .compact
-        let k = TailleAccueil.surMac ? taille : 1
+        let k = taille
         LazyVGrid(columns: [GridItem(.adaptive(minimum: (etroit ? 140 : 190) * k, maximum: (etroit ? 220 : 260) * k),
                                      spacing: (etroit ? 14 : 20) * k, alignment: .top)],
                   alignment: .leading, spacing: (etroit ? 18 : 24) * k, content: contenu)
@@ -734,6 +758,7 @@ struct CarteDocument<Menu: View>: View {
     @State private var apercu: ApercuDocument?
     /// La clé du cadrage de la vignette : le chemin du document.
     @State private var cleCadrage = ""
+    @AppStorage(TailleAccueil.cle) private var taille = 1.0
 
     init(nom: String, mention: String, apercuID: String? = nil, nonLu: Bool = false,
          resoudre: @escaping () async -> (url: URL, portee: URL?)? = { nil },
@@ -820,29 +845,8 @@ struct CarteDocument<Menu: View>: View {
     }
 
     @ViewBuilder private var vignette: some View {
-        if let image = apercu?.image {
-            Color.clear.overlay(ImageRecadree(image: image, cle: cleCadrage))
-        } else {
-            // Sans image : le document lui-même, son titre et ses premières lignes, sur papier.
-            ZStack(alignment: .topLeading) {
-                LinearGradient(colors: [orange.opacity(0.16), Color(uiColor: .secondarySystemGroupedBackground)],
-                               startPoint: .topLeading, endPoint: .bottomTrailing)
-                VStack(alignment: .leading, spacing: 6) {
-                    Text(apercu?.titre ?? nom)
-                        .font(.system(.headline, design: .serif).weight(.bold))
-                        .foregroundStyle(.primary)
-                        .lineLimit(3)
-                    if let e = apercu?.extrait, !e.isEmpty {
-                        Text(ApercuDocument.texteExtrait(e))
-                            .font(.system(size: 10.5))
-                            .foregroundStyle(.secondary)
-                            .lineLimit(6)
-                    }
-                }
-                .padding(.horizontal, 12)
-                .padding(.top, apercu?.origine == nil ? 12 : 34)
-            }
-        }
+        VignetteContenu(apercu: apercu, nom: nom, cle: cleCadrage, police: PapierDocument.police(carte: taille),
+                        lisible: taille >= TailleAccueil.lisible, retraitBadge: apercu?.origine != nil)
     }
 
     @ViewBuilder private var badge: some View {
@@ -859,6 +863,107 @@ struct CarteDocument<Menu: View>: View {
                 .background(.ultraThinMaterial, in: Capsule())
                 .padding(8)
         }
+    }
+}
+
+/// La vignette d'un document, sur une carte ou au début d'une ligne : son image, ou son papier (le
+/// titre et le début du texte). `lisible` : une grande vignette, où le texte se lit — sous l'image
+/// quand il y en a une.
+struct VignetteContenu: View {
+    let apercu: ApercuDocument?
+    let nom: String
+    let cle: String
+    /// La taille du texte du papier.
+    let police: CGFloat
+    var lisible = false
+    /// La place du badge d'origine (« Fiche web », « PDF ») en haut à gauche.
+    var retraitBadge = false
+
+    var body: some View {
+        let extrait = apercu?.extrait ?? ""
+        if let image = apercu?.image {
+            if lisible, !extrait.isEmpty {
+                GeometryReader { g in
+                    VStack(spacing: 0) {
+                        Color.clear.overlay(ImageRecadree(image: image, cle: cle))
+                            .frame(height: g.size.height * 0.42)
+                            .clipped()
+                        PapierDocument(titre: apercu?.titre ?? nom, extrait: extrait, police: police,
+                                       lisible: true, retrait: 0, avecTitre: true)
+                    }
+                }
+            } else {
+                Color.clear.overlay(ImageRecadree(image: image, cle: cle))
+            }
+        } else {
+            PapierDocument(titre: apercu?.titre ?? nom, extrait: extrait, police: police,
+                           lisible: lisible, retrait: retraitBadge ? 22 : 0, avecTitre: true)
+        }
+    }
+}
+
+/// Le document sur papier : son titre et ses premières lignes, rendus. Grand, le texte remplit la
+/// vignette et s'efface en bas, comme une page qui continue.
+struct PapierDocument: View {
+    let titre: String
+    let extrait: String
+    let police: CGFloat
+    var lisible = false
+    var retrait: CGFloat = 0
+    var avecTitre = true
+    private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
+
+    /// La taille du texte d'une carte au cran `k` : 10,5 points à la taille d'origine, 15 au double.
+    static func police(carte k: Double) -> CGFloat { CGFloat(10.5 + (k - 1) * 4.5) }
+
+    /// L'extrait sans sa première ligne quand elle redit le titre déjà affiché au-dessus.
+    static func sansTitre(_ extrait: String, titre: String) -> String {
+        let lignes = extrait.components(separatedBy: "\n")
+        guard let premiere = lignes.first else { return extrait }
+        let nu = { (t: String) in t.replacingOccurrences(of: "*", with: "")
+            .folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+            .filter { $0.isLetter || $0.isNumber } }
+        guard !nu(titre).isEmpty, nu(premiere) == nu(titre) else { return extrait }
+        return lignes.dropFirst().joined(separator: "\n")
+    }
+
+    var body: some View {
+        // Le texte en surimpression du papier : sa hauteur ne pèse pas sur la carte, il est coupé
+        // à son bord (en `ZStack`, un texte entier agrandissait sa carte).
+        LinearGradient(colors: [orange.opacity(0.16), Color(uiColor: .secondarySystemGroupedBackground)],
+                       startPoint: .topLeading, endPoint: .bottomTrailing)
+            .overlay { Color.clear.overlay(alignment: .topLeading) {
+                VStack(alignment: .leading, spacing: police * 0.55) {
+                    if avecTitre {
+                        Text(titre)
+                            .font(.system(size: police * 1.6, weight: .bold, design: .serif))
+                            .foregroundStyle(.primary)
+                            .lineLimit(lisible ? 2 : 3)
+                    }
+                    let corps = avecTitre ? Self.sansTitre(extrait, titre: titre) : extrait
+                    if !corps.isEmpty {
+                        Text(ApercuDocument.texteExtrait(corps))
+                            .font(.system(size: police))
+                            .lineSpacing(lisible ? police * 0.18 : 0)
+                            .foregroundStyle(lisible ? AnyShapeStyle(.primary.opacity(0.78)) : AnyShapeStyle(.secondary))
+                            .lineLimit(lisible ? nil : 6)
+                    }
+                }
+                .padding(.horizontal, police * 1.15)
+                .padding(.top, police * 1.15 + retrait)
+                .fixedSize(horizontal: false, vertical: true)
+            }
+            .clipped()
+            // Grand : le texte va jusqu'en bas et s'efface, la page continue (le papier reste).
+            .mask {
+                if lisible {
+                    LinearGradient(stops: [.init(color: .black, location: 0.8), .init(color: .clear, location: 1)],
+                                   startPoint: .top, endPoint: .bottom)
+                } else {
+                    Color.black
+                }
+            } }
+            .clipped()
     }
 }
 

@@ -14,6 +14,8 @@ import Foundation
 struct ModeleDocument: Identifiable, Hashable, Sendable {
     enum Sorte: Hashable, Sendable {
         case vide, compteRendu, ficheLecture, veille, diaporama, rapport
+        /// Un prompt bâti sur les conseils publiés par Anthropic et OpenAI (`PromptDocument`).
+        case prompt
         /// Un document du dossier « Modèles » du coffre, par son chemin sous la racine du coffre.
         case coffre(String)
     }
@@ -35,7 +37,8 @@ struct ModeleDocument: Identifiable, Hashable, Sendable {
          ModeleDocument(sorte: .ficheLecture, nom: tr("Fiche de lecture"), icone: "book"),
          ModeleDocument(sorte: .veille, nom: tr("Note de veille"), icone: "newspaper"),
          ModeleDocument(sorte: .diaporama, nom: tr("Diaporama"), icone: "rectangle.on.rectangle"),
-         ModeleDocument(sorte: .rapport, nom: tr("Diaporama de rapport"), icone: "chart.bar.doc.horizontal")]
+         ModeleDocument(sorte: .rapport, nom: tr("Diaporama de rapport"), icone: "chart.bar.doc.horizontal"),
+         ModeleDocument(sorte: .prompt, nom: tr("Prompt"), icone: "text.bubble")]
     }
 
     /// Les dossiers reconnus comme dossiers de modèles, à n'importe quel niveau du coffre.
@@ -83,6 +86,7 @@ struct ModeleDocument: Identifiable, Hashable, Sendable {
         case .veille: return tr("Veille du %@", Self.jourLong(jour))
         case .diaporama: return tr("Présentation")
         case .rapport: return tr("Rapport")
+        case .prompt: return tr("Prompt")
         case .coffre: return nom
         }
     }
@@ -285,6 +289,29 @@ struct ModeleDocument: Identifiable, Hashable, Sendable {
             -
 
             """
+        case .prompt:
+            // `type: prompt` ouvre les outils du prompt dans l'éditeur ; `limite` (en caractères)
+            // est vérifiée ; les commentaires sont des notes pour soi, ôtées par « Copier le prompt ».
+            let enTete = "---\ntitre: \(titre)\ndate: \(iso)\ntype: prompt\nmodele: \nlimite: \nversion: 1\n---\n\n"
+            let doc = tr("document"), ex = tr("exemple")
+            func rubrique(_ nom: String, _ conseil: String) -> String {
+                "## \(tr(nom))\n\n<!-- \(tr(conseil)) -->\n\n"
+            }
+            return enTete + "# \(titre)\n\n"
+                + "<!-- \(tr("Les commentaires comme celui-ci sont des notes pour vous : « Copier le prompt » les retire, avec l’en-tête. Les variables {{…}} se remplissent au moment de copier.")) -->\n\n"
+                + rubrique("Rôle et contexte", "Qui répond, pour qui, et pourquoi la tâche existe : le pourquoi aide le modèle à bien juger.")
+                + rubrique("Objectif", "Une phrase : ce que vous attendez.")
+                + rubrique("Données", "Les documents entre balises, en tête quand ils sont longs.")
+                + "<\(doc)>\n{{\(doc)}}\n</\(doc)>\n\n"
+                + rubrique("Consignes", "Des étapes numérotées. Dites ce qu’il faut faire plutôt que ce qu’il faut éviter, et pourquoi.")
+                + "1. \n\n"
+                + rubrique("Contraintes", "Longueur, langue, ton ; ce qui est exclu, avec sa raison.")
+                + "- \n\n"
+                + rubrique("Format de sortie", "La forme exacte de la réponse : titres, liste, tableau, JSON…")
+                + rubrique("Exemples", "Un à trois exemples variés de ce que vous attendez.")
+                + "<\(ex)>\n\n</\(ex)>\n\n"
+                + rubrique("Vérification", "Ce que le modèle relit avant de répondre.")
+                + "- \n"
         case .coffre:
             return nil
         }

@@ -183,7 +183,11 @@ struct VignetteDocumentLigne: View {
 
     var body: some View {
         ZStack {
-            if let image = apercu?.image {
+            // 1.7 : grande (liste des fichiers agrandie), elle montre le texte du document.
+            if largeur >= 110 {
+                VignetteContenu(apercu: apercu, nom: nom, cle: cle, police: largeur / 16,
+                                lisible: true, retraitBadge: false)
+            } else if let image = apercu?.image {
                 Color.clear.overlay(ImageRecadree(image: image, cle: cle))
             } else {
                 // Sans image : le papier des cartes, et l'icône du document.

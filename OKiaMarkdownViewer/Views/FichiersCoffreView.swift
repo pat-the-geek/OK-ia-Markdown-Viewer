@@ -51,6 +51,8 @@ struct FichiersCoffreView: View {
     @ObservedObject private var loc = Localization.shared
     @ObservedObject private var lectures = LecturesCoffre.partage
 
+    /// 1.7 : la taille des vignettes des lignes, gardée sur l'appareil (`TailleAccueil.cleListe`).
+    @AppStorage(TailleAccueil.cleListe) private var tailleListe = 1.0
     @State private var fichiers: [FichierCoffre] = []
     @State private var parId: [String: FichierCoffre] = [:]
     /// Tous les dossiers du coffre, dans l'ordre de l'arbre.
@@ -212,6 +214,19 @@ struct FichiersCoffreView: View {
                     Label(tr("Tout marquer comme lu"), systemImage: "checkmark.circle")
                 }
                 .disabled(!documents(dans: dossierCourant).contains { lectures.nonLu($0.id, modifie: $0.modifie) })
+                ControlGroup {
+                    Button { withAnimation(.snappy) { tailleListe = TailleAccueil.voisin(de: tailleListe, plus: false, crans: TailleAccueil.cransListe) } } label: {
+                        Label(tr("Réduire les vignettes"), systemImage: "minus.magnifyingglass")
+                    }
+                    .disabled(tailleListe <= TailleAccueil.cransListe.first!)
+                    Button { withAnimation(.snappy) { tailleListe = TailleAccueil.voisin(de: tailleListe, plus: true, crans: TailleAccueil.cransListe) } } label: {
+                        Label(tr("Agrandir les vignettes"), systemImage: "plus.magnifyingglass")
+                    }
+                    .disabled(tailleListe >= TailleAccueil.cransListe.last!)
+                } label: {
+                    Label(tr("Taille des vignettes"), systemImage: "square.grid.2x2")
+                }
+                .controlGroupStyle(.compactMenu)
             } label: {
                 Image(systemName: "arrow.up.arrow.down")
             }
@@ -297,6 +312,7 @@ struct FichiersCoffreView: View {
             }
         }
         .modifier(StyleListe(colonnes: enColonnes))
+        .simultaneousGesture(TailleAccueil.pincement($tailleListe, crans: TailleAccueil.cransListe))
     }
 
     /// Sans cadre dans la colonne du milieu ; en cartes sur la pile.
@@ -340,7 +356,7 @@ struct FichiersCoffreView: View {
                 // La pastille des non lus, comme dans Mail ; la place reste quand il est lu.
                 Circle().fill(nonLu ? orange : .clear).frame(width: 9, height: 9).padding(.trailing, -4)
             }
-            VignetteDocumentLigne(id: f.vignette, nom: f.titre, largeur: 44)
+            VignetteDocumentLigne(id: f.vignette, nom: f.titre, largeur: 44 * tailleListe)
             VStack(alignment: .leading, spacing: 2) {
                 Text(f.titre).fontWeight(nonLu ? .semibold : .regular).foregroundStyle(.primary).lineLimit(2)
                 Text(sousTitre(f, lieu: lieu)).font(.caption).foregroundStyle(.secondary).lineLimit(1)

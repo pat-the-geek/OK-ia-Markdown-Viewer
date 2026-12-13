@@ -70,7 +70,7 @@ struct EmptyStateView: View {
     @State private var erreurSuppression: String?
     @State private var erreurCoffre: String?
     @ObservedObject private var loc = Localization.shared
-    /// Sur Mac, la taille des cartes et de leur texte (`TailleAccueil`).
+    /// La taille des cartes (`TailleAccueil`) ; sur Mac, celle de leur texte aussi.
     @AppStorage(TailleAccueil.cle) private var taille = 1.0
 
     struct Suppression: Identifiable {
@@ -110,6 +110,8 @@ struct EmptyStateView: View {
                     .background(Color(uiColor: .systemGroupedBackground))
                     // Le bord du haut, pas la première carte : le grand titre « md Viewer » revient aussi.
                     .scrollPosition($positionAccueil)
+                    // 1.7 : pincer agrandit ou réduit les vignettes, sur tous les appareils.
+                    .simultaneousGesture(TailleAccueil.pincement($taille))
                     // Plus d'un écran sous le haut : la flèche apparaît. Un booléen, réévalué seulement
                     // quand il bascule, et lu par la seule flèche — défiler ne redessine pas l'accueil.
                     .onScrollGeometryChange(for: Bool.self) { g in
@@ -276,6 +278,22 @@ struct EmptyStateView: View {
         ToolbarItem(placement: .topBarLeading) {
             Menu {
                 Button { showSettings = true } label: { Label(tr("Réglages"), systemImage: "gearshape") }
+                // 1.7 : la taille des vignettes sur iPhone et iPad (sur Mac, − et + dans la barre).
+                if enGrille && !TailleAccueil.surMac {
+                    ControlGroup {
+                        Button { withAnimation(.snappy) { taille = TailleAccueil.voisin(de: taille, plus: false) } } label: {
+                            Label(tr("Réduire les vignettes"), systemImage: "minus.magnifyingglass")
+                        }
+                        .disabled(taille <= TailleAccueil.crans.first!)
+                        Button { withAnimation(.snappy) { taille = TailleAccueil.voisin(de: taille, plus: true) } } label: {
+                            Label(tr("Agrandir les vignettes"), systemImage: "plus.magnifyingglass")
+                        }
+                        .disabled(taille >= TailleAccueil.crans.last!)
+                    } label: {
+                        Label(tr("Taille des vignettes"), systemImage: "square.grid.2x2")
+                    }
+                    .controlGroupStyle(.compactMenu)
+                }
                 #if !targetEnvironment(macCatalyst)
                 // La télécommande a quitté la barre de l'iPhone pour « Analyse » : ici, elle s'ouvre
                 // d'un simple appui (Patrick, 4/12/2026 : « comment appeler la télécommande

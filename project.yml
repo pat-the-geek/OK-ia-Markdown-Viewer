@@ -15,7 +15,7 @@ options:
 settings:
   base:
     MARKETING_VERSION: "1.7"
-    CURRENT_PROJECT_VERSION: "302"
+    CURRENT_PROJECT_VERSION: "303"
     DEVELOPMENT_TEAM: "PU9BSXN2V5"      # Paid Apple Developer Program team (auto-signing) — used for TestFlight/App Store.
                                         # (Build 14 and the store provisioning profile are under this team;
                                         #  72NVM63N83 was the cert-name suffix, not the team id.)
@@ -279,6 +279,7 @@ targets:
       - path: Tests/Editeur
       - path: OKiaMarkdownViewer/Models/ListesMarkdown.swift
       - path: OKiaMarkdownViewer/Models/EnteteYAML.swift
+      - path: OKiaMarkdownViewer/Models/PromptDocument.swift
       - path: OKiaMarkdownViewer/Models/DepotFichiers.swift
       - path: OKiaMarkdownViewer/Models/HautDocument.swift
       - path: OKiaMarkdownViewer/Models/CoffreObsidian.swift
