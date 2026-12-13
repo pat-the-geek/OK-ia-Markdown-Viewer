@@ -1303,8 +1303,12 @@ blockquote.okia-lien > p:not(.okia-lien-vignette):not(.okia-lien-titre) { color:
 .okia-liens blockquote.okia-lien-ligne > p { grid-column: 2; margin: 0; min-width: 0; }
 .okia-liens blockquote.okia-lien-ligne:not(.okia-lien-avec-vignette) > p { grid-column: 1; }
 .okia-liens blockquote.okia-lien-ligne > p.okia-lien-vignette { grid-column: 1; grid-row: 1 / span 2; }
-/* Une ligne de liste : la vignette remplit son carré (une carte seule la montre entière). */
-.okia-liens .okia-lien-vignette img { aspect-ratio: 1 / 1; object-fit: cover; border-radius: 10px; border: 1px solid var(--rule); }
+/* Une ligne de liste : la vignette entière dans son carré — un logo en bandeau n'est pas coupé
+   (Patrick, 13/12/2026 : « pour le site du Temps l'image est coupée »). Une image presque carrée
+   le remplit ; une autre a pour fond la couleur de son bord (render.js `poserCartesLiens`). */
+.okia-liens .okia-lien-vignette img { aspect-ratio: 1 / 1; object-fit: contain; border-radius: 10px; border: 1px solid var(--rule); }
+.okia-liens .okia-lien-vignette img.okia-lien-carree { object-fit: cover; }
+.okia-liens .okia-lien-vignette img.okia-lien-bord { background-size: 20000% 20000%; background-position: 0 0; background-repeat: no-repeat; }
 /* Le site au-dessus du titre, le titre sur une seule ligne. */
 .okia-liens .okia-lien-titre { display: flex; flex-wrap: wrap; align-items: center; }
 .okia-liens .okia-lien-titre br { display: none; }

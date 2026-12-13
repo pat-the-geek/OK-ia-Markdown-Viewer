@@ -3069,8 +3069,25 @@
       var liste = document.createElement('div');
       liste.className = 'okia-liens';
       bq.parentNode.insertBefore(liste, bq);
-      suite.forEach(function (c) { c.classList.add('okia-lien-ligne'); liste.appendChild(c); });
+      suite.forEach(function (c) {
+        c.classList.add('okia-lien-ligne');
+        liste.appendChild(c);
+        var img = c.querySelector('.okia-lien-vignette img');
+        if (!img) return;
+        if (img.complete && img.naturalWidth) cadrerVignetteLigne(img);
+        else img.addEventListener('load', function () { cadrerVignetteLigne(img); });
+      });
     });
+  }
+
+  /** La vignette d'une ligne de liste : presque carrée, elle remplit son carré ; sinon elle reste
+      entière, sur la couleur de son bord. Ce fond est l'image elle-même, agrandie jusqu'à ne plus
+      montrer que son coin (style.css) : sans canvas, une image d'un autre site va aussi. */
+  function cadrerVignetteLigne(img) {
+    var r = img.naturalWidth / img.naturalHeight;
+    if (r > 0.8 && r < 1.25) { img.classList.add('okia-lien-carree'); return; }
+    img.style.backgroundImage = 'url("' + (img.currentSrc || img.src).replace(/"/g, '%22') + '")';
+    img.classList.add('okia-lien-bord');
   }
 
   /** Les titres du document, sous chaque marqueur : trois niveaux, à partir du plus haut. Le titre
