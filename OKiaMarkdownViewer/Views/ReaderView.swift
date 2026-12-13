@@ -1869,9 +1869,11 @@ struct ReaderView: View {
             return
         }
         guard nouveau != texte else { return }
+        web.texteDejaAffiche = nouveau
         do {
             try NotesOrateur.enregistrer(nouveau, document: document)
         } catch {
+            web.texteDejaAffiche = nil
             siEchec()
             store.errorMessage = error.localizedDescription
             return

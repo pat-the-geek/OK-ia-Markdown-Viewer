@@ -1232,7 +1232,21 @@
         if (c.sorte === 'nombre') { champ.inputMode = 'decimal'; champ.step = 'any'; }
         champ.value = c.sorte === 'nombre' ? c.valeur.replace(',', '.') : c.valeur;
         champ.setAttribute('aria-label', libelle.replace(/[*_`]/g, ''));
-        champ.addEventListener('change', function () { envoyer(champ.value); });
+        // Une date, une heure : écrites quand le calendrier se ferme, pas à chaque molette. iOS
+        // y met la date du jour dès qu'il s'ouvre (Patrick, 13/12/2026) : rien ne s'écrivait
+        // encore que la date du jour était déjà dans le fichier.
+        var ecrite = champ.value;
+        if (c.sorte === 'date' || c.sorte === 'heure') {
+          var ecrire = function () {
+            if (champ.value === ecrite) return;
+            ecrite = champ.value;
+            envoyer(champ.value);
+          };
+          champ.addEventListener('blur', ecrire);
+          champ.addEventListener('change', function () { if (document.activeElement !== champ) ecrire(); });
+        } else {
+          champ.addEventListener('change', function () { envoyer(champ.value); });
+        }
         if (champ.type === 'text' || champ.type === 'number') {
           champ.addEventListener('keydown', function (e) { if (e.key === 'Enter') champ.blur(); });
         }
@@ -1248,8 +1262,9 @@
         auj.addEventListener('click', function () {
           var d = new Date();
           var v = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
-          if (champ.value === v) return;
           champ.value = v;
+          if (ecrite === v) return;
+          ecrite = v;
           envoyer(v);
         });
         place.appendChild(auj);

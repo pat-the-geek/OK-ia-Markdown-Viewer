@@ -97,6 +97,16 @@ struct MarkdownWebView: UIViewRepresentable {
            context.coordinator.loadedFilename == document.filename {
             context.coordinator.loadedDocumentID = document.id
         }
+        // Une case cochée ou un champ rempli dans la page vient d'écrire ce texte : la page le
+        // montre déjà, elle reste telle quelle.
+        if context.coordinator.loadedDocumentID != document.id,
+           let deja = webController.texteDejaAffiche,
+           context.coordinator.loadedFilename == document.filename,
+           document.text == deja || AnnotationsIntegrees.sans(document.text) == deja {
+            webController.texteDejaAffiche = nil
+            context.coordinator.loadedDocumentID = document.id
+            context.coordinator.loadedText = document.text
+        }
         if context.coordinator.loadedDocumentID != document.id {
             context.coordinator.parent = self
             if context.coordinator.pageReady {

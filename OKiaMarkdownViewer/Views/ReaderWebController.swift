@@ -89,6 +89,11 @@ final class ReaderWebController: ObservableObject {
     var onCaseCochee: ((Int, Bool, String) -> Void)?
     /// 1.7 : un champ de formulaire rempli dans le lecteur (son rang, son libellé, la réponse).
     var onChampRempli: ((Int, String, String) -> Void)?
+    /// 1.7 : le texte qu'une case cochée ou un champ rempli vient d'écrire dans le fichier. La page
+    /// le montre déjà : quand le document revient avec ce texte, elle n'est pas refaite. Refaite,
+    /// elle redessinait ses diagrammes, sautait ailleurs et refermait le calendrier d'un champ date
+    /// (Patrick, 13/12/2026).
+    var texteDejaAffiche: String?
     /// Une carte à ouvrir en plein écran (depuis le livre).
     var onCarte: ((TappedCarte) -> Void)?
     /// Une entité colorée touchée dans la page : son nom, pour ouvrir sa fiche.
