@@ -337,6 +337,40 @@
   /* =========================================================================
      2. MERMAID BLOCKS  ```mermaid ... ```  ->  <pre class="mermaid">
      ========================================================================= */
+  /* 1.7 — Les blocs de code qui ne sont ni un diagramme ni une carte sont mis de côté avant les
+     transformations du texte, et rendus avant marked : l'exemple d'un prompt (````prompt, ou
+     ~~~markdown) qui montre un bloc ```mermaid ou ```leaflet reste du code, au lieu de devenir un
+     diagramme échappé dans le bloc (13/12/2026, « Le prompt idéal »). Une clôture de quatre accents
+     garde ses blocs intérieurs à trois. */
+  function garderBlocsDeCode(md) {
+    var lignes = md.split('\n'), out = [], gardes = [], ouvert = null, tampon = [];
+    for (var i = 0; i < lignes.length; i++) {
+      var l = lignes[i];
+      var m = /^ {0,3}(`{3,}|~{3,})(.*)$/.exec(l);
+      if (ouvert) {
+        tampon.push(l);
+        if (m && m[1].charAt(0) === ouvert.c && m[1].length >= ouvert.n && !m[2].trim()) {
+          if (ouvert.garder) { gardes.push(tampon.join('\n')); out.push('OKIABLOCGARDE' + (gardes.length - 1) + 'Z'); }
+          else out.push.apply(out, tampon);
+          ouvert = null; tampon = [];
+        }
+        continue;
+      }
+      if (m && !(m[1].charAt(0) === '`' && m[2].indexOf('`') >= 0)) {
+        var langage = (m[2].trim().split(/\s+/)[0] || '').toLowerCase();
+        ouvert = { c: m[1].charAt(0), n: m[1].length, garder: langage !== 'mermaid' && langage !== 'leaflet' };
+        tampon = [l];
+        continue;
+      }
+      out.push(l);
+    }
+    if (ouvert) out.push.apply(out, tampon);   // jamais fermé : laissé tel quel
+    return {
+      texte: out.join('\n'),
+      rendre: function (s) { return s.replace(/OKIABLOCGARDE(\d+)Z/g, function (_, k) { return gardes[+k]; }); }
+    };
+  }
+
   function transformMermaid(md) {
     return md.replace(/```mermaid[ \t]*\r?\n([\s\S]*?)```/g, function (_, code) {
       return '\n<pre class="mermaid">' + escapeHtml(code.replace(/\s+$/, '')) + '</pre>\n';
@@ -438,7 +472,9 @@
     example: { color: '#8e6bbf', icon: '📋' },
     quote:   { color: '#9e9e9e', icon: '💬' }, cite:    { color: '#9e9e9e', icon: '💬' },
     abstract:{ color: '#7ecef4', icon: '📄' }, summary: { color: '#7ecef4', icon: '📄' },
-    tldr:    { color: '#7ecef4', icon: '📄' }
+    tldr:    { color: '#7ecef4', icon: '📄' },
+    // 1.7 : le mode d'emploi d'un document prompt (il ne part pas avec le prompt copié).
+    howto:   { color: '#E8972E', icon: '🧭' }
   };
 
   function transformCallouts(md) {
@@ -2182,6 +2218,8 @@
     var legend = buildLegend(ner.subtypes, teintesPresentes(body));
 
     // 2 → 2b → 3c → 3d → 3 → 4 (string transforms before parse)
+    var gardes = garderBlocsDeCode(body);                       // le code reste du code (1.7)
+    body = gardes.texte;
     body = transformChamps(body);                               // les champs de formulaire (1.7)
     body = transformMermaid(body);
     body = transformLeaflet(body);
@@ -2190,6 +2228,7 @@
 
     body = transformCallouts(body);                             // 3
     body = transformWikiLinks(body);                            // 4
+    body = gardes.rendre(body);
 
     var html = svgReparesDansHtml(imagesRetenues(images.poser(withLazyImages(marked.parse(body, { breaks: true, gfm: true })))));
     return { header: header, ner: ner, meta: meta, html: header.headerHtml + legend + html };
@@ -2318,11 +2357,13 @@
      slideshow to render one slide at a time, identical to the reader.
      ========================================================================= */
   function renderFragment(container, md) {
-    var body = transformMermaid(md);
+    var gardes = garderBlocsDeCode(md);
+    var body = transformMermaid(gardes.texte);
     body = transformLeaflet(body);
     body = transformHighlights(body);
     body = transformCallouts(body);
     body = transformWikiLinks(body);
+    body = gardes.rendre(body);
     container.innerHTML = withLazyImages(marked.parse(body, { breaks: true, gfm: true }));
     renderLeafletMaps(container);
     watchImages(container);

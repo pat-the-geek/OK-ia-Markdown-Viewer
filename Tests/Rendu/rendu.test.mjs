@@ -598,3 +598,20 @@ describe('Les champs de formulaire (13/12/2026)', () => {
     assert.equal(a('[x]').valeur, 'x');
   });
 });
+
+describe('Le code reste du code (13/12/2026)', () => {
+  test('un exemple ```mermaid ou ```leaflet dans un bloc ````prompt reste du texte', () => {
+    const h = html('````prompt\nSystem:\n\n```mermaid\nflowchart\n  A --> B\n```\n\n```leaflet\nid: x\nmarker: default, 46, 7, [[Lieu]]\n```\n\n[[Lien]] et ==surligné==\n````\n\n```mermaid\nflowchart\n  C --> D\n```');
+    assert.equal((h.match(/<pre class="mermaid">/g) || []).length, 1);
+    assert.doesNotMatch(h, /okia-map/);
+    assert.match(h, /class="language-prompt"/);
+    assert.match(h, /```mermaid\nflowchart\n  A --&gt; B\n```/);
+    assert.match(h, /\[\[Lien\]\] et ==surligné==/);
+  });
+
+  test('un exemple dans un bloc ~~~markdown aussi', () => {
+    const h = html('~~~markdown\n```mermaid\ntimeline\n```\n~~~');
+    assert.doesNotMatch(h, /<pre class="mermaid">/);
+  });
+});
+

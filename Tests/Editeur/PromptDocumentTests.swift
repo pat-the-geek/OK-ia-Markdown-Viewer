@@ -31,6 +31,25 @@ struct PromptDocumentTests {
                 == "# Titre\n\n## Objectif\n\nDessine une image : `![description][svg-nom]` dans le texte.\n\nFin")
     }
 
+    @Test("le mode d'emploi, visible dans le lecteur, ne part pas avec le prompt copié")
+    func copierSansModeDEmploi() {
+        let t = "---\ntype: prompt\n---\n\n# Titre\n\n> [!howto] Mode d'emploi\n> 1. Remplissez les variables.\n>\n> 2. Copiez.\n\n"
+            + "## Objectif\n\n> [!tip] Un conseil qui part\n> Oui.\n\nFin"
+        #expect(PromptDocument.texteACopier(t) == "# Titre\n\n## Objectif\n\n> [!tip] Un conseil qui part\n> Oui.\n\nFin")
+    }
+
+    @Test("des blocs prompt : le prompt copié est leur contenu, le mode d'emploi reste au lecteur")
+    func copierLesBlocsPrompt() {
+        let t = "---\ntype: prompt\n---\n\n# Titre\n\n## Mode d'emploi\n\nCollez-le.\n\n"
+            + "````prompt\nSystem:\n## Objectif\n\nÉcris.\n\n```mermaid\nflowchart\n```\n````\n\nEntre les deux.\n\n"
+            + "```prompt\nUser:\n<sujet>\n{{sujet}}\n</sujet>\n```\n"
+        #expect(PromptDocument.texteACopier(t)
+                == "System:\n## Objectif\n\nÉcris.\n\n```mermaid\nflowchart\n```\n\nUser:\n<sujet>\n{{sujet}}\n</sujet>")
+        #expect(PromptDocument.variables(t) == ["sujet"])
+        // Rien hors des blocs n'est vérifié : « Collez-le » n'a pas de rubrique à réclamer.
+        #expect(PromptDocument.titresDeRubrique(PromptDocument.masquer(t)) == ["Objectif"])
+    }
+
     @Test("les variables, dans l'ordre et sans doublon, se remplissent dans le texte copié")
     func variables() {
         let t = "Lis {{document}} pour {{ public }}. Encore {{document}}. <!-- {{cachee}} -->"

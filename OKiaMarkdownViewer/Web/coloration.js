@@ -186,6 +186,8 @@
       '.okia-tk-x { color: #C2281F; font-weight: 700; }',
       '[data-okia-colore="prompt"] .okia-tk-v { color: #B4500F; font-weight: 600; background: rgba(232,151,46,.16); border-radius: 3px; }',
       '[data-okia-colore="prompt"] .okia-tk-f { color: #9C3F86; font-weight: 600; }',
+      // Un prompt est de la prose : ses lignes se replient au lieu de défiler de côté (13/12/2026).
+      'code[data-okia-colore="prompt"] { white-space: pre-wrap; overflow-wrap: anywhere; }',
       '.okia-tk-ajout { color: #1A7F37; background: rgba(46,160,67,.12); display: inline-block; min-width: 100%; }',
       '.okia-tk-retrait { color: #C2281F; background: rgba(207,34,46,.10); display: inline-block; min-width: 100%; }',
       '@media (prefers-color-scheme: dark) {',

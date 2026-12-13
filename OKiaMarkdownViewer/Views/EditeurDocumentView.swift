@@ -3424,9 +3424,27 @@ struct EditeurTexte: UIViewRepresentable {
         let texte = tv.text
         DispatchQueue.main.asyncAfter(deadline: .now() + 1.6) { [weak tv] in
             guard let tv, tv.text == texte else { return }
-            // Recoloré, pas seulement effacé : les blocs de code gardent leur fond.
-            Surligneur.colorer(tv.textStorage, dans: (tv.text as NSString).paragraphRange(for: p))
+            // Recoloré, pas seulement effacé : les blocs de code gardent leur fond. Tout le texte,
+            // comme après une frappe (13/12/2026, Patrick : formats et couleurs faux après une
+            // écriture d'assistant, justes à la réouverture) — un bloc de code ou un commentaire
+            // qui commence avant le passage perdait sa couleur.
+            let selection = tv.selectedRange
+            Surligneur.colorer(tv.textStorage, dans: Self.plageARecolorer(tv, autour: p))
+            tv.selectedRange = selection
+            tv.typingAttributes = Surligneur.base
         }
+    }
+
+    /// Ce qu'on recolore après un changement : tout le texte jusqu'à 120 000 caractères (un bloc de
+    /// code, un commentaire ou un prompt peut s'ouvrir loin avant) ; au-delà, 2 000 caractères de
+    /// part et d'autre.
+    static func plageARecolorer(_ tv: UITextView, autour t: NSRange) -> NSRange {
+        let longueur = tv.textStorage.length
+        guard longueur >= 120_000 else { return NSRange(location: 0, length: longueur) }
+        let ns = tv.textStorage.string as NSString
+        let debut = max(0, min(t.location, longueur) - 2_000)
+        let fin = min(longueur, t.location + t.length + 2_000)
+        return ns.paragraphRange(for: NSRange(location: debut, length: fin - debut))
     }
 
     final class Coordinator: NSObject, UITextViewDelegate, UITextPasteDelegate, UITextDropDelegate {
@@ -3494,17 +3512,7 @@ struct EditeurTexte: UIViewRepresentable {
             // Une saisie en cours (japonais, chinois…) : on ne touche à rien avant qu'elle soit choisie.
             guard tv.markedTextRange == nil else { return }
             parent.controleur.planifierBadges()
-            let longueur = tv.textStorage.length
-            let plage: NSRange
-            if longueur < 120_000 {
-                plage = NSRange(location: 0, length: longueur)
-            } else {
-                let ns = tv.textStorage.string as NSString
-                let t = touche ?? tv.selectedRange
-                let debut = max(0, t.location - 2_000)
-                let fin = min(longueur, t.location + t.length + 2_000)
-                plage = ns.paragraphRange(for: NSRange(location: debut, length: fin - debut))
-            }
+            let plage = EditeurTexte.plageARecolorer(tv, autour: touche ?? tv.selectedRange)
             touche = nil
             let selection = tv.selectedRange
             Surligneur.colorer(tv.textStorage, dans: plage)
@@ -3823,7 +3831,8 @@ enum Surligneur {
     private static let wiki = re(#"\[\[[^\]\n]+\]\]"#)
     private static let reference = re(#"^[ \t]*\[[^\]\n]+\]:.*$"#)
     private static let tableau = re(#"^[ \t]*\|.*\|[ \t]*$"#)
-    private static let blocCode = re(#"^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?(?:^[ \t]*\1[ \t]*$|\z)"#)
+    /// Une clôture de quatre accents graves (````prompt) garde ses blocs intérieurs à trois.
+    private static let blocCode = re(#"^[ \t]*(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]*\1[ \t]*$|\z)"#)
     private static let commentaire = re(#"<!--[\s\S]*?(?:-->|\z)"#, [])
     private static let image = re(#"⟦image \d+⟧"#, [])
 
@@ -3844,7 +3853,7 @@ enum Surligneur {
         .map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|") + ")(?![\\p{L}\\p{N}])", [])
     private static let pTitre = re(#"^[ \t]*#{1,6}[ \t].*$"#)
     /// Un bloc ```prompt dans n'importe quel document.
-    private static let blocPrompt = re(#"^[ \t]*(```|~~~)[ \t]*(?:prompt|prompts|llm|system-prompt)[ \t]*\n[\s\S]*?(?:^[ \t]*\1[ \t]*$|\z)"#,
+    private static let blocPrompt = re(#"^[ \t]*(`{3,}|~{3,})[ \t]*(?:prompt|prompts|llm|system-prompt)[ \t]*\n[\s\S]*?(?:^[ \t]*\1[ \t]*$|\z)"#,
                                        [.anchorsMatchLines, .caseInsensitive])
 
     /// Les balises, les `{{variables}}`, les rôles (« System: ») et les mots qui crient ; dans un

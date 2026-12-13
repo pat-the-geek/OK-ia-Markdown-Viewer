@@ -29,13 +29,24 @@ enum PromptDocument {
     // MARK: Le texte à copier
 
     /// Le prompt tel qu'on le colle dans un assistant : sans l'en-tête YAML, sans les commentaires
-    /// `<!-- … -->` (les notes pour soi, et le bloc des annotations), sans lignes vides en série.
+    /// `<!-- … -->` (les notes pour soi, et le bloc des annotations), sans le mode d'emploi
+    /// (`> [!howto]`), sans lignes vides en série.
     nonisolated static func texteACopier(_ texte: String) -> String {
-        var s = texte
+        // Des blocs ```prompt dans le document : le prompt, c'est eux ; le reste (le mode d'emploi,
+        // les explications) est pour le lecteur.
+        let blocs = blocsPrompt(texte)
+        var s = blocs.isEmpty ? texte
+            : blocs.map { (texte as NSString).substring(with: $0) }.joined(separator: "\n\n")
         if let re = try? NSRegularExpression(pattern: #"(?s)\A---\n.*?\n---[ \t]*(?:\n|\z)"#) {
             s = re.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: "")
         }
         if let re = try? NSRegularExpression(pattern: #"[ \t]*<!--[\s\S]*?-->[ \t]*"#) {
+            s = re.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: "")
+        }
+        // Le mode d'emploi (13/12/2026, Patrick : « dans les documents du prompt idéal, il faut aussi
+        // un mode d'emploi ») : un encadré `> [!howto]`, visible dans le lecteur, est pour soi
+        // comme les commentaires — il ne part pas avec le prompt.
+        if let re = try? NSRegularExpression(pattern: #"(?m)^[ \t]*>[ \t]*\[!howto\][^\n]*(?:\n[ \t]*>[^\n]*)*"#) {
             s = re.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: "")
         }
         // Les images (13/12/2026) : l'illustration d'un document prompt est pour le coffre, pas pour
@@ -314,6 +325,16 @@ enum PromptDocument {
             let s = m.substring(with: r)
             m.replaceCharacters(in: r, with: String(s.utf16.map { $0 == 10 ? "\n" : " " }.joined()))
         }
+        // Des blocs ```prompt : seul leur contenu est le prompt (leurs clôtures comprises, blanchies).
+        let blocs = blocsPrompt(texte)
+        if !blocs.isEmpty {
+            var debut = 0
+            for b in blocs {
+                if b.location > debut { blanchir(NSRange(location: debut, length: b.location - debut)) }
+                debut = NSMaxRange(b)
+            }
+            if m.length > debut { blanchir(NSRange(location: debut, length: m.length - debut)) }
+        }
         for p in [#"(?s)\A---\n.*?\n---[ \t]*(?:\n|\z)"#,
                   #"(?m)^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?^[ \t]*\1[^\n]*$"#,
                   #"<!--[\s\S]*?-->"#,
@@ -322,6 +343,41 @@ enum PromptDocument {
             for r in re.matches(in: m as String, range: NSRange(location: 0, length: m.length)).reversed() { blanchir(r.range) }
         }
         return m as String
+    }
+
+    /// Les noms d'un bloc de code qui est un prompt (les mêmes que la coloration).
+    nonisolated static let langagesPrompt: Set<String> = ["prompt", "prompts", "llm", "system-prompt"]
+
+    /// Le contenu des blocs ```prompt du texte (sans leurs clôtures), dans l'ordre. Une clôture de
+    /// quatre accents graves (````prompt) laisse le prompt contenir des blocs de code à trois.
+    nonisolated static func blocsPrompt(_ texte: String) -> [NSRange] {
+        let ns = texte as NSString
+        var r: [NSRange] = []
+        var ouvert: (car: Character, n: Int, prompt: Bool, debut: Int)?
+        var pos = 0
+        while pos < ns.length {
+            let ligne = ns.lineRange(for: NSRange(location: pos, length: 0))
+            let brut = ns.substring(with: ligne)
+            let l = brut.trimmingCharacters(in: .whitespacesAndNewlines)
+            if let c = l.first, c == "`" || c == "~" {
+                let n = l.prefix(while: { $0 == c }).count
+                if n >= 3 {
+                    let info = l.dropFirst(n).trimmingCharacters(in: .whitespaces)
+                    if let o = ouvert {
+                        if c == o.car, n >= o.n, info.isEmpty {
+                            if o.prompt { r.append(NSRange(location: o.debut, length: ligne.location - o.debut)) }
+                            ouvert = nil
+                        }
+                    } else if !(c == "`" && info.contains("`")) {
+                        let nom = info.split(separator: " ").first.map { $0.lowercased() } ?? ""
+                        ouvert = (c, n, langagesPrompt.contains(nom), NSMaxRange(ligne))
+                    }
+                }
+            }
+            pos = NSMaxRange(ligne)
+        }
+        if let o = ouvert, o.prompt { r.append(NSRange(location: o.debut, length: ns.length - o.debut)) }
+        return r
     }
 
     /// Les titres du document (« ## Objectif » → « Objectif »), de tous niveaux sauf le premier.
