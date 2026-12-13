@@ -1,3 +1,4 @@
+import BackgroundTasks
 import Foundation
 import CryptoKit
 import UIKit
@@ -228,8 +229,23 @@ enum WidgetDocuments {
 extension DocumentsEpingles {
     /// La liste des documents pour le choix, puis la page de chaque document choisi dans un widget,
     /// rendue à sa taille ; une page déjà rendue pour cette version du document ne se refait pas.
+    @MainActor private static var occupe = false
+    @MainActor private static var encore = false
+
+    /// Une mise à jour à la fois ; demandée pendant une autre, elle la suit.
     @MainActor
     static func mettreAJour() async {
+        if occupe { encore = true; return }
+        occupe = true
+        defer { occupe = false }
+        repeat {
+            encore = false
+            await mettreAJourUneFois()
+        } while encore
+    }
+
+    @MainActor
+    private static func mettreAJourUneFois() async {
         let client = ModeCoffre.courant == .client
         let vault = VaultStore.partage
         let recherche = RechercheCoffre.partage
@@ -295,6 +311,81 @@ extension DocumentsEpingles {
             ecrire(pages, fichierPages)
             WidgetCenter.shared.reloadTimelines(ofKind: kind)
         }
+        poses = voulus.count
+    }
+
+    // MARK: Le rafraîchissement (Patrick, 13/12/2026 : « rafraîchir le contenu assez souvent »)
+
+    /// Le nombre de widgets « Document » posés, à la dernière mise à jour : sans eux, rien ne se
+    /// relit ni ne se réveille.
+    @MainActor private static var poses: Int {
+        get { UserDefaults.standard.integer(forKey: "okia.widget.documentsPoses") }
+        set { UserDefaults.standard.set(newValue, forKey: "okia.widget.documentsPoses") }
+    }
+
+    /// Relit le coffre — il ne suit pas ses fichiers, il se relit sur un évènement —, puis refait les
+    /// pages des documents changés. Un document modifié ailleurs (iCloud, un autre appareil, un
+    /// assistant) arrive ainsi dans le widget.
+    @MainActor
+    static func rafraichir() async {
+        if ModeCoffre.courant == .client {
+            await ClientMac.partage.synchroniser()
+        } else {
+            await VaultStore.partage.rafraichirEnArrierePlan()
+        }
+        await mettreAJour()
+    }
+
+    @MainActor private static var suivi: Task<Void, Never>?
+
+    /// Pendant que l'app tourne (le Mac surtout, souvent ouvert toute la journée) : toutes les dix
+    /// minutes, s'il y a un widget « Document ». Et au retour au premier plan.
+    @MainActor
+    static func demarrerSuivi() {
+        guard suivi == nil else { return }
+        suivi = Task { @MainActor in
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(600))
+                if poses > 0 { await rafraichir() }
+            }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.willEnterForegroundNotification,
+                                               object: nil, queue: .main) { _ in
+            // Un widget choisi pendant que l'app dormait reçoit sa page dès qu'elle revient.
+            Task { @MainActor in if poses > 0 { await rafraichir() } else { await mettreAJour() } }
+        }
+        NotificationCenter.default.addObserver(forName: UIApplication.didEnterBackgroundNotification,
+                                               object: nil, queue: .main) { _ in
+            Task { @MainActor in programmerReveil() }
+        }
+    }
+
+    /// iPhone et iPad, app fermée : un réveil en arrière-plan, que le système place selon l'usage
+    /// (au plus tôt dans un quart d'heure).
+    static let tacheFond = "ch.ok-ia.markdownviewer.widget-document"
+
+    /// À appeler au lancement, avant la fin de `init` de l'app.
+    static func enregistrerReveil() {
+        #if !targetEnvironment(macCatalyst)
+        BGTaskScheduler.shared.register(forTaskWithIdentifier: tacheFond, using: nil) { tache in
+            let travail = Task { @MainActor in
+                await rafraichir()
+                programmerReveil()
+                tache.setTaskCompleted(success: true)
+            }
+            tache.expirationHandler = { travail.cancel() }
+        }
+        #endif
+    }
+
+    @MainActor
+    static func programmerReveil() {
+        #if !targetEnvironment(macCatalyst)
+        guard poses > 0 else { BGTaskScheduler.shared.cancel(taskRequestWithIdentifier: tacheFond); return }
+        let r = BGAppRefreshTaskRequest(identifier: tacheFond)
+        r.earliestBeginDate = Date().addingTimeInterval(15 * 60)
+        try? BGTaskScheduler.shared.submit(r)
+        #endif
     }
 
     /// Le fichier d'un document, la portée qui l'ouvre et sa date de modification. Un appareil client

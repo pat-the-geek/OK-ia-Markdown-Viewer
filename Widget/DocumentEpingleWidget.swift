@@ -20,8 +20,8 @@ struct FournisseurEpingle: AppIntentTimelineProvider {
     }
 
     func timeline(for configuration: ChoisirDocumentWidget, in context: Context) async -> Timeline<EntreeEpingle> {
-        // L'app redemande le widget quand le document change ; une relecture par heure au cas où.
-        Timeline(entries: [entree(configuration, context)], policy: .after(Date().addingTimeInterval(3600)))
+        // L'app redemande le widget dès qu'une page change ; une relecture par quart d'heure au cas où.
+        Timeline(entries: [entree(configuration, context)], policy: .after(Date().addingTimeInterval(900)))
     }
 
     private func entree(_ c: ChoisirDocumentWidget, _ context: Context) -> EntreeEpingle {

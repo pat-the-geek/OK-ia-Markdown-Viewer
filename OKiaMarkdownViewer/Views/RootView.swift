@@ -580,10 +580,5 @@ private struct AnalyseAutomatique: ViewModifier {
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
             WidgetCoffre.publier()
         }
-        // 1.7 : le widget « Document » qui attend sa page (choisi pendant que l'app dormait) la reçoit
-        // dès que l'app revient.
-        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-            WidgetCoffre.publier()
-        }
     }
 }

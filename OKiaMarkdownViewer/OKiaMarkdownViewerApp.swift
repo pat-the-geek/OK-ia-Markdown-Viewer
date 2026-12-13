@@ -948,6 +948,9 @@ struct OKiaMarkdownViewerApp: App {
         ServeurMCPCoffre.partage.brancher()
         // 1.6 : l'appareil client d'un Mac fournisseur se synchronise.
         ClientMac.partage.demarrer()
+        // 1.7 : le widget « Document » se rafraîchit, app ouverte ou fermée.
+        DocumentsEpingles.enregistrerReveil()
+        DocumentsEpingles.demarrerSuivi()
         // Une page partagée depuis Safari pendant que md Viewer est à l'écran : la fenêtre active la
         // prend tout de suite (sinon, au prochain passage au premier plan).
         BoitePages.ecouter { MainActor.assumeIsolated { (DocumentStore.actif ?? DocumentStore.principal)?.releverPages() } }

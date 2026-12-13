@@ -71,6 +71,12 @@
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>audio</string>
+		<!-- 1.7 : le widget « Document » se rafraîchit app fermée (`DocumentsEpingles`). -->
+		<string>fetch</string>
+	</array>
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>ch.ok-ia.markdownviewer.widget-document</string>
 	</array>
 	<key>CFBundleURLTypes</key>
 	<array>
