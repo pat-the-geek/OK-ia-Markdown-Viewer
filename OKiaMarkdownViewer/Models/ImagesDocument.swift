@@ -106,7 +106,11 @@ enum ImagesLocales {
     /// des fichiers. Une image absente du disque compte aussi : sans accès, on ne peut pas le dire.
     nonisolated static func illisibles(_ document: String, source: URL) -> Int {
         guard document.contains("![") || document.range(of: "<img", options: .caseInsensitive) != nil else { return 0 }
-        let (texte, _) = document.contains("⟦image ") ? (document, [:]) : TexteEditable.replier(document)
+        let (replie, _) = document.contains("⟦image ") ? (document, [:]) : TexteEditable.replier(document)
+        // Une image citée dans du code (`![](images/faux.png)` dans un plan de test) n'en est pas une :
+        // le lecteur ne l'affiche pas, le bandeau n'a rien à proposer (Patrick, 13/12/2026, capture
+        // du plan de test 1.7 : « Je ne trouve pas le dossier »).
+        let texte = sansCode(replie)
         let ns = texte as NSString
         let tout = NSRange(location: 0, length: ns.length)
         let dossier = source.deletingLastPathComponent()
@@ -132,6 +136,19 @@ enum ImagesLocales {
             }
         }
         return n
+    }
+
+    /// Le texte sans ses blocs de code (```` ``` ```` ou `~~~`) ni ses passages `en code`.
+    nonisolated static func sansCode(_ texte: String) -> String {
+        guard texte.contains("`") || texte.contains("~~~") else { return texte }
+        var t = texte
+        if let blocs = try? NSRegularExpression(pattern: #"(?m)^[ \t]{0,3}(`{3,}|~{3,})[^\n]*\n[\s\S]*?(?:^[ \t]{0,3}\1[ \t]*$|\z)"#) {
+            t = blocs.stringByReplacingMatches(in: t, range: NSRange(location: 0, length: (t as NSString).length), withTemplate: "")
+        }
+        if let passages = try? NSRegularExpression(pattern: #"(`+)(?:(?!\1)[^\n])+?\1"#) {
+            t = passages.stringByReplacingMatches(in: t, range: NSRange(location: 0, length: (t as NSString).length), withTemplate: "")
+        }
+        return t
     }
 
     nonisolated private static func fichier(_ adresse: String, dossier: URL) -> URL? {

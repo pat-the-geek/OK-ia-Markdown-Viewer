@@ -7,8 +7,8 @@ import UniformTypeIdentifiers
 /// retirait sans un mot. Le bandeau le dit et propose d'autoriser le dossier, une fois pour toutes
 /// (`DossiersAutorises`) ; le lecteur refait alors le rendu, images comprises.
 ///
-/// Rien à proposer pour un document du coffre (son accès couvre ses images), un dossier déjà
-/// autorisé, ou des images toutes lisibles.
+/// Rien à proposer pour un document du coffre (son accès couvre ses images), un document reçu du
+/// Mac, un dossier déjà autorisé, des images toutes lisibles, ou citées dans du code.
 struct BandeauImagesDossier: View {
     let document: MarkdownDocument
 
@@ -65,7 +65,11 @@ struct BandeauImagesDossier: View {
         .task(id: document.id) {
             dossier = nil
             mauvais = false
+            // Un document reçu du Mac (appareil client) est une copie dans les caches de l'app : son
+            // dossier n'est pas à choisir — le sélecteur ne l'atteint pas.
+            let cache = ClientMac.dossierCache.resolvingSymlinksInPath().standardizedFileURL.path + "/"
             guard let source = document.sourceURL, source.isFileURL,
+                  !source.resolvingSymlinksInPath().standardizedFileURL.path.hasPrefix(cache),
                   !DossiersAutorises.couvre(source),
                   await VaultStore.partage.porteeHorsFil(de: source) == nil else { return }
             let texte = document.text
