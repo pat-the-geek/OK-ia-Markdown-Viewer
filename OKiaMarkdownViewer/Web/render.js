@@ -3200,6 +3200,116 @@
   }
 
   /* =========================================================================
+     REPRENDRE LA LECTURE (1.7) — Patrick, 13/12/2026 : « Est-ce qu'on peut mémoriser l'emplacement
+     de la dernière lecture dans le document … ? », « Cela me permet de continuer une lecture ».
+     La position n'est pas un nombre de pixels : la même page n'a pas la même hauteur sur le Duo,
+     l'iPad ou le Mac. C'est le paragraphe en haut de l'écran — le début de son texte, son rang en
+     secours — et la part de ce paragraphe déjà passée sous la barre. L'app la garde ; à la
+     réouverture, la page y revient, sur n'importe quel écran, même si le document a changé.
+     ========================================================================= */
+  var LECTURE_BLOCS = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, table, figure, .mermaid, .okia-map';
+  var lectureSuivi = { actif: false, haut: 0, minuterie: null, touche: false, fin: 0 };
+
+  function blocsLecture() {
+    var c = document.getElementById('content');
+    return c ? Array.prototype.slice.call(c.querySelectorAll(LECTURE_BLOCS)) : [];
+  }
+
+  /* Où en est la lecture : le premier bloc dont le bas passe sous la barre du haut. */
+  function positionLecture() {
+    var blocs = blocsLecture();
+    if (!blocs.length) return null;
+    var y0 = lectureSuivi.haut + 8;
+    var doc = document.documentElement;
+    var sy = window.scrollY || 0;
+    var fin = sy + window.innerHeight >= Math.max(doc.scrollHeight, document.body.scrollHeight) - 24;
+    for (var i = 0; i < blocs.length; i++) {
+      var r = blocs[i].getBoundingClientRect();
+      if (r.height <= 0 || r.bottom <= y0) continue;
+      var part = r.top >= y0 ? 0 : Math.min(1, (y0 - r.top) / r.height);
+      return {
+        texte: normaliserNouveau(blocs[i].textContent).slice(0, 80),
+        rang: i,
+        part: Math.round(part * 1000) / 1000,
+        // Tout en haut : rien à reprendre. Tout en bas : le document est lu jusqu'au bout.
+        debut: sy < 60 || (i === 0 && part < 0.3),
+        fin: fin
+      };
+    }
+    return { texte: '', rang: blocs.length - 1, part: 0, debut: false, fin: true };
+  }
+
+  /* Le bloc d'une position : le même début de texte (le plus proche du rang gardé), sinon le rang. */
+  function blocDePosition(p, blocs) {
+    if (!p || !blocs.length) return null;
+    var rang = Math.max(0, Math.min(p.rang || 0, blocs.length - 1));
+    var cle = String(p.texte || '');
+    if (cle.length >= 3) {
+      var meilleur = null, ecart = Infinity;
+      for (var i = 0; i < blocs.length; i++) {
+        if (normaliserNouveau(blocs[i].textContent).slice(0, 80) !== cle) continue;
+        var d = Math.abs(i - rang);
+        if (d < ecart) { ecart = d; meilleur = blocs[i]; }
+      }
+      if (meilleur) return meilleur;
+    }
+    return blocs[rang];
+  }
+
+  function alignerSur(p) {
+    var el = blocDePosition(p, blocsLecture());
+    if (!el) return false;
+    var r = el.getBoundingClientRect();
+    // 40 points plus bas que la ligne de lecture : l'avis « Reprise là où vous en étiez » se pose
+    // en haut, et la fin du paragraphe précédent redonne le fil.
+    var cible = r.top + (p.part || 0) * r.height - (lectureSuivi.haut + 48);
+    if (Math.abs(cible) > 2) window.scrollTo(0, (window.scrollY || 0) + cible);
+    return true;
+  }
+
+  /* Revenir à une position. Les images et les diagrammes se posent après le texte et poussent la
+     page : pendant trois secondes, la page se réaligne sur le même bloc — sauf si l'on a touché. */
+  function reprendreLecture(p) {
+    if (!alignerSur(p)) return false;
+    lectureSuivi.touche = false;
+    lectureSuivi.fin = Date.now() + 3000;
+    var realigner = function () {
+      if (lectureSuivi.touche || Date.now() > lectureSuivi.fin) return;
+      alignerSur(p);
+      setTimeout(realigner, 250);
+    };
+    setTimeout(realigner, 250);
+    return true;
+  }
+
+  /* Plus de réalignement : on part ailleurs (« Revenir au début », un chapitre choisi). */
+  function lacherReprise() { lectureSuivi.touche = true; }
+
+  /* `haut` : la hauteur de la barre de verre, en points ; négatif : le suivi s'arrête (un autre
+     document s'ouvre). La position part vers l'app quand le défilement s'arrête. */
+  function suivreLecture(haut) {
+    clearTimeout(lectureSuivi.minuterie);
+    lectureSuivi.actif = haut >= 0;
+    lectureSuivi.haut = Math.max(0, haut || 0);
+  }
+  if (typeof window.addEventListener === 'function') {
+  ['touchstart', 'wheel', 'keydown', 'mousedown'].forEach(function (t) {
+    window.addEventListener(t, function () { lectureSuivi.touche = true; }, { passive: true, capture: true });
+  });
+  window.addEventListener('scroll', function () {
+    if (!lectureSuivi.actif || window.okiaEdition) return;
+    // Le défilement de la reprise elle-même ne se garde pas : posé 40 points plus bas que la ligne
+    // de lecture, il ferait remonter la position un peu plus à chaque réouverture.
+    if (!lectureSuivi.touche && Date.now() < lectureSuivi.fin) return;
+    clearTimeout(lectureSuivi.minuterie);
+    lectureSuivi.minuterie = setTimeout(function () {
+      var p = positionLecture();
+      if (p) post('positionLecture', p);
+    }, 1200);
+  }, { passive: true });
+  }
+
+  /* =========================================================================
      IN-DOCUMENT SEARCH — highlight matches, navigate between them
      ========================================================================= */
   var searchState = { hits: [], idx: -1 };
@@ -4766,6 +4876,10 @@
     surlignerLecture: surlignerLecture,
     effacerLecture: effacerLecture,
     allerAuNouveau: allerAuNouveau,
+    positionLecture: positionLecture,
+    reprendreLecture: reprendreLecture,
+    lacherReprise: lacherReprise,
+    suivreLecture: suivreLecture,
     effacerNouveaux: effacerNouveaux,
     search: search,
     searchNext: searchNext,

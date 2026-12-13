@@ -110,14 +110,16 @@ final class LecturesCoffre: ObservableObject {
 
     /// Le document affiché dans le lecteur : lu, s'il est du coffre.
     func noterLecture(de url: URL) {
+        Task { if let id = await identifiant(pour: url) { marquerLu(id) } }
+    }
+
+    /// L'identifiant d'un fichier affiché, calculé hors du fil principal. Nil hors du coffre.
+    func identifiant(pour url: URL) async -> String? {
         let client = ModeCoffre.courant == .client
-        Task {
-            let racine = client ? nil : await VaultStore.partage.racineHorsFil()
-            let id = await Task.detached(priority: .utility) {
-                Self.identifiant(de: url, racine: racine, client: client)
-            }.value
-            if let id { marquerLu(id) }
-        }
+        let racine = client ? nil : await VaultStore.partage.racineHorsFil()
+        return await Task.detached(priority: .utility) {
+            Self.identifiant(de: url, racine: racine, client: client)
+        }.value
     }
 
     /// L'identifiant du panneau « Fichiers du coffre » d'un fichier : un document du coffre, un
@@ -202,7 +204,9 @@ final class LecturesCoffre: ObservableObject {
         return analyse ? espaceAnalyses : espaceCoffre
     }
 
-    private func cle(_ id: String) -> String? {
+    /// La clé d'un document : l'espace de son coffre, puis son identifiant. Nil tant que l'espace
+    /// n'est pas connu. Aussi celle de sa position de lecture (`PositionsLecture`).
+    func cle(_ id: String) -> String? {
         espace(pour: id).map { $0 + Self.separateur + id.precomposedStringWithCanonicalMapping }
     }
 

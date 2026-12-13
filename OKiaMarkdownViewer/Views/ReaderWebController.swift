@@ -139,6 +139,7 @@ final class ReaderWebController: ObservableObject {
 
     // MARK: TOC
     func scrollToHeading(_ id: String) {
+        lacherReprise()
         eval("window.OKIA && window.OKIA.scrollToHeading(\(jsString(id)))")
     }
 
@@ -170,6 +171,27 @@ final class ReaderWebController: ObservableObject {
               let json = String(data: data, encoding: .utf8) else { return }
         eval("window.OKIA && window.OKIA.marquerNouveaux && window.OKIA.marquerNouveaux(\(json))")
     }
+    // MARK: Reprendre la lecture (1.7)
+
+    /// La page a cessé de défiler : où en est la lecture (`positionLecture` de render.js).
+    var onPositionLecture: (([String: Any]) -> Void)?
+
+    /// Suivre la lecture de ce document (la hauteur de la barre de verre), ou l'arrêter (nil).
+    func suivreLecture(_ actif: Bool) {
+        let haut = actif ? Int((webView?.scrollView.adjustedContentInset.top ?? 0).rounded()) : -1
+        eval("window.OKIA && window.OKIA.suivreLecture && window.OKIA.suivreLecture(\(haut))")
+    }
+
+    /// La page cesse de se réaligner sur la position reprise.
+    func lacherReprise() { eval("window.OKIA && window.OKIA.lacherReprise && window.OKIA.lacherReprise()") }
+
+    /// Revenir à une position gardée.
+    func reprendreLecture(_ position: [String: Any]) {
+        guard let data = try? JSONSerialization.data(withJSONObject: position),
+              let json = String(data: data, encoding: .utf8) else { return }
+        eval("window.OKIA && window.OKIA.reprendreLecture && window.OKIA.reprendreLecture(\(json))")
+    }
+
     func allerAuNouveau(_ i: Int) { eval("window.OKIA && window.OKIA.allerAuNouveau && window.OKIA.allerAuNouveau(\(i))") }
     func effacerNouveaux() { eval("window.OKIA && window.OKIA.effacerNouveaux && window.OKIA.effacerNouveaux()") }
 

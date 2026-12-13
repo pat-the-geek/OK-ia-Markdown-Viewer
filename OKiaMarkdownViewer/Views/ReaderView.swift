@@ -152,6 +152,13 @@ struct ReaderView: View {
     /// 1.6 : l'écoute du document (`LecteurVocal`).
     @StateObject private var ecoute = LecteurVocal()
     @State private var detailsChangements = false
+    /// 1.7 : reprendre la lecture (`PositionsLecture`) — où ranger la position du fichier affiché,
+    /// le fichier dont la page est rendue, celui déjà repris, celui ouvert sur un endroit précis.
+    @State private var placeLecture: (chemin: String, place: PositionsLecture.Place)?
+    @State private var renduPour: String?
+    @State private var repriseFaite: String?
+    @State private var cibleOuverture: String?
+    @State private var repriseMontree = false
     /// 1.7 : le compteur des notes pour l'assistant, fermé pour ce document.
     @State private var compteurNotesFerme = false
     /// 1.7 : les révisions inscrites dans le fichier (`RevisionsDocument`), et leur liste.
@@ -391,6 +398,8 @@ struct ReaderView: View {
         .safeAreaInset(edge: .top, spacing: 0) {
             VStack(spacing: 0) {
                 bandeauTraduction
+                // 1.7 : la lecture reprise là où on l'avait laissée.
+                bandeauReprise
                 bandeauChangements
                 bandeauNotes
                 // 1.7 : les images voisines d'un document hors du coffre, faute d'accès au dossier.
@@ -610,6 +619,16 @@ struct ReaderView: View {
         }
         // 1.6 : le petit lecteur de l'écoute, en bas, tant qu'elle n'est pas arrêtée.
         .overlay(alignment: .bottom) { barreEcoute }
+        .task(id: document.sourceURL) {
+            web.suivreLecture(false)
+            placeLecture = nil
+            repriseMontree = false
+            guard let url = document.sourceURL else { return }
+            let place = await PositionsLecture.partage.place(pour: url)
+            guard !Task.isCancelled else { return }
+            placeLecture = (url.standardizedFileURL.path, place)
+            reprendreSiPret()
+        }
         // 1.7 : les révisions du fichier, pour le bouton « Révisions ».
         .task(id: document.id) { await chargerRevisions() }
         // 1.7 : un assistant vient d'écrire ce document par MCP : on le relit, la retouche paraît
@@ -815,7 +834,12 @@ struct ReaderView: View {
             translator.onBloc = { [weak web] bloc in web?.appliquerTraduction(bloc) }
             translator.extras = { [weak web] in await web?.collecterExtras() ?? [] }
             translator.onExtras = { [weak web] table in web?.appliquerExtras(table) }
-            web.onRendered = { analyserPuisTraduire(); servirExportDemande(); servirLiens() }
+            web.onRendered = { analyserPuisTraduire(); servirExportDemande(); reprendreSiPret(rendu: true); servirLiens() }
+            web.onPositionLecture = { d in
+                guard let (chemin, place) = placeLecture, repriseFaite == chemin,
+                      store.document?.sourceURL?.standardizedFileURL.path == chemin else { return }
+                PositionsLecture.partage.noter(d, place: place)
+            }
         }
         // Changer de langue ou décocher l'option en cours de lecture doit se voir tout de
         // suite : c'est le même document, il n'y aura pas de nouveau rendu pour rattraper.
@@ -837,17 +861,17 @@ struct ReaderView: View {
         // Un document trouvé par la recherche du coffre s'ouvre sur ce qu'on cherchait — une fois la
         // page rendue et la feuille de recherche fermée.
         .onAppear {
-            if let q = store.rechercheDemandee { store.rechercheDemandee = nil; chercher(q, apres: 1.2) }
+            if let q = store.rechercheDemandee { store.rechercheDemandee = nil; ouvertSurUneCible(); chercher(q, apres: 1.2) }
         }
         .onChange(of: store.rechercheDemandee) { _, q in
-            if let q { store.rechercheDemandee = nil; chercher(q, apres: 1.2) }
+            if let q { store.rechercheDemandee = nil; ouvertSurUneCible(); chercher(q, apres: 1.2) }
         }
         // Une annotation touchée dans la liste de toutes les annotations : la page y défile.
         .onAppear {
-            if let id = store.annotationDemandee { store.annotationDemandee = nil; web.montrerAnnotation(id) }
+            if let id = store.annotationDemandee { store.annotationDemandee = nil; ouvertSurUneCible(); web.montrerAnnotation(id) }
         }
         .onChange(of: store.annotationDemandee) { _, id in
-            if let id { store.annotationDemandee = nil; web.montrerAnnotation(id) }
+            if let id { store.annotationDemandee = nil; ouvertSurUneCible(); web.montrerAnnotation(id) }
         }
         // Les actions de Raccourcis (1.4) : analyser le document, l'exporter en PDF.
         .onAppear {
@@ -873,6 +897,52 @@ struct ReaderView: View {
             // Le document déjà affiché ne se rend pas de nouveau : passé ce délai, il est prêt.
             guard id != nil else { return }
             DispatchQueue.main.asyncAfter(deadline: .now() + 3) { servirExportDemande() }
+        }
+    }
+
+    // MARK: Reprendre la lecture (1.7)
+
+    /// Une fois la page rendue et la place du fichier connue — dans un ordre ou dans l'autre —, la
+    /// page revient où l'on s'était arrêté, une fois par fichier ouvert, puis suit la lecture. Un
+    /// document ouvert sur un endroit précis (un chapitre, une recherche, une annotation) y reste.
+    private func reprendreSiPret(rendu: Bool = false) {
+        guard let url = store.document?.sourceURL else { return }
+        let chemin = url.standardizedFileURL.path
+        if rendu { renduPour = chemin }
+        guard renduPour == chemin, let (pour, place) = placeLecture, pour == chemin,
+              repriseFaite != chemin else { return }
+        repriseFaite = chemin
+        web.suivreLecture(true)
+        guard store.sectionDemandee == nil, cibleOuverture != chemin,
+              let p = PositionsLecture.partage.position(place) else { return }
+        web.reprendreLecture(p.pourLaPage)
+        withAnimation { repriseMontree = true }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 4) { withAnimation { repriseMontree = false } }
+    }
+
+    private func ouvertSurUneCible() {
+        cibleOuverture = store.document?.sourceURL?.standardizedFileURL.path
+    }
+
+    /// Un avis, sans bouton : sur le Duo, un toucher sur ce bandeau atteignait aussi la page dessous
+    /// (« Revenir au début » ouvrait l'illustration placée là). La table des matières ramène en haut.
+    @ViewBuilder private var bandeauReprise: some View {
+        if repriseMontree {
+            HStack(spacing: 10) {
+                Image(systemName: "bookmark.fill")
+                    .font(.caption)
+                    .foregroundStyle(orange)
+                Text(tr("Reprise là où vous en étiez"))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+                    .lineLimit(1)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 7)
+            .background(.bar)
+            .overlay(alignment: .bottom) { Divider().opacity(0.5) }
+            .transition(.move(edge: .top).combined(with: .opacity))
         }
     }
 
