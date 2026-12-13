@@ -1262,7 +1262,7 @@ blockquote.okia-lien > p { margin: 0 0 0.35em; grid-column: 1; }
 blockquote.okia-lien > p:last-child { margin-bottom: 0; }
 blockquote.okia-lien-avec-vignette { grid-template-columns: minmax(110px, 32%) 1fr; }
 blockquote.okia-lien-avec-vignette > p { grid-column: 2; }
-blockquote.okia-lien > p.okia-lien-vignette { grid-column: 1; grid-row: 1 / span 3; margin: 0; }
+blockquote.okia-lien > p.okia-lien-vignette { grid-column: 1; grid-row: 1 / span 4; margin: 0; }
 .okia-lien-vignette a { display: block; border-bottom: 0; }
 .okia-lien-vignette img {
   display: block;
@@ -1280,7 +1280,7 @@ blockquote.okia-lien > p.okia-lien-vignette { grid-column: 1; grid-row: 1 / span
 .okia-lien-titre a { text-decoration: none; color: var(--fg); }
 .okia-lien-titre strong { font-size: 1.05em; }
 .okia-lien-site { display: inline-block; margin-top: 2px; font-style: normal; font-size: 0.82em; color: var(--muted); }
-blockquote.okia-lien > p:not(.okia-lien-vignette):not(.okia-lien-titre) { color: var(--muted); font-size: 0.94em; }
+blockquote.okia-lien > p:not(.okia-lien-vignette):not(.okia-lien-titre):not(.okia-lien-audio) { color: var(--muted); font-size: 0.94em; }
 @media (max-width: 520px) {
   blockquote.okia-lien-avec-vignette { grid-template-columns: 1fr; }
   blockquote.okia-lien-avec-vignette > p, blockquote.okia-lien > p.okia-lien-vignette { grid-column: 1; grid-row: auto; }
@@ -1303,31 +1303,46 @@ blockquote.okia-lien > p:not(.okia-lien-vignette):not(.okia-lien-titre) { color:
 .okia-liens blockquote.okia-lien-ligne > p { grid-column: 2; margin: 0; min-width: 0; }
 .okia-liens blockquote.okia-lien-ligne:not(.okia-lien-avec-vignette) > p { grid-column: 1; }
 .okia-liens blockquote.okia-lien-ligne > p.okia-lien-vignette { grid-column: 1; grid-row: 1 / span 2; }
-/* Une ligne de liste : la vignette entière dans son carré — un logo en bandeau n'est pas coupé
-   (Patrick, 13/12/2026 : « pour le site du Temps l'image est coupée »). Une image presque carrée
-   le remplit ; une autre a pour fond la couleur de son bord (render.js `poserCartesLiens`). */
+/* Une ligne de liste : la vignette toujours entière dans son carré, jamais coupée (Patrick,
+   13/12/2026 : « pour le site du Temps l'image est coupée », « Elles doivent être entières ») ; le
+   vide autour a la couleur de son bord (render.js `cadrerVignetteLigne`). */
 .okia-liens .okia-lien-vignette img { aspect-ratio: 1 / 1; object-fit: contain; border-radius: 10px; border: 1px solid var(--rule); }
-.okia-liens .okia-lien-vignette img.okia-lien-carree { object-fit: cover; }
 .okia-liens .okia-lien-vignette img.okia-lien-bord { background-size: 20000% 20000%; background-position: 0 0; background-repeat: no-repeat; }
-/* Le site au-dessus du titre, le titre sur une seule ligne. */
-.okia-liens .okia-lien-titre { display: flex; flex-wrap: wrap; align-items: center; }
+/* Le site au-dessus du titre (sur une ligne, sa favicon devant), le titre sur une seule ligne. */
+.okia-liens .okia-lien-titre { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; }
 .okia-liens .okia-lien-titre br { display: none; }
-.okia-liens .okia-lien-titre img.okia-lien-icone { order: 0; }
-.okia-liens .okia-lien-titre .okia-lien-site { order: 1; margin: 0; }
-.okia-liens .okia-lien-titre strong {
-  order: 2; flex: 0 0 100%; min-width: 0;
+.okia-liens .okia-lien-titre img.okia-lien-icone { grid-column: 1; grid-row: 1; }
+.okia-liens .okia-lien-titre .okia-lien-site {
+  grid-column: 2; grid-row: 1; margin: 0;
   overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
 }
-.okia-liens blockquote.okia-lien-ligne > p:not(.okia-lien-vignette):not(.okia-lien-titre) {
+.okia-liens .okia-lien-titre strong {
+  grid-column: 1 / -1; grid-row: 2; min-width: 0;
+  overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+}
+.okia-liens blockquote.okia-lien-ligne > p:not(.okia-lien-vignette):not(.okia-lien-titre):not(.okia-lien-audio) {
   display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
   margin-top: 2px; line-height: 1.4;
 }
-.okia-liens blockquote.okia-lien-ligne > p:not(.okia-lien-vignette):not(.okia-lien-titre) ~ p:not(.okia-lien-titre) { display: none; }
+.okia-liens blockquote.okia-lien-ligne > p:not(.okia-lien-vignette):not(.okia-lien-titre):not(.okia-lien-audio) ~ p:not(.okia-lien-titre):not(.okia-lien-audio) { display: none; }
 @media (max-width: 520px) {
   .okia-liens blockquote.okia-lien-ligne.okia-lien-avec-vignette { grid-template-columns: 64px 1fr; }
   .okia-liens blockquote.okia-lien-ligne.okia-lien-avec-vignette > p { grid-column: 2; grid-row: auto; }
   .okia-liens blockquote.okia-lien-ligne > p.okia-lien-vignette { grid-column: 1; grid-row: 1 / span 2; margin: 0; }
 }
+/* Une vidéo : un bouton de lecture sur la vignette. Un épisode : son lecteur audio dans la carte. */
+.okia-lien-video .okia-lien-vignette a { position: relative; }
+.okia-lien-video .okia-lien-vignette a::after {
+  content: ""; position: absolute; left: 50%; top: 50%;
+  width: 44px; height: 44px; margin: -22px 0 0 -22px; border-radius: 50%;
+  background: rgba(0, 0, 0, 0.62) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='M9 6.5v11l9-5.5z' fill='white'/%3E%3C/svg%3E") center / 24px no-repeat;
+  box-shadow: 0 1px 6px rgba(0, 0, 0, 0.25);
+  pointer-events: none;
+}
+.okia-liens .okia-lien-video .okia-lien-vignette a::after { width: 30px; height: 30px; margin: -15px 0 0 -15px; background-size: 18px; }
+blockquote.okia-lien > p.okia-lien-audio { margin: 0.5em 0; }
+.okia-lien-audio audio { display: block; width: 100%; max-width: 480px; height: 36px; }
+@media print { .okia-lien-audio { display: none; } }
 /* Une carte reste une carte dans tous les thèmes (l'éditorial met les citations en grand italique). */
 html[data-okia-theme] blockquote.okia-lien { font-family: var(--font-body); font-size: 1em; font-style: normal; color: var(--fg); }
 /* L'icône du site (sa favicon), devant son nom. */

@@ -1655,7 +1655,7 @@ struct EditeurDocumentView: View {
     /// de lien (`LienWeb.markdown`). Dans un document du coffre, la vignette est copiée à côté du
     /// document (réduite) : la carte garde son image même si le site la retire.
     private func insererLienWeb(_ l: LienWebChoisi) async {
-        guard l.vignette != nil || l.resume != nil || l.icone != nil else {
+        guard l.vignette != nil || l.resume != nil || l.icone != nil || l.audio != nil else {
             texte.insererLien(titre: l.titre, adresse: LienWeb.adresse(l.adresse.absoluteString))
             return
         }

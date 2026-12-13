@@ -16,6 +16,8 @@ struct LienWebChoisi {
     var resume: String?
     /// L'icône du site (sa favicon), devant son nom dans la carte.
     var icone: URL?
+    /// Le fichier audio d'un épisode de podcast : un lecteur dans la carte.
+    var audio: URL? = nil
 }
 
 /// La carte de lien en Markdown : une citation que le lecteur reconnaît (`poserCartesLiens`, dans
@@ -25,6 +27,8 @@ struct LienWebChoisi {
 ///     >
 ///     > **[Titre](https://…)**
 ///     > ![|16](icône) *site*
+///     >
+///     > 🎧 [Écouter l'épisode](fichier audio)     (un épisode de podcast)
 ///     >
 ///     > Résumé.
 enum LienWeb {
@@ -36,6 +40,8 @@ enum LienWeb {
         // L'icône à 16 points : `![|16](…)`, la largeur que lisent md Viewer (`poserLargeur`) et Obsidian.
         let i = icone.map { "![|16](\(adresse($0))) " } ?? ""
         lignes += ["**[\(t)](\(a))**  ", i + "*\(echapper(l.site))*"]
+        // Le lecteur reconnaît un lien vers un fichier audio et en fait un lecteur (`poserCartesLiens`).
+        if let audio = l.audio { lignes += ["", "🎧 [\(echapper(tr("Écouter l’épisode")))](\(adresse(audio.absoluteString)))"] }
         if let r = l.resume?.split(whereSeparator: \.isNewline).joined(separator: " ")
             .trimmingCharacters(in: .whitespaces), !r.isEmpty {
             lignes += ["", r]
@@ -72,9 +78,17 @@ enum LienWeb {
     /// signé), le début de son texte, coupé en fin de phrase vers 300 caractères. Une page d'accueil
     /// sans description n'en a pas : son premier paragraphe est celui d'un article parmi d'autres.
     static func resume(_ page: PageWeb) -> String {
-        if let d = page.description?.trimmingCharacters(in: .whitespacesAndNewlines), d.count > 10 { return d }
+        if let d = page.description?.trimmingCharacters(in: .whitespacesAndNewlines), d.count > 10 {
+            // Une description d'épisode fait parfois une page entière : coupée comme un article.
+            return couper(d.split(whereSeparator: \.isNewline).joined(separator: " "))
+        }
         guard page.date != nil || page.auteur != nil,
               let p = (page.blocs ?? []).first(where: { $0.t == "p" && $0.x.count > 80 })?.x else { return "" }
+        return couper(p)
+    }
+
+    /// Un texte coupé en fin de phrase vers 320 caractères.
+    static func couper(_ p: String) -> String {
         guard p.count > 320 else { return p }
         let debut = String(p.prefix(320))
         if let fin = debut.range(of: ". ", options: .backwards), fin.lowerBound > debut.index(debut.startIndex, offsetBy: 120) {
@@ -123,6 +137,9 @@ struct InsererLienWebView: View {
     @State private var avecVignette = true
     @State private var avecResume = true
     @State private var avecIcone = true
+    /// Une vidéo ou un épisode de podcast (1.7) : ce que son service en dit.
+    @State private var media: MediaLien?
+    @State private var avecAudio = true
     @State private var iaPermise = false
     @State private var resumeEnCours = false
 
@@ -171,6 +188,20 @@ struct InsererLienWebView: View {
                     Text(tr("md Viewer lit la page pour en prendre le titre, l’image et la description."))
                 }
 
+                if page != nil, let media {
+                    Section {
+                        Label(media.genre == .video ? tr("Vidéo") + " · " + media.service
+                                                    : tr("Podcast") + " · " + media.service,
+                              systemImage: media.genre == .video ? "play.rectangle" : "headphones")
+                        if media.audio != nil {
+                            Toggle(tr("Lecteur audio dans la carte"), isOn: $avecAudio)
+                        }
+                    } footer: {
+                        if media.audio != nil {
+                            Text(tr("L’épisode s’écoute dans le document ; le fichier reste chez son éditeur."))
+                        }
+                    }
+                }
                 if page != nil {
                     Section(tr("Titre")) {
                         TextField(tr("Titre"), text: $titre, axis: .vertical)
@@ -249,22 +280,38 @@ struct InsererLienWebView: View {
         enLecture = true
         erreur = nil
         defer { enLecture = false }
+        // Une vidéo ou un épisode : son service plutôt que la page (YouTube la cache derrière son
+        // bandeau des cookies ; un fichier audio n'a pas de page).
+        if MediaLien.reconnu(u), let m = await MediaLien.lire(u) {
+            guard url == u else { return }
+            let p = PageWeb(url: u.absoluteString, titre: m.titre, media: m.mention,
+                            image: m.image?.absoluteString, description: m.description)
+            montrer(p, de: u, media: m)
+            return
+        }
         do {
             let p = try await LecteurPageWeb.lire(u.absoluteString)
             guard url == u else { return }
-            lue = u
-            page = p
-            let t = p.titre?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
-            titre = t.isEmpty ? LienWeb.site(p, adresse: u) : t
-            resume = LienWeb.resume(p)
-            avecVignette = p.image != nil
-            avecResume = !resume.isEmpty
+            montrer(p, de: u, media: MediaLien.depuisPage(p, adresse: u))
         } catch {
             guard url == u else { return }
             lue = u
             page = nil
+            media = nil
             erreur = error.localizedDescription + " " + tr("Le lien sera inséré seul.")
         }
+    }
+
+    private func montrer(_ p: PageWeb, de u: URL, media m: MediaLien?) {
+        lue = u
+        page = p
+        media = m
+        avecAudio = m?.audio != nil
+        let t = p.titre?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        titre = t.isEmpty ? LienWeb.site(p, adresse: u) : t
+        resume = LienWeb.resume(p)
+        avecVignette = p.image != nil
+        avecResume = !resume.isEmpty
     }
 
     /// Le résumé par Apple Intelligence (option Analytic), à partir du texte de la page.
@@ -291,7 +338,8 @@ struct InsererLienWebView: View {
                               site: LienWeb.site(lu ? page : nil, adresse: u),
                               vignette: lu && avecVignette ? image : nil,
                               resume: lu && avecResume && !r.isEmpty ? r : nil,
-                              icone: lu && avecIcone ? icone : nil))
+                              icone: lu && avecIcone ? icone : nil,
+                              audio: lu && avecAudio ? media?.audio : nil))
         fermer()
     }
 }

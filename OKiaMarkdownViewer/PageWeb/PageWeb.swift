@@ -22,6 +22,8 @@ struct PageWeb: Codable, Sendable, Equatable {
     var logo: String?
     var langue: String?
     var description: String?
+    /// Le fichier audio que la page déclare (`og:audio`) : un épisode de podcast (1.7).
+    var audio: String?
     var blocs: [Bloc]?
     var erreur: String?
 

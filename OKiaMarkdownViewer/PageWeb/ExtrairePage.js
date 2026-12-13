@@ -142,6 +142,7 @@
       logo: icone,
       langue: (document.documentElement.lang || '').slice(0, 2).toLowerCase(),
       description: meta(['og:description', 'description']),
+      audio: absolue(meta(['og:audio:secure_url', 'og:audio', 'og:audio:url'])),
       blocs: blocs
     };
   }

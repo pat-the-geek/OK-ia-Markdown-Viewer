@@ -3047,6 +3047,26 @@
       // L'icône du site (sa favicon), devant son nom.
       var icone = p.querySelector('img');
       if (icone) icone.classList.add('okia-lien-icone');
+      // Une vidéo : un bouton de lecture sur la vignette (le lien ouvre la vidéo chez son service).
+      if (/^https?:\/\/(www\.|m\.|music\.)?(youtube\.com|youtu\.be|youtube-nocookie\.com|vimeo\.com)\//i.test(a.getAttribute('href'))) {
+        bq.classList.add('okia-lien-video');
+      }
+      // Un épisode : le lien vers son fichier audio devient un lecteur dans la carte.
+      Array.prototype.forEach.call(bq.querySelectorAll(':scope > p > a[href]'), function (l) {
+        var h = l.getAttribute('href') || '';
+        if (!/^https?:\/\/[^\s]+\.(mp3|m4a|aac|ogg|oga|opus|wav)([?#]|$)/i.test(h)) return;
+        var para = l.parentNode;
+        if (para === p || para === vignette) return;
+        var lecteur = document.createElement('audio');
+        lecteur.controls = true;
+        lecteur.preload = 'none';
+        lecteur.src = h;
+        lecteur.setAttribute('aria-label', l.textContent.replace(/^\W+/, '').trim());
+        para.classList.add('okia-lien-audio');
+        para.textContent = '';
+        para.appendChild(lecteur);
+        bq.classList.add('okia-lien-podcast');
+      });
       if (vignette) {
         bq.classList.add('okia-lien-avec-vignette');
         vignette.classList.add('okia-lien-vignette');
@@ -3080,12 +3100,10 @@
     });
   }
 
-  /** La vignette d'une ligne de liste : presque carrée, elle remplit son carré ; sinon elle reste
-      entière, sur la couleur de son bord. Ce fond est l'image elle-même, agrandie jusqu'à ne plus
+  /** La vignette d'une ligne de liste : toujours entière (Patrick, 13/12/2026 : « Elles doivent être
+      entières »), sur la couleur de son bord. Ce fond est l'image elle-même, agrandie jusqu'à ne plus
       montrer que son coin (style.css) : sans canvas, une image d'un autre site va aussi. */
   function cadrerVignetteLigne(img) {
-    var r = img.naturalWidth / img.naturalHeight;
-    if (r > 0.8 && r < 1.25) { img.classList.add('okia-lien-carree'); return; }
     img.style.backgroundImage = 'url("' + (img.currentSrc || img.src).replace(/"/g, '%22') + '")';
     img.classList.add('okia-lien-bord');
   }
