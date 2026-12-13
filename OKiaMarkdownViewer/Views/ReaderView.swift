@@ -1629,11 +1629,13 @@ struct ReaderView: View {
                 boutonApparence
                 menuPlus
             }
-        } else if tailleHorizontale == .compact {
+        } else if tailleHorizontale == .compact || appareilPliable {
             // Le Duo replié : sa colonne ne tient plus toutes les commandes depuis « Modifier »
             // (1.7). Le système rangeait alors le reste dans son propre « … », et la recherche
             // avec, en laissant sa bulle vide en bas (Patrick, capture du 10/12/2026, build 282) :
             // les commandes moins courantes vont dans un « … » à nous, la loupe reste en bas.
+            // Le Duo déplié aussi : sa colonne est moins haute encore (Patrick, capture du
+            // 13/12/2026, build 308 : « Regarde le bas du menu »).
             ToolbarItemGroup(placement: .primaryAction) {
                 boutonEcoute
                 if DocumentSummarizer.isAvailable { boutonIntelligence }
