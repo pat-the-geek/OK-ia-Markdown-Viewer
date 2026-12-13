@@ -2221,6 +2221,7 @@
     var gardes = garderBlocsDeCode(body);                       // le code reste du code (1.7)
     body = gardes.texte;
     body = transformChamps(body);                               // les champs de formulaire (1.7)
+    body = transformTableDesMatieres(body, langueDuDocument(body, meta) || LANG); // [TOC] (1.7)
     body = transformMermaid(body);
     body = transformLeaflet(body);
     body = transformFootnotes(body, langueDuDocument(body, meta)); // 3c, avant les callouts
@@ -2333,6 +2334,7 @@
       applyFontScale();                                           // keep chosen size across renders
       tableauxDefilants(container);                               // un tableau trop large défile seul
       buildTOC(container);                                        // headings -> ids + TOC
+      poserTableDesMatieres(container);                           // [TOC] → les titres, cliquables (1.7)
       renderLeafletMaps(container);                               // 2b interactive maps
 
       post('docMeta', { title: header.title });
@@ -2947,6 +2949,81 @@
              document.getElementById('h-' + slugify(brut));
     if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
+
+  /* =========================================================================
+     TABLE DES MATIÈRES DANS LE DOCUMENT (1.7) — Patrick, 13/12/2026 : « est-ce qu'on a prévu le code
+     markdown pour la table des matières ? », « si je clique sur l'élément de la TM cela pointe sur le
+     chapitre ? », « doit faire pour 1.7 ».
+     Aucune norme : on lit les marqueurs les plus répandus, seuls sur leur ligne, hors du code —
+     `[TOC]` (Python-Markdown, Typora, MacDown, Markdown Here), `[[_TOC_]]` (GitLab, Azure DevOps),
+     `[[TOC]]` et `${toc}`. Le fichier reste lisible ailleurs ; ici, la liste des titres qui suivent
+     le titre du document, chacun un lien vers son chapitre.
+     ========================================================================= */
+  var TDM_MARQUEUR = /^[ \t]{0,3}(?:\[toc\]|\[\[_?toc_?\]\]|\$\{toc\})[ \t]*$/gim;
+  var TDM_TITRE = { fr: 'Table des matières', en: 'Contents', de: 'Inhalt', es: 'Índice', it: 'Indice',
+    ja: '目次', ko: '목차', 'zh-Hans': '目录', 'pt-BR': 'Sumário', nl: 'Inhoud', ru: 'Содержание',
+    uk: 'Зміст', tr: 'İçindekiler', vi: 'Mục lục', hi: 'विषय-सूची' };
+
+  function transformTableDesMatieres(md, langue) {
+    if (!/toc/i.test(md)) return md;
+    var titre = TDM_TITRE[langue] || TDM_TITRE[LANG] || TDM_TITRE.en;
+    return md.replace(TDM_MARQUEUR, function () {
+      return '\n<nav class="okia-tdm" aria-label="' + escapeHtml(titre) + '"><p class="okia-tdm-titre">' +
+        escapeHtml(titre) + '</p></nav>\n';
+    });
+  }
+
+  /** Les titres du document, sous chaque marqueur : trois niveaux, à partir du plus haut. Le titre
+      du document (son `#` unique, ou celui de l'en-tête) n'y est pas. */
+  function poserTableDesMatieres(container) {
+    var navs = container.querySelectorAll('nav.okia-tdm');
+    if (!navs.length) return;
+    var titres = Array.prototype.filter.call(container.querySelectorAll('h1, h2, h3, h4, h5, h6'), function (h) {
+      return h.id && !h.classList.contains('okia-title') && !h.closest('nav.okia-tdm, .footnotes, .okia-entites, #okia-cite-par, header');
+    });
+    var h1 = titres.filter(function (h) { return h.tagName === 'H1'; });
+    if (h1.length === 1 && titres.indexOf(h1[0]) === 0) titres = titres.slice(1);
+    var haut = 6;
+    titres.forEach(function (h) { haut = Math.min(haut, +h.tagName.charAt(1)); });
+    titres = titres.filter(function (h) { return +h.tagName.charAt(1) <= haut + 2; });
+    navs.forEach(function (nav) {
+      var vieille = nav.querySelector('ol');
+      if (vieille) vieille.remove();
+      if (!titres.length) return;
+      var racine = document.createElement('ol'), piles = [racine], niveaux = [haut];
+      titres.forEach(function (h) {
+        var n = +h.tagName.charAt(1);
+        while (n > niveaux[niveaux.length - 1] && piles[piles.length - 1].lastElementChild) {
+          var sous = document.createElement('ol');
+          piles[piles.length - 1].lastElementChild.appendChild(sous);
+          piles.push(sous); niveaux.push(niveaux[niveaux.length - 1] + 1);
+        }
+        while (n < niveaux[niveaux.length - 1] && piles.length > 1) { piles.pop(); niveaux.pop(); }
+        var li = document.createElement('li'), a = document.createElement('a');
+        a.href = '#' + h.id;
+        a.textContent = h.textContent.trim();
+        li.appendChild(a);
+        piles[piles.length - 1].appendChild(li);
+      });
+      nav.appendChild(racine);
+    });
+    if (!tdmEcoutee) {
+      tdmEcoutee = true;
+      document.addEventListener('click', function (e) {
+        var a = e.target.closest && e.target.closest('nav.okia-tdm a[href^="#"]');
+        if (!a) return;
+        e.preventDefault();
+        var cible = document.getElementById(a.getAttribute('href').slice(1));
+        if (!cible) return;
+        cible.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        cible.classList.remove('okia-tdm-cible');
+        void cible.offsetWidth;
+        cible.classList.add('okia-tdm-cible');
+        setTimeout(function () { cible.classList.remove('okia-tdm-cible'); }, 1600);
+      });
+    }
+  }
+  var tdmEcoutee = false;
 
   /* « Cité par » (1.6) : au pied du document, les documents du coffre qui le citent. Chaque lien
      est un lien mdviewer://coffre/…, que l'app ouvre. */
@@ -4683,7 +4760,7 @@
       parseLeafletBlock: parseLeafletBlock, b64decode: b64decode, transformCallouts: transformCallouts,
       transformFootnotes: transformFootnotes, transformHighlights: transformHighlights,
       transformWikiLinks: transformWikiLinks, transformMermaid: transformMermaid,
-      reparerXychart: reparerXychart, reparerSankey: reparerSankey, imagesEmbarquees: imagesEmbarquees, transformChamps: transformChamps, analyserChamp: analyserChamp,
+      reparerXychart: reparerXychart, reparerSankey: reparerSankey, imagesEmbarquees: imagesEmbarquees, transformChamps: transformChamps, analyserChamp: analyserChamp, transformTableDesMatieres: transformTableDesMatieres,
       gestesDeCarte: gestesDeCarte
     };
   }

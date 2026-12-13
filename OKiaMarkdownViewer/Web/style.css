@@ -177,7 +177,9 @@ h1, h2, h3, h4, h5, h6 {
   line-height: 1.2;
   color: var(--heading-color);
   margin: 1.6em 0 0.5em;
-  scroll-margin-top: 64px;   /* offset for the native title bar when jumping via TOC */
+  /* Sous la barre flottante du lecteur (1.7 : le titre visé y disparaissait à moitié) : le sommaire,
+     la table des matières `[TOC]` et les liens #section. */
+  scroll-margin-top: 112px;
 }
 .markdown-body > h1:first-child { margin-top: 0.1em; }
 h1 { font-size: 2.05rem; letter-spacing: -0.01em; }
@@ -1221,3 +1223,19 @@ li.okia-nouveau { box-shadow: -10px 0 0 -6px #1F9D55; }
 .okia-champ-boutons { display: inline-flex; flex-wrap: wrap; gap: 0.3em 1em; }
 .okia-champ-boutons label { display: inline-flex; align-items: center; gap: 0.35em; }
 li > input.okia-case { accent-color: var(--accent); }
+
+/* 1.7 — La table des matières d'un document (`[TOC]`, render.js `poserTableDesMatieres`) : un
+   encadré discret, les titres en liens vers leur chapitre, trois niveaux en retrait. */
+nav.okia-tdm { margin: 1.4em 0 1.6em; padding: 0.9em 1.2em 0.8em; border-left: 3px solid var(--accent);
+  background: var(--card-bg); border-radius: 0 10px 10px 0; }
+.okia-tdm-titre { margin: 0 0 0.4em; font-size: 0.8em; font-weight: 700; letter-spacing: 0.06em;
+  text-transform: uppercase; color: var(--muted, #8a8a80); }
+nav.okia-tdm ol { list-style: none; margin: 0; padding: 0; }
+nav.okia-tdm ol ol { padding-left: 1.2em; font-size: 0.95em; }
+nav.okia-tdm li { margin: 0.25em 0; }
+nav.okia-tdm a { color: var(--fg); text-decoration: none; border-bottom: 1px solid transparent; }
+nav.okia-tdm a:hover { color: var(--accent); border-bottom-color: var(--accent); }
+nav.okia-tdm > ol > li > a { font-weight: 600; }
+@keyframes okia-tdm-eclat { from { background: rgba(232, 151, 46, 0.28); } to { background: transparent; } }
+.okia-tdm-cible { animation: okia-tdm-eclat 1.6s ease-out; border-radius: 6px; }
+@media print { nav.okia-tdm { break-inside: avoid; background: none; } }

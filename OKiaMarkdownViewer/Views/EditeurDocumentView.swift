@@ -971,6 +971,12 @@ struct EditeurDocumentView: View {
                     Button { champFormulaire = true } label: {
                         Label(tr("Champ de formulaire"), systemImage: "character.textbox")
                     }
+                    // 1.7 (Patrick, 13/12/2026 : « il faut ajouter dans le menu : insérer table des
+                    // matières ») : `[TOC]`, que le lecteur montre en liste des chapitres, cliquables
+                    // (render.js `poserTableDesMatieres`) ; ailleurs, le marqueur le plus répandu.
+                    Button { texte.insererMarkdown("[TOC]") } label: {
+                        Label(tr("Table des matières"), systemImage: "list.bullet.indent")
+                    }
                     // 1.7 (Patrick, 8/12/2026) : les entités du document, au format que md Viewer relit.
                     Button {
                         Task { if await AchatAnalytic.partage.accesSur() { listeEntites = true } else { optionRequise = true } }

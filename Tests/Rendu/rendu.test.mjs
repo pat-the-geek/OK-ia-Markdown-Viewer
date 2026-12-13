@@ -615,3 +615,20 @@ describe('Le code reste du code (13/12/2026)', () => {
   });
 });
 
+
+describe('La table des matières (13/12/2026)', () => {
+  test('les marqueurs, seuls sur leur ligne, deviennent la table ; ailleurs, rien', () => {
+    for (const m of ['[TOC]', '[toc]', '[[_TOC_]]', '[[TOC]]', '${toc}', '  [TOC]  ']) {
+      const h = html(['# Titre', '', m, '', '## Un', '', 'texte'].join('\n'));
+      assert.match(h, /<nav class="okia-tdm" aria-label="Table des matières"><p class="okia-tdm-titre">Table des matières<\/p><\/nav>/, m);
+    }
+    const ailleurs = html(['# Titre', '', 'Voir [TOC] plus bas.', '', '`[TOC]`', '', '```', '[TOC]', '```'].join('\n'));
+    assert.doesNotMatch(ailleurs, /okia-tdm/);
+    assert.match(ailleurs, /\[TOC\]/);
+  });
+  test('le titre suit la langue du document, sinon celle de l’app', () => {
+    assert.match(R.transformTableDesMatieres('[TOC]', 'de'), /Inhalt/);
+    assert.match(R.transformTableDesMatieres('[TOC]', 'ja'), /目次/);
+    assert.match(R.transformTableDesMatieres('[TOC]', 'xx'), /Table des matières/);
+  });
+});
