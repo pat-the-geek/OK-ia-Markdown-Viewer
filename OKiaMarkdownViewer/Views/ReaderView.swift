@@ -382,6 +382,7 @@ struct ReaderView: View {
             }
             #endif
             paletteAnnotations
+            flecheHaut
             rechercheDuo
             .onChange(of: appareilPliable) { _, _ in poserCoinLibre() }
             .onChange(of: colonneAGauche) { _, _ in poserCoinLibre() }
@@ -739,6 +740,7 @@ struct ReaderView: View {
         // Reset transient UI when the document changes.
         .onChange(of: document.id) { _, _ in
             isSearching = false; searchText = ""; web.clearSearch(); showTOC = false
+            web.loinDuHaut = false
             conversion.annuler()
             if panneauDuo == .conversion { panneauDuo = nil }
             // Un autre document ouvert depuis la fiche d'une entité (« Dans le coffre ») : la feuille
@@ -924,8 +926,35 @@ struct ReaderView: View {
         cibleOuverture = store.document?.sourceURL?.standardizedFileURL.path
     }
 
+    /// La flèche « Revenir en haut » (Patrick, 13/12/2026 : « Le bouton pour revenir en haut du doc
+    /// a disparu ») — celle de l'accueil : un rond de verre clair, en bas à droite, qui paraît une fois
+    /// le document descendu de plus d'un écran. Dans la pile du lecteur, au-dessus de la vue web :
+    /// posée dans le bandeau du haut, un toucher atteignait aussi la page dessous.
+    private var flecheHaut: some View {
+        ZStack {
+            if web.loinDuHaut && !modeLivre && !presenting {
+                Button { web.allerEnHaut() } label: {
+                    Image(systemName: "arrow.up")
+                        .font(.system(size: 20, weight: .semibold))
+                        .foregroundStyle(.primary)
+                        .frame(width: 48, height: 48)
+                        .contentShape(Circle())
+                }
+                .buttonStyle(.plain)
+                .glassEffect(.clear.interactive(), in: Circle())
+                .accessibilityLabel(tr("Revenir en haut du document"))
+                .help(tr("Revenir en haut du document"))
+                .padding(.trailing, 16)
+                .padding(.bottom, 12)
+                .transition(.scale(scale: 0.6).combined(with: .opacity))
+            }
+        }
+        .animation(.easeOut(duration: 0.2), value: web.loinDuHaut)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+    }
+
     /// Un avis, sans bouton : sur le Duo, un toucher sur ce bandeau atteignait aussi la page dessous
-    /// (« Revenir au début » ouvrait l'illustration placée là). La table des matières ramène en haut.
+    /// (« Revenir au début » ouvrait l'illustration placée là). La flèche « Revenir en haut » ramène en haut.
     @ViewBuilder private var bandeauReprise: some View {
         if repriseMontree {
             HStack(spacing: 10) {

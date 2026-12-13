@@ -3307,6 +3307,12 @@
       if (p) post('positionLecture', p);
     }, 1200);
   }, { passive: true });
+  // La flèche « Revenir en haut » de l'app : plus d'un écran sous le haut du document.
+  var loinDuHaut = false;
+  window.addEventListener('scroll', function () {
+    var loin = (window.scrollY || 0) > (window.innerHeight || 0);
+    if (loin !== loinDuHaut) { loinDuHaut = loin; post('defilement', { loin: loin }); }
+  }, { passive: true });
   }
 
   /* =========================================================================

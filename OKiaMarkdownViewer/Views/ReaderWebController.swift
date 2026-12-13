@@ -182,6 +182,16 @@ final class ReaderWebController: ObservableObject {
         eval("window.OKIA && window.OKIA.suivreLecture && window.OKIA.suivreLecture(\(haut))")
     }
 
+    /// Plus d'un écran sous le haut du document : la flèche « Revenir en haut » paraît.
+    @Published var loinDuHaut = false
+
+    /// Le haut du document, sous la barre de verre (`scrollTo(0, 0)` y laissait le titre à moitié).
+    func allerEnHaut() {
+        lacherReprise()
+        guard let vue = webView?.scrollView else { return }
+        vue.setContentOffset(CGPoint(x: vue.contentOffset.x, y: -vue.adjustedContentInset.top), animated: true)
+    }
+
     /// La page cesse de se réaligner sur la position reprise.
     func lacherReprise() { eval("window.OKIA && window.OKIA.lacherReprise && window.OKIA.lacherReprise()") }
 
