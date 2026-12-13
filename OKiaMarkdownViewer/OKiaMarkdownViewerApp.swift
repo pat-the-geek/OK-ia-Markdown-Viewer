@@ -900,8 +900,22 @@ final class DocumentStore: ObservableObject {
             return
         }
         // Don't pollute recents with the bundled sample.
+        // 1.7 : l'exemple s'ouvre depuis une copie neuve, dans les fichiers temporaires : son
+        // formulaire et ses cases à cocher s'écrivent dans le fichier, et le paquet de l'app est en
+        // lecture seule sur l'appareil. Rouvert, il repart à zéro.
+        let copie = FileManager.default.temporaryDirectory
+            .appendingPathComponent("Exemple", isDirectory: true)
+            .appendingPathComponent(url.lastPathComponent)
         do {
-            document = try MarkdownLoader.load(from: url)
+            try? FileManager.default.removeItem(at: copie)
+            try FileManager.default.createDirectory(at: copie.deletingLastPathComponent(), withIntermediateDirectories: true)
+            try FileManager.default.copyItem(at: url, to: copie)
+        } catch {
+            // Sans copie, l'exemple s'ouvre quand même : seul le remplir ne s'écrira pas.
+        }
+        let source = FileManager.default.fileExists(atPath: copie.path) ? copie : url
+        do {
+            document = try MarkdownLoader.load(from: source)
             errorMessage = nil
         } catch {
             errorMessage = error.localizedDescription
