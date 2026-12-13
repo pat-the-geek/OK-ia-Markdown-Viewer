@@ -93,15 +93,9 @@ enum IllustrationIA {
     /// Sans le modèle : la scène d'après les mots, la légende d'après le premier titre du texte.
     static func parMots(_ t: String, graine: UInt64) -> Proposition {
         let (scene, palette) = DessinIllustration.choixParMots(t)
-        let lignes = t.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
-        let titre = lignes.first { $0.hasPrefix("#") }.map { $0.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces) }
-            ?? lignes.first { !$0.isEmpty }.map { l -> String in
-                guard l.count > 60 else { return l }
-                let debut = l.prefix(60)
-                return (debut.lastIndex(of: " ").map { String(debut[..<$0]) } ?? String(debut)) + "…"
-            } ?? ""
         return Proposition(adresse: adresse(DessinIllustration.svg(scene, palette, graine: graine)),
-                           description: description(scene), legende: legendePropre(titre), parMots: true)
+                           description: description(scene), legende: legendePropre(DessinIllustration.legendeParDefaut(t)),
+                           parMots: true)
     }
 
     #if canImport(FoundationModels) && !os(tvOS)

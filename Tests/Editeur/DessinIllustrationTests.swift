@@ -37,4 +37,21 @@ struct DessinIllustrationTests {
         #expect(DessinIllustration.choixParMots("Ein Spaziergang im Wald, die Natur").0 == .paysage)
         #expect(DessinIllustration.choixParMots("Une réflexion sur la méthode").0 == .idees)
     }
+
+    @Test("« Une autre proposition » : chaque scène change avec la graine")
+    func autreProposition() {
+        for scene in DessinIllustration.Scene.allCases {
+            let dessins = Set((1...4).map { DessinIllustration.svg(scene, .aube, graine: UInt64($0) &* 2_654_435_761) })
+            #expect(dessins.count == 4, "\(scene) : \(dessins.count) dessins différents sur 4")
+        }
+    }
+
+    @Test("sans modèle ni réseau, la légende vient du titre du texte")
+    func legende() {
+        #expect(DessinIllustration.legendeParDefaut("Le Cervin\n\n# Le Cervin, histoire d'une montagne\n\nTexte.") == "Le Cervin, histoire d'une montagne")
+        #expect(DessinIllustration.legendeParDefaut("\n\nUne ligne courte.") == "Une ligne courte.")
+        let longue = DessinIllustration.legendeParDefaut(String(repeating: "montagne ", count: 20))
+        #expect(longue.hasSuffix("…") && longue.count <= 61 && !longue.contains("montagne m…"))
+        #expect(DessinIllustration.legendeParDefaut("") == "")
+    }
 }

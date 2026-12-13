@@ -55,6 +55,8 @@ REGLAGES_TEXTE = {"okia.analytic.wikidata": "oui"}
 # Des réglages liste, pour toutes les phases (une phase peut les changer) : les dossiers exclus.
 REGLAGES_LISTE = {"okia.assistants.dossiersExclus": []}
 PHASES = {
+    # Sans l'app : les tests Swift et du rendu, les traductions, l'aide en ligne.
+    "local": {},
     "normal": {},
     "editeur": {},
     "diaporama": {},
@@ -64,10 +66,18 @@ PHASES = {
     "proposer-refuser": {"okia.mcp.montrerAvant": True},
     "atelier-client": {},
     "sans-modification": {"okia.mcp.modificationDocuments": False},
+    # Les réglages d'une installation neuve : aucun assistant n'écrit.
+    "interdit": {"okia.mcp.ajoutDocuments": False, "okia.mcp.modificationDocuments": False},
+    "proposer-tard": {"okia.mcp.montrerAvant": True},
+    # L'app relancée sur un document, qui s'exporte seul (harnais OKIA_EXPORT_*).
+    "exports": {},
 }
+# Les phases qui ne lancent pas l'app.
+SANS_APP = {"local"}
 # Les variables d'environnement propres à une phase.
 ENV_PHASE = {"proposer-accepter": {"OKIA_ESSAI_PROPOSITION": "accepter"},
-             "proposer-refuser": {"OKIA_ESSAI_PROPOSITION": "refuser"}}
+             "proposer-refuser": {"OKIA_ESSAI_PROPOSITION": "refuser"},
+             "proposer-tard": {"OKIA_ESSAI_PROPOSITION": "plus-tard"}}
 
 ESSAIS = []
 
@@ -1009,6 +1019,221 @@ def proposer_refuser(C):
     _proposition(C, False)
 
 
+@essai("proposer-tard", "Montrer, puis appliquer : sans réponse en 50 s, l'assistant apprend « pas encore écrit » ; acceptée ensuite, elle s'écrit",
+       phase="proposer-tard", plan=["Montrer, puis appliquer"])
+def proposer_tard(C):
+    c = C.client("essais-proposition")
+    p = c.ok("mdviewer_create_document", {"title": "Essai proposition tardive", "content": "# Tardive\n\nTexte.\n"})["path"]
+    c.ok("mdviewer_open_document", {"path": p})
+    e, t = c.appel("mdviewer_insert_markdown", {"path": p, "markdown": "Phrase acceptée plus tard.", "position": "end"}, delai=90)
+    verifier(e and "Pas encore écrit" in t, f"après 50 s : {t[-400:]}")
+    verifier("Phrase acceptée plus tard." not in C.corps(p), "écrite avant la décision")
+    verifier(C.attendre(lambda: "Phrase acceptée plus tard." in C.corps(p), delai=20),
+             "acceptée après le délai, la proposition ne s'est pas écrite")
+    verifier(c.ok("mdviewer_editor_state").get("last_decision") == "accepted", "last_decision n'est pas « accepted »")
+
+
+# ---------------------------------------------------------------------------------------------
+# Phase « interdit » : une installation neuve, où aucun assistant n'écrit.
+
+@essai("sans-autorisation", "Écriture non autorisée (réglages d'une installation neuve) : refus clair qui dit où l'autoriser, rien d'écrit",
+       phase="interdit", plan=["Interrupteurs coupés"])
+def sans_autorisation(C):
+    c = C.client()
+    info = c.ok("mdviewer_vault_info")
+    verifier(info.get("can_create_documents") is False and info.get("can_edit_documents") is False,
+             f"autorisations annoncées : {info.get('can_create_documents')}, {info.get('can_edit_documents')}")
+    avant = sorted(str(x.relative_to(C.coffre)) for x in C.coffre.rglob("*.md"))
+    m = c.refus("mdviewer_create_document", {"title": "Ne doit pas exister", "content": "# Non\n"})
+    verifier("Réglages" in m or "réglage" in m.lower(), f"le refus ne dit pas où l'autoriser : {m[:200]}")
+    cible = next((a for a in avant if not a.startswith("Données")), None)
+    if cible:
+        texte = C.fichier(cible)
+        c.refus("mdviewer_update_document", {"path": cible, "old_text": texte.split("\n")[0], "new_text": "# Modifié"})
+        verifier(C.fichier(cible) == texte, "un document a changé malgré le refus")
+    apres = sorted(str(x.relative_to(C.coffre)) for x in C.coffre.rglob("*.md"))
+    verifier(avant == apres, "un document est apparu malgré le refus")
+
+
+# ---------------------------------------------------------------------------------------------
+# Les révisions : le geste de chaque écriture, ce qu'on en garde.
+
+@essai("revisions-gestes", "Révisions : un tableau inséré, un passage retiré (non gardé), un fichier changé hors de md Viewer",
+       plan=["Révisions signées"])
+def revisions_gestes(C):
+    c = C.client("Claude")
+    p = c.ok("mdviewer_create_document", {"title": "Essai gestes", "content": "# Gestes\n\nUne phrase à retirer, secrète.\n\nLa suite.\n"})["path"]
+    c.ok("mdviewer_insert_markdown", {"path": p, "markdown": "| A | B |\n|---|---|\n| 1 | 2 |", "position": "end"})
+    r = C.revisions(p)[-1]
+    verifier(r.get("geste") == "ajout" and r.get("qui") == "assistant", f"insertion : {r}")
+    c.ok("mdviewer_update_document", {"path": p, "old_text": "Une phrase à retirer, secrète.\n\n", "new_text": ""})
+    r = C.revisions(p)[-1]
+    verifier(r.get("geste") == "retouche", f"retrait : {r}")
+    verifier("secrète" not in json.dumps(C.revisions(p), ensure_ascii=False), "le texte retiré est gardé dans les révisions")
+    # Changé hors de md Viewer (Obsidian, TextEdit) : à la prochaine écriture, la révision « externe » d'abord.
+    f = C.coffre / p
+    t = f.read_text(encoding="utf-8")
+    f.write_text(t.replace("La suite.", "La suite, changée dans un autre éditeur."), encoding="utf-8")
+    time.sleep(1.5)
+    c.ok("mdviewer_insert_markdown", {"path": p, "markdown": "Après le changement externe.", "position": "end"})
+    gestes = [x.get("geste") for x in C.revisions(p)]
+    verifier(gestes[-2:] == ["externe", "ajout"], f"gestes : {gestes}")
+
+
+# ---------------------------------------------------------------------------------------------
+# Phase « local » : sans l'app.
+
+@essai("unitaires", "Tests de l'éditeur (Swift) et du rendu (render.js) : listes, révisions, diapositives, prompt, formules, coloration, illustration",
+       phase="local")
+def unitaires(C):
+    r = subprocess.run(["scripts/tests.sh", "-q"], capture_output=True, text=True, timeout=900)
+    sortie = r.stdout + r.stderr
+    swift = re.search(r"Test run with (\d+) tests", sortie)
+    rendu = re.search(r"ℹ pass (\d+)", sortie)
+    C.notes.append(f"Swift {swift.group(1) if swift else '?'}, rendu {rendu.group(1) if rendu else '?'}")
+    verifier(r.returncode == 0, "\n".join(l for l in sortie.splitlines() if "✘" in l or "✖" in l or "error:" in l)[:600]
+             or sortie[-600:])
+
+
+@essai("noms-du-coffre", "Le coffre a le même nom dans toute l'app : Ablage, archivo, archivio", phase="local")
+def noms_du_coffre(C):
+    cat = json.loads((ICI.parent.parent / "OKiaMarkdownViewer/Localizable.xcstrings").read_text(encoding="utf-8"))["strings"]
+    fautes = []
+    for langue, nom in (("de", "Ablage"), ("es", "archivo"), ("it", "archivio")):
+        for cle, v in cat.items():
+            # « coffre » d'une voiture (Kofferraum) : un autre mot.
+            if not re.search(r"\bcoffres?\b", cle, re.I) or "voiture" in cle:
+                continue
+            t = v.get("localizations", {}).get(langue, {}).get("stringUnit", {}).get("value", "")
+            if t and nom.lower() not in t.lower():
+                fautes.append(f"{langue} : {t[:70]}")
+    verifier(not fautes, f"{len(fautes)} texte(s) sans le nom du coffre : " + " ; ".join(fautes[:4]))
+
+
+AIDE = "https://ok-ia.ch/api/mdviewer-chat"
+
+
+def _aide(question, langue, libelles=None):
+    corps = {"messages": [{"role": "user", "content": question}], "langue": langue,
+             "plateforme": "iphone", "version": "1.7"}
+    if libelles:
+        corps["libelles"] = libelles
+    r = subprocess.run(["curl", "-s", "--max-time", "90", "--cacert", "/etc/ssl/cert.pem", "-X", "POST", AIDE,
+                        "-H", "Content-Type: application/json", "-H", "X-OKIA-Client: md-viewer-tests",
+                        "--data-binary", json.dumps(corps)], capture_output=True, text=True)
+    try:
+        return json.loads(r.stdout).get("content", "")
+    except ValueError:
+        raise Echec(f"réponse de l'aide illisible : {r.stdout[:200]}")
+
+
+@essai("aide-langues", "L'aide de l'app (ok-ia.ch) : répond dans la langue de l'app, avec les noms de son interface, et connaît la 1.7",
+       phase="local")
+def aide_langues(C):
+    # Allemand, avec le nom des réglages tel que l'app l'affiche.
+    de = _aide("Wo stelle ich die Größe der Vorschaubilder ein?", "de", {"Réglages": "Einstellungen",
+                                                                        "Taille des vignettes": "Größe der Vorschaubilder"})
+    verifier(re.search(r"\b(die|der|und|Sie|du)\b", de) and "Größe der Vorschaubilder" in de, f"allemand : {de[:200]}")
+    ja = _aide("文書にイラストを追加するには？", "ja")
+    verifier(re.search(r"[぀-ヿ]", ja), f"japonais : {ja[:200]}")
+    fr = _aide("Comment insérer une illustration générée par l'IA en haut de mon document ?", "fr")
+    verifier("Illustrer" in fr and "Analytic" in fr, f"illustration (1.7) : {fr[:200]}")
+    C.notes.append("de, ja, fr")
+
+
+# ---------------------------------------------------------------------------------------------
+# Phase « exports » : l'app relancée sur un document du coffre, qui s'exporte seule ; on lit le
+# fichier produit (Word : un zip OOXML ; PowerPoint : de même).
+
+def _png(largeur=64, hauteur=48, rgb=(232, 151, 46)):
+    import struct
+    import zlib
+    brut = b"".join(b"\x00" + bytes(rgb) * largeur for _ in range(hauteur))
+    def bloc(t, d):
+        return struct.pack(">I", len(d)) + t + d + struct.pack(">I", zlib.crc32(t + d) & 0xffffffff)
+    return (b"\x89PNG\r\n\x1a\n" + bloc(b"IHDR", struct.pack(">IIBBBBB", largeur, hauteur, 8, 2, 0, 0, 0))
+            + bloc(b"IDAT", zlib.compress(brut)) + bloc(b"IEND", b""))
+
+
+def _conteneur(C):
+    return Path(simctl("get_app_container", C.args.simulateur, BUNDLE, "data").stdout.strip())
+
+
+def _document_export(C, nom, texte):
+    d = C.coffre / "Essais exports"
+    (d / "images").mkdir(parents=True, exist_ok=True)
+    (d / "images" / "photo-essai.png").write_bytes(_png())
+    f = d / nom
+    f.write_text(texte, encoding="utf-8")
+    return f
+
+
+def _zip_texte(chemin, motif):
+    import zipfile
+    with zipfile.ZipFile(chemin) as z:
+        return {n: z.read(n).decode("utf-8", "replace") for n in z.namelist() if re.search(motif, n)}, z.namelist()
+
+
+CODE_EXPORT = "```python\ndef carre(x):\n    return x * x\n```\n\n```swift\nlet total = 42\n```\n"
+
+
+@essai("exports-word", "Export Word : la photo rangée à côté et la formule dans le fichier, les blocs de code sans badge de langage",
+       phase="exports")
+def exports_word(C):
+    f = _document_export(C, "Essai export Word.md",
+                         "---\ntitre: Essai export Word\n---\n\n# Essai export Word\n\nUne photo rangée à côté :\n\n"
+                         "![Une photo](images/photo-essai.png)\n\nUne formule $x^2 + y^2$ dans la ligne.\n\n" + CODE_EXPORT)
+    cible = _conteneur(C) / "Documents" / "export-essai.docx"
+    if cible.exists():
+        cible.unlink()
+    lancer(C.args, C.coffre, C.jeton, "exports", {"OKIA_RENDER_FILE": str(f), "OKIA_EXPORT_WORD": "1"})
+    verifier(C.attendre(lambda: cible.exists() and cible.stat().st_size > 0, delai=40), "pas de fichier Word exporté")
+    time.sleep(1)
+    xml, noms = _zip_texte(cible, r"^word/document\.xml$")
+    texte = " ".join(re.findall(r"<w:t[^>]*>([^<]*)</w:t>", xml["word/document.xml"]))
+    medias = [n for n in noms if n.startswith("word/media/")]
+    C.notes.append(f"{len(medias)} image(s)")
+    verifier(len(medias) >= 2, f"images dans le Word : {medias} (attendu : la photo et la formule)")
+    verifier("carre" in texte and "total = 42" in texte, "le code manque dans le Word")
+    for badge in ("Python", "Swift", "PY", "SW"):
+        verifier(not re.search(rf"(?<![\w]){badge}(?![\w])", texte), f"badge « {badge} » dans le Word")
+
+
+@essai("exports-pptx", "Export PowerPoint : deux colonnes côte à côte, la photo rangée à côté, pas de badge de langage",
+       phase="exports")
+def exports_pptx(C):
+    f = _document_export(C, "Essai export diaporama.md",
+                         "# Essai diaporama\n\nPremière diapositive.\n\n---\n\n## Deux colonnes\n\nColonne gauche.\n\n"
+                         "<!-- okia:colonne -->\n\nColonne droite.\n\n---\n\n## Une photo\n\n"
+                         "![Photo](images/photo-essai.png)\n\n---\n\n## Du code\n\n" + CODE_EXPORT)
+    tmp = _conteneur(C) / "tmp"
+    debut = time.time()
+    lancer(C.args, C.coffre, C.jeton, "exports", {"OKIA_RENDER_FILE": str(f), "OKIA_EDITER": "1",
+                                                  "OKIA_DIAPO": "Première diapositive.|presenter", "OKIA_EXPORT_PPTX": "1"})
+    def trouve():
+        l = [x for x in tmp.glob("*.pptx") if x.stat().st_mtime >= debut - 1 and x.stat().st_size > 0]
+        return max(l, key=lambda x: x.stat().st_mtime) if l else None
+    pptx = C.attendre(trouve, delai=50)
+    verifier(pptx, "pas de fichier PowerPoint exporté")
+    time.sleep(1)
+    xml, noms = _zip_texte(pptx, r"^ppt/slides/slide\d+\.xml$")
+    diapos = [xml[n] for n in sorted(xml, key=lambda n: int(re.search(r"(\d+)", n).group(1)))]
+    C.notes.append(f"{len(diapos)} diapositives")
+    deux = next((d for d in diapos if "Colonne gauche" in d), "")
+    formes = re.findall(r"<p:sp>.*?</p:sp>", deux, re.S)
+    g = next((x for x in formes if "Colonne gauche" in x), None)
+    d = next((x for x in formes if "Colonne droite" in x), None)
+    verifier(g and d and g is not d, "les deux colonnes ne sont pas deux zones de texte")
+    xg, xd = (int(re.search(r'<a:off x="(\d+)"', x).group(1)) for x in (g, d))
+    verifier(xd > xg, f"la colonne droite n'est pas à droite ({xg} → {xd})")
+    photo = next((d for d in diapos if "Une photo" in d), "")
+    verifier("<p:pic>" in photo and any(n.startswith("ppt/media/") for n in noms), "la photo manque sur sa diapositive")
+    tout = " ".join(" ".join(re.findall(r"<a:t>([^<]*)</a:t>", x)) for x in diapos)
+    verifier("carre" in tout, "le code manque dans le PowerPoint")
+    for badge in ("Python", "Swift", "PY", "SW"):
+        verifier(not re.search(rf"(?<![\w]){badge}(?![\w])", tout), f"badge « {badge} » dans le PowerPoint")
+
+
 # ---------------------------------------------------------------------------------------------
 # Le simulateur
 
@@ -1033,7 +1258,7 @@ def port_ouvert(port):
         return s.connect_ex(("127.0.0.1", port)) == 0
 
 
-def lancer(args, coffre, jeton, phase):
+def lancer(args, coffre, jeton, phase, extra=None):
     simctl("terminate", args.simulateur, BUNDLE, check=False)
     for cle, defaut in REGLAGES.items():
         v = PHASES[phase].get(cle, defaut)
@@ -1046,7 +1271,7 @@ def lancer(args, coffre, jeton, phase):
     env.update({"SIMCTL_CHILD_OKIA_MCP": "1", "SIMCTL_CHILD_OKIA_MCP_PORT": str(args.port),
                 "SIMCTL_CHILD_OKIA_MCP_JETON": jeton, "SIMCTL_CHILD_OKIA_ACHAT": "achete",
                 "SIMCTL_CHILD_OKIA_COFFRE": str(coffre), "SIMCTL_CHILD_OKIA_APPAREIL_JETON": Contexte.appareil})
-    for k, v in ENV_PHASE.get(phase, {}).items():
+    for k, v in {**ENV_PHASE.get(phase, {}), **(extra or {})}.items():
         env["SIMCTL_CHILD_" + k] = v
     time.sleep(1)
     simctl("launch", "--terminate-running-process", args.simulateur, BUNDLE, env=env)
@@ -1074,11 +1299,19 @@ def main():
     ap.add_argument("--port", type=int, default=5297)
     ap.add_argument("--client", default=os.environ.get("TESTS_MCP_CLIENT", CLIENT),
                     help="le second simulateur, client du premier (l'Atelier d'un Mac client)")
-    ap.add_argument("--seulement", help="un nom d'essai ou de phase")
+    ap.add_argument("--plan-plus-tard", action="store_true",
+                    help="inscrire au plan les résultats du dernier passage (build/tests-mcp/resultats.json)")
+    ap.add_argument("--seulement", help="un nom d'essai ou de phase (plusieurs : séparés par des virgules)")
     ap.add_argument("--rapport", default="build/tests-mcp/rapport.md")
     ap.add_argument("--plan", action="store_true",
                     help="écrire les résultats dans le plan de test du coffre de l'iMac (Tests/MCP/plan.py)")
     args = ap.parse_args()
+    if args.plan_plus_tard:
+        import plan
+        g = json.loads((ICI.parent.parent / "build/tests-mcp/resultats.json").read_text(encoding="utf-8"))
+        faits = plan.ecrire([tuple(r) for r in g["resultats"]], g["simulateur"], quand=g["quand"], complet=g["complet"])
+        print(f"Plan de test de l'iMac mis à jour ({g['quand']}) : {len(faits)} écritures")
+        return
     if args.port == 5287:
         sys.exit("Le port 5287 est celui du md Viewer de Patrick : jamais pour les tests.")
 
@@ -1089,7 +1322,7 @@ def main():
     preparer_coffre(coffre)
     jeton = "mdv_essai_" + secrets.token_hex(16)
     C = Contexte(args, coffre, jeton)
-    choisis = [e for e in ESSAIS if not args.seulement or args.seulement in (e["nom"], e["phase"])]
+    choisis = [e for e in ESSAIS if not args.seulement or set(args.seulement.split(",")) & {e["nom"], e["phase"]}]
     resultats, debut = [], time.time()
     print(f"Coffre d'essai : {coffre}")
     for phase in PHASES:
@@ -1098,7 +1331,8 @@ def main():
             continue
         print(f"\n▸ Phase « {phase} »")
         try:
-            lancer(args, coffre, jeton, phase)
+            if phase not in SANS_APP:
+                lancer(args, coffre, jeton, phase)
         except Exception as ex:  # noqa: BLE001
             for e in lot:
                 resultats.append((e, False, f"lancement : {ex}", [], 0))
@@ -1142,6 +1376,11 @@ def main():
     rapport.write_text("\n".join(lignes) + "\n", encoding="utf-8")
     print(f"\n{joues - len(echecs)}/{joues} réussis" + (f", {len(sautes)} sauté(s)" if sautes else "")
           + f" — rapport : {rapport}")
+    # Les résultats gardés : `--plan-plus-tard` les inscrit au plan si l'iMac ne répondait pas.
+    (rapport.parent / "resultats.json").write_text(json.dumps(
+        {"quand": time.strftime("%d/%m/%Y %H:%M"), "simulateur": args.simulateur, "complet": not args.seulement,
+         "resultats": [[e, ok, detail, notes, d] for e, ok, detail, notes, d in resultats]},
+        ensure_ascii=False, default=str), encoding="utf-8")
     if args.plan and resultats:
         import plan
         try:

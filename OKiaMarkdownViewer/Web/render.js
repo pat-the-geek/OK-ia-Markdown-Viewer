@@ -3566,6 +3566,11 @@
           blocks.push(block);
           tasks.push(svgToPng(svg).then(function (res) { if (res) { block.png = res.png; block.w = res.w; block.h = res.h; } }));
         }
+      } else if (tag === 'PRE') {
+        // Un bloc de code (13/12/2026 : il disparaissait du Word et du PowerPoint, trouvé par les
+        // tests des exports). Le code seul, sans le badge du langage, ses lignes gardées, en Menlo.
+        var source = (el.querySelector('code') || el).textContent.replace(/\n+$/, '');
+        if (source.trim()) blocks.push({ t: 'paragraph', runs: [{ text: source, code: true }] });
       } else if (el.classList && el.classList.contains('okia-map')) {
         // Start as the marker list — the form that always works — and upgrade to a real
         // image only if the rasterisation actually succeeds.
@@ -3594,6 +3599,8 @@
       } else if (/^(DIV|SECTION|DETAILS|SUMMARY|FIGURE)$/.test(tag)) {
         // Les blocs HTML des rapports fornews (cadres, cartes, coupures, sources repliées).
         if (horsExport(el)) return;
+        // Le badge du langage d'un bloc de code : un repère de l'écran, pas du document.
+        if (el.classList.contains('okia-code-tete')) return;
         // L'image d'une carte « à la une » est un fond CSS, sans <img>.
         var fond = !el.textContent.trim() && (el.getAttribute('style') || '').match(/url\(\s*['"]?(https?:[^'")\s]+)/i);
         if (fond) { blocks.push({ t: 'image', src: fond[1], w: 0, h: 0, caption: [], alt: '' }); return; }

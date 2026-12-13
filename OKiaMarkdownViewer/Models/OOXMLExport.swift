@@ -780,7 +780,10 @@ enum PptxBuilder {
         rPr += ">"
         if r.code { rPr += "<a:latin typeface=\"Menlo\"/>" }
         rPr += "</a:rPr>"
-        return "<a:r>\(rPr)<a:t>\(XML.esc(r.text))</a:t></a:r>"
+        // Un retour à la ligne (un bloc de code, un <br>) : un vrai saut de ligne PowerPoint ;
+        // écrit tel quel dans <a:t>, il ne s'affichait pas.
+        return r.text.components(separatedBy: "\n").map { "<a:r>\(rPr)<a:t>\(XML.esc($0))</a:t></a:r>" }
+            .joined(separator: "<a:br/>")
     }
     private static func runsAXML(_ runs: [OOXMLRun], size: Int, bold: Bool) -> String {
         runs.map { runAXML($0, size: size, bold: bold) }.joined()

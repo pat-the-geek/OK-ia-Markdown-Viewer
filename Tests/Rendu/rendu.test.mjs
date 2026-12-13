@@ -489,3 +489,65 @@ describe('SVG des assistants (1.7, 11/12/2026)', () => {
     assert.equal(svgDe(html(enImage(svg)))[0], svg);
   });
 });
+
+// 1.7 — Ce que le plan de test laissait à la main et qui se joue sans navigateur (13/12/2026).
+describe('Formules écrites comme les assistants (297)', () => {
+  test('\\(…\\) dans une phrase et \\[…\\] seule sur sa ligne deviennent des formules', () => {
+    const h = md('Le carré \\(x^2\\) grandit vite.\n\n\\[ E = mc^2 \\]\n');
+    assert.match(h, /data-tex="x\^2"/);
+    assert.match(h, /data-tex=" ?E = mc\^2 ?"/);
+  });
+
+  test('un renvoi « \\[1\\] » dans une phrase n\'est pas une formule lisible', () => {
+    const h = md('Comme le dit l\'article \\[1\\], la suite.');
+    // Le renvoi garde son 1, en clair ou en formule : il ne disparaît pas.
+    assert.match(h.replace(/<[^>]+>/g, ''), /1/);
+  });
+});
+
+describe('La coloration du code (301, 304)', () => {
+  const C = (() => {
+    const ctx = { console, document: R.ctx.document, navigator: { userAgent: 'node' } };
+    ctx.window = ctx;
+    vm.createContext(ctx);
+    vm.runInContext(fs.readFileSync(new URL('../../OKiaMarkdownViewer/Web/coloration.js', import.meta.url), 'utf8'), ctx);
+    return ctx.OKIA_COLORATION;
+  })();
+  const classes = (code, famille) => [...C.colorer(code, famille).matchAll(/okia-tk-(\w+)">([^<]*)</g)].map(m => m[1] + ':' + m[2]);
+
+  test('dix langages courants ont leurs familles, sans réseau', () => {
+    for (const f of ['swift', 'python', 'js', 'sql', 'sh', 'json', 'yaml', 'html', 'css', 'diff']) {
+      assert.ok(C.familles.includes(f), `famille ${f} absente`);
+    }
+  });
+
+  test('Python : mot-clé, chaîne, commentaire', () => {
+    const k = classes('def f(x):\n    return "ok"  # fini', 'python');
+    assert.ok(k.includes('k:def') && k.includes('k:return'), k.join(' '));
+    assert.ok(k.some(t => t.startsWith('s:') && t.includes('ok')), k.join(' '));
+    assert.ok(k.some(t => t.startsWith('c:#')), k.join(' '));
+  });
+
+  test('le texte reste intact et échappé', () => {
+    const code = 'if (a < b && c > "d") { return; }';
+    const h = C.colorer(code, 'js');
+    assert.doesNotMatch(h, /<(?!\/?span)/);
+    assert.equal(h.replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/&quot;/g, '"'), code);
+  });
+
+  test('klingon et neuralese, pour s\'amuser', () => {
+    assert.ok(C.familles.includes('klingon') && C.familles.includes('neuralese'));
+    assert.ok(classes('// Qapla\'\n', 'klingon').some(t => t.startsWith('c:')));
+    assert.ok(classes('<|begin|> attention [MASK]', 'neuralese').some(t => t.startsWith('p:')));
+  });
+
+  test('le prompt : rubrique, rôle, balise, variable, mots qui crient, commentaire', () => {
+    const k = classes('## Objectif\nSystem: tu es précis.\n<sujet>{{sujet}}</sujet>\nNE JAMAIS inventer.\n<!-- note -->', 'prompt');
+    assert.ok(k.includes('k:## Objectif'), k.join(' | '));
+    assert.ok(k.some(t => t.startsWith('f:System')), k.join(' | '));
+    assert.ok(k.includes('m:&lt;sujet&gt;') && k.includes('m:&lt;/sujet&gt;'), k.join(' | '));
+    assert.ok(k.includes('v:{{sujet}}'), k.join(' | '));
+    assert.ok(k.some(t => t.startsWith('x:')), k.join(' | '));
+    assert.ok(k.includes('c:&lt;!-- note --&gt;'), k.join(' | '));
+  });
+});

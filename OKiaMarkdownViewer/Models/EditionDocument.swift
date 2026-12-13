@@ -512,10 +512,20 @@ final class SessionEdition: ObservableObject {
         #if DEBUG
         // Les tests automatiques (Tests/MCP) : OKIA_ESSAI_PROPOSITION=accepter ou refuser décide seul,
         // un instant après l'affichage. Jamais dans une version publiée.
+        // « plus-tard » : acceptée après le temps d'attente de l'assistant (il a déjà reçu « Pas
+        // encore écrit ») — la proposition restée affichée s'écrit quand même.
         if let choix = ProcessInfo.processInfo.environment["OKIA_ESSAI_PROPOSITION"], choix != "attendre" {
             Task { [weak self] in
-                try? await Task.sleep(for: .milliseconds(400))
-                self?.decider(choix == "accepter")
+                if choix == "plus-tard" {
+                    // Pas une durée fixe : la décision attend que l'assistant ait reçu sa réponse.
+                    while let s = self, s.proposition?.id == p.id, s.appliquerPlusTard == nil {
+                        try? await Task.sleep(for: .milliseconds(500))
+                    }
+                    try? await Task.sleep(for: .seconds(1))
+                } else {
+                    try? await Task.sleep(for: .milliseconds(400))
+                }
+                self?.decider(choix != "refuser")
             }
         }
         #endif

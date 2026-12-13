@@ -63272,7 +63272,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preguntar a la bóveda"
+            "value": "Preguntar al archivo"
           }
         },
         "it": {
@@ -63747,7 +63747,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ningún pasaje de la bóveda trata esta pregunta."
+            "value": "Ningún pasaje del archivo trata esta pregunta."
           }
         },
         "it": {
@@ -63937,7 +63937,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Haga una pregunta a toda la bóveda. md Viewer busca los pasajes que hablan de ella y Apple Intelligence responde en este dispositivo citando sus documentos."
+            "value": "Haga una pregunta a todo el archivo. md Viewer busca los pasajes que hablan de ella y Apple Intelligence responde en este dispositivo citando sus documentos."
           }
         },
         "it": {
@@ -64032,7 +64032,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Preguntar a la bóveda…"
+            "value": "Preguntar al archivo…"
           }
         },
         "it": {
@@ -64507,7 +64507,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Al abrir: md Viewer analiza los documentos nuevos o modificados cuando se abre. De forma continua: unos minutos después de cada cambio en la bóveda; en iPhone y iPad, solo cargando."
+            "value": "Al abrir: md Viewer analiza los documentos nuevos o modificados cuando se abre. De forma continua: unos minutos después de cada cambio en el archivo; en iPhone y iPad, solo cargando."
           }
         },
         "it": {
@@ -64697,7 +64697,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un asistente conectado por MCP puede entonces actualizar el análisis de la bóveda (mdviewer_run_analysis). No modifica ningún documento: solo se escribe el índice del análisis."
+            "value": "Un asistente conectado por MCP puede entonces actualizar el análisis del archivo (mdviewer_run_analysis). No modifica ningún documento: solo se escribe el índice del análisis."
           }
         },
         "it": {
@@ -66122,13 +66122,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Ninguna subcarpeta en la bóveda."
+            "value": "Ninguna subcarpeta en el archivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Nessuna sottocartella nel vault."
+            "value": "Nessuna sottocartella nell’archivio."
           }
         },
         "ja": {
@@ -74767,13 +74767,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Base de datos local de la bóveda"
+            "value": "Base de datos local del archivo"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Database locale del vault"
+            "value": "Database locale dell’archivio"
           }
         },
         "ja": {
@@ -74862,13 +74862,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Los textos y las miniaturas se vuelven a leer de los archivos de la bóveda. El análisis de entidades se conserva."
+            "value": "Los textos y las miniaturas se vuelven a leer de los ficheros del archivo. El análisis de entidades se conserva."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Testi e miniature vengono riletti dai file del vault. L’analisi delle entità viene conservata."
+            "value": "Testi e miniature vengono riletti dai file dell’archivio. L’analisi delle entità viene conservata."
           }
         },
         "ja": {
@@ -74957,13 +74957,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una copia de trabajo en este dispositivo, para buscar y mostrar la bóveda rápidamente. Los archivos de la bóveda siguen siendo la referencia; la base de datos no sale del dispositivo."
+            "value": "Una copia de trabajo en este dispositivo, para buscar y mostrar el archivo rápidamente. Los ficheros del archivo siguen siendo la referencia; la base de datos no sale del dispositivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una copia di lavoro su questo dispositivo, per cercare e mostrare il vault rapidamente. I file del vault restano il riferimento; il database non lascia il dispositivo."
+            "value": "Una copia di lavoro su questo dispositivo, per cercare e mostrare l’archivio rapidamente. I file dell’archivio restano il riferimento; il database non lascia il dispositivo."
           }
         },
         "ja": {
@@ -75527,13 +75527,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autónomo: este dispositivo lee la bóveda por sí mismo. Proveedor: este Mac también sirve a sus otros dispositivos, mediante Tailscale. Cliente: este dispositivo lo recibe todo del Mac vinculado."
+            "value": "Autónomo: este dispositivo lee el archivo por sí mismo. Proveedor: este Mac también sirve a sus otros dispositivos, mediante Tailscale. Cliente: este dispositivo lo recibe todo del Mac vinculado."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Autonomo: questo dispositivo legge il vault da sé. Fornitore: questo Mac serve anche gli altri tuoi dispositivi, tramite Tailscale. Client: questo dispositivo riceve tutto dal Mac collegato."
+            "value": "Autonomo: questo dispositivo legge l’archivio da sé. Fornitore: questo Mac serve anche gli altri tuoi dispositivi, tramite Tailscale. Client: questo dispositivo riceve tutto dal Mac collegato."
           }
         },
         "ja": {
@@ -77142,13 +77142,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Este dispositivo pasa a ser cliente de este Mac: recibe del Mac la bóveda, sus miniaturas y su análisis, y deja de leer la bóveda por sí mismo."
+            "value": "Este dispositivo pasa a ser cliente de este Mac: recibe del Mac el archivo, sus miniaturas y su análisis, y deja de leer el archivo por sí mismo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Questo dispositivo diventa client di questo Mac: riceve dal Mac il vault, le sue miniature e la sua analisi, e non legge più il vault da sé."
+            "value": "Questo dispositivo diventa client di questo Mac: riceve dal Mac l’archivio, le sue miniature e la sua analisi, e non legge più l’archivio da sé."
           }
         },
         "ja": {
@@ -77997,13 +77997,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "En el Mac: Ajustes ▸ Base de datos local de la bóveda ▸ Dispositivos vinculados ▸ Vincular un dispositivo."
+            "value": "En el Mac: Ajustes ▸ Base de datos local del archivo ▸ Dispositivos vinculados ▸ Vincular un dispositivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Sul Mac: Impostazioni ▸ Database locale del vault ▸ Dispositivi collegati ▸ Collega un dispositivo."
+            "value": "Sul Mac: Impostazioni ▸ Database locale dell’archivio ▸ Dispositivi collegati ▸ Collega un dispositivo."
           }
         },
         "ja": {
@@ -78662,13 +78662,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Bóveda de %@"
+            "value": "Archivo de %@"
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Vault di %@"
+            "value": "Archivio di %@"
           }
         },
         "ja": {
@@ -81412,13 +81412,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un asistente en otro de sus ordenadores (un MacBook, un PC, un servidor) lee la bóveda a través de su red Tailscale, con el mismo token. Ninguna otra máquina llega a ella: las conexiones que no vienen ni de este Mac ni de Tailscale se cierran antes de leerse."
+            "value": "Un asistente en otro de sus ordenadores (un MacBook, un PC, un servidor) lee el archivo a través de su red Tailscale, con el mismo token. Ninguna otra máquina llega a él: las conexiones que no vienen ni de este Mac ni de Tailscale se cierran antes de leerse."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Un assistente su un altro dei tuoi computer (un MacBook, un PC, un server) legge il vault attraverso la tua rete Tailscale, con lo stesso token. Nessun’altra macchina lo raggiunge: le connessioni che non arrivano né da questo Mac né da Tailscale vengono chiuse prima di essere lette."
+            "value": "Un assistente su un altro dei tuoi computer (un MacBook, un PC, un server) legge l’archivio attraverso la tua rete Tailscale, con lo stesso token. Nessun’altra macchina lo raggiunge: le connessioni che non arrivano né da questo Mac né da Tailscale vengono chiuse prima di essere lette."
           }
         },
         "ja": {
@@ -89962,7 +89962,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Una propiedad por línea, «nombre: valor»; por ejemplo «titre: …» o «date: 2026-12-08». Los asistentes y el análisis de la bóveda las leen."
+            "value": "Una propiedad por línea, «nombre: valor»; por ejemplo «titre: …» o «date: 2026-12-08». Los asistentes y el análisis del archivo las leen."
           }
         },
         "it": {
@@ -105732,7 +105732,7 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "«%1$@» está en la carpeta %2$@ de la bóveda. Aparece en «Nuevo documento», en «Mis plantillas»."
+            "value": "«%1$@» está en la carpeta %2$@ del archivo. Aparece en «Nuevo documento», en «Mis plantillas»."
           }
         },
         "it": {
@@ -125017,13 +125017,13 @@
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El archivo es de solo lectura (Ajustes › Base de datos local de la bóveda): ningún asistente escribe en él."
+            "value": "El archivo es de solo lectura (Ajustes › Base de datos local del archivo): ningún asistente escribe en él."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "L’archivio è in sola lettura (Impostazioni › Database locale del vault): nessun assistente ci scrive."
+            "value": "L’archivio è in sola lettura (Impostazioni › Database locale dell’archivio): nessun assistente ci scrive."
           }
         },
         "ja": {

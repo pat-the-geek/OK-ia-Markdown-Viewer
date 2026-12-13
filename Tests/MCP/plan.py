@@ -52,6 +52,36 @@ LIGNES = {
     "| **Accès simultané avec un vrai agent Codex**": (["codex"], False),
     "| **301 — Statistiques par MCP**": (["statistiques"], False),
     "| **302 — Notes pour l'assistant par MCP**": (["notes"], False),
+    # 13/12/2026 — les lignes que couvrent les tests de l'éditeur et du rendu (scripts/tests.sh) :
+    # le fond est vérifié, ce qui se voit reste à regarder.
+    "| **Prompt — Copier le prompt**": (["unitaires"], True),
+    "| Listes : continuer au retour": (["unitaires"], True),
+    "| « Annuler ce changement » → le passage d'avant revient": (["unitaires"], True),
+    "| Une séance dans l'éditeur, plusieurs enregistrements": (["unitaires"], True),
+    "| Le document modifié dans Obsidian ou TextEdit": (["unitaires", "revisions-gestes"], True),
+    "| Claude insère un tableau ou un diagramme": (["unitaires", "revisions-gestes"], True),
+    "| **281 — Nouvelle diapositive**": (["unitaires"], True),
+    "| **274 — Plan des diapositives**": (["unitaires"], True),
+    "| **281 — Modifier cette diapositive…**": (["unitaires"], True),
+    "| **281 — Découper cette diapositive**": (["unitaires"], True),
+    "| **279 — Coffre Obsidian**": (["unitaires"], True),
+    "| **300** : les images rangées sous le dossier": (["unitaires"], True),
+    "| **297** : une formule écrite": (["unitaires"], True),
+    "| **301 — La coloration du code**": (["unitaires"], True),
+    "| **301 — Pour s'amuser**": (["unitaires"], True),
+    "| **304 — Le prompt coloré**": (["unitaires"], True),
+    "| **305 — Une autre proposition, la légende**": (["unitaires"], True),
+    "| **305 — Sans réseau ou sans réponse**": (["unitaires"], True),
+    # Les traductions, l'aide en ligne, les exports, et les nouveaux essais MCP.
+    "| **300** : l'app en allemand, espagnol, italien": (["noms-du-coffre"], True),
+    "| **304 — L'aide dans une autre langue**": (["aide-langues"], True),
+    "| **304 — L'aide connaît la 1.7**": (["aide-langues"], True),
+    "| **301** : les exports Word et PowerPoint": (["exports-word", "exports-pptx"], False),
+    "| **280** : export Word et PowerPoint": (["exports-word", "exports-pptx"], False),
+    "| **287** : un diaporama dont une diapositive a deux colonnes": (["exports-pptx"], True),
+    "| Interrupteurs coupés (par défaut)": (["sans-autorisation"], True),
+    "| **287** : la carte laissée plus d'une minute": (["proposer-tard"], True),
+    "| **Appareil relié** (le 282 des deux côtés)": (["appareil-relie"], True),
 }
 
 

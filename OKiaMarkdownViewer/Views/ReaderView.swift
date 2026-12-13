@@ -3297,6 +3297,9 @@ struct PresentationWebView: UIViewRepresentable {
         let config = WKWebViewConfiguration()
         config.userContentController = controller
         config.defaultWebpagePreferences.allowsContentJavaScript = true
+        // Les images rangées à côté du document (`okia-image://`, 13/12/2026) : sans ce serveur, une
+        // photo `images/photo.jpg` manquait au diaporama et à son export PowerPoint.
+        config.setURLSchemeHandler(ServeurImages(), forURLScheme: ImagesServies.schema)
 
         let webView = KeyCapturingWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = context.coordinator
@@ -3518,8 +3521,26 @@ struct PresentationWebView: UIViewRepresentable {
         }
 
         func startPresentation() {
+            // Les images rangées à côté du document : la page ne lit que ses propres fichiers. Leurs
+            // adresses sont réécrites hors du fil principal, comme pour la lecture (`MarkdownWebView`).
+            let texte = parent.document.text
+            guard let source = parent.document.sourceURL, source.isFileURL,
+                  texte.contains("![") || texte.range(of: "<img", options: .caseInsensitive) != nil else {
+                demarrer(texte)
+                return
+            }
+            let racine = VaultStore.partage.resolveFolder()
+            Task { @MainActor [weak self] in
+                let t = await Task.detached(priority: .userInitiated) {
+                    ImagesLocales.integrer(texte, source: source, racine: racine) ?? texte
+                }.value
+                self?.demarrer(t)
+            }
+        }
+
+        private func demarrer(_ texte: String) {
             guard let webView,
-                  let data = try? JSONEncoder().encode(parent.document.text),
+                  let data = try? JSONEncoder().encode(texte),
                   let mdJSON = String(data: data, encoding: .utf8) else { return }
             // AVANT le démarrage, sans quoi rien ne part : le moteur n'annonce une
             // diapositive rendue que si la traduction est active, et la première est

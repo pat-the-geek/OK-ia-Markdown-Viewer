@@ -34,6 +34,18 @@ enum DessinIllustration {
 
     static let largeur = 1200, hauteur = 600
 
+    /// La légende sans le modèle : le premier titre `#` du texte, sinon sa première ligne, coupée à
+    /// un mot près au-delà de 60 caractères (« … »).
+    static func legendeParDefaut(_ t: String) -> String {
+        let lignes = t.components(separatedBy: .newlines).map { $0.trimmingCharacters(in: .whitespaces) }
+        return lignes.first { $0.hasPrefix("#") }.map { $0.drop { $0 == "#" }.trimmingCharacters(in: .whitespaces) }
+            ?? lignes.first { !$0.isEmpty }.map { l -> String in
+                guard l.count > 60 else { return l }
+                let debut = l.prefix(60)
+                return (debut.lastIndex(of: " ").map { String(debut[..<$0]) } ?? String(debut)) + "…"
+            } ?? ""
+    }
+
     /// Sans réponse du modèle : la scène et la palette d'après les mots du texte (français,
     /// anglais, allemand, italien, espagnol), sinon des idées sur papier.
     static func choixParMots(_ texte: String) -> (Scene, Palette) {
