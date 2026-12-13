@@ -1220,6 +1220,10 @@ li.okia-nouveau { box-shadow: -10px 0 0 -6px #1F9D55; }
 .okia-champ input[type="number"] { width: 7em; }
 .okia-champ input:focus, .okia-champ select:focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .okia-champ input[type="checkbox"], .okia-champ input[type="radio"] { accent-color: var(--accent); }
+.okia-champ-aujourdhui { margin-left: 0.5em; vertical-align: middle; font: inherit; font-size: 0.85em; padding: 0.25em 0.75em; border-radius: 999px;
+  border: 1px solid var(--accent); background: transparent; color: var(--accent); cursor: pointer; }
+.okia-champ-aujourdhui:active { background: var(--accent); color: var(--bg, #fff); }
+@media print { .okia-champ-aujourdhui { display: none; } }
 .okia-champ-boutons { display: inline-flex; flex-wrap: wrap; gap: 0.3em 1em; }
 .okia-champ-boutons label { display: inline-flex; align-items: center; gap: 0.35em; }
 li > input.okia-case { accent-color: var(--accent); }

@@ -1165,6 +1165,10 @@
     return lignes.join('\n');
   }
 
+  var AUJOURDHUI = { fr: 'Aujourd’hui', en: 'Today', de: 'Heute', es: 'Hoy', it: 'Oggi', ja: '今日',
+    ko: '오늘', 'zh-Hans': '今天', 'pt-BR': 'Hoje', nl: 'Vandaag', ru: 'Сегодня', uk: 'Сьогодні',
+    tr: 'Bugün', vi: 'Hôm nay', hi: 'आज' };
+
   function texteDateChamp(v) {
     var d = new Date(v + 'T12:00:00');
     if (isNaN(d.getTime())) return v;
@@ -1234,6 +1238,22 @@
         }
       }
       place.appendChild(champ);
+      // Une date : le bouton « Aujourd'hui » la remplit d'un toucher (Patrick, 13/12/2026), sans
+      // passer par le calendrier du système, qui n'en a pas.
+      if (c.sorte === 'date') {
+        var auj = document.createElement('button');
+        auj.type = 'button';
+        auj.className = 'okia-champ-aujourdhui';
+        auj.textContent = AUJOURDHUI[LANG] || AUJOURDHUI.en;
+        auj.addEventListener('click', function () {
+          var d = new Date();
+          var v = d.getFullYear() + '-' + ('0' + (d.getMonth() + 1)).slice(-2) + '-' + ('0' + d.getDate()).slice(-2);
+          if (champ.value === v) return;
+          champ.value = v;
+          envoyer(v);
+        });
+        place.appendChild(auj);
+      }
       el.classList.add('okia-champ-vivant');
     });
   }
