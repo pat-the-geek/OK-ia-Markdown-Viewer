@@ -38,6 +38,15 @@ enum PromptDocument {
         if let re = try? NSRegularExpression(pattern: #"[ \t]*<!--[\s\S]*?-->[ \t]*"#) {
             s = re.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: "")
         }
+        // Les images (13/12/2026) : l'illustration d'un document prompt est pour le coffre, pas pour
+        // l'assistant — une image rangée dans le fichier (`data:` en base64) pèserait des milliers de
+        // jetons. L'image seule sur sa ligne, et la définition de sa référence, partent.
+        for motif in [#"(?m)^[ \t]*!\[[^\]\n]*\](?:\([^)\n]*\)|\[[^\]\n]*\])[ \t]*$"#,
+                      #"(?m)^[ \t]*\[[^\]\n]+\]:[ \t]*<?data:image/[^\n]*$"#] {
+            if let re = try? NSRegularExpression(pattern: motif) {
+                s = re.stringByReplacingMatches(in: s, range: NSRange(location: 0, length: (s as NSString).length), withTemplate: "")
+            }
+        }
         // Des lignes devenues vides (un commentaire seul sur sa ligne) : au plus une ligne vide.
         var lignes: [String] = []
         for l in s.components(separatedBy: "\n") {

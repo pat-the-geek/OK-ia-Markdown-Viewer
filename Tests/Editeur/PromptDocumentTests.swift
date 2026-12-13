@@ -22,6 +22,15 @@ struct PromptDocumentTests {
         #expect(PromptDocument.texteACopier(t) == "# Titre\n\n## Objectif\n\nRésumer.\n\nFin")
     }
 
+    @Test("l'illustration d'un document prompt ne part pas avec le prompt copié")
+    func copierSansImage() {
+        let t = "---\ntype: prompt\n---\n\n# Titre\n\n![Le prompt et le document][svg-illustration]\n\n## Objectif\n\n"
+            + "Dessine une image : `![description][svg-nom]` dans le texte.\n\n![photo](images/a.png)\n\nFin\n\n"
+            + "[svg-illustration]: data:image/svg+xml;base64,PHN2Zz48L3N2Zz4="
+        #expect(PromptDocument.texteACopier(t)
+                == "# Titre\n\n## Objectif\n\nDessine une image : `![description][svg-nom]` dans le texte.\n\nFin")
+    }
+
     @Test("les variables, dans l'ordre et sans doublon, se remplissent dans le texte copié")
     func variables() {
         let t = "Lis {{document}} pour {{ public }}. Encore {{document}}. <!-- {{cachee}} -->"
