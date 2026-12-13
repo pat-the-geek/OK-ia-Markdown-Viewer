@@ -35,6 +35,11 @@
                      ['t', TYPE], ['f', APPEL]]);
   }
 
+  // Les mots qui crient : la même liste que PromptDocument.motsQuiCrient.
+  var PROMPT_CRIS = 'IMPORTANT|CRITIQUE|JAMAIS|TOUJOURS|OBLIGATOIRE|INTERDIT|ABSOLUMENT|SURTOUT|IMPÉRATIF|' +
+    'CRITICAL|NEVER|ALWAYS|MUST|MANDATORY|FORBIDDEN|ABSOLUTELY|ESSENTIAL|REQUIRED|WICHTIG|NIEMALS|IMMER|MUSS|' +
+    'VERBOTEN|NUNCA|SIEMPRE|OBLIGATORIO|PROHIBIDO|MAI|SEMPRE|OBBLIGATORIO|VIETATO|PROIBIDO|NOOIT|ALTIJD|' +
+    'VERPLICHT|VERBODEN';
   var JS = 'async await break case catch class const continue debugger default delete do else export extends finally for from function get if import in instanceof let new of return set static super switch this throw try typeof var void while with yield as interface type enum implements private protected public readonly declare namespace abstract keyof';
   var SWIFT = 'actor associatedtype async await break case catch class continue default defer deinit do else enum extension fallthrough fileprivate final for func guard if import in init inout internal is lazy let mutating nonisolated open operator override private protocol public repeat rethrows return self Self some any static struct subscript super switch throw throws try typealias var weak where while unowned convenience required dynamic indirect';
   var JAVA = 'abstract assert break case catch class const continue default do else enum extends final finally for goto if implements import instanceof interface native new package private protected public return static strictfp super switch synchronized this throw throws transient try void volatile while var record sealed permits yield boolean byte char double float int long short';
@@ -97,6 +102,17 @@
                 ['s', CHAINE_DOUBLE], ['a', '\\b[A-Za-z_][\\w.]*(?=\\s*[:=])'],
                 ['k', '(?i)' + mots('attention softmax embed embedding token tokens logits latent vector tensor layer head heads weights bias gradient loss prompt context temperature sample decode encode think thought reasoning hallucinate align reward entropy')],
                 ['n', '-?\\d+(?:\\.\\d+)?(?:[eE][+-]?\\d+)?'], ['m', '[⟨⟩∇∑∂λθ⊗⊕→←⇒≈∞]']],
+    // 1.7 — Un prompt (Patrick, 13/12/2026 : « une colorisation adaptée au prompt, du style langage
+    // de code »). Ce que la vérification du document prompt regarde (PromptDocument.swift) : les
+    // balises qui encadrent les données, les {{variables}}, les rubriques, les rôles, et en rouge les
+    // mots qui crient. Les commentaires restent des notes pour soi.
+    prompt: [['c', '<!--[\\s\\S]*?-->'], ['v', '\\{\\{\\s*[^{}\\n]{1,60}?\\s*\\}\\}'],
+             ['m', '</?[A-Za-z][\\w.-]*(?:\\s[^<>\\n]*)?/?>'],
+             ['k', '^[ \\t]*#{1,6}[ \\t][^\\n]*'],
+             ['f', '^[ \\t]*(?:System|User|Assistant|Human|Developer|AI|Système|Utilisateur|Développeur|Rôle|Role|Rolle|Benutzer|Sistema|Usuario|Utente)[ \\t]*:'],
+             ['x', '(?<![\\p{L}\\p{N}])(?:' + PROMPT_CRIS + ')(?![\\p{L}\\p{N}])'],
+             ['n', '^[ \\t]*(?:[-*+]|\\d+[.)])(?=[ \\t])'],
+             ['s', '«[^»\\n]*»|“[^”\\n]*”|"[^"\\n]*"']],
     dockerfile: [['c', COMMENTAIRE_DIESE], ['k', '(?i)^[ \\t]*(?:FROM|RUN|CMD|LABEL|EXPOSE|ENV|ADD|COPY|ENTRYPOINT|VOLUME|USER|WORKDIR|ARG|ONBUILD|STOPSIGNAL|HEALTHCHECK|SHELL|AS)\\b'],
                  ['s', CHAINE_DOUBLE], ['s', CHAINE_SIMPLE], ['v', '\\$\\{[^}\\n]*\\}|\\$[A-Za-z_]\\w*']],
   };
@@ -114,7 +130,8 @@
     cfg: 'toml', conf: 'toml', html: 'html', htm: 'html', xml: 'html', svg: 'html', xhtml: 'html',
     plist: 'html', vue: 'html', css: 'css', scss: 'css', less: 'css', sass: 'css', diff: 'diff',
     patch: 'diff', dockerfile: 'dockerfile', docker: 'dockerfile',
-    klingon: 'klingon', tlh: 'klingon', tlhingan: 'klingon', neuralese: 'neuralese', neural: 'neuralese', latent: 'neuralese'
+    klingon: 'klingon', tlh: 'klingon', tlhingan: 'klingon', neuralese: 'neuralese', neural: 'neuralese', latent: 'neuralese',
+    prompt: 'prompt', prompts: 'prompt', llm: 'prompt', 'system-prompt': 'prompt'
   };
 
   var compilees = {};
@@ -127,7 +144,9 @@
       if (src.indexOf('(?i)') === 0) { sansCasse = true; src = src.slice(4); }
       return '(' + src + ')';
     });
-    var re = new RegExp(morceaux.join('|'), 'gm' + (sansCasse ? 'i' : ''));
+    // Le prompt seul en Unicode (\p{L} : les lettres de toutes les écritures) ; les autres familles
+    // gardent les expressions d'avant, que le drapeau u rendrait plus strictes.
+    var re = new RegExp(morceaux.join('|'), 'gm' + (famille === 'prompt' ? 'u' : '') + (sansCasse ? 'i' : ''));
     compilees[famille] = { re: re, classes: regles.map(function (r) { return r[0]; }) };
     return compilees[famille];
   }
@@ -164,6 +183,9 @@
       '.okia-tk-v { color: #1D6A9E; }',
       '.okia-tk-a { color: #8C4A12; }',
       '.okia-tk-m { color: #1D6A9E; }',
+      '.okia-tk-x { color: #C2281F; font-weight: 700; }',
+      '[data-okia-colore="prompt"] .okia-tk-v { color: #B4500F; font-weight: 600; background: rgba(232,151,46,.16); border-radius: 3px; }',
+      '[data-okia-colore="prompt"] .okia-tk-f { color: #9C3F86; font-weight: 600; }',
       '.okia-tk-ajout { color: #1A7F37; background: rgba(46,160,67,.12); display: inline-block; min-width: 100%; }',
       '.okia-tk-retrait { color: #C2281F; background: rgba(207,34,46,.10); display: inline-block; min-width: 100%; }',
       '@media (prefers-color-scheme: dark) {',
@@ -175,6 +197,9 @@
       '  .okia-tk-t, .okia-tk-v, .okia-tk-m { color: #7DC4E4; }',
       '  .okia-tk-f { color: #E5C890; }',
       '  .okia-tk-p, .okia-tk-a { color: #EBA96B; }',
+      '  .okia-tk-x { color: #FF7B72; }',
+      '  [data-okia-colore="prompt"] .okia-tk-v { color: #F5B565; background: rgba(232,151,46,.22); }',
+      '  [data-okia-colore="prompt"] .okia-tk-f { color: #F4A6D7; }',
       '  .okia-tk-ajout { color: #8FD69A; background: rgba(46,160,67,.18); }',
       '  .okia-tk-retrait { color: #F59A94; background: rgba(207,34,46,.18); }',
       '}',
@@ -219,7 +244,8 @@
     rust: ['Rust', 'RS', '#DE5833', '#8E2F1E'], php: ['PHP', 'PHP', '#8892BF', '#4F5B93'],
     ruby: ['Ruby', 'RB', '#E0393E', '#9B1B16'], diff: ['Diff', '±', '#2DA44E', '#CF222E'],
     dockerfile: ['Dockerfile', 'DK', '#2496ED', '#1D63ED'],
-    klingon: ['Klingon', 'TLH', '#C62828', '#2A0606'], neuralese: ['Neuralese', 'NRL', '#00D4FF', '#7C3AED']
+    klingon: ['Klingon', 'TLH', '#C62828', '#2A0606'], neuralese: ['Neuralese', 'NRL', '#00D4FF', '#7C3AED'],
+    prompt: ['Prompt', 'PR', '#E8972E', '#B4500F']
   };
   var NOMS = {
     sh: 'shell', zsh: 'shell', bash: 'shell', console: 'shell', js: 'javascript', jsx: 'javascript',
@@ -228,7 +254,8 @@
     cc: 'cpp', hpp: 'cpp', h: 'c', yml: 'yaml', md: 'markdown', htm: 'html', xhtml: 'html', svg: 'xml',
     plist: 'xml', jsonc: 'json', json5: 'json', docker: 'dockerfile', patch: 'diff', postgresql: 'sql',
     mysql: 'sql', sqlite: 'sql', scss: 'css', less: 'css', text: 'texte', txt: 'texte', plaintext: 'texte',
-    tlh: 'klingon', tlhingan: 'klingon', neural: 'neuralese', latent: 'neuralese'
+    tlh: 'klingon', tlhingan: 'klingon', neural: 'neuralese', latent: 'neuralese', prompts: 'prompt', llm: 'prompt',
+    'system-prompt': 'prompt'
   };
   var LIBELLE_LANGAGE = { fr: 'Langage', en: 'Language', de: 'Sprache', es: 'Lenguaje', it: 'Linguaggio',
     nl: 'Taal', 'pt-BR': 'Linguagem', ja: '言語', ko: '언어', 'zh-Hans': '语言', ru: 'Язык', uk: 'Мова',

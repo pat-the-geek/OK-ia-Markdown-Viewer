@@ -1853,6 +1853,24 @@ l'appareil », puis « On devrait pouvoir lire le contenu du document avec une g
       caractères (forme 5 : les aperçus gardés sont refaits). Le titre n'est plus répété dans le texte.
 - [ ] Sur un vrai appareil (iPhone, iPad, Duo) et sur Mac.
 
+### 2 septies. Le prompt coloré comme un langage (13/12/2026)
+
+Patrick, le 13/12/2026 : « Est-ce qu'il est possible d'avoir une colorisation adaptée au prompt du
+style langage de code », « Les 2 » (lecteur et éditeur), puis « On pourrait mettre le texte colorisé
+dans la vignette pour les prompts ou les parties de code ».
+
+- [x] Le lecteur : un bloc ```prompt (aussi `prompts`, `llm`, `system-prompt`) a son badge
+      « Prompt » et ses couleurs (`coloration.js`) : rubriques, rôles (`System:`, `User:`…),
+      balises, `{{variables}}` surlignées, mots qui crient en rouge (la liste de
+      `PromptDocument.motsQuiCrient`), commentaires en gris. « Prompt » est dans le choix du langage.
+- [x] L'éditeur : un document `type: prompt` prend ces couleurs pendant qu'on écrit, clair et
+      sombre ; un bloc ```prompt aussi, dans tout document (`Surligneur.colorerPrompt`).
+- [x] La vignette : l'extrait garde les deux premiers blocs de code (huit lignes chacun) et tout un
+      document prompt, en chasse fixe et colorés (`ColorationExtrait`) ; les balises n'y sont plus
+      retirées. Forme 6 : les aperçus gardés sont refaits. Le widget retire les clôtures.
+- [ ] Vu au simulateur Duo (lecteur, éditeur sombre, accueil petit et grand) ; pas vu : l'éditeur
+      clair, un bloc ```prompt dans l'éditeur, la liste des fichiers, le Mac, un vrai appareil.
+
 ---
 
 ### 3. Comparer deux versions — avancé à la 1.6 (29/11/2026)

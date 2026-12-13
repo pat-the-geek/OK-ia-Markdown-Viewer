@@ -50,7 +50,37 @@ struct ApercuDocument {
 
     /// L'extrait tel que la carte le montre : le Markdown en ligne rendu (gras, italique, code,
     /// barré). Un extrait d'avant la 1.7, d'un seul tenant, montre au moins ses cases dessinées.
-    static func texteExtrait(_ e: String) -> AttributedString {
+    /// 1.7 : un bloc de code ou un prompt, entre ses clôtures, en chasse fixe et en couleurs
+    /// (`ColorationExtrait`), à la taille `police`.
+    static func texteExtrait(_ e: String, police: CGFloat = 12) -> AttributedString {
+        guard e.contains("```") else { return texteEnLigne(e) }
+        var sortie = AttributedString()
+        var texte: [String] = [], code: [String] = []
+        var langage: String?
+        func ajouter(_ a: AttributedString) {
+            if !sortie.characters.isEmpty { sortie += AttributedString("\n") }
+            sortie += a
+        }
+        func vider() {
+            if !texte.isEmpty { ajouter(texteEnLigne(texte.joined(separator: "\n"))); texte = [] }
+            if let l = langage, !code.isEmpty { ajouter(ColorationExtrait.colorer(code.joined(separator: "\n"), langage: l, police: police)) }
+            code = []
+        }
+        for ligne in e.components(separatedBy: "\n") {
+            if ligne.hasPrefix("```") {
+                vider()
+                langage = langage == nil ? (ColorationExtrait.langage(cloture: ligne) ?? "texte") : nil
+            } else if langage != nil {
+                code.append(ligne)
+            } else {
+                texte.append(ligne)
+            }
+        }
+        vider()
+        return sortie
+    }
+
+    private static func texteEnLigne(_ e: String) -> AttributedString {
         var t = e
         if !t.contains("\n") {
             t = t.replacingOccurrences(of: "[ ] ", with: "☐ ").replacingOccurrences(of: "[x] ", with: "☑ ")
@@ -420,9 +450,15 @@ final class ApercusDocuments {
             }
             corps = corps[fin.upperBound...]
         }
-        // Les balises HTML d'abord, même sur plusieurs lignes (les en-têtes des revues de presse).
-        let debut = String(corps.prefix(8000)).replacingOccurrences(of: #"<[^>]*>"#, with: "\n", options: .regularExpression)
         var titre = entete["titre"] ?? entete["title"] ?? ""
+        // 1.7 : un document prompt se montre tel qu'il s'écrit, coloré comme un langage (Patrick,
+        // 13/12/2026) : rubriques, balises, variables ; sans ses commentaires, notes pour soi.
+        if entete["type"]?.lowercased() == "prompt" {
+            return lirePrompt(String(corps.prefix(8000)), titre: titre, nom: nom)
+        }
+        // Les balises HTML d'abord, même sur plusieurs lignes (les en-têtes des revues de presse) ;
+        // pas dans les blocs de code, que la vignette garde (1.7).
+        let debut = sansBalises(String(corps.prefix(8000)))
         // 1.7 : un en-tête resté « Sans titre » (« Nouveau document ») ne cache pas le titre `#` que
         // le texte a reçu (Patrick, 8/12/2026 : « Je vois toujours sans titre alors qu'il y en a un »).
         if EditionDocument.estNomParDefaut(titre, defaut: "Sans titre") { titre = "" }
@@ -437,9 +473,26 @@ final class ApercusDocuments {
         // que soient les suivants (« 1. 1. 1. » s'affiche 1, 2, 3). Un numéro par niveau.
         var suivant: [Int: Int] = [:]
         var apresVide = false
+        // 1.7 : les deux premiers blocs de code, huit lignes chacun, entre leurs clôtures.
+        var blocGarde = false, blocsGardes = 0, lignesDuBloc = 0
         for brute in debut.components(separatedBy: "\n") {
             let l = brute.trimmingCharacters(in: .whitespaces)
-            if l.hasPrefix("```") || l.hasPrefix("~~~") { dansBloc.toggle(); continue }
+            if l.hasPrefix("```") || l.hasPrefix("~~~") {
+                if dansBloc {
+                    if blocGarde { lignes.append("```"); blocGarde = false }
+                } else if blocsGardes < 2, let langage = ColorationExtrait.langage(cloture: l) {
+                    lignes.append("```" + langage); blocGarde = true; blocsGardes += 1; lignesDuBloc = 0
+                }
+                dansBloc.toggle(); continue
+            }
+            if blocGarde {
+                lignesDuBloc += 1
+                guard lignesDuBloc <= 8 else { continue }
+                let ligne = brute.replacingOccurrences(of: "\t", with: "  ")
+                    .replacingOccurrences(of: #"\s+$"#, with: "", options: .regularExpression)
+                lignes.append(ligne); total += ligne.count
+                continue
+            }
             if l.isEmpty { apresVide = true; continue }
             defer { apresVide = false }
             if dansBloc || l.hasPrefix("|") { continue }
@@ -488,9 +541,50 @@ final class ApercusDocuments {
             : entete["url"] != nil ? .web
             : nom.hasSuffix(" — " + tr("analyse")) || nom.hasSuffix(" — analyse") ? .analyse
             : nil
+        if blocGarde { lignes.append("```") }
         var extrait = lignes.joined(separator: "\n")
         if extrait.count > 1400 { extrait = String(extrait.prefix(1400)) }
         return ApercuDocument(image: nil, titre: titre.isEmpty ? nom : titre, extrait: extrait, origine: origine)
+    }
+
+    /// Le texte sans ses balises HTML, sauf dans les blocs de code : une balise y est du code.
+    nonisolated private static func sansBalises(_ texte: String) -> String {
+        guard let re = try? NSRegularExpression(pattern: #"^[ \t]*(```|~~~)[^\n]*\n[\s\S]*?(?:^[ \t]*\1[^\n]*$|\z)"#,
+                                                options: [.anchorsMatchLines]) else { return texte }
+        let ns = texte as NSString
+        var sortie = "", dernier = 0
+        func hors(_ r: NSRange) -> String {
+            ns.substring(with: r).replacingOccurrences(of: #"<[^>]*>"#, with: "\n", options: .regularExpression)
+        }
+        for m in re.matches(in: texte, range: NSRange(location: 0, length: ns.length)) {
+            sortie += hors(NSRange(location: dernier, length: m.range.location - dernier)) + ns.substring(with: m.range)
+            dernier = NSMaxRange(m.range)
+        }
+        return sortie + hors(NSRange(location: dernier, length: ns.length - dernier))
+    }
+
+    /// L'extrait d'un document prompt : ses lignes telles qu'elles s'écrivent, en ```prompt, sans
+    /// commentaires ni lignes vides ; le titre `#` devient celui de la carte.
+    nonisolated private static func lirePrompt(_ corps: String, titre entete: String, nom: String) -> ApercuDocument {
+        var titre = entete
+        let sansNotes = corps.replacingOccurrences(of: #"<!--[\s\S]*?-->"#, with: "", options: .regularExpression)
+        var lignes: [String] = [], total = 0
+        for brute in sansNotes.components(separatedBy: "\n") {
+            let l = brute.replacingOccurrences(of: "\t", with: "  ")
+                .replacingOccurrences(of: #"\s+$"#, with: "", options: .regularExpression)
+            guard !l.trimmingCharacters(in: .whitespaces).isEmpty else { continue }
+            if l.hasPrefix("# ") {
+                let t = String(l.dropFirst(2)).trimmingCharacters(in: .whitespaces)
+                if titre.isEmpty { titre = t; continue }
+                if t == titre { continue }
+            }
+            lignes.append(l); total += l.count
+            if total > 1100 { break }
+        }
+        var extrait = lignes.joined(separator: "\n")
+        if extrait.count > 1400 { extrait = String(extrait.prefix(1400)) }
+        return ApercuDocument(image: nil, titre: titre.isEmpty ? nom : titre,
+                              extrait: extrait.isEmpty ? "" : "```prompt\n" + extrait + "\n```", origine: nil)
     }
 
     /// Le texte d'une ligne, sans les images ni les adresses des liens ; gras, italique, code et
@@ -507,8 +601,9 @@ final class ApercusDocuments {
 
     /// La forme de l'extrait : 2 depuis la 1.7 (une ligne par élément, marques dessinées), 3 avec les
     /// numéros du rendu, 4 quand un en-tête « Sans titre » laisse la place au titre `#`, 5 quand il
-    /// s'allonge pour les grandes vignettes. Un aperçu gardé d'une autre forme est refait.
-    nonisolated static let formeExtrait = 5
+    /// s'allonge pour les grandes vignettes, 6 quand il garde le code et les prompts, colorés. Un aperçu
+    /// gardé d'une autre forme est refait.
+    nonisolated static let formeExtrait = 6
 
     /// La première image du document : une balise HTML, une image Markdown en ligne ou par référence.
     nonisolated private static func premiereImage(_ texte: String, dossier: URL) -> String? {
@@ -942,7 +1037,7 @@ struct PapierDocument: View {
                     }
                     let corps = avecTitre ? Self.sansTitre(extrait, titre: titre) : extrait
                     if !corps.isEmpty {
-                        Text(ApercuDocument.texteExtrait(corps))
+                        Text(ApercuDocument.texteExtrait(corps, police: police))
                             .font(.system(size: police))
                             .lineSpacing(lisible ? police * 0.18 : 0)
                             .foregroundStyle(lisible ? AnyShapeStyle(.primary.opacity(0.78)) : AnyShapeStyle(.secondary))

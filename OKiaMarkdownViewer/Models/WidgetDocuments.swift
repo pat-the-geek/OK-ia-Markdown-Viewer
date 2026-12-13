@@ -173,6 +173,8 @@ enum WidgetDocuments {
                                  images: inout Set<String>) -> InstantaneDocuments.Document {
         let titre = a.titre.trimmingCharacters(in: .whitespacesAndNewlines)
         var extrait = a.extrait
+            // 1.7 : les clôtures d'un bloc de code ou d'un prompt gardé dans l'extrait (« ```swift »).
+            .replacingOccurrences(of: #"(?m)^```[^\n]*$"#, with: "", options: .regularExpression)
             .replacingOccurrences(of: "**", with: "").replacingOccurrences(of: "`", with: "")
             .replacingOccurrences(of: "\n", with: " ")
             .trimmingCharacters(in: .whitespaces)

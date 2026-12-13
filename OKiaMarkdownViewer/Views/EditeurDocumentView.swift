@@ -3143,6 +3143,8 @@ struct EditeurTexte: UIViewRepresentable {
 
     func makeUIView(context: Context) -> UITextView {
         Surligneur.palette = theme.palette
+        Surligneur.prompt = PromptDocument.estUnPrompt(entete: session.entete)
+        context.coordinator.prompt = Surligneur.prompt
         context.coordinator.theme = theme
         let tv = VueTexteMarkdown(usingTextLayoutManager: true)
         tv.delegate = context.coordinator
@@ -3210,6 +3212,16 @@ struct EditeurTexte: UIViewRepresentable {
     }
 
     func updateUIView(_ tv: UITextView, context: Context) {
+        // 1.7 : le document devient un prompt, ou cesse de l'être (menu Document) : recoloré.
+        let estPrompt = PromptDocument.estUnPrompt(entete: session.entete)
+        Surligneur.prompt = estPrompt
+        if context.coordinator.prompt != estPrompt {
+            context.coordinator.prompt = estPrompt
+            let selection = tv.selectedRange
+            Surligneur.colorer(tv.textStorage, dans: NSRange(location: 0, length: tv.textStorage.length))
+            tv.selectedRange = selection
+            tv.typingAttributes = Surligneur.base
+        }
         // Un autre thème : tout le texte est recoloré.
         if context.coordinator.theme != theme {
             context.coordinator.theme = theme
@@ -3292,6 +3304,8 @@ struct EditeurTexte: UIViewRepresentable {
         let parent: EditeurTexte
         var revision = 0
         var theme: ThemeEditeur = .document
+        /// Le document était un prompt au dernier coloriage.
+        var prompt = false
         /// Ce que la dernière frappe a touché, pour ne recolorer que ses paragraphes.
         private var touche: NSRange?
         private var minuterieCurseur: DispatchWorkItem?
@@ -3679,6 +3693,46 @@ enum Surligneur {
     private static let commentaire = re(#"<!--[\s\S]*?(?:-->|\z)"#, [])
     private static let image = re(#"⟦image \d+⟧"#, [])
 
+    // MARK: Le prompt, coloré comme un langage
+
+    /// 1.7 — Le document est un prompt (`type: prompt` dans l'en-tête) : posé par la vue, comme la
+    /// palette. Patrick, 13/12/2026 : « une colorisation adaptée au prompt, du style langage de code ».
+    /// Les mêmes couleurs que le bloc ```prompt du lecteur (`coloration.js`).
+    nonisolated(unsafe) static var prompt = false
+    private static let promptBalise = UIColor.dyn(0x1D6A9E, 0x7DC4E4)
+    private static let promptRole = UIColor.dyn(0x9C3F86, 0xF4A6D7)
+    private static let promptCri = UIColor.dyn(0xC2281F, 0xFF7B72)
+    private static let promptVariable = UIColor.dyn(0xB4500F, 0xF5B565)
+    private static let pBalise = re(#"</?[A-Za-z][\w.-]*(?:\s[^<>\n]*)?/?>"#, [])
+    private static let pVariable = re(#"\{\{\s*[^{}\n]{1,60}?\s*\}\}"#, [])
+    private static let pRole = re(#"^[ \t]*(?:System|User|Assistant|Human|Developer|AI|Système|Utilisateur|Développeur|Rôle|Role|Rolle|Benutzer|Sistema|Usuario|Utente)[ \t]*:"#)
+    private static let pCri = re("(?<![\\p{L}\\p{N}])(?:" + PromptDocument.motsQuiCrient.sorted { $0.count > $1.count }
+        .map { NSRegularExpression.escapedPattern(for: $0) }.joined(separator: "|") + ")(?![\\p{L}\\p{N}])", [])
+    private static let pTitre = re(#"^[ \t]*#{1,6}[ \t].*$"#)
+    /// Un bloc ```prompt dans n'importe quel document.
+    private static let blocPrompt = re(#"^[ \t]*(```|~~~)[ \t]*(?:prompt|prompts|llm|system-prompt)[ \t]*\n[\s\S]*?(?:^[ \t]*\1[ \t]*$|\z)"#,
+                                       [.anchorsMatchLines, .caseInsensitive])
+
+    /// Les balises, les `{{variables}}`, les rôles (« System: ») et les mots qui crient ; dans un
+    /// bloc de code, aussi les rubriques, que le Markdown n'y colore pas.
+    private static func colorerPrompt(_ s: NSTextStorage, _ texte: String, dans plage: NSRange, bloc: Bool) {
+        guard plage.length > 0 else { return }
+        let fort = bloc ? UIFont.monospacedSystemFont(ofSize: taille * 0.92, weight: .semibold) : fonte(.semibold)
+        func chaque(_ r: NSRegularExpression, _ faire: (NSRange) -> Void) {
+            r.enumerateMatches(in: texte, range: plage) { m, _, _ in if let m { faire(m.range) } }
+        }
+        if bloc {
+            chaque(pTitre) { s.addAttributes([.foregroundColor: palette.titre, .font: fort], range: $0) }
+        }
+        chaque(pBalise) { s.addAttribute(.foregroundColor, value: promptBalise, range: $0) }
+        chaque(pRole) { s.addAttributes([.foregroundColor: promptRole, .font: fort], range: $0) }
+        chaque(pVariable) {
+            s.addAttributes([.foregroundColor: promptVariable, .font: fort,
+                             .backgroundColor: accent.withAlphaComponent(0.16)], range: $0)
+        }
+        chaque(pCri) { s.addAttributes([.foregroundColor: promptCri, .font: fort], range: $0) }
+    }
+
     static func colorer(_ s: NSTextStorage, dans plage: NSRange) {
         guard plage.length > 0 || s.length == 0 else { return }
         let texte = s.string
@@ -3718,12 +3772,19 @@ enum Surligneur {
         chaque(wiki) { s.addAttribute(.foregroundColor, value: pal.lien, range: $0.range) }
         chaque(reference) { s.addAttribute(.foregroundColor, value: pal.adresse, range: $0.range) }
         chaque(tableau) { s.addAttribute(.font, value: mono, range: $0.range) }
+        // Un document prompt : ses balises, variables, rôles et cris, sauf dans le code (recoloré après).
+        if prompt { colorerPrompt(s, texte, dans: plage, bloc: false) }
         chaque(codeEnLigne) { m in
             s.addAttributes([.font: mono, .foregroundColor: pal.code, .backgroundColor: pal.codeFond], range: m.range)
         }
         chaque(blocCode) { m in
             s.addAttributes([.font: mono, .foregroundColor: pal.code, .backgroundColor: pal.codeFond],
                             range: m.range)
+        }
+        // Un bloc ```prompt, dans tout document : coloré comme un langage, sur le fond du code.
+        chaque(blocPrompt) { m in
+            colorerPrompt(s, texte, dans: NSIntersectionRange(m.range, plage), bloc: true)
+            s.addAttribute(.backgroundColor, value: pal.codeFond, range: NSIntersectionRange(m.range, plage))
         }
         // Les commentaires : les notes de l'orateur et les marques de l'app, en gris.
         chaque(commentaire) { m in
