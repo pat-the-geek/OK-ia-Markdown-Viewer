@@ -496,16 +496,23 @@ private struct BrancheInterrogerCoffre: ViewModifier {
 /// un assistant (Patrick, 1/12/2026). Pour tous : la liste du coffre n'est pas réservée à l'option.
 private struct BrancheFichiersCoffre: ViewModifier {
     let store: DocumentStore
-    @State private var ouvert = false
+    /// 1.7 : une ouverture porte le dossier où s'ouvrir (`userInfo["dossier"]`), ou la racine. Par
+    /// `item` : avec `isPresented` et un état à part, la feuille partait avec l'ancien dossier (vu
+    /// au simulateur).
+    struct Ouverture: Identifiable {
+        let id = UUID()
+        let dossier: String?
+    }
+    @State private var ouverture: Ouverture?
 
     func body(content: Content) -> some View {
         content
             .onReceive(NotificationCenter.default.publisher(for: .okiaFichiersCoffre)) { note in
                 guard note.estPour(store) else { return }
-                ouvert = true
+                ouverture = Ouverture(dossier: note.userInfo?["dossier"] as? String)
             }
-            .feuilleOuFenetreEntiere(isPresented: $ouvert) {
-                FichiersCoffreView(ouvrir: { id in store.ouvrirTrouve(id) })
+            .feuilleOuFenetreEntiere(item: $ouverture) { o in
+                FichiersCoffreView(ouvrir: { id in store.ouvrirTrouve(id) }, dossierInitial: o.dossier)
             }
             // L'aide (1.7) se branche ici : un modificateur de plus dans la chaîne de RootView
             // dépassait ce que le compilateur du Mac vérifie en temps raisonnable.

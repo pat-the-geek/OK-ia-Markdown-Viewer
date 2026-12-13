@@ -831,15 +831,49 @@ struct ContenuNouveauDocument: View {
         if case .vide = m.sorte { action(m) } else { store.avecOption { action(m) } }
     }
 
-    @ViewBuilder private func liste(_ action: @escaping (ModeleDocument) -> Void) -> some View {
+    /// Le dossier des modèles, tel que « Fichiers du coffre » le nomme : celui du premier modèle.
+    private func dossierDesModeles(_ miens: [ModeleDocument]) -> String? {
+        guard case .coffre(let chemin)? = miens.first?.sorte else { return nil }
+        return (chemin.trimmingCharacters(in: CharacterSet(charactersIn: "/")) as NSString).deletingLastPathComponent
+    }
+
+    /// `avecDossier` : la section dit aussi où sont les modèles — le dossier à montrer, ou, sans
+    /// modèle encore, comment en faire un (Patrick, 13/12/2026 : « Je ne vois pas où sont les
+    /// fichiers de modèle depuis l'app »). Une seule fois dans le menu, pas dans « Ailleurs ».
+    @ViewBuilder private func liste(_ action: @escaping (ModeleDocument) -> Void, avecDossier: Bool = false) -> some View {
         ForEach(ModeleDocument.livres) { m in
             Button { choisir(m, action) } label: { Label(m.nom, systemImage: m.icone) }
         }
         let miens = modelesDuCoffre
-        if !miens.isEmpty {
+        if !miens.isEmpty || avecDossier {
             Section(tr("Mes modèles")) {
                 ForEach(miens) { m in
                     Button { choisir(m, action) } label: { Label(m.nom, systemImage: m.icone) }
+                }
+                if avecDossier {
+                    if let d = dossierDesModeles(miens) {
+                        Button {
+                            NotificationCenter.default.post(name: .okiaFichiersCoffre, object: store, userInfo: ["dossier": d])
+                        } label: {
+                            Label(tr("Montrer le dossier Modèles"), systemImage: "folder.badge.gearshape")
+                        }
+                    } else {
+                        // Un titre et un sous-titre : la forme qu'un menu d'iOS dessine sur deux
+                        // lignes (un `Label` à deux textes n'en montrait qu'un, vu au simulateur).
+                        // Deux lignes courtes : un sous-titre plus long était coupé avant le nom du dossier.
+                        Button {} label: {
+                            Image(systemName: "info.circle")
+                            Text(tr("Aucun modèle pour l’instant"))
+                            Text(tr("Dans l’éditeur : Document › Enregistrer comme modèle"))
+                        }
+                        .disabled(true)
+                        Button {} label: {
+                            Image(systemName: "folder")
+                            Text(RangementDocuments.dossierDuCoffre + "/" + tr("Modèles"))
+                            Text(tr("Le dossier de vos modèles, dans le coffre"))
+                        }
+                        .disabled(true)
+                    }
                 }
             }
         }
@@ -848,7 +882,7 @@ struct ContenuNouveauDocument: View {
     var body: some View {
         if avecCoffre {
             Section(tr("Dans le coffre")) {
-                liste { store.nouveauDocument(modele: $0) }
+                liste({ store.nouveauDocument(modele: $0) }, avecDossier: true)
             }
             Menu {
                 liste { ailleurs($0) }

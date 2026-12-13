@@ -35,6 +35,9 @@ struct FichierCoffre: Identifiable, Hashable {
 /// `ClientMac`) : rien ne se lit sur le disque.
 struct FichiersCoffreView: View {
     let ouvrir: (String) -> Void
+    /// 1.7 : le dossier où s'ouvrir — « Montrer le dossier Modèles » de « Nouveau document »
+    /// (Patrick, 13/12/2026 : « Je ne vois pas où sont les fichiers de modèle depuis l'app »).
+    var dossierInitial: String? = nil
 
     static let racine = ""
     static let recents = "\u{1}recents"
@@ -77,6 +80,7 @@ struct FichiersCoffreView: View {
     @State private var aSupprimer: [FichierCoffre] = []
     @State private var supprimes: Set<String> = []
     @State private var echecSuppression: String?
+    @State private var dossierInitialPose = false
 
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
     private var enColonnes: Bool { classe == .regular }
@@ -86,7 +90,10 @@ struct FichiersCoffreView: View {
             if enColonnes { colonnes } else { pile }
         }
         .tint(orange)
-        .onAppear { reconstruire() }
+        .onAppear {
+            reconstruire()
+            poserDossierInitial()
+        }
         .onChange(of: vault.reports) { _, _ in reconstruire() }
         .onChange(of: recherche.documents.count) { _, _ in reconstruire() }
         // 1.7 : les dates lues dans les en-têtes, à la fin d'une lecture du coffre.
@@ -464,6 +471,21 @@ struct FichiersCoffreView: View {
             .fixedSize()
             .disabled(coches.isEmpty)
         }
+    }
+
+    /// Ouvre sur `dossierInitial` s'il est dans la liste : en colonnes, le dossier choisi ; en pile,
+    /// une page par niveau, pour que « retour » remonte l'arbre.
+    private func poserDossierInitial() {
+        guard !dossierInitialPose, let d = dossierInitial, comptes[d] != nil else { return }
+        dossierInitialPose = true
+        dossier = d
+        var niveaux: [String] = []
+        var c = d
+        while !c.isEmpty {
+            niveaux.insert(c, at: 0)
+            c = (c as NSString).deletingLastPathComponent
+        }
+        chemin = niveaux.map { .dossier($0) }
     }
 
     /// Le dossier affiché : la colonne du milieu, ou la dernière page de la pile.
