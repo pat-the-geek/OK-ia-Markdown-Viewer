@@ -292,14 +292,42 @@ extension LienWeb {
             }
             // Le retrait d'origine (une liste imbriquée), pas l'espace laissée par une image retirée.
             let retrait = String(brute.prefix { $0 == " " || $0 == "\t" })
-            l = l.trimmingCharacters(in: .whitespaces)
-            if l.isEmpty { continue }
-            sortie.append(retrait + l)
+            guard let propre = ligneRendue(l.trimmingCharacters(in: .whitespaces)) else { continue }
+            sortie.append(retrait + propre)
             if sortie.count >= max { break }
         }
         // Un bloc coupé en route se referme.
         if dansCode { sortie.append("```") }
         return sortie.joined(separator: "\n")
+    }
+
+    /// Une ligne hors code telle que la vignette la montre : seul le Markdown en ligne reste (gras,
+    /// italique, code, barré), que la carte et l'aperçu savent rendre ; les marques de bloc sont
+    /// dessinées ou retirées (Patrick, 14/12/2026 : « il y a encore du code markdown non mis en
+    /// page »). Nil : une ligne qui ne se montre pas (tableau, trait, commentaire).
+    static func ligneRendue(_ ligne: String) -> String? {
+        var l = ligne
+        if l.isEmpty || l.hasPrefix("|") || l.hasPrefix("<!--") || l.hasSuffix("-->")
+            || l.range(of: #"^([-*_=]\s*){3,}$|^\[[^\]]+\]:\s"#, options: .regularExpression) != nil { return nil }
+        if let m = l.range(of: #"^#{1,6}\s+"#, options: .regularExpression) {
+            let t = String(l[m.upperBound...]).trimmingCharacters(in: CharacterSet(charactersIn: "# "))
+            l = t.isEmpty ? "" : "**" + t + "**"
+        } else if let m = l.range(of: #"^[-*+]\s+\[[ xX]\]\s+"#, options: .regularExpression) {
+            l = (l[m].contains("[ ]") ? "☐ " : "☑ ") + l[m.upperBound...]
+        } else if let m = l.range(of: #"^\[[ xX]\]\s+"#, options: .regularExpression) {
+            l = (l[m].contains("[ ]") ? "☐ " : "☑ ") + l[m.upperBound...]
+        } else if let m = l.range(of: #"^[-*+]\s+"#, options: .regularExpression) {
+            l = "• " + l[m.upperBound...]
+        }
+        for (motif, par) in [(#"<[^>\n]+>"#, ""),                                   // une balise HTML
+                             (#"\[\[([^\]|\n]+)\|([^\]\n]+)\]\]"#, "$2"),            // [[cible|texte]]
+                             (#"\[\[([^\]\n]+)\]\]"#, "$1"),                          // [[Titre]]
+                             (#"\[\^[^\]\n]+\]"#, ""),                                // un appel de note
+                             (#"==([^=\n]+)=="#, "$1")] {                              // un surlignage
+            l = l.replacingOccurrences(of: motif, with: par, options: .regularExpression)
+        }
+        l = l.trimmingCharacters(in: .whitespaces)
+        return l.isEmpty ? nil : l
     }
 
     private static func lignesPourCarte(_ e: String) -> [String] {
@@ -310,6 +338,7 @@ extension LienWeb {
                 while let c = l.first, "#>-*+".contains(c), l.dropFirst().first == " " || c == "#" { l = String(l.dropFirst()).trimmingCharacters(in: .whitespaces) }
                 return l
             }
+            .compactMap { ligneRendue($0) }
         return lignes
     }
 }
