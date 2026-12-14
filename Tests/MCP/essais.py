@@ -825,6 +825,14 @@ def fusion_appareil(C):
     verifier(r.get("written") is True, f"le texte fusionné n'est pas écrit : {r}")
     corps = C.corps(p)
     verifier("Un, écrit sur le Mac." in corps and "Deux, écrit sur l'appareil." in corps, f"après fusion : {corps!r}")
+    # Le Mac relit son fichier sans le journal des révisions ni les blancs qui le précèdent : le texte
+    # qu'il vient d'écrire, repris avec une frappe dans le dernier paragraphe, n'a pas « changé »
+    # (Patrick, 14/12/2026 : « Ce document a changé ailleurs » en écrivant seul sur un Mac relié).
+    suite = fusionne.replace("Deux, écrit sur l'appareil.", "Deux, écrit sur l'appareil, et la suite.")
+    r = d.ok("mdviewer_app_write_document", {"id": ident, "base": hashlib.sha256(fusionne.rstrip().encode("utf-8")).hexdigest(),
+                                              "text": suite, "merge": True})
+    verifier(r.get("written") is True and not r.get("changed"), f"une frappe à la fin passe pour un changement : {r}")
+    verifier("et la suite." in C.corps(p), "la frappe à la fin n'est pas écrite")
     # Un appareil d'avant le build 313 (sans `merge`) : le dernier qui écrit l'emporte, comme avant.
     r = d.ok("mdviewer_app_write_document", {"id": ident, "base": empreinte, "text": depart})
     verifier(r.get("written") is True, f"sans fusion : {r}")

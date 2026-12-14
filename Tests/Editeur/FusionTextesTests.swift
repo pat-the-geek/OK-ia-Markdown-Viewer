@@ -54,3 +54,12 @@ private let base = "# Titre\n\nUn.\n\nDeux.\n\nTrois.\n\nQuatre.\n"
     let nouveau = "Un.\n\nDeux, réécrit.\n\nTrois."
     #expect(FusionTextes.deplacer(("Un.\n\nDeu" as String).utf16.count, de: ancien, vers: nouveau) == ("Un.\n\n" as String).utf16.count)
 }
+
+/// Patrick, 14/12/2026 — seul à écrire, sur un Mac relié : le Mac rend le texte sans son dernier
+/// retour à la ligne (il retire le journal des révisions avec les blancs qui le précèdent). Une frappe
+/// dans le dernier paragraphe n'est pas un conflit.
+@Test func unRetourALaLigneEnMoinsNEstPasUnConflit() {
+    let ici = base.replacingOccurrences(of: "Quatre.", with: "Quatre, et la suite tapée ici.")
+    let duMac = String(base.dropLast())
+    #expect(FusionTextes.fusionner(base: base, mien: ici, autre: duMac) == ici)
+}

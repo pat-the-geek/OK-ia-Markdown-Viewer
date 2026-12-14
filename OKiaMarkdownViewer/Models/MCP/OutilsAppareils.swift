@@ -489,7 +489,7 @@ enum OutilsAppareils {
             NSFileCoordinator().coordinate(writingItemAt: url, options: .forReplacing, error: &erreur) { cible in
                 if let octets = try? Data(contentsOf: cible) {
                     let actuel = AnnotationsIntegrees.sans(MarkdownLoader.decode(octets))
-                    if actuel == texte {
+                    if SessionEdition.memeTexte(actuel, texte) {
                         resultat["written"] = true
                         if let j = RevisionsDocument.brut(MarkdownLoader.decode(octets)) { resultat["revisions"] = j }
                         return
@@ -498,12 +498,12 @@ enum OutilsAppareils {
                     // (écrit ici, ou par un autre appareil) : l'appareil qui sait fusionner reçoit le
                     // texte du Mac, garde les changements des deux côtés, et renvoie le résultat
                     // (Patrick, 14/12/2026 : le même document modifié depuis le Mac, l'iPhone et l'iPad).
-                    if fusion, assistant == nil, let base, HistoriqueEdition.empreinte(actuel) != base {
+                    if fusion, assistant == nil, let base, !HistoriqueEdition.correspond(base, actuel) {
                         resultat["changed"] = true
                         resultat["current"] = actuel
                         return
                     }
-                    if let base, HistoriqueEdition.empreinte(actuel) != base {
+                    if let base, !HistoriqueEdition.correspond(base, actuel) {
                         HistoriqueEdition.garder(actuel, pour: url, sorte: .remplacee, auteur: auteur)
                         resultat["replaced"] = true
                     } else if assistant != nil {

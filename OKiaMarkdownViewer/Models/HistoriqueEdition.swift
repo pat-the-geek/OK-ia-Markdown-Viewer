@@ -33,6 +33,21 @@ enum HistoriqueEdition {
         SHA256.hash(data: Data(texte.utf8)).map { String(format: "%02x", $0) }.joined()
     }
 
+    /// 1.7 — L'empreinte sans les blancs de la fin : celle de la version d'où part le texte d'un
+    /// appareil relié. Le Mac relit son fichier sans le journal des révisions ni les blancs qui le
+    /// précèdent ; un retour à la ligne final en moins n'est pas un changement.
+    nonisolated static func empreinteSansFin(_ texte: String) -> String {
+        var fin = texte.endIndex
+        while fin > texte.startIndex, let c = texte[texte.index(before: fin)].unicodeScalars.first,
+              CharacterSet.whitespacesAndNewlines.contains(c) { fin = texte.index(before: fin) }
+        return empreinte(String(texte[..<fin]))
+    }
+
+    /// La version d'où part un texte (`base`, l'une ou l'autre empreinte) est-elle `texte` ?
+    nonisolated static func correspond(_ base: String, _ texte: String) -> Bool {
+        base == empreinte(texte) || base == empreinteSansFin(texte)
+    }
+
     struct Version: Identifiable, Sendable, Hashable {
         let fichier: URL
         let date: Date

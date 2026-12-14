@@ -16,8 +16,12 @@ enum FusionTextes {
     /// Le texte qui garde les changements des deux côtés, ou nil s'ils se touchent.
     static func fusionner(base: String, mien: String, autre: String) -> String? {
         if mien == autre { return mien }
-        if autre == base { return mien }
-        if mien == base { return autre }
+        // Les blancs de la fin ne comptent pas : le Mac, qui retire le journal des révisions avec
+        // les blancs qui le précèdent, rendait le texte sans son dernier retour à la ligne, et une
+        // frappe dans le dernier paragraphe tombait sur « Ce document a changé ailleurs » (Patrick,
+        // 14/12/2026, seul à écrire, sur un Mac relié).
+        if sansFin(autre) == sansFin(base) { return mien }
+        if sansFin(mien) == sansFin(base) { return autre }
         let b = lignes(base), m = lignes(mien), a = lignes(autre)
         let dm = morceaux(b, m), da = morceaux(b, a)
         var tous: [Morceau] = []
@@ -41,6 +45,14 @@ enum FusionTextes {
         }
         sortie.append(contentsOf: b[k...])
         return sortie.joined(separator: "\n")
+    }
+
+    /// Le texte sans ses blancs de la fin.
+    static func sansFin(_ t: String) -> Substring {
+        var fin = t.endIndex
+        while fin > t.startIndex, let c = t[t.index(before: fin)].unicodeScalars.first,
+              c.properties.isWhitespace { fin = t.index(before: fin) }
+        return t[..<fin]
     }
 
     /// La place (en unités UTF-16) qui, dans `nouveau`, correspond à `place` dans `ancien` : décalée

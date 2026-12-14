@@ -946,7 +946,7 @@ final class ClientMac: ObservableObject {
         var attente = Self.textesEnAttente()
         // Le texte de la base, pour fusionner si le Mac a changé entre-temps (build 313).
         if attente[id] == nil { Self.garderBase(avant, id: id) }
-        attente[id] = TexteAEnvoyer(base: attente[id]?.base ?? HistoriqueEdition.empreinte(avant), texte: texte, annule: annule,
+        attente[id] = TexteAEnvoyer(base: attente[id]?.base ?? HistoriqueEdition.empreinteSansFin(avant), texte: texte, annule: annule,
                                     assistant: assistant, raison: assistant == nil ? nil : raison,
                                     annulation: assistant != nil && annulationAssistant ? true : nil)
         Self.garderTextes(attente)
@@ -969,7 +969,7 @@ final class ClientMac: ObservableObject {
             guard await Task.detached(priority: .userInitiated, operation: { Self.remplacerCopie(local, si: mien, par: fusionne) }).value
             else { return }
             var nouveau = enAttente
-            nouveau.base = HistoriqueEdition.empreinte(actuel)
+            nouveau.base = HistoriqueEdition.empreinteSansFin(actuel)
             nouveau.texte = fusionne
             attente[id] = nouveau
             Self.garderTextes(attente)
@@ -1091,7 +1091,7 @@ final class ClientMac: ObservableObject {
                 var dateMac: Double?
                 if ecrit {
                     if attente[id]?.texte == t.texte { attente[id] = nil; Self.oublierBase(id) }
-                    else { attente[id]?.base = HistoriqueEdition.empreinte(t.texte); Self.garderBase(t.texte, id: id) }
+                    else { attente[id]?.base = HistoriqueEdition.empreinteSansFin(t.texte); Self.garderBase(t.texte, id: id) }
                     if attente[id] == nil { dateMac = r["modified"] as? Double }
                 }
                 Self.garderTextes(attente)
