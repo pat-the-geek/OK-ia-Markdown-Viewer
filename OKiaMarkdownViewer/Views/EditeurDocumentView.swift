@@ -1679,6 +1679,18 @@ struct EditeurDocumentView: View {
                 return try? ImageChoisie.copier(jpeg, nom: nom, ext: "jpg", aCoteDe: document, racine: racine)
             }.value
             if let chemin { vignette = chemin }
+        } else if let v = l.vignette, v.isFileURL {
+            // 1.7 — La vignette d'un document du coffre est un fichier temporaire de cet appareil.
+            // Hors du coffre d'ici (un appareil relié au Mac : le document ouvert est une copie ;
+            // ou un document hors du coffre), elle entre dans le document, intégrée : sinon la
+            // carte pointait vers ce fichier, que les autres appareils ne voient pas et que le
+            // système efface (Patrick, 14/12/2026 : « Image introuvable » sur l'iPad).
+            let adresse = await Task.detached(priority: .userInitiated) { () -> String? in
+                defer { try? FileManager.default.removeItem(at: v) }
+                guard let octets = try? Data(contentsOf: v), let jpeg = LienWeb.reduire(octets) else { return nil }
+                return "data:image/jpeg;base64," + jpeg.base64EncodedString()
+            }.value
+            vignette = adresse.map { session.ajouterImage($0) }
         }
         // L'icône du site, seulement si elle se télécharge (un `/favicon.ico` deviné peut manquer) :
         // copiée à côté d'un document du coffre (64 points, en PNG) ; ailleurs, par son adresse.

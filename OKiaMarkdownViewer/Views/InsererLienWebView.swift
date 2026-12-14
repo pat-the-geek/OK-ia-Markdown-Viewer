@@ -38,7 +38,8 @@ enum LienWeb {
         let t = echapper(l.titre)
         let a = adresse(l.adresse.absoluteString)
         var lignes: [String] = []
-        if let v = vignette { lignes += ["[![\(t)](\(adresse(v)))](\(a))", ""] }
+        // Une vignette intégrée, repliée dans l'éditeur (« ⟦image N⟧ ») : telle quelle.
+        if let v = vignette { lignes += ["[![\(t)](\(v.hasPrefix("⟦") ? v : adresse(v)))](\(a))", ""] }
         // L'icône à 16 points : `![|16](…)`, la largeur que lisent md Viewer (`poserLargeur`) et Obsidian.
         let i = icone.map { "![|16](\(adresse($0))) " } ?? ""
         lignes += ["**[\(t)](\(a))**  ", i + "*\(echapper(l.site))*"]
