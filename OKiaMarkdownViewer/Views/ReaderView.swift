@@ -1706,6 +1706,9 @@ struct ReaderView: View {
             // les commandes moins courantes vont dans un « … » à nous, la loupe reste en bas.
             // Le Duo déplié aussi : sa colonne est moins haute encore (Patrick, capture du
             // 13/12/2026, build 308 : « Regarde le bas du menu »).
+            // Sur le Duo, le Sommaire passe aussi dans le « … » : une activité en direct (un lecteur
+            // de musique) allonge la pastille en haut de la colonne et poussait la loupe hors de
+            // l'écran (Patrick, capture du 14/12/2026, build 317 ; « Sommaire » choisi par lui).
             ToolbarItemGroup(placement: .primaryAction) {
                 boutonEcoute
                 if DocumentSummarizer.isAvailable { boutonIntelligence }
@@ -1713,7 +1716,7 @@ struct ReaderView: View {
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
                 boutonApparence
-                boutonSommaire
+                if !appareilPliable { boutonSommaire }
                 boutonEntites
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
@@ -2244,6 +2247,10 @@ struct ReaderView: View {
                 Button { modifier() } label: { Label(tr("Modifier"), systemImage: "square.and.pencil") }
             } else if EditionDocument.copiable(document) {
                 Button { modifierUneCopie() } label: { Label(tr("Modifier une copie"), systemImage: "square.and.pencil") }
+            }
+            if appareilPliable {
+                Button { ouvrir(.sommaire) } label: { Label(tr("Sommaire"), systemImage: "list.bullet") }
+                    .disabled(web.toc.isEmpty)
             }
             if hasSlides {
                 Button { presenting = true } label: { Label(tr("Diaporama"), systemImage: "play.rectangle") }
