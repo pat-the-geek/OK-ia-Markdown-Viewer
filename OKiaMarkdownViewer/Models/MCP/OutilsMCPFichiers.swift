@@ -110,6 +110,7 @@ extension OutilsMCPCoffre {
         }.value
         if let resultat { return (MCP.erreurOutil(resultat.message), nil) }
         let cible = racine.appendingPathComponent(nouveau)
+        RenommagesCoffre.noter(de: source, vers: cible, racine: racine)
         if RecentFilesStore.partage.contient(url: source) {
             RecentFilesStore.partage.retirer(url: source)
             RecentFilesStore.partage.add(url: cible)

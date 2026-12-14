@@ -4,7 +4,7 @@ import Foundation
 /// remote report opened via mdviewer://open?url= (stored as its HTTPS URL).
 struct RecentFile: Identifiable, Codable, Equatable {
     var id = UUID()
-    let name: String
+    var name: String
     var bookmark: Data?            // local files
     var remoteURLString: String?   // remote reports (mdviewer://open?url=)
     let openedAt: Date
@@ -90,6 +90,7 @@ final class RecentFilesStore: ObservableObject {
             }
         }
         resolus[item.id] = url
+        suivreLeNom(item, url)
         return url
     }
 
@@ -103,7 +104,7 @@ final class RecentFilesStore: ObservableObject {
             return try? URL(resolvingBookmarkData: b, options: [.withoutMounting], relativeTo: nil,
                             bookmarkDataIsStale: &perime)
         }.value
-        if let u { resolus[item.id] = u }
+        if let u { resolus[item.id] = u; suivreLeNom(item, u) }
         return u
     }
 
@@ -135,6 +136,42 @@ final class RecentFilesStore: ObservableObject {
             guard item.bookmark != nil, let u = resolve(item) else { return false }
             return Self.chemin(u) == chemin
         }
+    }
+
+    /// 1.7 : un récent dont le signet a noté ce chemin (sans résoudre le signet : le fichier a pu
+    /// partir sous un autre nom).
+    func contientNote(url: URL) -> Bool {
+        let chemin = Self.chemin(url)
+        return items.contains { cheminNote($0).map(Self.chemin) == chemin }
+    }
+
+    /// 1.7 — Un document renommé ailleurs (sur le Mac du coffre, par un autre appareil) : son récent
+    /// garde sa place et sa date, avec le nouveau nom et un signet sur le nouveau fichier.
+    func remplacer(_ avant: URL, par apres: URL) {
+        let ancien = Self.chemin(avant), nouveau = Self.chemin(apres)
+        guard let i = items.firstIndex(where: { item in
+            guard item.bookmark != nil else { return false }
+            if cheminNote(item).map(Self.chemin) == ancien { return true }
+            return resolus[item.id].map(Self.chemin) == nouveau || resolus[item.id].map(Self.chemin) == ancien
+        }), let signet = try? apres.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
+        else { return }
+        let item = items[i]
+        resolus[item.id] = nil
+        chemins[item.id] = nil
+        items[i] = RecentFile(id: item.id, name: apres.lastPathComponent, bookmark: signet, remoteURLString: nil,
+                              openedAt: item.openedAt)
+        // Un autre récent du nouveau fichier : un seul reste.
+        items.removeAll { $0.id != item.id && $0.bookmark != nil && cheminNote($0).map(Self.chemin) == nouveau }
+        save()
+    }
+
+    /// Un signet qui a suivi son fichier renommé (iCloud, un dossier local) : le récent prend le nom
+    /// du fichier, au lieu de garder celui de sa première ouverture (« Sans titre »).
+    private func suivreLeNom(_ item: RecentFile, _ url: URL) {
+        let nom = url.lastPathComponent
+        guard !nom.isEmpty, nom != item.name, let i = items.firstIndex(where: { $0.id == item.id }) else { return }
+        items[i].name = nom
+        save()
     }
 
     /// Retire des récents le fichier qu'on va supprimer : son signet le suivrait jusqu'à la corbeille.

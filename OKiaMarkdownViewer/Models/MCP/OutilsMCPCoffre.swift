@@ -1655,6 +1655,8 @@ extension Notification.Name {
     /// 1.7 — Un assistant a écrit un document du coffre (userInfo `chemin`, voir `cheminComparable`),
     /// sans éditeur ouvert dessus : le lecteur qui le montre le relit.
     static let okiaDocumentEcrit = Notification.Name("okia.documentEcrit")
+    /// 1.7 : un document du Mac renommé ; userInfo « de » (chemin comparable) et « vers » (URL).
+    static let okiaDocumentRenomme = Notification.Name("okia.documentRenomme")
 }
 
 extension URL {

@@ -223,7 +223,7 @@ struct EmptyStateView: View {
         ForEach(Array(groupesRecents.enumerated()), id: \.element.id) { rang, groupe in
             Section {
                 if enGrille {
-                    GrilleCartes { ForEach(groupe.elements) { item in carteRecente(item) } }
+                    GrilleCartes { ForEach(groupe.elements) { item in carteRecente(item).id(item.id.uuidString + item.name) } }
                 } else {
                     ForEach(groupe.elements) { item in ligneRecente(item) }
                         .onDelete { positions in positions.map { groupe.elements[$0] }.forEach(recentsStore.remove) }

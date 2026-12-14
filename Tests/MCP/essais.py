@@ -956,6 +956,27 @@ def appareil_relie(C):
     verifier(str(n.get("id", "")).startswith("coffre:"), f"nouveau document : {n}")
     verifier(C.attendre(lambda: n["id"] in (d.ok("mdviewer_app_changes", {"state": "", "since": 0, "all_ids": True}).get("ids") or []),
                         delai=30, pas=2), "le nouveau document n'est pas dans la liste")
+    # 1.7 (Patrick, 14/12/2026) : un « Sans titre » qui prend son titre depuis un appareil ; l'autre
+    # appareil, qui le connaît sous l'ancien nom, écrit encore sous ce nom : le texte va au document
+    # renommé (il était refusé, « Document inconnu », et se perdait), sans recréer l'ancien fichier ;
+    # la liste du Mac dit le renommage.
+    s = d.ok("mdviewer_app_new_document", {"title": "Sans titre"})
+    ancien = s["id"]
+    texte = "# Essai renommé entre appareils\n\nPremière ligne.\n"
+    d.ok("mdviewer_app_write_document", {"id": ancien, "text": texte})
+    r = d.ok("mdviewer_app_rename_by_title", {"id": ancien})
+    nouvel = r.get("id", "")
+    verifier(r.get("renamed") is True and unicodedata.normalize("NFC", nouvel).endswith("/Essai renommé entre appareils.md"),
+             f"renommage : {r}")
+    r = d.ok("mdviewer_app_write_document", {"id": ancien, "text": texte + "\nÉcrite sous l'ancien nom.\n"})
+    verifier(r.get("written") is True, f"écriture sous l'ancien nom refusée : {r}")
+    chemin_nouvel, chemin_ancien = nouvel.split(":", 1)[1].lstrip("/"), ancien.split(":", 1)[1].lstrip("/")
+    verifier("Écrite sous l'ancien nom." in C.corps(chemin_nouvel), "le texte écrit sous l'ancien nom n'est pas dans le document renommé")
+    verifier(not (C.coffre / chemin_ancien).exists(), "l'ancien « Sans titre » a été recréé")
+    r = d.ok("mdviewer_app_rename_by_title", {"id": ancien})
+    verifier(r.get("renamed") is True and r.get("id") == nouvel, f"renommer sous l'ancien nom : {r}")
+    verifier((d.ok("mdviewer_app_changes", {"state": "", "since": 0}).get("renamed") or {}).get(ancien) == nouvel,
+             "la liste du Mac ne dit pas le renommage")
 
 
 @essai("rafraichir", "Le bouton ↻ d'un appareil relié : le Mac relit son coffre sur le disque avant de répondre",

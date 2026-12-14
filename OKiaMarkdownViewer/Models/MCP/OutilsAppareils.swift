@@ -113,6 +113,16 @@ enum OutilsAppareils {
         if ecrivent.contains(nom), OutilsMCPCoffre.lectureSeule {
             return (MCP.erreurOutil(OutilsMCPCoffre.refusLectureSeule), nil)
         }
+        // 1.7 : un document renommé sur ce Mac (un « Sans titre » qui a pris son titre) : l'appareil
+        // qui le connaît sous l'ancien nom écrit, lit ou suit le nouveau (`RenommagesCoffre`). Pas si
+        // l'ancien nom désigne de nouveau un document (un nouveau « Sans titre »).
+        var a = a
+        var demande: String?
+        if let id = a["id"]?.texteOuNil, id.hasPrefix("coffre:"), let nouvel = RenommagesCoffre.actuel(id),
+           !VaultStore.partage.reports.contains(where: { "coffre:" + $0.id == id }) {
+            a["id"] = .texte(nouvel)
+            demande = id
+        }
         switch nom {
         case "mdviewer_app_info": return (info(), nil)
         case "mdviewer_app_changes": return (await changements(a), nil)
@@ -149,7 +159,7 @@ enum OutilsAppareils {
                                          annulationAssistant: a["assistant_undo"]?.booleenOuNil == true), id)
         case "mdviewer_app_rename_by_title":
             guard let id = a["id"]?.texteOuNil else { return (MCP.erreurOutil("Paramètre « id » manquant."), nil) }
-            return (await renommerSelonTitre(id), id)
+            return (await renommerSelonTitre(id, demande: demande), id)
         case "mdviewer_app_trash_document":
             guard let id = a["id"]?.texteOuNil else { return (MCP.erreurOutil("Paramètre « id » manquant."), nil) }
             return (await mettreALaCorbeille(id), id)
@@ -285,6 +295,9 @@ enum OutilsAppareils {
                                 // 1.7 : la datation des documents par leur en-tête, faite sur tout le
                                 // coffre — l'appareil reprend alors toutes les fiches (`dateDuDocument`).
                                 "dates": UserDefaults.standard.integer(forKey: RechercheCoffre.cleDates)]
+        // 1.7 : les documents renommés depuis 30 jours (ancien → nouvel identifiant).
+        let renommes = RenommagesCoffre.pourLesAppareils(existants: Set(fiches.map(\.id)))
+        if !renommes.isEmpty { r["renamed"] = renommes }
         if a["all_ids"]?.booleenOuNil == true {
             r["ids"] = fiches.map(\.id)
         } else if let demandes = a["ids"]?.texteOuNil {
@@ -530,7 +543,7 @@ enum OutilsAppareils {
     /// qui garde le fichier (Patrick, 8/12/2026 : « Je vois toujours sans titre alors qu'il y en a
     /// un » — le renommage ne se faisait qu'à la fermeture de l'éditeur du Mac). Même règle
     /// (`EditionDocument.renommerSelonTitre`) : un nom choisi n'est jamais touché.
-    private static func renommerSelonTitre(_ id: String) async -> Data {
+    private static func renommerSelonTitre(_ id: String, demande: String? = nil) async -> Data {
         guard id.hasPrefix("coffre:") else { return MCP.erreurOutil("Seul un document du coffre se renomme.") }
         guard let (url, racine) = await emplacement(id) else { return MCP.erreurOutil("Document inconnu.") }
         let defaut = tr("Sans titre")
@@ -551,6 +564,7 @@ enum OutilsAppareils {
             return reponse
         }.value
         if r["renamed"] as? Bool == true, let de = r["from"] as? String, let a = r["to"] as? String {
+            if let nouvel = r["id"] as? String { RenommagesCoffre.noter(de: id, vers: nouvel) }
             // Les récents du Mac suivent, s'il l'avait ouvert.
             let avant = URL(fileURLWithPath: de)
             if RecentFilesStore.partage.contient(url: avant) {
@@ -562,6 +576,14 @@ enum OutilsAppareils {
         }
         var reponse = r
         reponse["from"] = nil; reponse["to"] = nil
+        // 1.7 : demandé sous l'ancien nom d'un document déjà renommé : l'appareil apprend le nouveau.
+        if r["renamed"] as? Bool != true, let demande, demande != id {
+            reponse = ["renamed": true, "id": id]
+            if let (url, _) = await emplacement(id),
+               let m = (try? FileManager.default.attributesOfItem(atPath: url.path))?[.modificationDate] as? Date {
+                reponse["modified"] = m.timeIntervalSince1970
+            }
+        }
         return MCP.contenuAppareil(reponse)
     }
 

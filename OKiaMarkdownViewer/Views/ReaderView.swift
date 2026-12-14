@@ -647,6 +647,13 @@ struct ReaderView: View {
                   url.cheminComparable == chemin else { return }
             relireApresAssistant(url)
         }
+        // 1.7 : renommé sur le Mac depuis un autre appareil (un « Sans titre » qui a pris son titre).
+        .onReceive(NotificationCenter.default.publisher(for: .okiaDocumentRenomme)) { n in
+            guard let url = document.sourceURL, let de = n.userInfo?["de"] as? String, url.cheminComparable == de,
+                  let vers = n.userInfo?["vers"] as? URL else { return }
+            store.document = MarkdownDocument(filename: vers.lastPathComponent, text: document.text, sourceURL: vers,
+                                              integrees: document.integrees)
+        }
         .sheet(isPresented: $afficheRevisions) {
             if let r = revisionsDoc, let url = document.sourceURL {
                 RevisionsView(url: url, journal: r.journal, actuel: document.text, dateFichier: r.date,

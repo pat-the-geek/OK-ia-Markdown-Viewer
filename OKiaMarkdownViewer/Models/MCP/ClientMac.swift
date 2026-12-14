@@ -376,6 +376,7 @@ final class ClientMac: ObservableObject {
             }
             guard let nouvelEtat = r["state"] as? String else { throw Erreur.reponse("Réponse illisible du Mac.") }
             noterVersionMac(r["app_version"] as? String)
+            appliquerRenommages(r["renamed"] as? [String: String])
             let lectureSeule = r["read_only"] as? Bool ?? false
             if lectureSeule != macLectureSeule { macLectureSeule = lectureSeule }
             UserDefaults.standard.set(lectureSeule, forKey: Self.cleMacLectureSeule)
@@ -1114,6 +1115,45 @@ final class ClientMac: ObservableObject {
     }
 
     // MARK: - Un « Sans titre » nommé d'après son titre, sur le Mac (1.7)
+
+    /// 1.7 — Les documents renommés sur le Mac depuis un autre appareil (Patrick, 14/12/2026 : un
+    /// « Sans titre » créé sur un appareil restait « Sans titre » sur l'autre, qui ne pouvait plus
+    /// le renommer — et ce qu'on y écrivait était refusé par le Mac). La copie en cache, le récent de
+    /// l'accueil, le texte en attente et le document lu prennent le nouveau nom ; un lecteur ouvert
+    /// le suit (`okiaDocumentRenomme`). Rien pour un document que cet appareil n'a jamais ouvert.
+    private func appliquerRenommages(_ renommes: [String: String]?) {
+        guard let renommes, !renommes.isEmpty else { return }
+        let fm = FileManager.default
+        for (ancien, nouvel) in renommes where ancien != nouvel {
+            guard let avant = Self.cheminCache(ancien), let apres = Self.cheminCache(nouvel) else { continue }
+            let copie = fm.fileExists(atPath: avant.path)
+            let enAttente = Self.texteEnAttente(ancien)
+            let recent = RecentFilesStore.partage.contientNote(url: avant)
+            guard copie || enAttente || recent || documentLu == ancien else { continue }
+            if copie {
+                try? fm.createDirectory(at: apres.deletingLastPathComponent(), withIntermediateDirectories: true)
+                if fm.fileExists(atPath: apres.path) { try? fm.removeItem(at: avant) }
+                else { try? fm.moveItem(at: avant, to: apres) }
+            }
+            Self.renommerDansIndex(ancien, en: nouvel, fichier: apres)
+            if enAttente { Self.renommerTexteEnAttente(ancien, en: nouvel) }
+            if recent { RecentFilesStore.partage.remplacer(avant, par: apres) }
+            if documentLu == ancien { documentLu = nouvel }
+            NotificationCenter.default.post(name: .okiaDocumentRenomme, object: nil,
+                                            userInfo: ["de": avant.cheminComparable, "vers": apres])
+            #if DEBUG
+            print("[client] renommé sur le Mac :", ancien, "→", nouvel)
+            #endif
+        }
+    }
+
+    /// Le texte en attente d'un document renommé part sous son nouveau nom.
+    nonisolated private static func renommerTexteEnAttente(_ ancien: String, en nouvel: String) {
+        var t = textesEnAttente()
+        guard let x = t.removeValue(forKey: ancien) else { return }
+        if t[nouvel] == nil { t[nouvel] = x }
+        garderTextes(t)
+    }
 
     /// À la fermeture de l'éditeur, un document du Mac encore nommé « Sans titre » prend le nom de
     /// son titre — c'est le Mac, qui garde le fichier, qui le renomme (Patrick, 8/12/2026 : « Je

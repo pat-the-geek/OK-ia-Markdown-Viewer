@@ -135,6 +135,8 @@ enum EditionDocument {
         if FileManager.default.fileExists(atPath: ancien.path), !FileManager.default.fileExists(atPath: nouveau.path) {
             try? FileManager.default.moveItem(at: ancien, to: nouveau)
         }
+        // 1.7 : les appareils reliés au Mac suivent le nouveau nom (`RenommagesCoffre`).
+        RenommagesCoffre.noter(de: u, vers: cible, racine: racine)
         return cible
     }
 
