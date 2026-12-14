@@ -10,6 +10,8 @@ struct EntreeEpingle: TimelineEntry {
     let date: Date
     let document: DocumentEpingleEntity?
     let page: UIImage?
+    /// Le lien du document vient d'être copié par le bouton du widget.
+    var copie = false
 }
 
 struct FournisseurEpingle: AppIntentTimelineProvider {
@@ -21,7 +23,14 @@ struct FournisseurEpingle: AppIntentTimelineProvider {
 
     func timeline(for configuration: ChoisirDocumentWidget, in context: Context) async -> Timeline<EntreeEpingle> {
         // L'app redemande le widget dès qu'une page change ; une relecture par quart d'heure au cas où.
-        Timeline(entries: [entree(configuration, context)], policy: .after(Date().addingTimeInterval(900)))
+        var e = entree(configuration, context)
+        // Juste après « Copier le lien » : « Lien copié » trois secondes, puis le widget redevient lui-même.
+        if let d = configuration.document, LienCopie.recent(d.id) {
+            e.copie = true
+            let apres = EntreeEpingle(date: Date().addingTimeInterval(3), document: e.document, page: e.page)
+            return Timeline(entries: [e, apres], policy: .after(Date().addingTimeInterval(900)))
+        }
+        return Timeline(entries: [e], policy: .after(Date().addingTimeInterval(900)))
     }
 
     private func entree(_ c: ChoisirDocumentWidget, _ context: Context) -> EntreeEpingle {
@@ -35,6 +44,9 @@ struct DocumentEpingleWidget: Widget {
     var body: some WidgetConfiguration {
         AppIntentConfiguration(kind: DocumentsEpingles.kind, intent: ChoisirDocumentWidget.self, provider: FournisseurEpingle()) { e in
             VueEpingle(entree: e)
+                .overlay(alignment: .bottomTrailing) {
+                    if let d = e.document { BoutonLien(chemin: d.id, copie: e.copie) }
+                }
                 .containerBackground(.white, for: .widget)
                 .widgetURL(e.document.flatMap { DocumentsEpingles.lien($0.id) })
         }
@@ -46,6 +58,69 @@ struct DocumentEpingleWidget: Widget {
 }
 
 private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
+
+// MARK: - Copier le lien
+
+/// Patrick, 14/12/2026 : « Dans le widget sur un document on doit aussi pouvoir copier le lien sur
+/// le document ». Le lien `mdviewer://coffre/<chemin>`, celui de « Copier le lien md Viewer » dans
+/// l'app ; collé dans un autre document, il l'ouvre et le fait paraître dans « Cité par ».
+struct CopierLienDocument: AppIntent {
+    static var title: LocalizedStringResource = "Copier le lien md Viewer"
+    /// Un geste du widget seulement, pas une action de Raccourcis.
+    static var isDiscoverable = false
+
+    @Parameter(title: "Document")
+    var chemin: String
+
+    init() {}
+    init(chemin: String) { self.chemin = chemin }
+
+    func perform() async throws -> some IntentResult {
+        guard let lien = DocumentsEpingles.lien(chemin) else { return .result() }
+        await MainActor.run { UIPasteboard.general.string = lien.absoluteString }
+        LienCopie.noter(chemin)
+        return .result()     // WidgetKit relit le widget après un bouton : il montre « Lien copié ».
+    }
+}
+
+/// Le dernier lien copié depuis un widget (le document, l'heure), dans le groupe partagé : le widget
+/// relu juste après sait qu'il doit dire « Lien copié ».
+enum LienCopie {
+    private struct Note: Codable { var chemin: String; var date: Date }
+    private static var fichier: URL? { DocumentsEpingles.dossier?.appendingPathComponent("md-viewer-widget-copie.json") }
+
+    static func noter(_ chemin: String) { DocumentsEpingles.ecrire(Note(chemin: chemin, date: Date()), fichier) }
+
+    static func recent(_ chemin: String) -> Bool {
+        guard let n: Note = DocumentsEpingles.lire(fichier) else { return false }
+        return n.chemin == chemin && abs(n.date.timeIntervalSinceNow) < 3
+    }
+}
+
+/// Le bouton, dans le coin du widget : une pastille avec l'icône du lien, « Lien copié » après.
+struct BoutonLien: View {
+    let chemin: String
+    let copie: Bool
+
+    var body: some View {
+        Button(intent: CopierLienDocument(chemin: chemin)) {
+            HStack(spacing: 5) {
+                Image(systemName: copie ? "checkmark" : "link")
+                if copie { Text("Lien copié") }
+            }
+            .font(.footnote.weight(.semibold))
+            .foregroundStyle(orange)
+            .padding(.horizontal, copie ? 12 : 0)
+            .frame(minWidth: 36, minHeight: 36)
+            .background(Capsule().fill(.white.opacity(0.94)))
+            .overlay(Capsule().stroke(.black.opacity(0.12), lineWidth: 0.5))
+            .shadow(color: .black.opacity(0.12), radius: 3, y: 1)
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("Copier le lien md Viewer"))
+        .padding(10)
+    }
+}
 
 struct VueEpingle: View {
     let entree: EntreeEpingle
