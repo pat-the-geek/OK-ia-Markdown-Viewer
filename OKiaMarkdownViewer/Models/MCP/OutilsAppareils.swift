@@ -68,6 +68,7 @@ enum OutilsAppareils {
                                "undo": .texte("Facultatif : l'identifiant de la révision que ce texte annule (« Annuler ce changement » sur l'appareil)."),
                                "assistant": .texte("Facultatif (1.7) : le texte vient d'un assistant de l'Atelier de l'appareil ; son nom, pour la révision. Refusé si ce Mac n'autorise pas ses assistants à modifier les documents."),
                                "reason": .texte("Facultatif, avec `assistant` : la raison qu'il a donnée."),
+                               "merge": .booleen("Facultatif (1.7, build 313) : si le fichier a changé depuis `base`, ne rien écrire et rendre `changed: true` avec le texte du Mac (`current`) — l'appareil fusionne les deux versions et renvoie le résultat."),
                                "assistant_undo": .booleen("Facultatif, avec `assistant` : vrai quand ce texte annule la dernière modification de cet assistant (`mdviewer_editor_undo`) ; la révision est alors une annulation.")],
                   requis: ["id", "text"], ecrit: true),
         MCP.Outil("mdviewer_app_rename_by_title", "Nommer un document d'après son titre",
@@ -134,7 +135,8 @@ enum OutilsAppareils {
             guard let id = a["id"]?.texteOuNil, let texte = a["text"]?.texteOuNil else {
                 return (MCP.erreurOutil("Paramètres « id » et « text » requis."), nil)
             }
-            return (await ecrireDocument(id, base: a["base"]?.texteOuNil, texte: texte, annule: a["undo"]?.texteOuNil,
+            return (await ecrireDocument(id, base: a["base"]?.texteOuNil, texte: texte, fusion: a["merge"]?.booleenOuNil == true,
+                                         annule: a["undo"]?.texteOuNil,
                                          assistant: a["assistant"]?.texteOuNil.map { String($0.prefix(80)) },
                                          raison: a["reason"]?.texteOuNil.map { String($0.prefix(300)) },
                                          annulationAssistant: a["assistant_undo"]?.booleenOuNil == true), id)
@@ -443,7 +445,7 @@ enum OutilsAppareils {
     /// bloc d'annotations gardé, comme l'éditeur du Mac (`SessionEdition`). Le dernier qui écrit
     /// l'emporte ; si le fichier avait changé depuis la version que l'appareil connaissait (`base`),
     /// le texte remplacé est gardé dans l'historique des versions du Mac : rien ne se perd.
-    private static func ecrireDocument(_ id: String, base: String?, texte: String, annule: String? = nil,
+    private static func ecrireDocument(_ id: String, base: String?, texte: String, fusion: Bool = false, annule: String? = nil,
                                        assistant: String? = nil, raison: String? = nil, annulationAssistant: Bool = false) async -> Data {
         guard id.hasPrefix("coffre:") else { return MCP.erreurOutil("Seul un document du coffre s'écrit.") }
         // 1.7 — l'écriture d'un assistant, par l'Atelier d'un Mac client : les règles des assistants
@@ -470,6 +472,15 @@ enum OutilsAppareils {
                     if actuel == texte {
                         resultat["written"] = true
                         if let j = RevisionsDocument.brut(MarkdownLoader.decode(octets)) { resultat["revisions"] = j }
+                        return
+                    }
+                    // 1.7, build 313 — Le fichier a changé depuis la version que l'appareil connaissait
+                    // (écrit ici, ou par un autre appareil) : l'appareil qui sait fusionner reçoit le
+                    // texte du Mac, garde les changements des deux côtés, et renvoie le résultat
+                    // (Patrick, 14/12/2026 : le même document modifié depuis le Mac, l'iPhone et l'iPad).
+                    if fusion, assistant == nil, let base, HistoriqueEdition.empreinte(actuel) != base {
+                        resultat["changed"] = true
+                        resultat["current"] = actuel
                         return
                     }
                     if let base, HistoriqueEdition.empreinte(actuel) != base {

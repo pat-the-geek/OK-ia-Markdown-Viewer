@@ -16,6 +16,7 @@ un essai échoue.
 """
 import argparse
 import base64
+import hashlib
 import json
 import os
 import re
@@ -59,6 +60,8 @@ PHASES = {
     "local": {},
     "normal": {},
     "editeur": {},
+    # 1.7, build 313 : le même document écrit à deux endroits — fusion par paragraphes.
+    "fusion": {},
     "diaporama": {},
     "lecture-seule": {"okia.coffre.lectureSeule": True},
     "masquage": {"okia.assistants.masquerCourriels": True, "okia.assistants.dossiersExclus": ["Privé"]},
@@ -791,6 +794,40 @@ def editeur(C):
     a.refus("mdviewer_open_document", {"path": q})
     # Déplacer le document ouvert : refusé.
     a.refus("mdviewer_move_document", {"path": p, "new_name": "Ailleurs"})
+
+
+@essai("fusion-appareil", "Un appareil relié qui sait fusionner : le Mac rend son texte au lieu d'écraser le sien",
+       phase="fusion", plan=["Fusion par paragraphes"])
+def fusion_appareil(C):
+    c = C.client()
+    depart = "# Relié\n\nUn.\n\nDeux.\n"
+    p = c.ok("mdviewer_create_document", {"title": "Essai fusion appareil", "content": depart})["path"]
+    ident = "coffre:" + p
+    d = ClientMCP(C.url, Contexte.appareil, nom="Essai")
+    C.attendre(lambda: ident in (d.ok("mdviewer_app_changes", {"state": "", "since": 0, "all_ids": True}).get("ids") or []),
+               delai=30, pas=2)
+    base = C.corps(p)
+    empreinte = hashlib.sha256(base.encode("utf-8")).hexdigest()
+    # Le Mac change le premier paragraphe ; l'appareil, parti de l'ancienne version, écrit le second.
+    f = C.coffre / p
+    f.write_text(f.read_text(encoding="utf-8").replace("\nUn.\n", "\nUn, écrit sur le Mac.\n", 1), encoding="utf-8")
+    sur_mac = C.corps(p)
+    mien = base.replace("Deux.", "Deux, écrit sur l'appareil.")
+    r = d.ok("mdviewer_app_write_document", {"id": ident, "base": empreinte, "text": mien, "merge": True})
+    verifier(r.get("written") is False and r.get("changed") is True and "Un, écrit sur le Mac." in (r.get("current") or ""),
+             f"le Mac aurait dû rendre son texte : {r}")
+    verifier(C.corps(p) == sur_mac, "le Mac a écrit malgré la demande de fusion")
+    # L'appareil renvoie le texte fusionné, depuis la version du Mac (son texte exact) : écrit.
+    actuel = r["current"]
+    fusionne = actuel.replace("Deux.", "Deux, écrit sur l'appareil.")
+    r = d.ok("mdviewer_app_write_document", {"id": ident, "base": hashlib.sha256(actuel.encode("utf-8")).hexdigest(),
+                                              "text": fusionne, "merge": True})
+    verifier(r.get("written") is True, f"le texte fusionné n'est pas écrit : {r}")
+    corps = C.corps(p)
+    verifier("Un, écrit sur le Mac." in corps and "Deux, écrit sur l'appareil." in corps, f"après fusion : {corps!r}")
+    # Un appareil d'avant le build 313 (sans `merge`) : le dernier qui écrit l'emporte, comme avant.
+    r = d.ok("mdviewer_app_write_document", {"id": ident, "base": empreinte, "text": depart})
+    verifier(r.get("written") is True, f"sans fusion : {r}")
 
 
 # ---------------------------------------------------------------------------------------------

@@ -819,7 +819,11 @@ final class ClientMac: ObservableObject {
     /// `assistant` : le texte vient d'un assistant de l'Atelier d'ici (1.7) — le Mac le signe à son nom.
     private struct TexteAEnvoyer: Codable { var base: String; var texte: String; var annule: String?; var assistant: String?; var raison: String?
         /// L'assistant annule sa dernière modification (`mdviewer_editor_undo`) : le Mac l'inscrit comme une annulation.
-        var annulation: Bool? }
+        var annulation: Bool?
+        /// 1.7, build 313 — Le Mac avait changé le document et la fusion n'a pas pu se faire, sans
+        /// éditeur ouvert ici pour demander : le texte part sans fusion (le Mac garde le sien dans
+        /// l'historique des versions), comme avant le build 313.
+        var forcer: Bool? }
     private var envoiTextes = false
     private var envoiTextesARefaire = false
 
@@ -830,11 +834,93 @@ final class ClientMac: ObservableObject {
                       annulationAssistant: Bool = false) {
         guard let id = Self.idDuCache(fichier), id.hasPrefix("coffre:") else { return }
         var attente = Self.textesEnAttente()
+        // Le texte de la base, pour fusionner si le Mac a changé entre-temps (build 313).
+        if attente[id] == nil { Self.garderBase(avant, id: id) }
         attente[id] = TexteAEnvoyer(base: attente[id]?.base ?? HistoriqueEdition.empreinte(avant), texte: texte, annule: annule,
                                     assistant: assistant, raison: assistant == nil ? nil : raison,
                                     annulation: assistant != nil && annulationAssistant ? true : nil)
         Self.garderTextes(attente)
         Task { await envoyerTextesEnAttente() }
+    }
+
+    /// 1.7, build 313 — Le Mac a écrit ce document depuis la version d'où partait le texte d'ici (sur
+    /// le Mac, ou par un autre appareil). Des paragraphes différents : les deux versions fusionnées
+    /// (`FusionTextes`) entrent dans la copie d'ici et dans l'éditeur ouvert, puis repartent au Mac.
+    /// Les mêmes passages : l'éditeur ouvert ici demande quelle version garder ; sans éditeur ouvert,
+    /// le texte d'ici part sans fusion, le Mac gardant le sien dans l'historique des versions.
+    private func fusionnerAvecLeMac(_ id: String, actuel: String) async {
+        var attente = Self.textesEnAttente()
+        guard let enAttente = attente[id], let local = Self.cheminCache(id) else { return }
+        let mien = enAttente.texte
+        let session = SessionEdition.ouverte(pour: local)
+        if let base = Self.lireBase(id), let fusionne = FusionTextes.fusionner(base: base, mien: mien, autre: actuel) {
+            // La copie d'ici n'est remplacée que si elle porte encore le texte envoyé : sinon
+            // l'éditeur vient d'écrire, et son prochain envoi repassera par ici.
+            guard await Task.detached(priority: .userInitiated, operation: { Self.remplacerCopie(local, si: mien, par: fusionne) }).value
+            else { return }
+            var nouveau = enAttente
+            nouveau.base = HistoriqueEdition.empreinte(actuel)
+            nouveau.texte = fusionne
+            attente[id] = nouveau
+            Self.garderTextes(attente)
+            Self.garderBase(actuel, id: id)
+            session?.reprendreDuMac(fusionne, envoye: mien)
+            envoiTextesARefaire = true
+        } else if let session {
+            guard await Task.detached(priority: .userInitiated, operation: { Self.remplacerCopie(local, si: mien, par: actuel) }).value
+            else { return }
+            attente[id] = nil
+            Self.garderTextes(attente)
+            Self.oublierBase(id)
+            session.conflitAvecLeMac(actuel)
+        } else {
+            attente[id]?.forcer = true
+            Self.garderTextes(attente)
+            envoiTextesARefaire = true
+        }
+    }
+
+    /// Remplace le texte de la copie d'ici (son bloc d'annotations gardé), si elle porte encore `attendu`.
+    nonisolated private static func remplacerCopie(_ local: URL, si attendu: String, par texte: String) -> Bool {
+        var fait = false
+        var erreur: NSError?
+        NSFileCoordinator().coordinate(writingItemAt: local, options: .forReplacing, error: &erreur) { cible in
+            guard let d = try? Data(contentsOf: cible),
+                  SessionEdition.memeTexte(AnnotationsIntegrees.sans(MarkdownLoader.decode(d)), attendu) else { return }
+            let avecBloc = AnnotationsIntegrees.reporter(texte, depuis: cible, revision: nil)
+            fait = (try? avecBloc.write(to: cible, atomically: true, encoding: .utf8)) != nil
+        }
+        return fait && erreur == nil
+    }
+
+    /// Le texte d'où part ce qui attend d'être envoyé (la version du Mac que l'appareil connaissait),
+    /// dans un fichier : il peut peser plusieurs mégaoctets avec ses images.
+    nonisolated private static func fichierBase(_ id: String) -> URL? {
+        guard let caches = FileManager.default.urls(for: .cachesDirectory, in: .userDomainMask).first else { return nil }
+        let dossier = caches.appendingPathComponent("TextesBase", isDirectory: true)
+        try? FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
+        return dossier.appendingPathComponent(HistoriqueEdition.empreinte(id) + ".md")
+    }
+    nonisolated private static func garderBase(_ texte: String, id: String) {
+        guard let f = fichierBase(id) else { return }
+        try? texte.write(to: f, atomically: true, encoding: .utf8)
+    }
+    nonisolated private static func lireBase(_ id: String) -> String? {
+        fichierBase(id).flatMap { try? String(contentsOf: $0, encoding: .utf8) }
+    }
+    nonisolated private static func oublierBase(_ id: String) {
+        guard let f = fichierBase(id) else { return }
+        try? FileManager.default.removeItem(at: f)
+    }
+
+    /// 1.7, build 313 — « Garder les deux » sur un appareil relié : ma version devient un document du
+    /// coffre du Mac (au mois en cours), sans s'ouvrir.
+    func creerCopie(titre: String, texte: String) async -> Error? {
+        do {
+            _ = try await appeler("mdviewer_app_new_document", ["title": titre, "text": texte])
+            await synchroniser()
+            return nil
+        } catch { return error }
     }
 
     /// La copie d'ici prend le journal des révisions du Mac ; son texte et ses annotations restent.
@@ -873,6 +959,7 @@ final class ClientMac: ObservableObject {
                 let r: [String: Any]
                 do {
                     var p: [String: Any] = ["id": id, "base": t.base, "text": t.texte]
+                    if t.forcer != true { p["merge"] = true }
                     if let a = t.annule { p["undo"] = a }
                     if let a = t.assistant {
                         p["assistant"] = a
@@ -884,12 +971,17 @@ final class ClientMac: ObservableObject {
                     var attente = Self.textesEnAttente(); attente[id] = nil; Self.garderTextes(attente)
                     continue
                 } catch { return }
+                // 1.7, build 313 — Le Mac a changé ce document depuis la base : il rend son texte.
+                if r["changed"] as? Bool == true, let actuel = r["current"] as? String {
+                    await fusionnerAvecLeMac(id, actuel: actuel)
+                    continue
+                }
                 var attente = Self.textesEnAttente()
                 let ecrit = r["written"] as? Bool == true
                 var dateMac: Double?
                 if ecrit {
-                    if attente[id]?.texte == t.texte { attente[id] = nil }
-                    else { attente[id]?.base = HistoriqueEdition.empreinte(t.texte) }
+                    if attente[id]?.texte == t.texte { attente[id] = nil; Self.oublierBase(id) }
+                    else { attente[id]?.base = HistoriqueEdition.empreinte(t.texte); Self.garderBase(t.texte, id: id) }
                     if attente[id] == nil { dateMac = r["modified"] as? Double }
                 }
                 Self.garderTextes(attente)

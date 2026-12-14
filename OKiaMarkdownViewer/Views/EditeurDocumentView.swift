@@ -3437,7 +3437,8 @@ struct EditeurTexte: UIViewRepresentable {
         if context.coordinator.revision != session.revision {
             context.coordinator.revision = session.revision
             let selection = tv.selectedRange, defilement = tv.contentOffset
-            let avant = (tv.text as NSString).length
+            let ancienTexte = (tv.text ?? "") as NSString
+            let avant = ancienTexte.length
             // 1.7 (Atelier) : le passage d'avant une écriture d'assistant, pour que ⌘Z la défasse.
             var annulation: (plage: NSRange, avant: String, ecrit: String)?
             if let e = session.ecritureAssistant, e.revision == session.revision {
@@ -3471,6 +3472,10 @@ struct EditeurTexte: UIViewRepresentable {
             if let e = session.ecritureAssistant, e.revision == session.revision, place >= e.plage.location {
                 let ancienneFin = NSMaxRange(e.plage) - (n - avant)
                 place = place >= ancienneFin ? place + n - avant : NSMaxRange(e.plage)
+            } else if place > 0 {
+                // 1.7 — Un texte fusionné avec celui d'un autre appareil (ou repris) : le curseur reste
+                // dans son paragraphe, décalé par ce qui a changé avant lui.
+                place = FusionTextes.deplacer(place, de: ancienTexte as String, vers: tv.text ?? "")
             }
             tv.selectedRange = NSRange(location: min(max(0, place), n), length: 0)
             // 1.7 (Atelier) : l'assistant vient d'écrire — le passage touché en vue, éclairé un

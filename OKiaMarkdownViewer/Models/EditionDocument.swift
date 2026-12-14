@@ -460,6 +460,12 @@ final class SessionEdition: ObservableObject {
 
     /// Quelques secondes après la dernière frappe.
     static let delaiEnregistrement: Duration = .seconds(2)
+    /// Au plus ce temps entre deux enregistrements, même sans pause dans la frappe (Patrick,
+    /// 14/12/2026 : « durant l'édition d'un document par un humain, il faut autosauver le document
+    /// régulièrement », puis « 20 secondes c'est bien ») : chaque frappe repoussait l'enregistrement,
+    /// et une longue frappe continue n'était écrite qu'à sa première pause.
+    static let delaiMaximum: Duration = .seconds(20)
+    private var minuterieMaximum: Task<Void, Never>?
 
     // MARK: L'Atelier (1.7, 1 sexies)
 
@@ -726,6 +732,14 @@ final class SessionEdition: ObservableObject {
             guard !Task.isCancelled else { return }
             await self?.enregistrer()
         }
+        if minuterieMaximum == nil {
+            minuterieMaximum = Task { [weak self] in
+                try? await Task.sleep(for: Self.delaiMaximum)
+                guard !Task.isCancelled, let self else { return }
+                self.minuterieMaximum = nil
+                await self.enregistrer()
+            }
+        }
         minuterieApercu?.cancel()
         minuterieApercu = Task { [weak self] in
             try? await Task.sleep(for: .milliseconds(450))
@@ -757,6 +771,8 @@ final class SessionEdition: ObservableObject {
     /// Enregistre maintenant, si quelque chose a changé. Attend un enregistrement déjà en route.
     func enregistrer() async {
         minuterie?.cancel()
+        minuterieMaximum?.cancel()
+        minuterieMaximum = nil
         if let enCours { await enCours.value }
         guard etat != .conflit else { return }
         let texte = complet
@@ -772,6 +788,7 @@ final class SessionEdition: ObservableObject {
     }
 
     private func ecrire(_ texte: String, attendu: String?) async {
+        let avantEcriture = texte
         let u = url
         let racine = VaultStore.partage.resolveFolder()
         // 1.7 : la séance, dans les révisions du document — sauf la copie d'un document du Mac : le
@@ -788,20 +805,35 @@ final class SessionEdition: ObservableObject {
                                                       ajouteesSeance: e?.ajoutees ?? 0, retireesSeance: e?.retirees ?? 0)
             }
         }
-        let resultat: Result<String?, Error> = await Task.detached(priority: .userInitiated) {
+        let resultat: Result<Ecrit, Error> = await Task.detached(priority: .userInitiated) {
             Self.ecrireSurDisque(texte, dans: u, racine: racine, attendu: attendu, revision: revision)
         }.value
+        // Le texte maintenant sur le disque : le mien, ou le mien fusionné avec celui d'un autre appareil.
+        let ecrit: String
+        var fusion = false
         switch resultat {
         case .failure(let e):
             etat = .erreur(e.localizedDescription)
-        case .success(let autreVersion?):
+            return
+        case .success(.conflit(let autreVersion)):
             autre = autreVersion
             etat = .conflit
-        case .success(nil):
+            return
+        case .success(.fait):
+            ecrit = texte
             // 1.7 : la copie d'un document du Mac, sur un appareil relié — le texte part au Mac.
             if let attendu, ClientMac.idDuCache(u) != nil {
                 ClientMac.partage.envoyerTexte(fichier: u, avant: attendu, texte: texte)
             }
+        case .success(.fusionne(let f, let autreVersion)):
+            ecrit = f
+            fusion = true
+            if ClientMac.idDuCache(u) != nil {
+                ClientMac.partage.envoyerTexte(fichier: u, avant: autreVersion, texte: f)
+            }
+        }
+        do {
+            let texte = ecrit
             dernierConnu = texte
             if parIA != nil {
                 seance = Self.nouvelleSeance()
@@ -822,10 +854,34 @@ final class SessionEdition: ObservableObject {
                 AnnotationsStore.relier(cle: cleAnnotations, a: document)
                 cleAnnotations = nouvelle
             }
+            if fusion {
+                if complet == avantEcriture {
+                    // Rien de tapé pendant l'écriture : l'éditeur montre le texte fusionné.
+                    recharger(texte)
+                } else {
+                    // Une frappe pendant l'écriture : le prochain enregistrement fusionne à son tour
+                    // (la base : mon texte écrit ; l'autre : le texte fusionné, sur le disque).
+                    dernierConnu = avantEcriture
+                    etat = .modifie
+                    modifie()
+                }
+                return
+            }
             // Une frappe pendant l'écriture : elle s'enregistrera à son tour.
             etat = complet == texte ? .aJour : .modifie
             if etat == .modifie { modifie() }
         }
+    }
+
+    /// L'issue d'une écriture sur le disque.
+    enum Ecrit {
+        /// Mon texte est écrit.
+        case fait
+        /// Le fichier a changé ailleurs, sur les mêmes passages : rien n'est écrit, l'utilisateur choisit.
+        case conflit(String)
+        /// Le fichier a changé ailleurs, sur d'autres passages : les deux versions, fusionnées, sont
+        /// écrites (`FusionTextes`) ; `autre`, le texte trouvé sur le disque.
+        case fusionne(String, autre: String)
     }
 
     /// Écrit `texte` à la place du fichier, son bloc d'annotations gardé — sauf si le fichier ne
@@ -852,7 +908,7 @@ final class SessionEdition: ObservableObject {
     }
 
     nonisolated private static func ecrireSurDisque(_ texte: String, dans u: URL, racine: URL?, attendu: String?,
-                                                    revision: RevisionsDocument.Nouvelle? = nil) -> Result<String?, Error> {
+                                                    revision: RevisionsDocument.Nouvelle? = nil) -> Result<Ecrit, Error> {
         let fichier = u.startAccessingSecurityScopedResource()
         let coffre = racine.flatMap { r in
             u.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
@@ -862,7 +918,7 @@ final class SessionEdition: ObservableObject {
             coffre?.stopAccessingSecurityScopedResource()
         }
         var erreur: NSError?
-        var resultat: Result<String?, Error> = .success(nil)
+        var resultat: Result<Ecrit, Error> = .success(.fait)
         NSFileCoordinator().coordinate(writingItemAt: u, options: .forReplacing, error: &erreur) { cible in
             if let attendu, let octets = try? Data(contentsOf: cible) {
                 let surDisque = AnnotationsIntegrees.sans(MarkdownLoader.decode(octets))
@@ -871,7 +927,16 @@ final class SessionEdition: ObservableObject {
                 // retour à la ligne en gagnait un, un autre qui finit par une ligne vide la perdait),
                 // et chaque frappe à la fin du document tombait sur « Ce document a changé ailleurs ».
                 if !Self.memeTexte(surDisque, attendu), !Self.memeTexte(surDisque, texte) {
-                    resultat = .success(surDisque)
+                    // 1.7 — Un autre appareil a écrit ce document depuis ma lecture (Patrick,
+                    // 14/12/2026 : le même document modifié depuis le Mac, l'iPhone et l'iPad). S'il a
+                    // touché d'autres paragraphes que moi, les deux s'écrivent ; sinon, on demande.
+                    guard let f = FusionTextes.fusionner(base: attendu, mien: texte, autre: surDisque) else {
+                        resultat = .success(.conflit(surDisque))
+                        return
+                    }
+                    let avecBloc = AnnotationsIntegrees.reporter(f, depuis: cible, revision: revision)
+                    do { try avecBloc.write(to: cible, atomically: true, encoding: .utf8) } catch { resultat = .failure(error); return }
+                    resultat = .success(.fusionne(f, autre: surDisque))
                     return
                 }
             }
@@ -883,6 +948,25 @@ final class SessionEdition: ObservableObject {
     }
 
     // MARK: Le conflit
+
+    /// 1.7, build 313 — Appareil relié : le texte du Mac, fusionné avec celui envoyé d'ici, est dans
+    /// la copie. Rien de tapé depuis : l'éditeur le montre. Une frappe en cours : son enregistrement
+    /// trouvera la copie changée et fusionnera à son tour.
+    func reprendreDuMac(_ fusionne: String, envoye: String) {
+        guard etat == .aJour, Self.memeTexte(dernierConnu, envoye) else { return }
+        recharger(fusionne)
+    }
+
+    /// 1.7, build 313 — Appareil relié : le Mac a changé les mêmes passages que cet appareil. Sa
+    /// version est dans la copie ; l'utilisateur choisit, comme pour un fichier changé ailleurs.
+    func conflitAvecLeMac(_ texteDuMac: String) {
+        guard etat != .conflit else { return }
+        minuterie?.cancel()
+        minuterieMaximum?.cancel()
+        minuterieMaximum = nil
+        autre = texteDuMac
+        etat = .conflit
+    }
 
     /// Écrit ma version par-dessus l'autre.
     func garderLaMienne() async {
@@ -906,9 +990,16 @@ final class SessionEdition: ObservableObject {
         let u = url
         let racine = VaultStore.partage.resolveFolder()
         let suffixe = tr("ma version")
-        let erreur: Error? = await Task.detached(priority: .userInitiated) {
-            Self.ecrireCopie(mienne, aCoteDe: u, racine: racine, suffixe: suffixe)
-        }.value
+        let erreur: Error?
+        if ClientMac.idDuCache(u) != nil {
+            // Appareil relié : la copie va dans le coffre du Mac, pas dans les caches d'ici.
+            erreur = await ClientMac.partage.creerCopie(titre: u.deletingPathExtension().lastPathComponent + " (" + suffixe + ")",
+                                                        texte: mienne)
+        } else {
+            erreur = await Task.detached(priority: .userInitiated) {
+                Self.ecrireCopie(mienne, aCoteDe: u, racine: racine, suffixe: suffixe)
+            }.value
+        }
         if let erreur { etat = .erreur(erreur.localizedDescription); return }
         recharger(autre)
     }
