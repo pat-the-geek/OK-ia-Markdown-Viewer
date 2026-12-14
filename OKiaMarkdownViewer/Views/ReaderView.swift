@@ -1001,11 +1001,16 @@ struct ReaderView: View {
         Task { @MainActor in
             await LiensCoffre.partage.actualiser(vault)
             let citant = LiensCoffre.partage.citePar(rapport, vault: vault)
-            let elements = citant.prefix(50).map { r -> [String: String] in
-                ["titre": LiensCoffre.sansExtension(r.name), "lien": LiensCoffre.lien(r),
-                 "mention": DecoupageParDate.mention(pour: r.modified)]
+            var elements: [[String: String]] = []
+            for r in citant.prefix(50) {
+                var e = ["titre": LiensCoffre.sansExtension(r.name), "lien": LiensCoffre.lien(r),
+                         "mention": DecoupageParDate.mention(pour: r.modified)]
+                // 1.7 (Patrick, 14/12/2026) : la vignette de chaque document qui cite celui-ci.
+                if let u = URL(string: e["lien"] ?? ""), let c = await LienWeb.carteCoffre(u),
+                   let i = LienWeb.donneesPage(c, cote: 120)["image"] { e["image"] = i }
+                elements.append(e)
             }
-            web.poserCitePar(Array(elements), titre: tr("Cité par") + " · \(citant.count)")
+            web.poserCitePar(elements, titre: tr("Cité par") + " · \(citant.count)")
         }
     }
 

@@ -185,11 +185,21 @@ extension LienWeb {
         String(u.path.drop(while: { $0 == "/" }))
     }
 
-    /// Ce qu'une carte dit d'un document du coffre : son titre, son dossier (« md Viewer · notes »),
-    /// ses premières lignes, sa vignette (un JPEG temporaire, que l'éditeur range à côté du document).
+    /// Ce que md Viewer sait d'un document du coffre pour en faire une carte : son titre, son dossier,
+    /// ses premières lignes et sa vignette (celles de sa carte d'accueil). Nil s'il est introuvable.
+    struct CarteCoffre {
+        var titre: String
+        var dossier: String
+        var extrait: String
+        var image: UIImage?
+        /// « md Viewer · notes » : la ligne du site, sous le titre.
+        var site: String { "md Viewer" + (dossier.isEmpty ? "" : " · " + dossier) }
+    }
+
     @MainActor
-    static func lireCoffre(_ u: URL) async throws -> PageWeb {
-        let chemin = cheminCoffre(u)
+    static func carteCoffre(_ u: URL) async -> CarteCoffre? {
+        guard estLienCoffre(u) else { return nil }
+        let chemin = cheminCoffre(u).precomposedStringWithCanonicalMapping
         let dossier = (chemin as NSString).deletingLastPathComponent
         let nom = LiensCoffre.sansExtension((chemin as NSString).lastPathComponent)
         let apercu: ApercuDocument
@@ -198,22 +208,39 @@ extension LienWeb {
             apercu = await ApercusDocuments.partage.apercu(id: "coffre:" + (dossier.isEmpty ? "/" : "") + chemin, nom: nom)
         } else {
             let vault = VaultStore.partage
+            guard vault.resolveFolder() != nil else { return nil }
             var r = LiensCoffre.resoudre(chemin: chemin, vault: vault)
             if r == nil { vault.refresh(); r = LiensCoffre.resoudre(chemin: chemin, vault: vault) }
-            guard let r, let url = vault.reportURL(r) else {
-                throw NSError(domain: "md Viewer", code: 404, userInfo: [NSLocalizedDescriptionKey: tr("Document introuvable dans le coffre.")])
-            }
+            guard let r, let url = vault.reportURL(r) else { return nil }
             apercu = await ApercusDocuments.partage.apercu(url, portee: vault.resolveFolder())
         }
+        let titre = apercu.titre.trimmingCharacters(in: .whitespacesAndNewlines)
+        return CarteCoffre(titre: titre.isEmpty ? nom : titre, dossier: dossier,
+                           extrait: extraitPourCarte(apercu.extrait), image: apercu.image)
+    }
+
+    /// Ce qu'une carte dit d'un document du coffre, pour « Insérer › Lien internet… » : la vignette en
+    /// JPEG temporaire, que l'éditeur range à côté du document.
+    @MainActor
+    static func lireCoffre(_ u: URL) async throws -> PageWeb {
+        guard let c = await carteCoffre(u) else {
+            throw NSError(domain: "md Viewer", code: 404, userInfo: [NSLocalizedDescriptionKey: tr("Document introuvable dans le coffre.")])
+        }
         var image: String?
-        if let i = apercu.image, let jpeg = i.jpegData(compressionQuality: 0.85) {
+        if let i = c.image, let jpeg = i.jpegData(compressionQuality: 0.85) {
             let f = FileManager.default.temporaryDirectory.appendingPathComponent("lien-coffre-\(UUID().uuidString).jpg")
             if (try? jpeg.write(to: f)) != nil { image = f.absoluteString }
         }
-        let titre = apercu.titre.trimmingCharacters(in: .whitespacesAndNewlines)
-        return PageWeb(url: u.absoluteString, titre: titre.isEmpty ? nom : titre,
-                       media: "md Viewer" + (dossier.isEmpty ? "" : " · " + dossier),
-                       image: image, logo: nil, description: extraitPourCarte(apercu.extrait))
+        return PageWeb(url: u.absoluteString, titre: c.titre, media: c.site, image: image, logo: nil, description: c.extrait)
+    }
+
+    /// La carte pour le lecteur (`poserApercusLiens`, render.js) : la vignette en data URL, réduite.
+    static func donneesPage(_ c: CarteCoffre, cote: CGFloat = 640) -> [String: String] {
+        var d = ["titre": c.titre, "site": c.site, "extrait": couper(c.extrait)]
+        if let i = c.image, let j = i.jpegData(compressionQuality: 0.9), let r = reduire(j, cote: cote) {
+            d["image"] = "data:image/jpeg;base64," + r.base64EncodedString()
+        }
+        return d
     }
 
     /// Les premières lignes d'une carte d'accueil, en un paragraphe : sans les clôtures d'un bloc de
@@ -226,8 +253,12 @@ extension LienWeb {
                              (#"(?<!\S)>(?!\S)"#, "")] {                                    // une citation
             t = t.replacingOccurrences(of: motif, with: par, options: .regularExpression)
         }
-        return lignesPourCarte(t).joined(separator: " ")
-            .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+        t = lignesPourCarte(t).joined(separator: " ")
+        // Le gras, l'italique, le barré et le code : leurs marques, pas leur texte (« **Pain** » → « Pain »).
+        for motif in [#"\*\*|__|~~|`"#, #"(?<![\w*])\*(?=\S)|(?<=\S)\*(?![\w*])"#] {
+            t = t.replacingOccurrences(of: motif, with: "", options: .regularExpression)
+        }
+        return t.replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
     }
 
@@ -240,6 +271,36 @@ extension LienWeb {
                 return l
             }
         return lignes
+    }
+}
+
+/// L'aperçu d'un lien du coffre à l'appui long, dans le lecteur (`MarkdownWebView`) : la carte du
+/// document, comme celle que le lecteur pose pour un lien seul sur sa ligne.
+struct CarteLienCoffreView: View {
+    let carte: LienWeb.CarteCoffre
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            if let i = carte.image {
+                Image(uiImage: i).resizable().scaledToFill()
+                    .frame(width: 340, height: 190).clipped()
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(carte.titre).font(.headline).lineLimit(2)
+                Text(carte.site).font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                if !carte.extrait.isEmpty {
+                    Text(carte.extrait).font(.subheadline).foregroundStyle(.secondary).lineLimit(4)
+                }
+            }
+            .padding(14)
+        }
+        .frame(width: 340, alignment: .leading)
+        .background(Color(.systemBackground))
+    }
+
+    /// Sa hauteur, pour l'aperçu du menu.
+    static func hauteur(_ c: LienWeb.CarteCoffre) -> CGFloat {
+        (c.image == nil ? 0 : 190) + (c.extrait.isEmpty ? 80 : 160)
     }
 }
 

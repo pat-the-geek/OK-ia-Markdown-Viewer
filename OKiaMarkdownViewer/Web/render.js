@@ -2356,6 +2356,7 @@
 
       dedupeTitle(container, header.title);                       // remove duplicate H1
       poserCartesLiens(container);                                // un lien internet en carte (1.7)
+      demanderApercusLiens(container);                            // un document du coffre en carte (1.7)
       highlightEntities(container, ner.entities, ner.subtypes);   // 6 (DOM-safe)
       attachFootnotes(container);                                 // 3c aller-retour, aperçu
       hideRedundantSecondImage(container);
@@ -3090,9 +3091,13 @@
         });
       }
     });
-    // Plusieurs cartes qui se suivent : une liste, une ligne par lien — vignette carrée, site,
-    // titre, début du résumé (Patrick, 13/12/2026 : « une idée de présentation pour les urls »).
-    // Une carte seule reste une carte.
+    grouperCartesLiens(container);
+  }
+
+  // Plusieurs cartes qui se suivent : une liste, une ligne par lien — vignette carrée, site,
+  // titre, début du résumé (Patrick, 13/12/2026 : « une idée de présentation pour les urls »).
+  // Une carte seule reste une carte.
+  function grouperCartesLiens(container) {
     container.querySelectorAll('blockquote.okia-lien').forEach(function (bq) {
       if (bq.parentNode && bq.parentNode.classList && bq.parentNode.classList.contains('okia-liens')) return;
       var suite = [bq], n = bq.nextElementSibling;
@@ -3110,6 +3115,145 @@
         else img.addEventListener('load', function () { cadrerVignetteLigne(img); });
       });
     });
+  }
+
+  /* 1.7 — Les liens vers un document du coffre (Patrick, 14/12/2026 : « On pourrait afficher la
+     vignette du document », puis « A + B »). A : un lien seul dans son paragraphe devient une carte
+     (vignette, titre, dossier, premières lignes) ; le fichier garde un lien simple. B : à la souris,
+     l'aperçu du document au survol d'un lien pris dans le texte ; au doigt, l'appui long montre la
+     même carte (l'app, `MarkdownWebView`). L'app donne les aperçus (message `apercusLiens`, réponse
+     `poserApercusLiens`) ; ils restent pour les rendus suivants (l'aperçu de l'éditeur). */
+  var apercusCoffre = {};               // lien → { titre, site, extrait, image }, ou null (introuvable)
+  var RE_LIEN_COFFRE = /^mdviewer:\/\/coffre\//i;
+
+  function liensCoffreDuTexte(container) {
+    return Array.prototype.filter.call(container.querySelectorAll('a[href]'), function (a) {
+      return RE_LIEN_COFFRE.test(a.getAttribute('href') || '') && !a.closest('blockquote.okia-lien, #okia-cite-par');
+    });
+  }
+
+  function demanderApercusLiens(container) {
+    var liens = liensCoffreDuTexte(container);
+    if (!liens.length) return;
+    ecouterSurvolCoffre();
+    var manquants = [];
+    liens.forEach(function (a) {
+      var h = a.getAttribute('href');
+      if (!(h in apercusCoffre) && manquants.indexOf(h) === -1) manquants.push(h);
+    });
+    poserCartesCoffre(container);
+    if (manquants.length) post('apercusLiens', { liens: manquants.slice(0, 60) });
+  }
+
+  function poserApercusLiens(donnees) {
+    Object.keys(donnees || {}).forEach(function (h) { apercusCoffre[h] = donnees[h]; });
+    var container = document.getElementById('content');
+    if (container) poserCartesCoffre(container);
+  }
+
+  function poserCartesCoffre(container) {
+    var posees = false;
+    liensCoffreDuTexte(container).forEach(function (a) {
+      var p = a.parentNode, h = a.getAttribute('href'), d = apercusCoffre[h];
+      if (!d || !p || p.tagName !== 'P' || p.closest('li, blockquote, table, .okia-tdm')) return;
+      // Seul dans son paragraphe : rien d'autre que lui, ni texte ni autre lien.
+      if (p.textContent.trim() !== a.textContent.trim() || p.querySelectorAll('a, img').length !== 1) return;
+      var texte = a.textContent.trim();
+      var titre = texte && !RE_LIEN_COFFRE.test(texte) ? texte : d.titre;
+      var bq = document.createElement('blockquote');
+      bq.className = 'okia-lien okia-lien-coffre';
+      if (d.image) {
+        var pv = document.createElement('p'), av = document.createElement('a'), img = document.createElement('img');
+        pv.className = 'okia-lien-vignette';
+        av.href = h;
+        img.src = d.image;
+        img.alt = titre;
+        av.appendChild(img);
+        pv.appendChild(av);
+        bq.appendChild(pv);
+        bq.classList.add('okia-lien-avec-vignette');
+      }
+      var pt = document.createElement('p'), st = document.createElement('strong'), at = document.createElement('a');
+      pt.className = 'okia-lien-titre';
+      at.href = h;
+      at.textContent = titre;
+      st.appendChild(at);
+      pt.appendChild(st);
+      pt.appendChild(document.createElement('br'));
+      var em = document.createElement('em');
+      em.className = 'okia-lien-site';
+      em.textContent = d.site || '';
+      pt.appendChild(em);
+      bq.appendChild(pt);
+      if (d.extrait) {
+        var pe = document.createElement('p');
+        pe.textContent = d.extrait;
+        bq.appendChild(pe);
+      }
+      p.parentNode.replaceChild(bq, p);
+      posees = true;
+    });
+    if (posees) grouperCartesLiens(container);
+  }
+
+  var apercuCoffre = null, survolCoffreMinuteur = null, survolCoffreEcoute = false;
+  function fermerApercuCoffre() {
+    if (apercuCoffre) { apercuCoffre.remove(); apercuCoffre = null; }
+  }
+
+  function montrerApercuCoffre(a) {
+    var d = apercusCoffre[a.getAttribute('href')];
+    if (!d || !a.isConnected) return;
+    fermerApercuCoffre();
+    var boite = document.createElement('div');
+    boite.className = 'fn-apercu okia-coffre-apercu';
+    if (d.image) {
+      var img = document.createElement('img');
+      img.src = d.image;
+      img.alt = '';
+      boite.appendChild(img);
+    }
+    [['okia-coffre-apercu-titre', d.titre], ['okia-coffre-apercu-site', d.site], ['okia-coffre-apercu-extrait', d.extrait]]
+      .forEach(function (x) {
+        if (!x[1]) return;
+        var e = document.createElement('div');
+        e.className = x[0];
+        e.textContent = x[1];
+        boite.appendChild(e);
+      });
+    boite.addEventListener('mouseenter', function () { clearTimeout(survolCoffreMinuteur); });
+    boite.addEventListener('mouseleave', function () { survolCoffreMinuteur = setTimeout(fermerApercuCoffre, 200); });
+    document.body.appendChild(boite);
+    var r = a.getBoundingClientRect(), b = boite.getBoundingClientRect();
+    var gauche = Math.max(12, Math.min(r.left - 24, window.innerWidth - b.width - 12));
+    var haut = r.bottom + 8;
+    if (haut + b.height > window.innerHeight - 12 && r.top - b.height - 8 > 12) haut = r.top - b.height - 8;
+    boite.style.left = (gauche + window.scrollX) + 'px';
+    boite.style.top = (haut + window.scrollY) + 'px';
+    apercuCoffre = boite;
+  }
+
+  function ecouterSurvolCoffre() {
+    if (survolCoffreEcoute) return;
+    if (!(window.matchMedia && window.matchMedia('(hover: hover) and (pointer: fine)').matches)) return;
+    survolCoffreEcoute = true;
+    var lienSous = function (e) {
+      var a = e.target.closest && e.target.closest('a[href]');
+      return a && RE_LIEN_COFFRE.test(a.getAttribute('href') || '') && !a.closest('blockquote.okia-lien, #okia-cite-par') ? a : null;
+    };
+    document.addEventListener('mouseover', function (e) {
+      var a = lienSous(e);
+      if (!a) return;
+      clearTimeout(survolCoffreMinuteur);
+      survolCoffreMinuteur = setTimeout(function () { montrerApercuCoffre(a); }, 350);
+    });
+    document.addEventListener('mouseout', function (e) {
+      if (!lienSous(e)) return;
+      clearTimeout(survolCoffreMinuteur);
+      survolCoffreMinuteur = setTimeout(fermerApercuCoffre, 200);
+    });
+    document.addEventListener('click', fermerApercuCoffre);
+    window.addEventListener('scroll', fermerApercuCoffre, { passive: true });
   }
 
   /** La vignette d'une ligne de liste : toujours entière (Patrick, 13/12/2026 : « Elles doivent être
@@ -3187,8 +3331,18 @@
     h.textContent = titre;
     s.appendChild(h);
     var ul = document.createElement('ul');
+    // 1.7 : avec des vignettes, chaque ligne a la sienne (une case vide sinon), sans puce.
+    var vignettes = items.some(function (it) { return it.image; });
+    if (vignettes) ul.className = 'okia-cite-par-vignettes';
     items.forEach(function (it) {
       var li = document.createElement('li');
+      if (vignettes) {
+        var v = document.createElement(it.image ? 'img' : 'span');
+        v.className = 'okia-cite-par-vignette';
+        if (it.image) { v.src = it.image; v.alt = ''; }
+        else v.textContent = (it.titre || '').trim().charAt(0).toUpperCase();   // sans image : son initiale
+        li.appendChild(v);
+      }
       var a = document.createElement('a');
       a.href = it.lien;
       a.textContent = it.titre;
@@ -4989,6 +5143,7 @@
     cacheLivre: cacheLivre,
     scrollToHeading: scrollToHeading,
     setCitePar: setCitePar,
+    poserApercusLiens: poserApercusLiens,
     marquerNouveaux: marquerNouveaux,
     blocsLecture: blocsLecture,
     surlignerLecture: surlignerLecture,

@@ -35,7 +35,7 @@ struct MarkdownWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche", "noteTouchee", "caseCochee", "champRempli", "positionLecture", "defilement"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche", "noteTouchee", "caseCochee", "champRempli", "positionLecture", "defilement", "apercusLiens"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -200,6 +200,44 @@ struct MarkdownWebView: UIViewRepresentable {
             return nil
         }
 
+        /// 1.7 : l'appui long sur un lien vers un document du coffre montre sa carte (vignette, titre,
+        /// premières lignes), avec « Ouvrir » et « Copier le lien md Viewer ». Les autres liens gardent
+        /// le menu de WebKit : ses actions arrivent en suggestion (`suggestedActions`) ; une configuration
+        /// nil ou sans actions n'en montrerait aucun.
+        func webView(_ webView: WKWebView, contextMenuConfigurationForElement elementInfo: WKContextMenuElementInfo,
+                     completionHandler: @escaping (UIContextMenuConfiguration?) -> Void) {
+            guard !parent.edition, let url = elementInfo.linkURL, LienWeb.estLienCoffre(url) else {
+                completionHandler(UIContextMenuConfiguration(identifier: nil, previewProvider: nil) { UIMenu(children: $0) })
+                return
+            }
+            Task { @MainActor in
+                let carte = await LienWeb.carteCoffre(url)
+                let ouvrir = UIAction(title: tr("Ouvrir"), image: UIImage(systemName: "doc.text")) { [weak self] _ in
+                    self?.parent.onExternalLink(url)
+                }
+                let copier = UIAction(title: tr("Copier le lien md Viewer"), image: UIImage(systemName: "link")) { _ in
+                    UIPasteboard.general.string = url.absoluteString
+                }
+                let apercu: UIContextMenuContentPreviewProvider? = carte.map { c in
+                    {
+                        let h = UIHostingController(rootView: CarteLienCoffreView(carte: c))
+                        h.preferredContentSize = CGSize(width: 340, height: CarteLienCoffreView.hauteur(c))
+                        return h
+                    }
+                }
+                completionHandler(UIContextMenuConfiguration(identifier: nil, previewProvider: apercu) { _ in
+                    UIMenu(children: [ouvrir, copier])
+                })
+            }
+        }
+
+        /// Toucher l'aperçu ouvre le lien, comme un toucher sur le lien.
+        func webView(_ webView: WKWebView, contextMenuForElement elementInfo: WKContextMenuElementInfo,
+                     willCommitWithAnimator animator: UIContextMenuInteractionCommitAnimating) {
+            guard !parent.edition, let url = elementInfo.linkURL else { return }
+            animator.addCompletion { [weak self] in self?.parent.onExternalLink(url) }
+        }
+
         func renderCurrentDocument() {
             guard webView != nil else { return }
             let doc = parent.document
@@ -327,6 +365,21 @@ struct MarkdownWebView: UIViewRepresentable {
             case "entiteTapped":
                 if let d = message.body as? [String: Any], let nom = d["nom"] as? String, !nom.isEmpty {
                     parent.webController.onEntite?(nom)
+                }
+            case "apercusLiens":
+                // 1.7 : les liens vers un document du coffre — le lecteur en fait une carte (un lien
+                // seul sur sa ligne) ou un aperçu au survol (render.js, `poserApercusLiens`).
+                guard let d = message.body as? [String: Any], let liens = d["liens"] as? [String] else { return }
+                weak var vue = message.webView
+                Task { @MainActor in
+                    var r: [String: Any] = [:]
+                    for l in liens.prefix(60) {
+                        if let u = URL(string: l), let c = await LienWeb.carteCoffre(u) { r[l] = LienWeb.donneesPage(c) }
+                        else { r[l] = NSNull() }
+                    }
+                    guard let data = try? JSONSerialization.data(withJSONObject: r),
+                          let json = String(data: data, encoding: .utf8) else { return }
+                    vue?.evaluateJavaScript("window.OKIA && window.OKIA.poserApercusLiens && window.OKIA.poserApercusLiens(\(json))", completionHandler: nil)
                 }
             case "wikiLien":
                 if let d = message.body as? [String: Any], let nom = d["nom"] as? String, !nom.isEmpty {
