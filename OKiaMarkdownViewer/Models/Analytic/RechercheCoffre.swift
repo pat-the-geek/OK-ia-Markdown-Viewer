@@ -350,6 +350,10 @@ final class RechercheCoffre: ObservableObject {
             // Spotlight, qui prend ses textes dans la base.
             self.rangerLesApercus(tous, racine: racine)
             self.indexerSpotlight()
+            if self.changementPendantLecture, self.numeroLecture == numero {
+                self.changementPendantLecture = false
+                self.surChangementDuCoffre()
+            }
             if dansICloud > 0, rapatrier, self.numeroLecture == numero {
                 Task { [weak self] in
                     try? await Task.sleep(for: .seconds(30))
@@ -387,11 +391,18 @@ final class RechercheCoffre: ObservableObject {
         changement?.cancel()
         changement = Task { [weak self] in
             try? await Task.sleep(for: .seconds(2))
-            guard let self, !Task.isCancelled, !self.lectureEnCours else { return }
+            guard let self, !Task.isCancelled else { return }
+            // Une lecture tourne : elle a peut-être déjà passé ce fichier. Le changement est gardé, et
+            // le coffre relu dès qu'elle finit (Patrick, 14/12/2026 : « La vignette ne s'affiche pas »
+            // — un rapport écrit par une routine, ses images ajoutées pendant la lecture qui avait pris
+            // son texte seul ; sa carte restait sans image jusqu'à la lecture suivante).
+            if self.lectureEnCours { self.changementPendantLecture = true; return }
             self.actualiser(rapatrier: false)
         }
     }
     private var changement: Task<Void, Never>?
+    /// Un changement du coffre arrivé pendant une lecture : une autre la suit.
+    private var changementPendantLecture = false
 
     /// 1.6, appareil client : les fiches de la base, que la synchronisation avec le Mac vient de
     /// remplir (`ClientMac`).
