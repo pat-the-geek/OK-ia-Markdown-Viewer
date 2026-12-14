@@ -35,7 +35,7 @@ struct MarkdownWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche", "noteTouchee", "caseCochee", "champRempli", "positionLecture", "defilement", "apercusLiens"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche", "noteTouchee", "caseCochee", "champRempli", "positionLecture", "defilement", "apercusLiens", "codeQRLien"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -334,6 +334,11 @@ struct MarkdownWebView: UIViewRepresentable {
                 if let dict = message.body as? [String: Any], let src = dict["src"] as? String {
                     // Le zoom a sa propre page, sans le schéma des images servies.
                     parent.tappedImage = TappedImage(src: ImagesServies.enData(src))
+                }
+            case "codeQRLien":
+                if let d = message.body as? [String: Any], let s = d["url"] as? String, let url = URL(string: s),
+                   ["http", "https"].contains(url.scheme?.lowercased() ?? "") {
+                    parent.webController.codeQR = CodeQRLien(url: url, titre: d["titre"] as? String ?? "")
                 }
             case "carteTapped":
                 if let d = message.body as? [String: Any], let cfg = d["cfg"] as? String {

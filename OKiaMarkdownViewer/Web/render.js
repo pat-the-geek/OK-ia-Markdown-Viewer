@@ -88,6 +88,10 @@
       'pt-BR': 'Imagem não encontrada', nl: 'Afbeelding niet gevonden', ru: 'Изображение не найдено',
       uk: 'Зображення не знайдено', tr: 'Görsel bulunamadı', vi: 'Không tìm thấy hình ảnh',
       hi: 'छवि नहीं मिली' },
+    'Code QR du lien': { en: 'Link QR code', de: 'QR-Code des Links', es: 'Código QR del enlace',
+      it: 'Codice QR del link', ja: 'リンクのQRコード', ko: '링크 QR 코드', 'zh-Hans': '链接二维码',
+      'pt-BR': 'Código QR do link', nl: 'QR-code van de link', ru: 'QR-код ссылки', uk: 'QR-код посилання',
+      tr: 'Bağlantının QR kodu', vi: 'Mã QR của liên kết', hi: 'लिंक का QR कोड' },
     'Plein écran': { en: 'Full screen', de: 'Vollbild', es: 'Pantalla completa', it: 'Schermo intero',
       ja: '全画面表示', ko: '전체 화면', 'zh-Hans': '全屏', 'pt-BR': 'Tela cheia', nl: 'Volledig scherm',
       ru: 'Во весь экран', uk: 'На весь екран', tr: 'Tam ekran', vi: 'Toàn màn hình', hi: 'पूर्ण स्क्रीन' },
@@ -1295,6 +1299,22 @@
     'stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">' +
     '<path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5"/></svg>';
 
+  // 1.7 — Le code QR d'une carte de lien (Patrick, 14/12/2026 : « une option pour afficher le QR
+  // code du lien », « au toucher de la carte ») : une pastille dans son coin ; l'app le montre en grand.
+  var ICONE_QR = '<svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true" fill="none" ' +
+    'stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">' +
+    '<rect x="3.5" y="3.5" width="6.5" height="6.5" rx="1"/><rect x="14" y="3.5" width="6.5" height="6.5" rx="1"/>' +
+    '<rect x="3.5" y="14" width="6.5" height="6.5" rx="1"/><path d="M14 14h2.5v2.5H14zM20.5 14v.01M14 20.5h.01M17.5 20.5h3v-3"/></svg>';
+  function boutonCodeQR() {
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'okia-lien-qr';
+    b.setAttribute('aria-label', TXT('Code QR du lien'));
+    b.title = TXT('Code QR du lien');
+    b.innerHTML = ICONE_QR;
+    return b;
+  }
+
   function boutonAgrandir() {
     var b = document.createElement('button');
     b.type = 'button';
@@ -1408,6 +1428,14 @@
     var wiki = t.closest('.wiki-link');
     if (wiki && !(window.getSelection && String(window.getSelection()).length)) {
       post('wikiLien', { nom: wiki.getAttribute('data-wiki') || wiki.textContent.trim() });
+      return;
+    }
+    var qr = t.closest('.okia-lien-qr');
+    if (qr) {
+      e.preventDefault();
+      var carteQR = qr.closest('blockquote.okia-lien');
+      var lienQR = carteQR && carteQR.querySelector('.okia-lien-titre a');
+      if (lienQR) post('codeQRLien', { url: lienQR.href, titre: lienQR.textContent.trim() });
       return;
     }
     var bouton = t.closest('.okia-agrandir');
@@ -3044,6 +3072,11 @@
       if (vignette && lienImage.getAttribute('href') !== a.getAttribute('href')) return;
       bq.classList.add('okia-lien');
       p.classList.add('okia-lien-titre');
+      // Une adresse web : son code QR, dans le lecteur (pas dans l'aperçu de l'éditeur).
+      if (!window.okiaEdition && /^https?:/i.test(a.getAttribute('href') || '') && !bq.querySelector(':scope > .okia-lien-qr')) {
+        bq.classList.add('okia-lien-avec-qr');
+        bq.appendChild(boutonCodeQR());
+      }
       var site = p.querySelector('em');
       if (site) {
         site.classList.add('okia-lien-site');

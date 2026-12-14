@@ -1297,6 +1297,32 @@ blockquote.okia-lien {
   color: var(--fg);
 }
 blockquote.okia-lien > p { margin: 0 0 0.35em; grid-column: 1; }
+/* 1.7 — La pastille du code QR, dans le coin de la carte ; le titre lui laisse la place. */
+blockquote.okia-lien-avec-qr { position: relative; }
+blockquote.okia-lien-avec-qr > p.okia-lien-titre { padding-right: 34px; }
+.okia-lien-qr {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--rule) 70%, transparent);
+  background: color-mix(in srgb, var(--card-bg) 80%, transparent);
+  color: var(--accent);
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none;
+  user-select: none;
+}
+.okia-lien-qr:active { transform: scale(.92); }
+.okia-lien-qr svg { display: block; pointer-events: none; }
+.okia-liens .okia-lien-qr { top: 10px; right: 0; }
+@media print { .okia-lien-qr { display: none; } }
 blockquote.okia-lien > p:last-child { margin-bottom: 0; }
 blockquote.okia-lien-avec-vignette { grid-template-columns: minmax(110px, 32%) 1fr; }
 blockquote.okia-lien-avec-vignette > p { grid-column: 2; }

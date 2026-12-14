@@ -96,6 +96,8 @@ final class ReaderWebController: ObservableObject {
     var texteDejaAffiche: String?
     /// Une carte à ouvrir en plein écran (depuis le livre).
     var onCarte: ((TappedCarte) -> Void)?
+    /// 1.7 — Le code QR d'une carte de lien, à montrer en grand.
+    @Published var codeQR: CodeQRLien?
     /// Une entité colorée touchée dans la page : son nom, pour ouvrir sa fiche.
     var onEntite: ((String) -> Void)?
     /// 1.6 : un lien `[[Titre]]` touché (`LiensCoffre`) : le document de ce nom, sinon l'entité.

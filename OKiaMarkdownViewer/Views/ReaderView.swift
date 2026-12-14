@@ -446,6 +446,8 @@ struct ReaderView: View {
         .fullScreenCover(item: $tappedCarte) { carte in
             CarteZoomView(carte: carte)
         }
+        // 1.7 : le code QR d'une carte de lien, en grand, pour le viser avec un autre appareil.
+        .sheet(item: $web.codeQR) { CodeQRLienView(lien: $0) }
         // 1.7 : l'éditeur. Au retour, le lecteur montre le texte enregistré.
         .fullScreenCover(item: $edition) { d in
             EditeurDocumentView(document: d) { fini in
