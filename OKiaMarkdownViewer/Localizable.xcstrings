@@ -165182,19 +165182,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ hat md Viewer %2$@, dieser Mac %3$@: Was auf dem Gerät geschrieben wird, kommt womöglich nicht im Tresor an. Aktualisieren Sie diesen Mac und öffnen Sie md Viewer dann erneut."
+            "value": "%1$@ hat md Viewer %2$@, dieser Mac %3$@: Was auf dem Gerät geschrieben wird, kommt womöglich nicht in der Ablage an. Aktualisieren Sie diesen Mac und öffnen Sie md Viewer dann erneut."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ tiene md Viewer %2$@ y este Mac %3$@: lo que se escribe en el dispositivo podría no llegar a la bóveda. Actualiza este Mac y vuelve a abrir md Viewer."
+            "value": "%1$@ tiene md Viewer %2$@ y este Mac %3$@: lo que se escribe en el dispositivo podría no llegar al archivo. Actualiza este Mac y vuelve a abrir md Viewer."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "%1$@ ha md Viewer %2$@, questo Mac %3$@: ciò che si scrive sul dispositivo potrebbe non arrivare nel caveau. Aggiorna questo Mac, poi riapri md Viewer."
+            "value": "%1$@ ha md Viewer %2$@, questo Mac %3$@: ciò che si scrive sul dispositivo potrebbe non arrivare nell’archivio. Aggiorna questo Mac, poi riapri md Viewer."
           }
         },
         "ja": {
@@ -165277,19 +165277,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Tresor-Mac hat md Viewer %1$@, dieses Gerät %2$@: Aktualisieren Sie md Viewer auf dem Mac (App Store oder TestFlight) und öffnen Sie es dann erneut. Bis dahin kommt, was Sie hier schreiben, womöglich nicht dort an."
+            "value": "Der Mac der Ablage hat md Viewer %1$@, dieses Gerät %2$@: Aktualisieren Sie md Viewer auf dem Mac (App Store oder TestFlight) und öffnen Sie es dann erneut. Bis dahin kommt, was Sie hier schreiben, womöglich nicht dort an."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El Mac de la bóveda tiene md Viewer %1$@ y este dispositivo %2$@: actualiza md Viewer en el Mac (App Store o TestFlight) y vuelve a abrirlo. Hasta entonces, lo que escribas aquí podría no llegarle."
+            "value": "El Mac del archivo tiene md Viewer %1$@ y este dispositivo %2$@: actualiza md Viewer en el Mac (App Store o TestFlight) y vuelve a abrirlo. Hasta entonces, lo que escribas aquí podría no llegarle."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il Mac del caveau ha md Viewer %1$@, questo dispositivo %2$@: aggiorna md Viewer sul Mac (App Store o TestFlight), poi riaprilo. Fino ad allora, ciò che scrivi qui potrebbe non arrivargli."
+            "value": "Il Mac dell’archivio ha md Viewer %1$@, questo dispositivo %2$@: aggiorna md Viewer sul Mac (App Store o TestFlight), poi riaprilo. Fino ad allora, ciò che scrivi qui potrebbe non arrivargli."
           }
         },
         "ja": {
@@ -165372,19 +165372,19 @@
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Der Tresor-Mac hat eine neuere Version von md Viewer (%@): Aktualisieren Sie dieses Gerät."
+            "value": "Der Mac der Ablage hat eine neuere Version von md Viewer (%@): Aktualisieren Sie dieses Gerät."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "El Mac de la bóveda tiene una versión más reciente de md Viewer (%@): actualiza este dispositivo."
+            "value": "El Mac del archivo tiene una versión más reciente de md Viewer (%@): actualiza este dispositivo."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Il Mac del caveau ha una versione più recente di md Viewer (%@): aggiorna questo dispositivo."
+            "value": "Il Mac dell’archivio ha una versione più recente di md Viewer (%@): aggiorna questo dispositivo."
           }
         },
         "ja": {
