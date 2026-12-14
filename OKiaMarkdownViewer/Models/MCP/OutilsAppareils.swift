@@ -39,6 +39,10 @@ enum OutilsAppareils {
         MCP.Outil("mdviewer_app_file", "Un fichier",
                   "Pour les appareils reliés : le fichier Markdown d'un document, et les images posées à côté de lui qu'il cite (base64).",
                   proprietes: ["id": .texte("L'identifiant du document.")], requis: ["id"]),
+        // 1.7 : la question légère de l'appareil qui montre un document pendant qu'on l'écrit ailleurs.
+        MCP.Outil("mdviewer_app_watch", "Suivre un document",
+                  "Pour les appareils reliés : la date de modification du fichier d'un document, lue sur le disque à l'instant — l'appareil qui le montre la relève souvent pendant qu'on l'écrit ailleurs.",
+                  proprietes: ["id": .texte("L'identifiant du document.")], requis: ["id"]),
         MCP.Outil("mdviewer_app_set_annotations", "Écrire des annotations",
                   "Pour les appareils reliés : les annotations faites sur l'appareil, écrites dans le fichier du Mac — si son texte est celui que l'appareil a annoté (`key`). Le seul outil qui écrit ; jamais pour un assistant.",
                   proprietes: ["id": .texte("L'identifiant du document."),
@@ -118,6 +122,9 @@ enum OutilsAppareils {
         case "mdviewer_app_file":
             guard let id = a["id"]?.texteOuNil else { return (MCP.erreurOutil("Paramètre « id » manquant."), nil) }
             return (await fichier(id), id)
+        case "mdviewer_app_watch":
+            guard let id = a["id"]?.texteOuNil else { return (MCP.erreurOutil("Paramètre « id » manquant."), nil) }
+            return (await dateDuFichier(id), nil)
         case "mdviewer_app_set_annotations":
             guard let id = a["id"]?.texteOuNil, let cle = a["key"]?.texteOuNil, let bloc = a["block"]?.texteOuNil else {
                 return (MCP.erreurOutil("Paramètres « id », « key » et « block » requis."), nil)
@@ -633,6 +640,22 @@ enum OutilsAppareils {
         }.value
         guard let lu else { return MCP.erreurOutil("Le fichier ne se lit pas sur le Mac.") }
         return MCP.contenuAppareil(lu)
+    }
+
+    /// 1.7 — La date du fichier, lue sur le disque à chaque question : la liste du coffre ne se relit
+    /// qu'au rythme du veilleur (5 s), trop lent pour suivre quelqu'un qui écrit (Patrick,
+    /// 14/12/2026 : « tu intensifies le refresh »).
+    private static func dateDuFichier(_ id: String) async -> Data {
+        guard let (url, racine) = await emplacement(id) else { return MCP.erreurOutil("Document inconnu.") }
+        let modifie = await Task.detached(priority: .userInitiated) { () -> Double? in
+            let acces = racine.startAccessingSecurityScopedResource()
+            defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+            var u = url
+            u.removeAllCachedResourceValues()
+            return (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate?.timeIntervalSince1970
+        }.value
+        guard let modifie else { return MCP.erreurOutil("Le fichier ne se lit pas sur le Mac.") }
+        return MCP.contenuAppareil(["id": id, "modified": modifie])
     }
 
     /// Les images que le document cite par un chemin relatif : `![](…)`, `<img src="…">`, et les

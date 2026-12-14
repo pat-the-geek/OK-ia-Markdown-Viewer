@@ -297,6 +297,7 @@ targets:
       - path: OKiaMarkdownViewer/Models/EcritureIA.swift
       - path: OKiaMarkdownViewer/Models/RevisionsDocument.swift
       - path: OKiaMarkdownViewer/Models/FusionTextes.swift
+      - path: OKiaMarkdownViewer/Models/RythmeSuivi.swift
       - path: OKiaMarkdownViewer/Models/Analytic/ContexteWikidata.swift
       - path: OKiaMarkdownViewer/Fornews/KeywordMatcher.swift
       - path: OKiaMarkdownViewer/Fornews/ExpressionMotsCles.swift

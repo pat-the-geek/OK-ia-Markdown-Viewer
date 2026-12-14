@@ -938,6 +938,8 @@ def appareil_relie(C):
              f"état du coffre pour l'appareil : read_only={r.get('read_only')}, assistants_edit={r.get('assistants_edit')}")
     # Le texte, pour lire et pour chercher.
     verifier("Le texte du Mac." in d.ok("mdviewer_app_file", {"id": ident}).get("markdown", ""), "mdviewer_app_file : texte absent")
+    # 1.7 : la date du fichier, pour suivre un document ouvert sur l'appareil.
+    verifier(isinstance(d.ok("mdviewer_app_watch", {"id": ident}).get("modified"), (int, float)), "mdviewer_app_watch : date absente")
     verifier("Le texte du Mac" in json.dumps(d.ok("mdviewer_app_texts", {"ids": ident}), ensure_ascii=False), "mdviewer_app_texts : texte absent")
     # L'utilisateur écrit sur l'appareil : le Mac l'inscrit, signé de l'appareil, pas d'un assistant.
     d.ok("mdviewer_app_write_document", {"id": ident, "text": "# Appareil relié\n\nTapé sur l'appareil.\n"})

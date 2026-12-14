@@ -1166,12 +1166,16 @@ struct ReaderView: View {
                 return (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
             }.value
         }
+        // 1.7 : chaque seconde tant qu'un autre appareil écrit, de moins en moins souvent quand il
+        // s'arrête (`RythmeSuivi`).
+        var rythme = RythmeSuivi(repos: 3)
         var connue = await lireDate()
         while !Task.isCancelled {
-            try? await Task.sleep(for: .seconds(3))
+            try? await Task.sleep(for: .milliseconds(Int(rythme.intervalle * 1000)))
             guard !Task.isCancelled else { return }
-            guard let d = await lireDate(), d != connue else { continue }
+            guard let d = await lireDate(), d != connue else { rythme.rienDeNeuf(); continue }
             connue = d
+            rythme.changement()
             if !presenting { relireApresAssistant(url) }
         }
     }

@@ -157,16 +157,28 @@ final class ClientMac: ObservableObject {
         guard ModeCoffre.courant == .client else { return }
         if boucle == nil {
             boucle = Task { [weak self] in
+                var derniereListe = Date.distantPast
                 while !Task.isCancelled {
                     guard let self else { return }
                     if self.actif, UIApplication.shared.applicationState != .background {
-                        await self.synchroniser()
+                        // 1.7 : la liste du coffre toutes les 20 s ; entre-temps, un document ouvert
+                        // (lecteur ou éditeur) est suivi par une question légère, au rythme de ce
+                        // document — chaque seconde tant qu'un autre appareil y écrit, puis de moins
+                        // en moins souvent (`RythmeSuivi`). Un Mac d'avant, sans cette question : la
+                        // liste entière à ce rythme.
+                        let pas: TimeInterval = self.documentLu != nil && self.macSansSuivi ? self.rythme.intervalle : 20
+                        if Date().timeIntervalSince(derniereListe) >= pas {
+                            await self.synchroniser()
+                            derniereListe = Date()
+                        } else if self.documentLu != nil {
+                            await self.suivreDocumentLu()
+                        }
                     }
-                    // 1.7 : un document ouvert dans le lecteur, le Mac est relevé toutes les 4 s.
-                    var attendu = 0
-                    while !Task.isCancelled, attendu < (self.actif ? (self.documentLu != nil ? 4 : 20) : 5) {
-                        try? await Task.sleep(for: .seconds(1))
-                        attendu += 1
+                    let debut = Date()
+                    while !Task.isCancelled {
+                        let attendre = self.actif ? (self.documentLu != nil ? self.rythme.intervalle : 20) : 5
+                        if Date().timeIntervalSince(debut) >= attendre { break }
+                        try? await Task.sleep(for: .milliseconds(250))
                     }
                 }
             }
@@ -198,16 +210,57 @@ final class ClientMac: ObservableObject {
     /// iPhone. Je ne vois pas les modifications arriver sur iPhone »). La synchronisation passe
     /// alors toutes les 4 s, et sa copie se renouvelle dès que le Mac l'a changé ; le lecteur la
     /// relit (`okiaDocumentEcrit`), sans qu'on rouvre le document.
-    var documentLu: String?
+    var documentLu: String? {
+        didSet { if documentLu != oldValue { rythme.reprendre() } }
+    }
+    /// Le rythme de la relève quand un document est ouvert (`RythmeSuivi`).
+    private(set) var rythme = RythmeSuivi(repos: 4)
+
+    /// Le Mac ne connaît pas `mdviewer_app_watch` (une version d'avant).
+    private var macSansSuivi = false
+    /// La date du fichier du document lu, sur le Mac, à la dernière copie prise.
+    private var dateSuivie: (id: String, modifie: Double)?
+
+    /// 1.7 — La question légère : la date du fichier sur le Mac. Changée : la copie se renouvelle,
+    /// et la relève s'intensifie si le texte a changé ; sinon elle ralentit.
+    private func suivreDocumentLu() async {
+        guard let id = documentLu else { return }
+        let m: Double
+        do {
+            let r = try await appeler("mdviewer_app_watch", ["id": id], delai: 10)
+            guard let d = r["modified"] as? Double else { rythme.rienDeNeuf(); return }
+            m = d
+        } catch Erreur.reponse(let message) {
+            if message.contains("mdviewer_app_watch") { macSansSuivi = true }
+            rythme.rienDeNeuf(); return
+        } catch { rythme.rienDeNeuf(); return }
+        guard documentLu == id else { return }
+        guard let d = dateSuivie, d.id == id else { dateSuivie = (id, m); rythme.rienDeNeuf(); return }
+        guard d.modifie != m else { rythme.rienDeNeuf(); return }
+        switch await renouvelerDocumentLu(id) {
+        case .some(true): dateSuivie = (id, m); rythme.changement()
+        case .some(false): dateSuivie = (id, m); rythme.rienDeNeuf()
+        case .none: rythme.rienDeNeuf()   // pas reprise (un envoi d'ici attend) : on redemandera
+        }
+    }
 
     /// La copie du document lu, renouvelée depuis le Mac. Pas si un texte écrit ici attend de
-    /// partir, ni des annotations, ni sous un éditeur ouvert : ceux-là fusionnent avec le Mac.
-    private func renouvelerDocumentLu(_ id: String) async {
+    /// partir, ni des annotations, ni sous un éditeur où l'on tape : ceux-là fusionnent avec le
+    /// Mac. Un éditeur ouvert sans rien en attente suit la copie (`SessionEdition.suivreLeFichier`).
+    /// Vrai : le texte a changé (un autre appareil a écrit), pas seulement notre propre envoi revenu ;
+    /// nil : la copie n'a pas été reprise.
+    @discardableResult
+    private func renouvelerDocumentLu(_ id: String) async -> Bool? {
         guard documentLu == id, !Self.texteEnAttente(id), Self.annotationsEnAttente()[id] == nil,
-              let local = Self.cheminCache(id), SessionEdition.ouverte(pour: local) == nil,
-              let r = try? await appeler("mdviewer_app_file", ["id": id], delai: 15) else { return }
-        guard (try? await Task.detached(priority: .userInitiated) { try Self.ranger(r, dans: local) }.value) != nil else { return }
+              let local = Self.cheminCache(id) else { return nil }
+        if let s = SessionEdition.ouverte(pour: local), s.etat != .aJour { return nil }
+        guard let r = try? await appeler("mdviewer_app_file", ["id": id], delai: 15) else { return nil }
+        if let m = r["modified"] as? Double { dateSuivie = (id, m) }
+        let avant = try? Data(contentsOf: local)
+        guard (try? await Task.detached(priority: .userInitiated) { try Self.ranger(r, dans: local) }.value) != nil else { return nil }
+        guard avant != (try? Data(contentsOf: local)) else { return false }
         NotificationCenter.default.post(name: .okiaDocumentEcrit, object: nil, userInfo: ["chemin": local.cheminComparable])
+        return true
     }
 
     // MARK: - Les appels
@@ -385,7 +438,9 @@ final class ClientMac: ObservableObject {
             await envoyerAnnotationsEnAttente()
             await envoyerCorrectionsEnAttente()
             await relayerSuivis()
-            if let id = documentLu, modifies.contains(id) { await renouvelerDocumentLu(id) }
+            if let id = documentLu {
+                if modifies.contains(id), await renouvelerDocumentLu(id) == true { rythme.changement() } else { rythme.rienDeNeuf() }
+            }
             precharger()
             #if DEBUG
             print("[client] synchronisé :", distants.count, "documents reçus,", partis.count, "retirés")

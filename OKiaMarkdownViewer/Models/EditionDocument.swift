@@ -947,6 +947,63 @@ final class SessionEdition: ObservableObject {
         return resultat
     }
 
+    // MARK: Un autre appareil écrit (1.7)
+
+    /// Quand l'éditeur a repris pour la dernière fois un texte écrit sur un autre appareil.
+    @Published private(set) var repriseAilleurs: Date?
+    private var rythme = RythmeSuivi(repos: 3)
+
+    /// 1.7 — L'éditeur suit le fichier pendant qu'il est ouvert (Patrick, 14/12/2026 : « Le
+    /// document doit se mettre à jour si des modifs sont effectuées sur un autre appareil »).
+    /// Rien de tapé en attente : le texte d'ailleurs s'affiche, le curseur gardé dans son
+    /// paragraphe. Une frappe en cours : rien ne bouge, son enregistrement fusionne avec l'autre
+    /// version (`FusionTextes`), ou demande s'ils ont touché les mêmes passages. La relève
+    /// s'intensifie quand l'autre appareil écrit et ralentit quand il s'arrête (`RythmeSuivi`).
+    /// Appareil relié : c'est la copie du Mac que l'on suit, renouvelée par `ClientMac`.
+    func suivreLeFichier() async {
+        let racine = RangementDocuments.racineCoffre()
+        if ModeCoffre.courant == .client, let id = ClientMac.idDuCache(url) { ClientMac.partage.documentLu = id }
+        rythme.reprendre()
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .milliseconds(Int(rythme.intervalle * 1000)))
+            guard !Task.isCancelled else { return }
+            guard etat == .aJour, UIApplication.shared.applicationState != .background else { continue }
+            let u = url
+            let lu = await Task.detached(priority: .utility) { Self.lireSurDisque(u, racine: racine) }.value
+            guard !Task.isCancelled, etat == .aJour, let lu else { continue }
+            if Self.memeTexte(lu, dernierConnu) { rythme.rienDeNeuf(); continue }
+            rythme.changement()
+            recharger(lu)
+            repriseAilleurs = Date()
+        }
+    }
+
+    /// Le texte du fichier, sans son bloc d'annotations ; un fichier iCloud est demandé s'il n'est
+    /// pas à jour sur cet appareil.
+    nonisolated private static func lireSurDisque(_ u: URL, racine: URL?) -> String? {
+        let fichier = u.startAccessingSecurityScopedResource()
+        let coffre = racine.flatMap { r in
+            u.standardizedFileURL.path.hasPrefix(r.standardizedFileURL.path + "/") && r.startAccessingSecurityScopedResource() ? r : nil
+        }
+        defer {
+            if fichier { u.stopAccessingSecurityScopedResource() }
+            coffre?.stopAccessingSecurityScopedResource()
+        }
+        var v = u
+        v.removeAllCachedResourceValues()
+        if let r = try? v.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]),
+           r.isUbiquitousItem == true, r.ubiquitousItemDownloadingStatus != .current {
+            try? FileManager.default.startDownloadingUbiquitousItem(at: v)
+        }
+        var texte: String?
+        var erreur: NSError?
+        NSFileCoordinator().coordinate(readingItemAt: u, options: [], error: &erreur) { cible in
+            guard let d = try? Data(contentsOf: cible) else { return }
+            texte = AnnotationsIntegrees.sans(MarkdownLoader.decode(d))
+        }
+        return texte
+    }
+
     // MARK: Le conflit
 
     /// 1.7, build 313 — Appareil relié : le texte du Mac, fusionné avec celui envoyé d'ici, est dans

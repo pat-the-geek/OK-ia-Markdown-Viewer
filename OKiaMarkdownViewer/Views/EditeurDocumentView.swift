@@ -284,6 +284,15 @@ struct EditeurDocumentView: View {
                     }
                 }
                 .animation(.easeInOut(duration: 0.25), value: session.proposition)
+                // 1.7 : le document suivi pendant l'édition — ce qu'un autre appareil y écrit paraît.
+                .task(id: session.url) { await session.suivreLeFichier() }
+                .task(id: session.repriseAilleurs) {
+                    guard let d = session.repriseAilleurs, Date().timeIntervalSince(d) < 3 else { return }
+                    bandeauAssistant = tr("Modifié sur un autre appareil")
+                    try? await Task.sleep(for: .seconds(3))
+                    guard !Task.isCancelled, bandeauAssistant == tr("Modifié sur un autre appareil") else { return }
+                    bandeauAssistant = nil
+                }
                 .task(id: session.ecritureAssistant?.revision) {
                     guard let e = session.ecritureAssistant, Date().timeIntervalSince(e.date) < 5 else { return }
                     bandeauAssistant = e.auteur.map { tr("%@ écrit dans ce document", SessionEdition.nomCourt($0)) } ?? tr("Un assistant écrit dans ce document")
