@@ -254,10 +254,15 @@ final class ClientMac: ObservableObject {
         guard documentLu == id, !Self.texteEnAttente(id), Self.annotationsEnAttente()[id] == nil,
               let local = Self.cheminCache(id) else { return nil }
         if let s = SessionEdition.ouverte(pour: local), s.etat != .aJour { return nil }
+        // La copie avant la question : si l'éditeur d'ici l'écrit pendant que le Mac répond, la
+        // réponse est déjà dépassée et ne la remplace pas (`ranger(siCopie:)`).
+        let avant = await Task.detached(priority: .userInitiated) { try? Data(contentsOf: local) }.value
         guard let r = try? await appeler("mdviewer_app_file", ["id": id], delai: 15) else { return nil }
+        guard documentLu == id else { return nil }
+        if let s = SessionEdition.ouverte(pour: local), s.etat != .aJour { return nil }
+        guard (try? await Task.detached(priority: .userInitiated) { try Self.ranger(r, dans: local, siCopie: .some(avant)) }.value) == true
+        else { return nil }
         if let m = r["modified"] as? Double { dateSuivie = (id, m) }
-        let avant = try? Data(contentsOf: local)
-        guard (try? await Task.detached(priority: .userInitiated) { try Self.ranger(r, dans: local) }.value) != nil else { return nil }
         guard avant != (try? Data(contentsOf: local)) else { return false }
         NotificationCenter.default.post(name: .okiaDocumentEcrit, object: nil, userInfo: ["chemin": local.cheminComparable])
         return true
@@ -650,8 +655,9 @@ final class ClientMac: ObservableObject {
                 return (local, nil)
             }
             do {
+                let avant = await Task.detached(priority: .userInitiated) { try? Data(contentsOf: local) }.value
                 let r = try await self.appeler("mdviewer_app_file", ["id": id], delai: copie == nil ? 30 : 10)
-                try await Task.detached(priority: .userInitiated) { try Self.ranger(r, dans: local) }.value
+                try await Task.detached(priority: .userInitiated) { try Self.ranger(r, dans: local, siCopie: .some(avant)) }.value
                 Self.noterOuverture(id)
                 Task.detached(priority: .utility) { Self.elaguer() }
                 return (local, nil)
@@ -668,12 +674,33 @@ final class ClientMac: ObservableObject {
     }
 
     /// Écrit le fichier reçu et ses images à côté de lui ; sa date est celle du Mac.
-    nonisolated private static func ranger(_ r: [String: Any], dans local: URL, ouvert: Date = Date()) throws {
+    /// `siCopie` (1.7) : la copie d'ici telle qu'elle était avant de demander le Mac (`.some(nil)` :
+    /// il n'y en avait pas). Si elle a changé pendant l'appel — l'éditeur d'ici vient d'enregistrer
+    /// une frappe — ou si un texte d'ici attend de partir, la copie d'ici est la plus récente : elle
+    /// reste, et rien n'est rangé (rend false). Patrick, 14/12/2026 : en écrivant un paragraphe, à
+    /// la pause, l'ancienne version revenait — la réponse du Mac, demandée juste avant la frappe,
+    /// arrivait après l'enregistrement et l'écrasait.
+    @discardableResult
+    nonisolated private static func ranger(_ r: [String: Any], dans local: URL, ouvert: Date = Date(),
+                                           siCopie avant: Data?? = nil) throws -> Bool {
         guard let markdown = r["markdown"] as? String else { throw Erreur.reponse("Réponse illisible du Mac.") }
         let fm = FileManager.default
         let dossier = local.deletingLastPathComponent()
         try fm.createDirectory(at: dossier, withIntermediateDirectories: true)
-        try markdown.write(to: local, atomically: true, encoding: .utf8)
+        if let avant {
+            var range = false
+            var echec: Error?
+            var erreur: NSError?
+            NSFileCoordinator().coordinate(writingItemAt: local, options: .forReplacing, error: &erreur) { cible in
+                guard (try? Data(contentsOf: cible)) == avant, !(idDuCache(local).map(texteEnAttente) ?? false) else { return }
+                do { try markdown.write(to: cible, atomically: true, encoding: .utf8); range = true } catch { echec = error }
+            }
+            if let echec { throw echec }
+            if let erreur { throw erreur }
+            guard range else { return false }
+        } else {
+            try markdown.write(to: local, atomically: true, encoding: .utf8)
+        }
         var fichiers = [local.lastPathComponent]
         for i in (r["images"] as? [[String: Any]]) ?? [] {
             guard let chemin = i["path"] as? String, let b = i["data"] as? String, let d = Data(base64Encoded: b),
@@ -688,6 +715,7 @@ final class ClientMac: ObservableObject {
             try? fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: m)], ofItemAtPath: local.path)
         }
         if let id = idDuCache(local) { retenirFichiers(id, dossier: dossier, fichiers: fichiers, ouvert: ouvert) }
+        return true
     }
 
     // MARK: Le cache, plafonné
@@ -763,8 +791,9 @@ final class ClientMac: ObservableObject {
                 guard !Task.isCancelled, self.actif, let local = Self.cheminCache(f.id) else { break }
                 self.telechargement = (recus, aTelecharger.count)
                 if await Task.detached(operation: { Self.tailleCache() }).value > 400 << 20 { break }
+                let avant = await Task.detached(priority: .utility) { try? Data(contentsOf: local) }.value
                 guard let r = try? await self.appeler("mdviewer_app_file", ["id": f.id], delai: 90) else { break }
-                try? await Task.detached(priority: .utility) { try Self.ranger(r, dans: local, ouvert: .distantPast) }.value
+                try? await Task.detached(priority: .utility) { try Self.ranger(r, dans: local, ouvert: .distantPast, siCopie: .some(avant)) }.value
                 recus += 1
                 self.horsConnexion = (fiches.count - aTelecharger.count + recus, fiches.count)
             }

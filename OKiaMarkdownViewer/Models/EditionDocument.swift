@@ -969,8 +969,11 @@ final class SessionEdition: ObservableObject {
             guard !Task.isCancelled else { return }
             guard etat == .aJour, UIApplication.shared.applicationState != .background else { continue }
             let u = url
+            // Une frappe enregistrée pendant la lecture rend ce texte dépassé : il ne revient pas
+            // (Patrick, 14/12/2026 : l'ancienne version du paragraphe reparaissait à la pause).
+            let connu = dernierConnu
             let lu = await Task.detached(priority: .utility) { Self.lireSurDisque(u, racine: racine) }.value
-            guard !Task.isCancelled, etat == .aJour, let lu else { continue }
+            guard !Task.isCancelled, etat == .aJour, dernierConnu == connu, let lu else { continue }
             if Self.memeTexte(lu, dernierConnu) { rythme.rienDeNeuf(); continue }
             rythme.changement()
             recharger(lu)
