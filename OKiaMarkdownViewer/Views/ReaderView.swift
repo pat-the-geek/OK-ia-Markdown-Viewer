@@ -1095,7 +1095,12 @@ struct ReaderView: View {
 
     private func marquerChangements() {
         guard let c = changements else { return }
-        web.marquerNouveaux(c.ajoutes.map(VersionsLues.texteSimple))
+        // 1.7 — Les paragraphes retirés reparaissent en rouge, barrés, à leur place (Patrick,
+        // 14/12/2026 : « la suppression n'est pas apparue ni signalée en rouge »).
+        let retires = c.retires.enumerated().map { i, p in
+            (texte: VersionsLues.texteSimple(p), apres: i < c.retiresApres.count ? c.retiresApres[i] : nil)
+        }
+        web.marquerNouveaux(c.ajoutes.map(VersionsLues.texteSimple), retires: retires)
     }
 
     /// « Depuis votre lecture du 28 nov. : 3 paragraphes nouveaux ou modifiés · 1 retiré ».
@@ -1110,7 +1115,7 @@ struct ReaderView: View {
                     .foregroundStyle(.secondary)
                     .lineLimit(2)
                 Spacer(minLength: 8)
-                if !c.ajoutes.isEmpty {
+                if !c.vide {
                     Button(tr("Aller au premier")) { web.allerAuNouveau(0) }
                         .font(.caption.weight(.medium))
                         .buttonStyle(.plain)

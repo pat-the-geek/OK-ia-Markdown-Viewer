@@ -3465,10 +3465,65 @@
     return String(t || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
   }
-  function marquerNouveaux(textes) {
+  function marquerNouveaux(textes, retires) {
     effacerNouveaux();
     var container = document.getElementById('content');
     if (!container || !textes) return 0;
+    var n0 = marquerAjoutes(container, textes);
+    return n0 + marquerRetires(container, retires || []);
+  }
+  function blocsDuTexte(container) {
+    return Array.prototype.slice.call(container.querySelectorAll(
+      'p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, table, figure, .mermaid, .okia-map'));
+  }
+  /* 1.7 — Un paragraphe retiré reparaît, barré en rouge, après le paragraphe resté qui le
+     précédait (`apres`, nil : en tête du document) : le rouge du diff, à côté du vert des ajouts.
+     Un fantôme : rien du document, effacé avec les marques. */
+  function marquerRetires(container, retires) {
+    if (!retires.length) return 0;
+    var blocs = blocsDuTexte(container).filter(function (b) { return !b.closest('.okia-retire'); });
+    var normaux = blocs.map(function (b) { return normaliserNouveau(b.textContent); });
+    var depart = 0, n = 0, derniers = [];
+    retires.forEach(function (r) {
+      var texte = String(r.texte || '').replace(/\s+/g, ' ').trim();
+      if (!texte) return;
+      var cible = null;
+      if (r.apres != null) {
+        var cle = normaliserNouveau(r.apres).slice(0, 60);
+        if (cle.length < 1) return;
+        for (var k = 0; k < blocs.length && !cible; k++) {
+          var i = (depart + k) % blocs.length;
+          if (normaux[i] && normaux[i].indexOf(cle) === 0) { cible = blocs[i]; depart = i; }
+        }
+        if (!cible) return;
+      } else if (!blocs.length) {
+        return;
+      }
+      var li = cible ? cible.closest('li') : null;
+      if (li && !container.contains(li)) li = null;
+      var fantome = document.createElement(li ? 'li' : 'div');
+      fantome.className = 'okia-retire';
+      fantome.setAttribute('data-okia-fantome', '1');
+      fantome.textContent = texte;
+      // Plusieurs retirés à la suite : chacun après le précédent.
+      var precedent = null;
+      for (var d = derniers.length - 1; d >= 0; d--) {
+        if (derniers[d].cible === cible) { precedent = derniers[d].el; break; }
+      }
+      if (precedent) {
+        precedent.parentNode.insertBefore(fantome, precedent.nextSibling);
+      } else if (!cible) {
+        blocs[0].parentNode.insertBefore(fantome, blocs[0]);
+      } else {
+        var haut = li || cible.closest('blockquote, table, figure, .okia-agrandissable') || cible;
+        haut.parentNode.insertBefore(fantome, haut.nextSibling);
+      }
+      derniers.push({ cible: cible, el: fantome });
+      n++;
+    });
+    return n;
+  }
+  function marquerAjoutes(container, textes) {
     var blocs = Array.prototype.slice.call(container.querySelectorAll(
       'p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, table, figure, .mermaid, .okia-map'));
     var normaux = blocs.map(function (b) { return normaliserNouveau(b.textContent); });
@@ -3490,7 +3545,7 @@
     return n;
   }
   function allerAuNouveau(i) {
-    var m = document.querySelectorAll('.okia-nouveau');
+    var m = document.querySelectorAll('.okia-nouveau, .okia-retire');
     if (!m.length) return 0;
     var el = m[Math.max(0, Math.min(i || 0, m.length - 1))];
     el.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -3502,6 +3557,9 @@
   function effacerNouveaux() {
     Array.prototype.forEach.call(document.querySelectorAll('.okia-nouveau'), function (el) {
       el.classList.remove('okia-nouveau', 'okia-nouveau-eclat');
+    });
+    Array.prototype.forEach.call(document.querySelectorAll('.okia-retire'), function (el) {
+      if (el.parentNode) el.parentNode.removeChild(el);
     });
   }
 

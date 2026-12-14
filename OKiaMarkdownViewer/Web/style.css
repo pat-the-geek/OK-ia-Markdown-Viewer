@@ -1213,6 +1213,23 @@ body.okia-map-has-fullscreen { overflow: hidden; }
 li.okia-nouveau { box-shadow: -10px 0 0 -6px #1F9D55; }
 @keyframes okia-eclat { from { background: rgba(31, 157, 85, 0.30); } to { background: rgba(31, 157, 85, 0.07); } }
 .okia-nouveau-eclat { animation: okia-eclat 1.6s ease-out; }
+/* Un paragraphe retiré (1.7) : barré, en rouge, comme une ligne retirée d'un diff. */
+.okia-retire {
+  box-shadow: -6px 0 0 -2px #D73A49;
+  background: rgba(215, 58, 73, 0.07);
+  border-radius: 3px;
+  margin: 0 0 1em;
+  opacity: 0.8;
+  text-decoration: line-through;
+  text-decoration-color: rgba(215, 58, 73, 0.7);
+  white-space: pre-wrap;
+  -webkit-user-select: none;
+  user-select: none;
+}
+li.okia-retire { list-style: none; margin: 0.25em 0; box-shadow: -10px 0 0 -6px #D73A49; }
+.okia-retire.okia-nouveau-eclat { animation: okia-eclat-rouge 1.6s ease-out; }
+@keyframes okia-eclat-rouge { from { background: rgba(215, 58, 73, 0.30); } to { background: rgba(215, 58, 73, 0.07); } }
+@media print { .okia-retire { display: none; } }
 
 /* L'écoute (1.6) : le bloc lu, et la phrase dite. */
 .okia-lecture-bloc { box-shadow: -6px 0 0 -3px rgba(232, 151, 46, 0.55); }

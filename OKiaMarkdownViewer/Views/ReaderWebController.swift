@@ -166,10 +166,14 @@ final class ReaderWebController: ObservableObject {
 
     // MARK: Ce qui a changé (1.6, `VersionsLues`)
 
-    func marquerNouveaux(_ textes: [String]) {
+    /// `retires` : le texte simple de chaque paragraphe retiré et celui du paragraphe resté avant lui.
+    func marquerNouveaux(_ textes: [String], retires: [(texte: String, apres: String?)] = []) {
+        let r: [[String: Any]] = retires.map { ["texte": $0.texte, "apres": $0.apres ?? NSNull()] }
         guard let data = try? JSONSerialization.data(withJSONObject: textes),
-              let json = String(data: data, encoding: .utf8) else { return }
-        eval("window.OKIA && window.OKIA.marquerNouveaux && window.OKIA.marquerNouveaux(\(json))")
+              let json = String(data: data, encoding: .utf8),
+              let dataR = try? JSONSerialization.data(withJSONObject: r),
+              let jsonR = String(data: dataR, encoding: .utf8) else { return }
+        eval("window.OKIA && window.OKIA.marquerNouveaux && window.OKIA.marquerNouveaux(\(json), \(jsonR))")
     }
     // MARK: Reprendre la lecture (1.7)
 

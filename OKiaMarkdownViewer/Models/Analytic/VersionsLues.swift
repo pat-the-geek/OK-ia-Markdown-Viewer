@@ -20,6 +20,9 @@ enum VersionsLues {
         let ajoutes: [String]
         /// Les paragraphes qui ont disparu, dans l'ordre de l'ancienne version.
         let retires: [String]
+        /// 1.7 — Pour chaque paragraphe retiré, le texte simple du paragraphe resté qui le précédait
+        /// (nil : il ouvrait le document) — le lecteur le montre en rouge à sa place.
+        var retiresApres: [String?] = []
         var vide: Bool { ajoutes.isEmpty && retires.isEmpty }
     }
 
@@ -129,7 +132,14 @@ enum VersionsLues {
             case .remove(let i, _, let deplace): if deplace == nil { retires.append(i) }
             }
         }
-        return Changements(depuis: depuis, ajoutes: ajoutes.sorted().map { n[$0] }, retires: retires.sorted().map { a[$0] })
+        let partis = Set(retires)
+        let apres: [String?] = retires.sorted().map { i in
+            var j = i - 1
+            while j >= 0, partis.contains(j) { j -= 1 }
+            return j >= 0 ? texteSimple(a[j]) : nil
+        }
+        return Changements(depuis: depuis, ajoutes: ajoutes.sorted().map { n[$0] }, retires: retires.sorted().map { a[$0] },
+                           retiresApres: apres)
     }
 
     /// Le texte d'un paragraphe sans la syntaxe Markdown : pour l'afficher, et pour le retrouver
