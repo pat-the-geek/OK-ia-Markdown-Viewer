@@ -19,6 +19,10 @@ struct AppareilsReliesView: View {
                     Text(serveur.actif ? tr("En service") : (serveur.erreur ?? tr("Démarrage…")))
                         .foregroundStyle(serveur.actif ? .green : .secondary)
                 }
+                MacEnRetardAvertissement()
+                #if targetEnvironment(macCatalyst)
+                OuvrirALaSession()
+                #endif
                 if serveur.adressesTailscale.isEmpty {
                     Text(tr("Tailscale n’est pas connecté sur ce Mac."))
                         .foregroundStyle(.orange)

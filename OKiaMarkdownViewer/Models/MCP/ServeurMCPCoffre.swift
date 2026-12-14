@@ -463,6 +463,8 @@ final class ServeurMCPCoffre: ObservableObject {
             // 1.6 (build 238) : l'appareil relié dit sa version ; le Mac la montre dans sa liste.
             if pourAppareil, case .appareil(let a)? = qui, let v = arguments["app_version"]?.texteOuNil, !v.isEmpty {
                 AppareilsRelies.partage.noterVersion(String(v.prefix(40)), de: a.id)
+                // 1.7 : l'appareil a une version plus récente — une notification invite à mettre ce Mac à jour.
+                MiseAJourApp.appareilVenu(nom: a.nom, version: String(v.prefix(40)))
             }
             // 1.7 : qui écrit — l'appareil relié, ou l'assistant tel qu'il s'est présenté. Il suit la
             // version gardée dans l'historique, et le journal des opérations.
@@ -547,6 +549,10 @@ final class ServeurMCPCoffre: ObservableObject {
     }
 
     static var versionApp: String {
+        #if DEBUG
+        // Essais : un Mac du coffre, ou un appareil, d'une autre version (OKIA_VERSION_APP=« 1.7 (314) »).
+        if let v = ProcessInfo.processInfo.environment["OKIA_VERSION_APP"], !v.isEmpty { return v }
+        #endif
         // Avec le build : « 1.6 (217) » dit d'un coup d'œil quel serveur répond.
         let v = Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1"
         let b = Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String

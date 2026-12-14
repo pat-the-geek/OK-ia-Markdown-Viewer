@@ -240,6 +240,11 @@ extension AppDelegate: UNUserNotificationCenterDelegate {
         let lien = (response.notification.request.content.userInfo["lien"] as? String).flatMap(URL.init(string:))
         DispatchQueue.main.async {
             defer { completionHandler() }
+            // 1.7 : « Mettez à jour md Viewer sur ce Mac » — la page de la mise à jour.
+            if identifiant.hasPrefix(MiseAJourApp.prefixeNotification) {
+                MiseAJourApp.ouvrirLaMiseAJour()
+                return
+            }
             // 1.6, un nom suivi : son document, par son lien md Viewer (`NomsSuivis`).
             if identifiant.hasPrefix(NomsSuivis.prefixeNotification) {
                 guard let lien else { return }

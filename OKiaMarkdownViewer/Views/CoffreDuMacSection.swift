@@ -164,6 +164,8 @@ struct EtatLiaisonMac: View {
                     horsConnexion
                 }
             }
+            // 1.7 : le Mac du coffre, ou cet appareil, en retard d'une version.
+            VersionDuMacAvertissement()
         }
     }
 

@@ -36,6 +36,11 @@ struct BaseCoffreSection: View {
                             if n > 0 { Text(tr("Connectés : %d", n)).foregroundStyle(.green) }
                         }
                     }
+                    // 1.7 : un appareil relié plus à jour que ce Mac, et le coffre rouvert après un redémarrage.
+                    MacEnRetardAvertissement()
+                    #if targetEnvironment(macCatalyst)
+                    OuvrirALaSession()
+                    #endif
                 }
                 if ModeCoffre.courant == .client {
                     ClientMacLignes()
@@ -125,17 +130,7 @@ private struct ClientMacLignes: View {
             // 4/12/2026 : « afficher aussi la version du client »).
             LabeledContent(tr("Version du Mac"), value: client.versionMac ?? tr("Inconnue"))
             LabeledContent(tr("Version de cet appareil"), value: ServeurMCPCoffre.versionApp)
-            if let v = client.versionMac, v != ServeurMCPCoffre.versionApp {
-                Label(tr("Le Mac et cet appareil n’ont pas la même version de md Viewer : mettez-les à jour tous les deux."),
-                      systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-            } else if client.versionMac == nil, client.derniereSynchro != nil {
-                Label(tr("Le Mac a une version plus ancienne de md Viewer : mettez-le à jour."),
-                      systemImage: "exclamationmark.triangle")
-                    .font(.footnote)
-                    .foregroundStyle(.orange)
-            }
+            // 1.7 : l'écart de version se dit dans `EtatLiaisonMac`, plus bas, comme sur l'accueil.
             // La dernière mise à jour du coffre sur le Mac : ce que l'appareil a reçu.
             if let maj = client.majSurLeMac {
                 LabeledContent(tr("Mis à jour sur le Mac"),
