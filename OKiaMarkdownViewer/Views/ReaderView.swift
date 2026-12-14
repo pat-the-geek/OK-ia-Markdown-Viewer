@@ -3975,7 +3975,7 @@ struct PresentationWebView: UIViewRepresentable {
 /// dès qu'elle entre dans la hiérarchie, puis à chaque changement ; sans charnière, `hinge` est
 /// nil. Plus sûr que de deviner l'appareil à ses marges : un iPhone en paysage en a aussi.
 @available(iOS 27.1, *)
-private struct DetecteurCharniere: UIViewRepresentable {
+struct DetecteurCharniere: UIViewRepresentable {
     /// (appareil pliable, charnière ouverte, partiellement repliée)
     var surChangement: (Bool, Bool, Bool) -> Void
 

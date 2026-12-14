@@ -31,6 +31,8 @@ struct EditeurDocumentView: View {
     /// 1.7 — La pliure du Duo (région de division du système), la fenêtre et l'origine de
     /// l'éditeur dans la fenêtre : de quoi poser le texte et l'aperçu de part et d'autre.
     @State private var regionPli: CGRect?
+    /// Le Duo : ses commandes sont en colonne, à droite ; « Terminé » reste en haut, loin du pouce.
+    @State private var appareilPliable = false
     @State private var fenetre: CGSize = .zero
     @State private var origine: CGPoint = .zero
     /// Duo en Laptop Mode : le document en haut à la place du code, qu'on écrit sans le voir.
@@ -308,6 +310,14 @@ struct EditeurDocumentView: View {
                 .onAppear { largeur = g.size.width }
                 .onChange(of: g.size.width) { _, l in largeur = l }
                 .modifier(LecturePliure(region: $regionPli))
+                #if DUO_SDK && !targetEnvironment(macCatalyst)
+                .background {
+                    if #available(iOS 27.1, *) {
+                        DetecteurCharniere { pliable, _, _ in appareilPliable = pliable }
+                            .allowsHitTesting(false)
+                    }
+                }
+                #endif
                 .onGeometryChange(for: CGPoint.self) { $0.frame(in: .global).origin } action: { origine = $0 }
                 .onGeometryChange(for: CGSize.self) { $0.size } action: { _ in
                     fenetre = UIApplication.shared.connectedScenes
@@ -1149,6 +1159,15 @@ struct EditeurDocumentView: View {
                 Image(systemName: "ellipsis")
             }
             .accessibilityLabel(tr("Plus"))
+        }
+        // Sur le Duo, fermer aussi depuis la colonne, sous le pouce (Patrick, 14/12/2026) : comme
+        // « Terminé », le texte enregistré d'abord.
+        if appareilPliable {
+            ToolbarSpacer(.fixed, placement: .primaryAction)
+            ToolbarItemGroup(placement: .primaryAction) {
+                Button { terminer() } label: { Image(systemName: "xmark") }
+                    .accessibilityLabel(tr("Fermer"))
+            }
         }
     }
 
