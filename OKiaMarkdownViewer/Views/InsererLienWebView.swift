@@ -71,6 +71,7 @@ enum LienWeb {
     /// n'a pas de page), sinon la page lue comme un navigateur. La feuille et l'outil MCP
     /// (`mdviewer_insert_link`, `mdviewer_read_link`) passent par ici : la même carte.
     static func lire(_ u: URL) async throws -> (page: PageWeb, media: MediaLien?) {
+        if estLienCoffre(u) { return (try await lireCoffre(u), nil) }
         if MediaLien.reconnu(u), let m = await MediaLien.lire(u) {
             return (PageWeb(url: u.absoluteString, titre: m.titre, media: m.mention,
                             image: m.image?.absoluteString, logo: m.icone?.absoluteString, description: m.description), m)
@@ -93,6 +94,7 @@ enum LienWeb {
 
     /// L'icône que la page déclare (la plus grande), sinon `/favicon.ico` à la racine du site.
     static func icone(_ p: PageWeb?, adresse u: URL) -> URL? {
+        if estLienCoffre(u) { return nil }
         if let l = p?.logo, !l.isEmpty, let i = URL(string: l) { return i }
         guard let h = u.host else { return nil }
         return URL(string: "\(u.scheme ?? "https")://\(h)/favicon.ico")
@@ -165,6 +167,150 @@ enum LienWeb {
     }
 }
 
+// MARK: - Un document du coffre (1.7)
+
+// Patrick, 14/12/2026 : « Comment faire pour obtenir le lien mdviewer ? On utilise la même option que
+// pour insérer les podcast et autres réseaux sociaux ». La feuille « Lien internet » accepte aussi un
+// lien `mdviewer://coffre/<chemin>` (collé, ou choisi par « Document du coffre… ») : la carte prend le
+// titre du document, sa vignette (celle de sa carte d'accueil) et ses premières lignes. Le lecteur
+// l'ouvre dans md Viewer, et le document cité la voit dans « Cité par ».
+extension LienWeb {
+    /// Un lien `mdviewer://coffre/<chemin>`.
+    static func estLienCoffre(_ u: URL) -> Bool {
+        u.scheme?.lowercased() == "mdviewer" && u.host?.lowercased() == "coffre" && u.path.count > 1
+    }
+
+    /// Le chemin d'un lien du coffre, depuis sa racine (« 2026/12/Courses.md »).
+    static func cheminCoffre(_ u: URL) -> String {
+        String(u.path.drop(while: { $0 == "/" }))
+    }
+
+    /// Ce qu'une carte dit d'un document du coffre : son titre, son dossier (« md Viewer · notes »),
+    /// ses premières lignes, sa vignette (un JPEG temporaire, que l'éditeur range à côté du document).
+    @MainActor
+    static func lireCoffre(_ u: URL) async throws -> PageWeb {
+        let chemin = cheminCoffre(u)
+        let dossier = (chemin as NSString).deletingLastPathComponent
+        let nom = LiensCoffre.sansExtension((chemin as NSString).lastPathComponent)
+        let apercu: ApercuDocument
+        if ModeCoffre.courant == .client {
+            // Appareil relié : l'aperçu reçu du Mac, sous l'identifiant du document.
+            apercu = await ApercusDocuments.partage.apercu(id: "coffre:" + (dossier.isEmpty ? "/" : "") + chemin, nom: nom)
+        } else {
+            let vault = VaultStore.partage
+            var r = LiensCoffre.resoudre(chemin: chemin, vault: vault)
+            if r == nil { vault.refresh(); r = LiensCoffre.resoudre(chemin: chemin, vault: vault) }
+            guard let r, let url = vault.reportURL(r) else {
+                throw NSError(domain: "md Viewer", code: 404, userInfo: [NSLocalizedDescriptionKey: tr("Document introuvable dans le coffre.")])
+            }
+            apercu = await ApercusDocuments.partage.apercu(url, portee: vault.resolveFolder())
+        }
+        var image: String?
+        if let i = apercu.image, let jpeg = i.jpegData(compressionQuality: 0.85) {
+            let f = FileManager.default.temporaryDirectory.appendingPathComponent("lien-coffre-\(UUID().uuidString).jpg")
+            if (try? jpeg.write(to: f)) != nil { image = f.absoluteString }
+        }
+        let titre = apercu.titre.trimmingCharacters(in: .whitespacesAndNewlines)
+        return PageWeb(url: u.absoluteString, titre: titre.isEmpty ? nom : titre,
+                       media: "md Viewer" + (dossier.isEmpty ? "" : " · " + dossier),
+                       image: image, logo: nil, description: extraitPourCarte(apercu.extrait))
+    }
+
+    /// Les premières lignes d'une carte d'accueil, en un paragraphe : sans les clôtures d'un bloc de
+    /// code, les marques de titre, de liste et de citation, ni les images ; un lien garde son texte.
+    static func extraitPourCarte(_ e: String) -> String {
+        var t = e
+        for (motif, par) in [(#"\[!\[[^\]\n]*\]\([^)\n]*\)\]\([^)\n]*\)"#, ""),          // une image liée (une carte de lien)
+                             (#"!\[[^\]\n]*\](\([^)\n]*\)|\[[^\]\n]*\])"#, ""),            // une image
+                             (#"\[([^\]\n]+)\](\([^)\n]*\)|\[[^\]\n]*\])"#, "$1"),         // un lien : son texte
+                             (#"(?<!\S)>(?!\S)"#, "")] {                                    // une citation
+            t = t.replacingOccurrences(of: motif, with: par, options: .regularExpression)
+        }
+        return lignesPourCarte(t).joined(separator: " ")
+            .replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+    }
+
+    private static func lignesPourCarte(_ e: String) -> [String] {
+        let lignes = e.split(whereSeparator: \.isNewline).map { $0.trimmingCharacters(in: .whitespaces) }
+            .filter { !$0.isEmpty && !$0.hasPrefix("```") && !$0.hasPrefix("~~~") }
+            .map { l -> String in
+                var l = l
+                while let c = l.first, "#>-*+".contains(c), l.dropFirst().first == " " || c == "#" { l = String(l.dropFirst()).trimmingCharacters(in: .whitespaces) }
+                return l
+            }
+        return lignes
+    }
+}
+
+/// « Document du coffre… » : les documents du coffre, les plus récents d'abord, une recherche dans
+/// leurs noms et dossiers ; le choix rend son lien md Viewer.
+struct ChoisirDocumentCoffreView: View {
+    var choisir: (String) -> Void
+    @Environment(\.dismiss) private var fermer
+    @State private var cherche = ""
+
+    private struct Element: Identifiable {
+        let id: String
+        let titre: String
+        let dossier: String
+        let date: Date
+        let lien: String
+    }
+
+    private var tous: [Element] {
+        if ModeCoffre.courant == .client {
+            // Appareil relié : les documents du Mac, tels que la recherche du coffre les connaît.
+            return RechercheCoffre.partage.documents.values.filter { $0.source == .coffre }.map { f in
+                let chemin = String(f.id.dropFirst("coffre:".count).drop(while: { $0 == "/" }))
+                return Element(id: f.id, titre: f.titre, dossier: (chemin as NSString).deletingLastPathComponent,
+                               date: f.modifie, lien: RessourcesMCPCoffre.uriDocument(chemin.precomposedStringWithCanonicalMapping))
+            }.sorted { $0.date > $1.date }
+        }
+        return VaultStore.partage.reports.map { r in
+            // Le chemin en forme composée : « é » et non « e » + accent, que le disque rend parfois.
+            Element(id: r.id, titre: LiensCoffre.sansExtension(r.name), dossier: r.subfolder, date: r.modified,
+                    lien: RessourcesMCPCoffre.uriDocument(LiensCoffre.chemin(r).precomposedStringWithCanonicalMapping))
+        }.sorted { $0.date > $1.date }
+    }
+
+    private var trouves: [Element] {
+        let c = LiensCoffre.plier(cherche)
+        let t = tous
+        guard !c.isEmpty else { return Array(t.prefix(200)) }
+        return Array(t.filter { LiensCoffre.plier($0.titre).contains(c) || LiensCoffre.plier($0.dossier).contains(c) }.prefix(200))
+    }
+
+    var body: some View {
+        NavigationStack {
+            List(trouves) { e in
+                Button {
+                    choisir(e.lien)
+                    fermer()
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(e.titre).lineLimit(2)
+                        Text((e.dossier.isEmpty ? "" : e.dossier + " · ") + e.date.formatted(date: .abbreviated, time: .omitted))
+                            .font(.caption).foregroundStyle(.secondary).lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentShape(Rectangle())
+                }
+                .tint(.primary)
+            }
+            .overlay {
+                if trouves.isEmpty { ContentUnavailableView.search(text: cherche) }
+            }
+            .searchable(text: $cherche, placement: .navigationBarDrawer(displayMode: .always))
+            .navigationTitle(tr("Document du coffre"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { fermer() } }
+            }
+        }
+    }
+}
+
 /// La feuille « Lien internet » : l'adresse (tapée ou collée), puis, la page lue, son titre, sa
 /// vignette et son résumé, chacun en option.
 struct InsererLienWebView: View {
@@ -187,13 +333,19 @@ struct InsererLienWebView: View {
     @State private var avecAudio = true
     @State private var iaPermise = false
     @State private var resumeEnCours = false
+    /// « Document du coffre… » (1.7).
+    @State private var choixCoffre = false
 
     private var url: URL? {
         let t = adresse.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard let u = URL(string: t), let s = u.scheme?.lowercased(), ["http", "https"].contains(s),
+        guard let u = URL(string: t) else { return nil }
+        if LienWeb.estLienCoffre(u) { return u }
+        guard let s = u.scheme?.lowercased(), ["http", "https"].contains(s),
               let h = u.host, h.contains(".") else { return nil }
         return u
     }
+
+    private var duCoffre: Bool { url.map(LienWeb.estLienCoffre) ?? false }
 
     private var image: URL? { page?.image.flatMap { URL(string: $0) } }
     /// L'icône que la page déclare (la plus grande), sinon `/favicon.ico` à la racine du site.
@@ -216,6 +368,9 @@ struct InsererLienWebView: View {
                         .labelStyle(.iconOnly)
                         .buttonBorderShape(.capsule)
                     }
+                    Button { choixCoffre = true } label: {
+                        Label(tr("Document du coffre…"), systemImage: "doc.text.magnifyingglass")
+                    }
                     if enLecture {
                         HStack(spacing: 10) {
                             ProgressView()
@@ -226,7 +381,9 @@ struct InsererLienWebView: View {
                         Text(erreur).font(.footnote).foregroundStyle(.secondary)
                     }
                 } footer: {
-                    Text(tr("md Viewer lit la page pour en prendre le titre, l’image et la description."))
+                    Text(duCoffre
+                         ? tr("md Viewer prend le titre du document, sa vignette et ses premières lignes ; le lien l’ouvre dans md Viewer.")
+                         : tr("md Viewer lit la page pour en prendre le titre, l’image et la description."))
                 }
 
                 if page != nil, let media {
@@ -258,8 +415,10 @@ struct InsererLienWebView: View {
                                 .foregroundStyle(.secondary)
                         }
                     }
-                    Section {
-                        Toggle(tr("Favicon du site"), isOn: $avecIcone).disabled(icone == nil)
+                    if !duCoffre {
+                        Section {
+                            Toggle(tr("Favicon du site"), isOn: $avecIcone).disabled(icone == nil)
+                        }
                     }
                     Section {
                         Toggle(tr("Vignette"), isOn: $avecVignette).disabled(image == nil)
@@ -273,14 +432,14 @@ struct InsererLienWebView: View {
                             .frame(maxWidth: .infinity, maxHeight: 160)
                         }
                     } footer: {
-                        if image == nil { Text(tr("Cette page ne propose pas d’image.")) }
+                        if image == nil { Text(duCoffre ? tr("Ce document n’a pas d’image.") : tr("Cette page ne propose pas d’image.")) }
                     }
                     Section {
-                        Toggle(tr("Résumé du site"), isOn: $avecResume)
+                        Toggle(duCoffre ? tr("Premières lignes") : tr("Résumé du site"), isOn: $avecResume)
                         if avecResume {
                             TextField(tr("Résumé"), text: $resume, axis: .vertical)
                                 .lineLimit(3...10)
-                            if iaPermise {
+                            if iaPermise, !duCoffre {
                                 Button { Task { await resumerIA() } } label: {
                                     HStack {
                                         Label(tr("Résumer avec Apple Intelligence"), systemImage: "wand.and.stars")
@@ -291,11 +450,16 @@ struct InsererLienWebView: View {
                             }
                         }
                     } footer: {
-                        Text(tr("Le résumé est la description que le site donne de sa page ; vous pouvez le modifier."))
+                        if !duCoffre {
+                            Text(tr("Le résumé est la description que le site donne de sa page ; vous pouvez le modifier."))
+                        }
                     }
                 }
             }
-            .navigationTitle(tr("Lien internet"))
+            .navigationTitle(duCoffre ? tr("Document du coffre") : tr("Lien internet"))
+            .sheet(isPresented: $choixCoffre) {
+                ChoisirDocumentCoffreView { adresse = $0 }
+            }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItem(placement: .cancellationAction) { Button(tr("Annuler")) { fermer() } }

@@ -1663,7 +1663,8 @@ struct EditeurDocumentView: View {
         if let v = l.vignette, session.dansLeCoffre, let octets = try? await URLSession.shared.data(from: v).0 {
             let document = session.url
             let racine = VaultStore.partage.resolveFolder()
-            let nom = tr("vignette") + " " + LienWeb.site(nil, adresse: l.adresse)
+            // Un document du coffre (1.7) : la vignette porte son titre, pas « coffre ».
+            let nom = tr("vignette") + " " + (LienWeb.estLienCoffre(l.adresse) ? l.titre : LienWeb.site(nil, adresse: l.adresse))
             let chemin = await Task.detached(priority: .userInitiated) { () -> String? in
                 guard let jpeg = LienWeb.reduire(octets) else { return nil }
                 return try? ImageChoisie.copier(jpeg, nom: nom, ext: "jpg", aCoteDe: document, racine: racine)

@@ -3038,7 +3038,8 @@
       var gras = p.firstElementChild;
       if (!gras || gras.tagName !== 'STRONG' || (p.firstChild !== gras && p.firstChild.textContent.trim())) return;
       var a = gras.querySelector('a');
-      if (!a || gras.children.length !== 1 || !/^https?:/i.test(a.getAttribute('href') || '')) return;
+      // 1.7 : une carte de lien vers un document du coffre (mdviewer://coffre/…) aussi.
+      if (!a || gras.children.length !== 1 || !/^(https?:|mdviewer:\/\/coffre\/)/i.test(a.getAttribute('href') || '')) return;
       if (vignette && lienImage.getAttribute('href') !== a.getAttribute('href')) return;
       bq.classList.add('okia-lien');
       p.classList.add('okia-lien-titre');
