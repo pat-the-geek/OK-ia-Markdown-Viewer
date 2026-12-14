@@ -100,7 +100,9 @@ struct DocumentEpingleEntity: AppEntity, Identifiable {
     static var defaultQuery = DocumentsEpinglesQuery()
 
     var displayRepresentation: DisplayRepresentation {
-        DisplayRepresentation(title: "\(titre)", subtitle: "\(dossier)")
+        // Le dossier aussi en synonyme : le filtre du choix, pendant la frappe, le trouve peut-être.
+        DisplayRepresentation(title: "\(titre)", subtitle: "\(dossier)", image: nil,
+                              synonyms: dossier.isEmpty ? [] : ["\(dossier)"])
     }
 
     init(_ e: DocumentsEpingles.Liste.Entree) { id = e.chemin; titre = e.titre; dossier = e.dossier }
@@ -120,15 +122,20 @@ struct DocumentsEpinglesQuery: EntityStringQuery {
         }
     }
 
+    /// Tout le coffre (la liste de l'app en garde 5 000), les plus récents d'abord. Patrick, 14/12/2026 :
+    /// « Il manque la recherche de documents pour le widget » — pendant la frappe, le choix du widget
+    /// ne filtre que ce qu'on lui a proposé, par titre : limité aux 60 plus récents, il ne trouvait
+    /// pas les autres (« Aucune option disponible »). `entities(matching:)` ne sert qu'à la touche
+    /// Rechercher du clavier.
     func suggestedEntities() async throws -> [DocumentEpingleEntity] {
-        tous().prefix(60).map(DocumentEpingleEntity.init)
+        tous().map(DocumentEpingleEntity.init)
     }
 
     func entities(matching string: String) async throws -> [DocumentEpingleEntity] {
         let plier = { (t: String) in t.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil) }
         let cherche = plier(string)
         return tous().filter { plier($0.titre).contains(cherche) || plier($0.dossier).contains(cherche) }
-            .prefix(100).map(DocumentEpingleEntity.init)
+            .prefix(500).map(DocumentEpingleEntity.init)
     }
 }
 
