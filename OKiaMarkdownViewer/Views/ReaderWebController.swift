@@ -209,6 +209,10 @@ final class ReaderWebController: ObservableObject {
     }
 
     func allerAuNouveau(_ i: Int) { eval("window.OKIA && window.OKIA.allerAuNouveau && window.OKIA.allerAuNouveau(\(i))") }
+    /// 1.7 — Les petits codes QR des cartes de lien, montrés ou retirés sans refaire la page.
+    func codesQRLiens(_ actif: Bool) {
+        eval("window.OKIA && window.OKIA.basculerCodesQR && window.OKIA.basculerCodesQR(\(actif))")
+    }
     func effacerNouveaux() { eval("window.OKIA && window.OKIA.effacerNouveaux && window.OKIA.effacerNouveaux()") }
 
     // MARK: Search

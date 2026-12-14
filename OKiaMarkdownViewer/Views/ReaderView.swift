@@ -123,6 +123,7 @@ struct ReaderView: View {
     /// Mac ; seul le Duo mi-replié l'ouvre de lui-même (Patrick). Un écran large ne veut pas dire
     /// qu'on veut tourner des pages.
     @AppStorage("okia.modeLivre") private var livreChoisi = false
+    @AppStorage(CodeQRLien.cleOption) private var codesQRLiens = false
     /// Sur Mac, la barre de la fenêtre reste visible dans le livre.
     private static let surMac: Bool = {
         #if targetEnvironment(macCatalyst)
@@ -830,6 +831,7 @@ struct ReaderView: View {
             }
         }
         .onChange(of: fontScale) { _, v in web.setFontScale(v) }
+        .onChange(of: codesQRLiens) { _, v in web.codesQRLiens(v) }
         .onChange(of: readerTheme) { _, v in web.setTheme(v) }
         // Jour ou nuit : la page change de fond d'elle-même, la vue suit, le temps que WebKit l'ait repeinte.
         .onChange(of: colorScheme) { _, _ in
@@ -2329,6 +2331,14 @@ struct ReaderView: View {
                 .foregroundStyle(.secondary)
             textSizeControls
                 .frame(maxWidth: .infinity)
+            // 1.7 : un petit code QR dans chaque carte de lien (Patrick, 14/12/2026).
+            Divider()
+            Toggle(tr("Codes QR des liens dans la page"), isOn: $codesQRLiens)
+                .tint(orange)
+            Text(tr("Un petit code QR dans chaque carte de lien, aussi à l’impression et dans les PDF."))
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .fixedSize(horizontal: false, vertical: true)
             // Le Duo n'en a pas besoin : mi-replié, il est toujours un livre.
             if !appareilPliable {
                 Divider()

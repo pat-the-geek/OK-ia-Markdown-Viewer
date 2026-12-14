@@ -35,7 +35,7 @@ struct MarkdownWebView: UIViewRepresentable {
 
     func makeUIView(context: Context) -> WKWebView {
         let controller = WKUserContentController()
-        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche", "noteTouchee", "caseCochee", "champRempli", "positionLecture", "defilement", "apercusLiens", "codeQRLien"] {
+        for name in ["ready", "docMeta", "rendered", "renderError", "diagramTapped", "imageTapped", "toc", "miroir", "recouper", "tapPage", "carteTapped", "annotationsPosees", "entiteTapped", "wikiLien", "relationsEntites", "pontsEntites", "baliseEntites", "fichesEntites", "blocTouche", "langageTouche", "noteTouchee", "caseCochee", "champRempli", "positionLecture", "defilement", "apercusLiens", "codeQRLien", "codesQRLiens"] {
             controller.add(context.coordinator, name: name)
         }
 
@@ -309,7 +309,7 @@ struct MarkdownWebView: UIViewRepresentable {
             let images = "window.__okiaImages = (function (a, garder, n) { var r = {}; " +
                 "garder.forEach(function (k) { if (a[k]) r[k] = a[k]; }); " +
                 "for (var k in n) r[k] = n[k]; return r; })(window.__okiaImages || {}, \(clesJSON), \(imagesJSON)); "
-            webView.evaluateJavaScript(images + "window.okiaAnalytic = \(AchatAnalytic.partage.acces); window.okiaEdition = \(parent.edition); window.okiaCases = \(parent.casesModifiables); window.OKIA && (\(theme), \(call));", completionHandler: nil)
+            webView.evaluateJavaScript(images + "window.okiaAnalytic = \(AchatAnalytic.partage.acces); window.okiaEdition = \(parent.edition); window.okiaCases = \(parent.casesModifiables); window.okiaQRLiens = \(UserDefaults.standard.bool(forKey: CodeQRLien.cleOption)); window.OKIA && (\(theme), \(call));", completionHandler: nil)
         }
 
         private func jsonString(_ value: String) -> String? {
@@ -335,6 +335,16 @@ struct MarkdownWebView: UIViewRepresentable {
                     // Le zoom a sa propre page, sans le schéma des images servies.
                     parent.tappedImage = TappedImage(src: ImagesServies.enData(src))
                 }
+            case "codesQRLiens":
+                // 1.7 : les petits codes QR des cartes de lien (option du lecteur), en PNG.
+                guard let d = message.body as? [String: Any], let liens = d["liens"] as? [String] else { return }
+                var r: [String: String] = [:]
+                for l in liens.prefix(80) {
+                    if let png = CodeQRLienView.image(l, echelle: 4)?.pngData() { r[l] = "data:image/png;base64," + png.base64EncodedString() }
+                }
+                guard let data = try? JSONSerialization.data(withJSONObject: r),
+                      let json = String(data: data, encoding: .utf8) else { return }
+                message.webView?.evaluateJavaScript("window.OKIA && window.OKIA.recevoirCodesQR && window.OKIA.recevoirCodesQR(\(json))", completionHandler: nil)
             case "codeQRLien":
                 if let d = message.body as? [String: Any], let s = d["url"] as? String, let url = URL(string: s),
                    ["http", "https"].contains(url.scheme?.lowercased() ?? "") {

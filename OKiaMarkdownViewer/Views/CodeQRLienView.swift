@@ -6,6 +6,8 @@ struct CodeQRLien: Identifiable, Equatable {
     let id = UUID()
     let url: URL
     let titre: String
+    /// L'option du lecteur : un petit code QR dans chaque carte de lien de la page.
+    static let cleOption = "okia.codesQRLiens"
 }
 
 /// Le code QR d'une carte de lien, en grand, à viser avec un autre appareil (Patrick, 14/12/2026 :
@@ -72,11 +74,11 @@ struct CodeQRLienView: View {
     }
 
     /// Le code QR d'un texte, net à toute taille (agrandi sans lissage).
-    static func image(_ texte: String) -> UIImage? {
+    static func image(_ texte: String, echelle: CGFloat = 10) -> UIImage? {
         let f = CIFilter.qrCodeGenerator()
         f.message = Data(texte.utf8)
         f.correctionLevel = "M"
-        guard let ci = f.outputImage?.transformed(by: CGAffineTransform(scaleX: 10, y: 10)),
+        guard let ci = f.outputImage?.transformed(by: CGAffineTransform(scaleX: echelle, y: echelle)),
               let cg = CIContext().createCGImage(ci, from: ci.extent) else { return nil }
         return UIImage(cgImage: cg)
     }

@@ -1430,7 +1430,7 @@
       post('wikiLien', { nom: wiki.getAttribute('data-wiki') || wiki.textContent.trim() });
       return;
     }
-    var qr = t.closest('.okia-lien-qr');
+    var qr = t.closest('.okia-lien-qr, .okia-lien-qr-image');
     if (qr) {
       e.preventDefault();
       var carteQR = qr.closest('blockquote.okia-lien');
@@ -3125,6 +3125,48 @@
       }
     });
     grouperCartesLiens(container);
+    poserCodesQRLiens(container);
+  }
+
+  /* 1.7 — Le petit code QR dans chaque carte de lien, si l'option du lecteur le demande (menu Aa,
+     « Codes QR des liens dans la page » ; Patrick, 14/12/2026 : « aussi en petit sur le document si
+     demandé dans les options »). L'app dessine les codes (message `codesQRLiens`, réponse
+     `recevoirCodesQR`) ; ils restent pour les rendus suivants. Imprimés avec la page. */
+  var codesQR = {};
+  function poserCodesQRLiens(container) {
+    if (!window.okiaQRLiens || window.okiaEdition) return;
+    var manquants = [];
+    container.querySelectorAll('blockquote.okia-lien-avec-qr').forEach(function (bq) {
+      var a = bq.querySelector('.okia-lien-titre a');
+      if (!a) return;
+      if (codesQR[a.href]) mettreCodeQR(bq, codesQR[a.href]);
+      else if (manquants.indexOf(a.href) === -1) manquants.push(a.href);
+    });
+    if (manquants.length) post('codesQRLiens', { liens: manquants.slice(0, 80) });
+  }
+  function mettreCodeQR(bq, src) {
+    if (bq.querySelector(':scope > .okia-lien-qr-image')) return;
+    var img = document.createElement('img');
+    img.className = 'okia-lien-qr-image';
+    img.src = src;
+    img.alt = TXT('Code QR du lien');
+    bq.appendChild(img);
+    bq.classList.add('okia-lien-avec-qr-image');
+  }
+  function recevoirCodesQR(donnees) {
+    Object.keys(donnees || {}).forEach(function (h) { if (donnees[h]) codesQR[h] = donnees[h]; });
+    var container = document.getElementById('content');
+    if (container) poserCodesQRLiens(container);
+  }
+  function basculerCodesQR(actif) {
+    window.okiaQRLiens = !!actif;
+    var container = document.getElementById('content');
+    if (!container) return;
+    if (actif) { poserCodesQRLiens(container); return; }
+    Array.prototype.forEach.call(container.querySelectorAll('.okia-lien-qr-image'), function (img) {
+      if (img.parentNode) img.parentNode.classList.remove('okia-lien-avec-qr-image');
+      img.remove();
+    });
   }
 
   // Plusieurs cartes qui se suivent : une liste, une ligne par lien — vignette carrée, site,
@@ -5275,6 +5317,8 @@
     scrollToHeading: scrollToHeading,
     setCitePar: setCitePar,
     poserApercusLiens: poserApercusLiens,
+    recevoirCodesQR: recevoirCodesQR,
+    basculerCodesQR: basculerCodesQR,
     marquerNouveaux: marquerNouveaux,
     blocsLecture: blocsLecture,
     surlignerLecture: surlignerLecture,

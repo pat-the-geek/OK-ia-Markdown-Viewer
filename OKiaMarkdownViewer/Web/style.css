@@ -1323,6 +1323,28 @@ blockquote.okia-lien-avec-qr > p.okia-lien-titre { padding-right: 34px; }
 .okia-lien-qr svg { display: block; pointer-events: none; }
 .okia-liens .okia-lien-qr { top: 10px; right: 0; }
 @media print { .okia-lien-qr { display: none; } }
+/* Le petit code QR dans la carte (option du lecteur) : il remplace la pastille, et se touche de même. */
+blockquote.okia-lien-avec-qr-image { padding-right: 92px; min-height: 88px; }
+blockquote.okia-lien-avec-qr-image > p.okia-lien-titre { padding-right: 0; }
+blockquote.okia-lien-avec-qr-image > .okia-lien-qr { display: none; }
+img.okia-lien-qr-image {
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 64px;
+  height: 64px;
+  max-width: none;
+  margin: 0;
+  padding: 4px;
+  box-sizing: border-box;
+  background: #fff;
+  border-radius: 6px;
+  box-shadow: none;
+  image-rendering: pixelated;
+  cursor: zoom-in;
+}
+.okia-liens blockquote.okia-lien-avec-qr-image { padding-right: 64px; min-height: 76px; }
+.okia-liens img.okia-lien-qr-image { width: 52px; height: 52px; right: 0; top: 12px; }
 blockquote.okia-lien > p:last-child { margin-bottom: 0; }
 blockquote.okia-lien-avec-vignette { grid-template-columns: minmax(110px, 32%) 1fr; }
 blockquote.okia-lien-avec-vignette > p { grid-column: 2; }
