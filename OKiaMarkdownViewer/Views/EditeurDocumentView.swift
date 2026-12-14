@@ -232,9 +232,16 @@ struct EditeurDocumentView: View {
     /// Ce qui est à l'écran : « côte à côte » sur un écran étroit montre le texte.
     private var affichage: Mode { mode == .lesDeux && !assezLarge ? .texte : mode }
 
-    var body: some View {
+    // Coupé en tronçons effacés en AnyView, comme le lecteur (build 277) : d'un seul tenant, ses quelque
+    // 70 modificateurs donnaient un type emboîté que le runtime Swift décode récursivement à
+    // l'ouverture ; le détecteur de charnière et le bouton Fermer du Duo (build 320) ont fait déborder
+    // la pile du fil principal (1 Mo sur iPhone, 8 au simulateur) : « Modifier » plantait sur le Duo
+    // de Patrick (14/12/2026).
+    var body: some View { AnyView(editeurAlertes) }
+
+    private var editeurPile: some View {
         NavigationStack {
-            GeometryReader { g in
+            AnyView(GeometryReader { g in
                 // Une seule structure pour les trois affichages : seules les largeurs changent. Deux
                 // branches recréaient le texte et l'aperçu à chaque changement (curseur, annulations
                 // et position perdus).
@@ -323,7 +330,7 @@ struct EditeurDocumentView: View {
                     fenetre = UIApplication.shared.connectedScenes
                         .compactMap { ($0 as? UIWindowScene)?.keyWindow?.bounds.size }.first ?? .zero
                 }
-            }
+            })
             // Laptop Mode : le clavier se pose sur la moitié du bas sans rien pousser vers le haut.
             .ignoresSafeArea(.keyboard, edges: laptopMode ? .bottom : [])
             .navigationTitle(titreDansLeTexte ? "" : session.nom)
@@ -495,6 +502,10 @@ struct EditeurDocumentView: View {
             estPrompt = PromptDocument.estUnPrompt(entete: e)
             pccPrompt = estPrompt && OptionPCC.disponible && OptionPCC.active(pour: session.url)
         }
+    }
+
+    private var editeurFeuilles: some View {
+        AnyView(editeurPile)
         // 1.7 (1 bis) : le diaporama, depuis la diapositive du curseur ; au retour, l'éditeur
         // reprend ce qu'il a pu écrire (notes, plan).
         .sheet(item: $diapositiveEnCours) { d in
@@ -600,6 +611,10 @@ struct EditeurDocumentView: View {
         } message: {
             Text(messageCarte ?? "")
         }
+    }
+
+    private var editeurAlertes: some View {
+        AnyView(editeurFeuilles)
         .overlay(alignment: .top) {
             if lieuxEnRecherche > 0 {
                 HStack(spacing: 8) {
