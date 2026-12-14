@@ -1714,10 +1714,18 @@ struct ReaderView: View {
                 if DocumentSummarizer.isAvailable { boutonIntelligence }
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
+            // Les Entités, sur le Duo, en haut, avec leur nom, comme « Analyse » à l'accueil (Patrick,
+            // 14/12/2026) : un bouton avec un texte quitte la colonne pour la rangée du haut.
+            if appareilPliable {
+                ToolbarItemGroup(placement: .primaryAction) { boutonEntitesNomme }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
             ToolbarItemGroup(placement: .primaryAction) {
                 boutonApparence
-                if !appareilPliable { boutonSommaire }
-                boutonEntites
+                if !appareilPliable {
+                    boutonSommaire
+                    boutonEntites
+                }
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) { menuDuo }
@@ -1829,6 +1837,19 @@ struct ReaderView: View {
         // Ouvertes à côté du document, un second toucher les referme.
         Button { if panneauDuo == .entites { panneauDuo = nil } else { ouvrir(.entites) } } label: {
             Label(tr("Entités"), systemImage: panneauDuo == .entites ? "person.2.fill" : "person.2")
+        }
+            .teinteBarre()
+            .accessibilityLabel(tr("Entités"))
+    }
+
+    /// Les Entités avec leur nom (Duo) : la barre ne garde que l'icône d'un `Label`, d'où l'icône et
+    /// le texte côte à côte.
+    private var boutonEntitesNomme: some View {
+        Button { if panneauDuo == .entites { panneauDuo = nil } else { ouvrir(.entites) } } label: {
+            HStack(spacing: 6) {
+                Image(systemName: panneauDuo == .entites ? "person.2.fill" : "person.2")
+                Text(tr("Entités")).lineLimit(1)
+            }
         }
             .teinteBarre()
             .accessibilityLabel(tr("Entités"))
