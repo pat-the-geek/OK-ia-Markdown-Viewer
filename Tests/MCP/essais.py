@@ -946,6 +946,11 @@ def appareil_relie(C):
     verifier("Tapé sur l'appareil." in C.corps(p), "l'écriture de l'appareil n'est pas arrivée")
     derniere = C.revisions(p)[-1]
     verifier(derniere.get("nom") == "Essai" and derniere.get("qui") != "assistant", f"révision de l'appareil : {derniere}")
+    # 1.7 : un document de plus de 1 Mo (une capture collée, intégrée) arrive entier — la requête
+    # était coupée à 1 Mo, et l'écriture de l'appareil échouait sans fin.
+    gros = "# Appareil relié\n\nAvec une grande image.\n\n![capture](data:image/png;base64," + "QUJD" * 450_000 + ")\n\nLa fin.\n"
+    d.ok("mdviewer_app_write_document", {"id": ident, "text": gros})
+    verifier(C.corps(p).rstrip().endswith("La fin."), "un document de plus de 1 Mo n'arrive pas entier sur le Mac")
     # Un nouveau document, créé depuis l'appareil.
     n = d.ok("mdviewer_app_new_document", {"title": "Essai nouveau depuis l'appareil"})
     verifier(str(n.get("id", "")).startswith("coffre:"), f"nouveau document : {n}")

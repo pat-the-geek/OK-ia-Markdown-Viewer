@@ -555,6 +555,9 @@ final class ServeurMCPCoffre: ObservableObject {
 
     // MARK: - Plomberie
 
+    /// La taille la plus grande d'une requête lue en entier.
+    static let tailleMaxRequete = 64 << 20
+
     private func lire(_ conn: NWConnection) async -> Data? {
         var accumule = Data()
         var attendu: Int?
@@ -566,7 +569,10 @@ final class ServeurMCPCoffre: ObservableObject {
             }
             guard let morceau, !morceau.isEmpty else { return accumule.isEmpty ? nil : accumule }
             accumule.append(morceau)
-            if accumule.count > 1_048_576 { return accumule }
+            // 1.7 — Jusqu'à 64 Mo : un appareil relié envoie le document entier, images intégrées
+            // comprises. À 1 Mo, la requête était coupée, l'écriture échouait sans fin et la copie de
+            // l'appareil restait figée (Patrick, 14/12/2026 : une capture collée sur l'iPad).
+            if accumule.count > Self.tailleMaxRequete { return accumule }
             if attendu == nil, let fin = accumule.range(of: Data("\r\n\r\n".utf8)) {
                 let entete = String(decoding: accumule[..<fin.lowerBound], as: UTF8.self).lowercased()
                 let longueur = entete.components(separatedBy: "\r\n")
