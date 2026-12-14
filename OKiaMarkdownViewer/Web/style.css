@@ -1298,6 +1298,26 @@ blockquote.okia-lien > p.okia-lien-vignette { grid-column: 1; grid-row: 1 / span
   box-shadow: none;
 }
 .okia-lien-titre { line-height: 1.35; }
+/* 1.7 — Une carte d'un document du coffre : ses premières lignes mises en page (render.js
+   `formaterExtrait`) ; sans image, sa vignette est le document sur papier, comme à l'accueil. */
+blockquote.okia-lien > p.okia-lien-extrait {
+  display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden;
+  line-height: 1.45;
+}
+.okia-extrait-code {
+  display: block; font-family: ui-monospace, Menlo, monospace; font-size: 0.86em;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.okia-lien-papier {
+  aspect-ratio: 1.91 / 1; overflow: hidden; padding: 10px 12px;
+  border-radius: 8px; border: 1px solid var(--rule);
+  background: linear-gradient(135deg, rgba(232,151,46,.16), var(--card-bg));
+  color: var(--fg); font-size: 0.74em; line-height: 1.4;
+  -webkit-mask-image: linear-gradient(to bottom, #000 75%, transparent);
+          mask-image: linear-gradient(to bottom, #000 75%, transparent);
+}
+.okia-lien-papier-titre { font-family: ui-serif, Georgia, serif; font-weight: 700; font-size: 1.45em; line-height: 1.2; margin-bottom: 0.4em; }
+.okia-liens .okia-lien-papier { aspect-ratio: 1 / 1; padding: 6px; font-size: 0.42em; border-radius: 10px; }
 .okia-lien-titre a { text-decoration: none; color: var(--fg); }
 .okia-lien-titre strong { font-size: 1.05em; }
 .okia-lien-site { display: inline-block; margin-top: 2px; font-style: normal; font-size: 0.82em; color: var(--muted); }

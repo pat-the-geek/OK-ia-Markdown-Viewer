@@ -190,8 +190,15 @@ extension LienWeb {
     struct CarteCoffre {
         var titre: String
         var dossier: String
+        /// Les premières lignes en un paragraphe, pour la carte écrite dans le fichier.
         var extrait: String
+        /// 1.7 : les premières lignes comme la vignette d'accueil les montre — une ligne par élément,
+        /// le Markdown en ligne gardé, un bloc de code entre ses clôtures (Patrick, 14/12/2026 :
+        /// « On doit mettre en page le markdown dans les vignettes »).
+        var lignes: String
         var image: UIImage?
+        /// Les lignes sans la première quand elle redit le titre.
+        var corps: String { PapierDocument.sansTitre(lignes, titre: titre) }
         /// « md Viewer · notes » : la ligne du site, sous le titre.
         var site: String { "md Viewer" + (dossier.isEmpty ? "" : " · " + dossier) }
     }
@@ -205,7 +212,9 @@ extension LienWeb {
         let apercu: ApercuDocument
         if ModeCoffre.courant == .client {
             // Appareil relié : l'aperçu reçu du Mac, sous l'identifiant du document.
-            apercu = await ApercusDocuments.partage.apercu(id: "coffre:" + (dossier.isEmpty ? "/" : "") + chemin, nom: nom)
+            // L'identifiant du Mac, accents compris dans sa forme à lui (« é » décomposé d'un fichier).
+            let id = ClientMac.partage.idPourChemin(chemin) ?? ("coffre:" + (dossier.isEmpty ? "/" : "") + chemin)
+            apercu = await ApercusDocuments.partage.apercu(id: id, nom: nom)
         } else {
             let vault = VaultStore.partage
             guard vault.resolveFolder() != nil else { return nil }
@@ -216,7 +225,7 @@ extension LienWeb {
         }
         let titre = apercu.titre.trimmingCharacters(in: .whitespacesAndNewlines)
         return CarteCoffre(titre: titre.isEmpty ? nom : titre, dossier: dossier,
-                           extrait: extraitPourCarte(apercu.extrait), image: apercu.image)
+                           extrait: extraitPourCarte(apercu.extrait), lignes: lignesCarte(apercu.extrait), image: apercu.image)
     }
 
     /// Ce qu'une carte dit d'un document du coffre, pour « Insérer › Lien internet… » : la vignette en
@@ -236,7 +245,7 @@ extension LienWeb {
 
     /// La carte pour le lecteur (`poserApercusLiens`, render.js) : la vignette en data URL, réduite.
     static func donneesPage(_ c: CarteCoffre, cote: CGFloat = 640) -> [String: String] {
-        var d = ["titre": c.titre, "site": c.site, "extrait": couper(c.extrait)]
+        var d = ["titre": c.titre, "site": c.site, "extrait": c.corps]
         if let i = c.image, let j = i.jpegData(compressionQuality: 0.9), let r = reduire(j, cote: cote) {
             d["image"] = "data:image/jpeg;base64," + r.base64EncodedString()
         }
@@ -254,12 +263,43 @@ extension LienWeb {
             t = t.replacingOccurrences(of: motif, with: par, options: .regularExpression)
         }
         t = lignesPourCarte(t).joined(separator: " ")
-        // Le gras, l'italique, le barré et le code : leurs marques, pas leur texte (« **Pain** » → « Pain »).
-        for motif in [#"\*\*|__|~~|`"#, #"(?<![\w*])\*(?=\S)|(?<=\S)\*(?![\w*])"#] {
-            t = t.replacingOccurrences(of: motif, with: "", options: .regularExpression)
-        }
         return t.replacingOccurrences(of: #"\s{2,}"#, with: " ", options: .regularExpression)
             .trimmingCharacters(in: .whitespaces)
+    }
+
+    /// Les lignes de la vignette d'accueil pour une carte : hors des blocs de code, sans images ni
+    /// marques de citation, un lien gardant son texte ; le Markdown en ligne reste, pour être rendu.
+    static func lignesCarte(_ e: String, max: Int = 14) -> String {
+        var sortie: [String] = []
+        var dansCode = false, dansPrompt = false
+        for brute in e.components(separatedBy: "\n") {
+            let nue = brute.trimmingCharacters(in: .whitespaces)
+            if nue.hasPrefix("```") || nue.hasPrefix("~~~") {
+                // Un prompt est du texte : ses lignes se mettent en page, sans clôtures.
+                if dansPrompt { dansPrompt = false; continue }
+                if !dansCode, ["prompt", "prompts", "llm", "system-prompt"].contains(ColorationExtrait.langage(cloture: nue) ?? "") {
+                    dansPrompt = true; continue
+                }
+                dansCode.toggle(); sortie.append(nue); continue
+            }
+            if dansCode { sortie.append(brute); continue }
+            var l = brute
+            for (motif, par) in [(#"\[!\[[^\]\n]*\]\([^)\n]*\)\]\([^)\n]*\)"#, ""),
+                                 (#"!\[[^\]\n]*\](\([^)\n]*\)|\[[^\]\n]*\])"#, ""),
+                                 (#"\[([^\]\n]+)\](\([^)\n]*\)|\[[^\]\n]*\])"#, "$1"),
+                                 (#"^\s*(>\s?)+"#, "")] {
+                l = l.replacingOccurrences(of: motif, with: par, options: .regularExpression)
+            }
+            // Le retrait d'origine (une liste imbriquée), pas l'espace laissée par une image retirée.
+            let retrait = String(brute.prefix { $0 == " " || $0 == "\t" })
+            l = l.trimmingCharacters(in: .whitespaces)
+            if l.isEmpty { continue }
+            sortie.append(retrait + l)
+            if sortie.count >= max { break }
+        }
+        // Un bloc coupé en route se referme.
+        if dansCode { sortie.append("```") }
+        return sortie.joined(separator: "\n")
     }
 
     private static func lignesPourCarte(_ e: String) -> [String] {
@@ -284,12 +324,17 @@ struct CarteLienCoffreView: View {
             if let i = carte.image {
                 Image(uiImage: i).resizable().scaledToFill()
                     .frame(width: 340, height: 190).clipped()
+            } else {
+                // Sans image, la vignette d'accueil : le document sur papier, son Markdown rendu.
+                PapierDocument(titre: carte.titre, extrait: carte.lignes, police: 11, lisible: true)
+                    .frame(width: 340, height: 190)
             }
             VStack(alignment: .leading, spacing: 6) {
                 Text(carte.titre).font(.headline).lineLimit(2)
                 Text(carte.site).font(.caption).foregroundStyle(.secondary).lineLimit(1)
-                if !carte.extrait.isEmpty {
-                    Text(carte.extrait).font(.subheadline).foregroundStyle(.secondary).lineLimit(4)
+                if carte.image != nil, !carte.corps.isEmpty {
+                    Text(ApercuDocument.texteExtrait(carte.corps, police: 14))
+                        .foregroundStyle(.secondary).lineLimit(5)
                 }
             }
             .padding(14)
@@ -300,7 +345,7 @@ struct CarteLienCoffreView: View {
 
     /// Sa hauteur, pour l'aperçu du menu.
     static func hauteur(_ c: LienWeb.CarteCoffre) -> CGFloat {
-        (c.image == nil ? 0 : 190) + (c.extrait.isEmpty ? 80 : 160)
+        190 + (c.image == nil || c.corps.isEmpty ? 80 : 170)
     }
 }
 

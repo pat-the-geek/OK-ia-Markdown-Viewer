@@ -632,6 +632,9 @@ struct ReaderView: View {
             placeLecture = (url.standardizedFileURL.path, place)
             reprendreSiPret()
         }
+        // 1.7 : le document modifié ailleurs (un autre appareil, un autre éditeur) paraît sans le rouvrir.
+        .task(id: document.sourceURL) { await suivreFichier() }
+        .onDisappear { if ModeCoffre.courant == .client { ClientMac.partage.documentLu = nil } }
         // 1.7 : les révisions du fichier, pour le bouton « Révisions ».
         .task(id: document.id) { await chargerRevisions() }
         // 1.7 : un assistant vient d'écrire ce document par MCP : on le relit, la retouche paraît
@@ -1135,6 +1138,43 @@ struct ReaderView: View {
     }
 
     // MARK: Relire après un assistant (1.7)
+
+    /// 1.7 — Le document lu suit ses modifications faites ailleurs (Patrick, 14/12/2026 : « Je suis
+    /// en train de modifier un document sur iPad et je le consulte sur iPhone. Je ne vois pas les
+    /// modifications arriver sur iPhone »). Un document du Mac, sur un appareil relié : le client
+    /// relève le Mac toutes les 4 s et renouvelle sa copie (`ClientMac.documentLu`). Un fichier du
+    /// coffre d'ici (iCloud, dossier local) : sa date est relevée toutes les 3 s — un fichier iCloud
+    /// est d'abord demandé dans sa dernière version — et le lecteur le relit quand elle change.
+    private func suivreFichier() async {
+        guard let url = document.sourceURL else { return }
+        if ModeCoffre.courant == .client, let id = ClientMac.idDuCache(url) {
+            ClientMac.partage.documentLu = id
+            return
+        }
+        if ModeCoffre.courant == .client { ClientMac.partage.documentLu = nil }
+        let racine = VaultStore.partage.resolveFolder()
+        let lireDate = { () async -> Date? in
+            await Task.detached(priority: .utility) { () -> Date? in
+                let acces = racine?.startAccessingSecurityScopedResource() ?? false
+                defer { if acces { racine?.stopAccessingSecurityScopedResource() } }
+                var u = url
+                u.removeAllCachedResourceValues()
+                if let v = try? u.resourceValues(forKeys: [.isUbiquitousItemKey, .ubiquitousItemDownloadingStatusKey]),
+                   v.isUbiquitousItem == true, v.ubiquitousItemDownloadingStatus != .current {
+                    try? FileManager.default.startDownloadingUbiquitousItem(at: u)
+                }
+                return (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
+            }.value
+        }
+        var connue = await lireDate()
+        while !Task.isCancelled {
+            try? await Task.sleep(for: .seconds(3))
+            guard !Task.isCancelled else { return }
+            guard let d = await lireDate(), d != connue else { continue }
+            connue = d
+            if !presenting { relireApresAssistant(url) }
+        }
+    }
 
     private func relireApresAssistant(_ url: URL) {
         let nom = document.filename

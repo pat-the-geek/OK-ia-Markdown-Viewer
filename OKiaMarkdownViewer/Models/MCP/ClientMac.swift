@@ -162,7 +162,12 @@ final class ClientMac: ObservableObject {
                     if self.actif, UIApplication.shared.applicationState != .background {
                         await self.synchroniser()
                     }
-                    try? await Task.sleep(for: .seconds(self.actif ? 20 : 5))
+                    // 1.7 : un document ouvert dans le lecteur, le Mac est relevé toutes les 4 s.
+                    var attendu = 0
+                    while !Task.isCancelled, attendu < (self.actif ? (self.documentLu != nil ? 4 : 20) : 5) {
+                        try? await Task.sleep(for: .seconds(1))
+                        attendu += 1
+                    }
                 }
             }
         }
@@ -187,6 +192,23 @@ final class ClientMac: ObservableObject {
     }
     private static var observateursPoses = false
     private static var suiviReseau: NWPathMonitor?
+
+    /// 1.7 — Le document que montre le lecteur (son identifiant), s'il vient du Mac (Patrick,
+    /// 14/12/2026 : « Je suis en train de modifier un document sur iPad et je le consulte sur
+    /// iPhone. Je ne vois pas les modifications arriver sur iPhone »). La synchronisation passe
+    /// alors toutes les 4 s, et sa copie se renouvelle dès que le Mac l'a changé ; le lecteur la
+    /// relit (`okiaDocumentEcrit`), sans qu'on rouvre le document.
+    var documentLu: String?
+
+    /// La copie du document lu, renouvelée depuis le Mac. Pas si un texte écrit ici attend de
+    /// partir, ni des annotations, ni sous un éditeur ouvert : ceux-là fusionnent avec le Mac.
+    private func renouvelerDocumentLu(_ id: String) async {
+        guard documentLu == id, !Self.texteEnAttente(id), Self.annotationsEnAttente()[id] == nil,
+              let local = Self.cheminCache(id), SessionEdition.ouverte(pour: local) == nil,
+              let r = try? await appeler("mdviewer_app_file", ["id": id], delai: 15) else { return }
+        guard (try? await Task.detached(priority: .userInitiated) { try Self.ranger(r, dans: local) }.value) != nil else { return }
+        NotificationCenter.default.post(name: .okiaDocumentEcrit, object: nil, userInfo: ["chemin": local.cheminComparable])
+    }
 
     // MARK: - Les appels
 
@@ -352,7 +374,7 @@ final class ClientMac: ObservableObject {
                     distants += (r3["documents"] as? [[String: Any]]) ?? []
                 }
             }
-            try await ranger(distants, partis: partis)
+            let modifies = try await ranger(distants, partis: partis)
             if datesRecues { UserDefaults.standard.set(datesDuMac, forKey: Self.cleDates) }
             UserDefaults.standard.set(nouvelEtat, forKey: Self.cleEtat)
             UserDefaults.standard.set(majLe, forKey: Self.cleMajLe)
@@ -363,6 +385,7 @@ final class ClientMac: ObservableObject {
             await envoyerAnnotationsEnAttente()
             await envoyerCorrectionsEnAttente()
             await relayerSuivis()
+            if let id = documentLu, modifies.contains(id) { await renouvelerDocumentLu(id) }
             precharger()
             #if DEBUG
             print("[client] synchronisé :", distants.count, "documents reçus,", partis.count, "retirés")
@@ -382,7 +405,8 @@ final class ClientMac: ObservableObject {
         let date: Date, modifie: Date, analyse: Double
     }
 
-    private func ranger(_ brut: [[String: Any]], partis: [String]) async throws {
+    /// Rend les identifiants des documents dont le texte a changé.
+    private func ranger(_ brut: [[String: Any]], partis: [String]) async throws -> [String] {
         let distants: [Distant] = brut.compactMap { o in
             guard let id = o["id"] as? String, let m = o["modified"] as? Double else { return nil }
             return Distant(id: id, source: o["source"] as? String ?? "coffre", titre: o["title"] as? String ?? id,
@@ -470,6 +494,7 @@ final class ClientMac: ObservableObject {
             AnalyseCoffre.partage.enregistrer()
             AnalyseCoffre.partage.rassembler()
         }
+        return aLire
     }
 
     // MARK: - Ouvrir un document du Mac (étape 5)

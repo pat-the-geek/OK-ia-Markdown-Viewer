@@ -3145,6 +3145,34 @@
     if (manquants.length) post('apercusLiens', { liens: manquants.slice(0, 60) });
   }
 
+  /* Les premières lignes d'un document du coffre, mises en page comme sur sa vignette d'accueil
+     (Patrick, 14/12/2026 : « On doit mettre en page le markdown dans les vignettes ») : une ligne
+     par élément, le Markdown en ligne rendu (gras, italique, code, cases), un titre en gras, un
+     bloc de code en chasse fixe. */
+  function formaterExtrait(texte) {
+    var sortie = [], code = null;
+    var fermer = function () {
+      if (code) sortie.push('<span class="okia-extrait-code">' + code.join('<br>') + '</span>');
+      code = null;
+    };
+    String(texte || '').split('\n').forEach(function (l) {
+      if (/^\s*(```|~~~)/.test(l)) { if (code) fermer(); else code = []; return; }
+      if (code) { code.push(escapeHtml(l).replace(/^ +/, function (e) { return e.replace(/ /g, '&nbsp;'); }) || '&nbsp;'); return; }
+      var retrait = l.match(/^\s*/)[0].length, corps = l.trim();
+      if (!corps) return;
+      corps = corps.replace(/^\[ \] /, '☐ ').replace(/^\[[xX]\] /, '☑ ');
+      var titre = /^#{1,6}\s+/.test(corps);
+      if (titre) corps = corps.replace(/^#{1,6}\s+/, '');
+      var html;
+      try { html = window.marked && marked.parseInline ? marked.parseInline(corps) : escapeHtml(corps); }
+      catch (e) { html = escapeHtml(corps); }
+      if (titre) html = '<strong>' + html + '</strong>';
+      sortie.push(new Array(retrait + 1).join('&nbsp;') + html);
+    });
+    fermer();
+    return sortie.join('<br>');
+  }
+
   function poserApercusLiens(donnees) {
     Object.keys(donnees || {}).forEach(function (h) { apercusCoffre[h] = donnees[h]; });
     var container = document.getElementById('content');
@@ -3161,18 +3189,28 @@
       var texte = a.textContent.trim();
       var titre = texte && !RE_LIEN_COFFRE.test(texte) ? texte : d.titre;
       var bq = document.createElement('blockquote');
-      bq.className = 'okia-lien okia-lien-coffre';
+      bq.className = 'okia-lien okia-lien-coffre okia-lien-avec-vignette';
+      var pv = document.createElement('p'), av = document.createElement('a');
+      pv.className = 'okia-lien-vignette';
+      av.href = h;
       if (d.image) {
-        var pv = document.createElement('p'), av = document.createElement('a'), img = document.createElement('img');
-        pv.className = 'okia-lien-vignette';
-        av.href = h;
+        var img = document.createElement('img');
         img.src = d.image;
         img.alt = titre;
         av.appendChild(img);
-        pv.appendChild(av);
-        bq.appendChild(pv);
-        bq.classList.add('okia-lien-avec-vignette');
+      } else {
+        // Sans image, la vignette d'accueil : le document sur papier, son Markdown rendu.
+        var papier = document.createElement('div'), pt0 = document.createElement('div'), pl = document.createElement('div');
+        papier.className = 'okia-lien-papier';
+        pt0.className = 'okia-lien-papier-titre';
+        pt0.textContent = d.titre || titre;
+        pl.innerHTML = formaterExtrait(d.extrait);
+        papier.appendChild(pt0);
+        papier.appendChild(pl);
+        av.appendChild(papier);
       }
+      pv.appendChild(av);
+      bq.appendChild(pv);
       var pt = document.createElement('p'), st = document.createElement('strong'), at = document.createElement('a');
       pt.className = 'okia-lien-titre';
       at.href = h;
@@ -3185,9 +3223,10 @@
       em.textContent = d.site || '';
       pt.appendChild(em);
       bq.appendChild(pt);
-      if (d.extrait) {
+      if (d.extrait && d.image) {
         var pe = document.createElement('p');
-        pe.textContent = d.extrait;
+        pe.className = 'okia-lien-extrait';
+        pe.innerHTML = formaterExtrait(d.extrait);
         bq.appendChild(pe);
       }
       p.parentNode.replaceChild(bq, p);
@@ -3218,7 +3257,8 @@
         if (!x[1]) return;
         var e = document.createElement('div');
         e.className = x[0];
-        e.textContent = x[1];
+        if (x[0] === 'okia-coffre-apercu-extrait') e.innerHTML = formaterExtrait(x[1]);
+        else e.textContent = x[1];
         boite.appendChild(e);
       });
     boite.addEventListener('mouseenter', function () { clearTimeout(survolCoffreMinuteur); });
