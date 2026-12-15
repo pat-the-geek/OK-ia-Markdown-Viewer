@@ -176,6 +176,9 @@ struct VignetteDocumentLigne: View {
     let id: String
     let nom: String
     var largeur: CGFloat = 54
+    /// Le papier des cartes de l'accueil (titre et premières lignes) même en petit : le document
+    /// rendu par un agent sur une pensée (Patrick, 15/12/2026, capture des Récents à l'appui).
+    var papier = false
 
     @State private var apercu: ApercuDocument?
     @State private var cle = ""
@@ -206,8 +209,8 @@ struct VignetteDocumentLigne: View {
                     .padding(largeur / 14)
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             // 1.7 : grande (liste des fichiers agrandie), elle montre le texte du document.
-            } else if largeur >= 110 {
-                VignetteContenu(apercu: apercu, nom: nom, cle: cle, police: largeur / 16,
+            } else if largeur >= 110 || papier {
+                VignetteContenu(apercu: apercu, nom: nom, cle: cle, police: max(largeur / 16, largeur >= 110 ? 0 : largeur / 12),
                                 lisible: true, retraitBadge: false)
             } else if let image = apercu?.image {
                 Color.clear.overlay(ImageRecadree(image: image, cle: cle))
