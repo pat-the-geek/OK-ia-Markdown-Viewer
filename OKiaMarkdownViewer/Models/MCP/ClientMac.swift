@@ -49,6 +49,13 @@ final class ClientMac: ObservableObject {
     @Published private(set) var telechargement: (fait: Int, total: Int)?
     /// Les documents lisibles sans le Mac (leur copie ici est à jour), sur combien.
     @Published private(set) var horsConnexion: (disponibles: Int, total: Int)?
+    /// 1.7 — Les documents « gardés hors connexion » (Patrick, 15/12/2026, après le mode Avion sur le
+    /// Duo) : téléchargés avant les autres, même au-delà du plafond, et jamais retirés du cache.
+    @Published private(set) var gardes: Set<String> = Set(UserDefaults.standard.stringArray(forKey: ClientMac.cleGardes) ?? [])
+    nonisolated static let cleGardes = "okia.client.gardesHorsConnexion"
+    /// 1.7 — Les documents sans aucune copie ici : sans réseau, ils ne s'ouvrent pas. Leur carte le
+    /// marque, pour le savoir avant de couper le réseau (`recompterCopies`).
+    @Published private(set) var sansCopie: Set<String> = []
     /// Un lien lu dans un code QR, en attente de l'accord de l'utilisateur.
     @Published var propose: (lien: Lien, jeton: String)?
 
@@ -469,7 +476,9 @@ final class ClientMac: ObservableObject {
         guard lien != nil else { return }
         let depuis: Date
         if case .injoignable(let d, _) = etat { depuis = d } else { depuis = Date() }
+        let avant = etat
         etat = .injoignable(depuis: depuis, message: message)
+        if case .injoignable = avant {} else { recompterCopies() }
     }
 
     private struct Distant {
@@ -798,7 +807,18 @@ final class ClientMac: ObservableObject {
         prechargement = Task(priority: .utility) { [weak self] in
             defer { Task { @MainActor in self?.prechargement = nil } }
             guard let self else { return }
-            let fiches = RechercheCoffre.partage.documents.values.sorted { $0.modifie > $1.modifie }
+            // 1.7 : d'abord ceux gardés hors connexion, puis les lectures en cours (une position à
+            // reprendre, d'ici ou d'un autre appareil), puis les derniers fichiers du coffre.
+            let gardes = self.gardes
+            let enCours = PositionsLecture.partage.clesEnCours()
+            let lus = Set(RechercheCoffre.partage.documents.keys.filter { id in
+                LecturesCoffre.partage.cle(id).map(enCours.contains) ?? false
+            })
+            func rang(_ id: String) -> Int { gardes.contains(id) ? 0 : lus.contains(id) ? 1 : 2 }
+            let fiches = RechercheCoffre.partage.documents.values.sorted {
+                let a = rang($0.id), b = rang($1.id)
+                return a != b ? a < b : $0.modifie > $1.modifie
+            }
             // Ceux qui manquent ici, ou d'une autre version : comptés d'abord, pour la progression.
             let aTelecharger = await Task.detached(priority: .utility) { () -> [RechercheCoffre.Fiche] in
                 fiches.filter { f in
@@ -812,30 +832,55 @@ final class ClientMac: ObservableObject {
             for f in aTelecharger {
                 guard !Task.isCancelled, self.actif, let local = Self.cheminCache(f.id) else { break }
                 self.telechargement = (recus, aTelecharger.count)
-                if await Task.detached(operation: { Self.tailleCache() }).value > 400 << 20 { break }
+                if !gardes.contains(f.id), await Task.detached(operation: { Self.tailleCache() }).value > 400 << 20 { break }
                 let avant = await Task.detached(priority: .utility) { try? Data(contentsOf: local) }.value
                 guard let r = try? await self.appeler("mdviewer_app_file", ["id": f.id], delai: 90) else { break }
-                try? await Task.detached(priority: .utility) { try Self.ranger(r, dans: local, ouvert: .distantPast, siCopie: .some(avant)) }.value
+                // Une lecture en cours compte comme ouverte : le cache plein la garde.
+                let ouvert: Date = lus.contains(f.id) ? Date() : .distantPast
+                try? await Task.detached(priority: .utility) { try Self.ranger(r, dans: local, ouvert: ouvert, siCopie: .some(avant)) }.value
                 recus += 1
                 self.horsConnexion = (fiches.count - aTelecharger.count + recus, fiches.count)
+                if self.sansCopie.contains(f.id) { self.sansCopie.remove(f.id) }
             }
+            self.recompterCopies()
             #if DEBUG
             if recus > 0 { print("[client] préchargés :", recus, "documents") }
             #endif
         }
     }
 
-    /// Au-delà de 500 Mo, les documents les moins récemment ouverts partent, avec leurs images.
+    /// « Garder hors connexion » : le document se télécharge tout de suite (le Mac joignable) et ne
+    /// quitte plus le cache ; « Ne plus garder » le rend au sort des autres.
+    func garder(_ id: String, _ oui: Bool) {
+        if oui { gardes.insert(id) } else { gardes.remove(id) }
+        UserDefaults.standard.set(gardes.sorted(), forKey: Self.cleGardes)
+        if oui, sansCopie.contains(id) || horsConnexion.map({ $0.disponibles < $0.total }) == true { precharger() }
+    }
+
+    /// Les documents du coffre sans copie ici, comptés hors du fil principal.
+    func recompterCopies() {
+        let ids = Array(RechercheCoffre.partage.documents.keys)
+        Task {
+            let manquants = await Task.detached(priority: .utility) { () -> Set<String> in
+                Set(ids.filter { id in Self.cheminCache(id).map { !FileManager.default.fileExists(atPath: $0.path) } ?? false })
+            }.value
+            if manquants != sansCopie { sansCopie = manquants }
+        }
+    }
+
+    /// Au-delà de 500 Mo, les documents les moins récemment ouverts partent, avec leurs images —
+    /// sauf ceux gardés hors connexion.
     nonisolated static func elaguer(plafond: Int64 = 500 << 20) {
         verrouCache.lock(); defer { verrouCache.unlock() }
         let fm = FileManager.default
+        let gardes = Set(UserDefaults.standard.stringArray(forKey: cleGardes) ?? [])
         var i = lireIndex()
         func taille(_ rel: String) -> Int64 {
             ((try? fm.attributesOfItem(atPath: dossierCache.appendingPathComponent(rel).path)[.size]) as? NSNumber)?.int64Value ?? 0
         }
         var total = i.values.reduce(Int64(0)) { $0 + $1.fichiers.reduce(0) { $0 + taille($1) } }
         guard total > plafond else { return }
-        for (id, e) in i.sorted(by: { $0.value.ouvert < $1.value.ouvert }) where total > plafond {
+        for (id, e) in i.sorted(by: { $0.value.ouvert < $1.value.ouvert }) where total > plafond && !gardes.contains(id) {
             for rel in e.fichiers {
                 total -= taille(rel)
                 try? fm.removeItem(at: dossierCache.appendingPathComponent(rel))

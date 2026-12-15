@@ -75,6 +75,14 @@ final class PositionsLecture {
         return Place(cle: url.standardizedFileURL.path, partagee: false)
     }
 
+    /// 1.7 — Les clés des documents du coffre dont une lecture est en cours (une position à reprendre,
+    /// d'ici ou d'un autre appareil) : un appareil relié les télécharge avant les autres, pour les
+    /// lire sans réseau (Patrick, 15/12/2026 : « on essaie de prendre les lectures en cours et les
+    /// derniers fichiers du coffre »).
+    func clesEnCours() -> Set<String> {
+        Set(partagees.filter { !$0.value.vide }.keys)
+    }
+
     /// La position à reprendre ; nil s'il n'y en a pas (jamais lu, lu jusqu'au bout, ou en haut).
     func position(_ place: Place) -> Position? {
         let p = place.partagee ? partagees[place.cle] : locales[place.cle]

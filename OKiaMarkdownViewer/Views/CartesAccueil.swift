@@ -835,6 +835,10 @@ struct CarteDocument<Menu: View>: View {
     var apercuID: String?
     /// 1.6 : pas encore lu (`LecturesCoffre`) — une pastille orange devant le titre.
     var nonLu = false
+    /// 1.7, appareil relié : pas encore de copie ici (sans réseau, il ne s'ouvre pas), ou gardé hors
+    /// connexion à la demande — une petite marque en haut à droite de la vignette.
+    var sansCopie = false
+    var garde = false
 
     @State private var apercu: ApercuDocument?
     /// La clé du cadrage de la vignette : le chemin du document.
@@ -842,12 +846,15 @@ struct CarteDocument<Menu: View>: View {
     @AppStorage(TailleAccueil.cle) private var taille = 1.0
 
     init(nom: String, mention: String, apercuID: String? = nil, nonLu: Bool = false,
+         sansCopie: Bool = false, garde: Bool = false,
          resoudre: @escaping () async -> (url: URL, portee: URL?)? = { nil },
          action: @escaping () -> Void, @ViewBuilder menu: @escaping () -> Menu) {
         self.nom = nom
         self.mention = mention
         self.apercuID = apercuID
         self.nonLu = nonLu
+        self.sansCopie = sansCopie
+        self.garde = garde
         self.resoudre = resoudre
         self.action = action
         self.menu = menu
@@ -878,6 +885,7 @@ struct CarteDocument<Menu: View>: View {
                     .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
                     .overlay(RoundedRectangle(cornerRadius: 14, style: .continuous).strokeBorder(.primary.opacity(0.08)))
                     .overlay(alignment: .topLeading) { badge }
+                    .overlay(alignment: .topTrailing) { MarqueHorsConnexion(sansCopie: sansCopie, garde: garde).padding(6) }
                     .overlay(alignment: .bottomTrailing) { MarqueAnnotee(cle: apercu?.cleAnnotations, cleAncienne: apercu?.cleAncienne, surVignette: true) }
                     // L'ombre d'une forme, pas du contenu : celle de l'image entière se recalculait à
                     // chaque image du défilement, pour chaque carte.
@@ -1126,5 +1134,26 @@ struct ReglageTailleVignettes: View {
 
     private func regler(_ t: Double) {
         withAnimation(.snappy) { taille = t }
+    }
+}
+
+
+/// 1.7, appareil relié : la marque d'une carte. Une flèche : pas encore de copie ici, le document
+/// ne s'ouvre pas sans réseau (Patrick, 15/12/2026 : savoir avant de couper le réseau). Une
+/// punaise : gardé hors connexion à la demande. Rien : la copie est là.
+struct MarqueHorsConnexion: View {
+    let sansCopie: Bool
+    let garde: Bool
+
+    var body: some View {
+        if sansCopie || garde {
+            Image(systemName: sansCopie ? "arrow.down.circle" : "pin.fill")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(sansCopie ? Color.secondary : Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255))
+                .padding(5)
+                .background(.regularMaterial, in: Circle())
+                .accessibilityLabel(sansCopie ? tr("Pas encore lisible sans réseau") : tr("Gardé hors connexion"))
+                .help(sansCopie ? tr("Pas encore lisible sans réseau") : tr("Gardé hors connexion"))
+        }
     }
 }

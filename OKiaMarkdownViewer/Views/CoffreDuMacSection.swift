@@ -17,6 +17,12 @@ struct CoffreDuMacSection: View {
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
     var body: some View {
+        // Les copies se recomptent quand la liste du coffre arrive ou change (la base se lit après
+        // l'apparition de l'accueil) : avant, la liste était vide, et aucune carte n'était marquée.
+        contenu.task(id: recherche.documents.count) { client.recompterCopies() }
+    }
+
+    @ViewBuilder private var contenu: some View {
         if client.lien == nil {
             Section {
                 Text(tr("Aucun Mac relié.")).foregroundStyle(.secondary).ligneAccueil()
@@ -98,8 +104,22 @@ struct CoffreDuMacSection: View {
     private func carte(_ f: RechercheCoffre.Fiche) -> some View {
         CarteDocument(nom: f.titre, mention: DecoupageParDate.mention(pour: f.date), apercuID: f.id,
                       nonLu: lectures.nonLu(f.id, modifie: f.modifie),
+                      sansCopie: client.sansCopie.contains(f.id), garde: client.gardes.contains(f.id),
                       action: { store.ouvrirTrouve(f.id) }) {
+            boutonGarder(f)
             boutonSupprimer(f)
+        }
+    }
+
+    /// 1.7 : « Garder hors connexion » — en plus du choix automatique (les lectures en cours, les
+    /// derniers fichiers du coffre), ceux que l'on veut toujours avoir sans réseau (Patrick,
+    /// 15/12/2026 : « on propose automatiquement un choix de fichiers à conserver hors connexion, mais
+    /// on peut en ajouter »).
+    @ViewBuilder private func boutonGarder(_ f: RechercheCoffre.Fiche) -> some View {
+        if client.gardes.contains(f.id) {
+            Button { client.garder(f.id, false) } label: { Label(tr("Ne plus garder hors connexion"), systemImage: "pin.slash") }
+        } else {
+            Button { client.garder(f.id, true) } label: { Label(tr("Garder hors connexion"), systemImage: "pin") }
         }
     }
 
@@ -122,8 +142,11 @@ struct CoffreDuMacSection: View {
             }
         }
         .tint(.primary)
+        .overlay(alignment: .trailing) {
+            MarqueHorsConnexion(sansCopie: client.sansCopie.contains(f.id), garde: client.gardes.contains(f.id))
+        }
         .swipeActions(edge: .trailing) { boutonSupprimer(f) }
-        .contextMenu { boutonSupprimer(f) }
+        .contextMenu { boutonGarder(f); boutonSupprimer(f) }
     }
 }
 
@@ -174,6 +197,13 @@ struct EtatLiaisonMac: View {
             Text(h.disponibles >= h.total ? tr("Tous les documents se lisent sans le Mac.")
                                           : tr("%d documents sur %d se lisent sans le Mac.", h.disponibles, h.total))
                 .font(.footnote).foregroundStyle(.secondary)
+            // 1.7 : ce qui se garde d'abord, et ce que l'on ajoute soi-même.
+            Text(tr("D’abord les lectures en cours et les derniers fichiers du coffre ; « Garder hors connexion », dans le menu d’un document, en ajoute."))
+                .font(.footnote).foregroundStyle(.secondary)
+            if !client.gardes.isEmpty {
+                Text(tr("%d documents gardés hors connexion.", client.gardes.count))
+                    .font(.footnote).foregroundStyle(.secondary)
+            }
         }
     }
 }
