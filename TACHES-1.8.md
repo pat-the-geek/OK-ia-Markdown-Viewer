@@ -184,6 +184,31 @@ Décidé :
 - **Jamais** : un format propre à md Viewer ; des rappels à heure fixe ou des cases à cocher (un
   autre produit).
 
+## Qui a écrit ce passage (le « blame » de md Viewer)
+
+Idée venue de r/PKMS (berzanmikaili, 15/12/2026, en réponse à la question de Patrick « dans un an,
+quelles phrases sont de moi et lesquelles de l'IA ? ») : committer ses propres changements, puis
+ceux de l'IA sous un autre auteur (`git commit --author="AI <ai@local>"`) ; `git blame` dit ensuite,
+ligne par ligne, qui a écrit quoi, et une ligne réécrite avec ses propres mots redevient la sienne.
+Patrick, 15/12/2026 : « note l'idée ».
+
+md Viewer a déjà de quoi le faire sans Git, et sur l'iPhone : les révisions du document (1.6–1.7,
+`RevisionsDocument`) disent pour chaque écriture qui (l'utilisateur, un assistant nommé, un autre
+appareil), quand, quelles sections et quels passages. Il manque la vue par passage.
+
+À faire :
+- **Une vue « Qui a écrit »** dans le lecteur : chaque paragraphe porte, discrètement, l'auteur de
+  sa dernière écriture (vous, Claude, Codex, l'iPad…) et sa date ; une couleur par auteur dans la
+  marge, le détail au toucher. Un filtre « ce qu'un assistant a écrit et que je n'ai pas repris ».
+- **La règle de berzanmikaili** : un passage que l'utilisateur réécrit redevient le sien ; un
+  passage seulement déplacé, ou dont seule la ponctuation change, garde son auteur.
+- **Le calcul** : rejouer les révisions du document de la plus ancienne à la plus récente, et
+  attribuer chaque ligne à la dernière écriture qui l'a changée (comme `git blame`). Un document
+  sans révisions (écrit ailleurs) : tout à « inconnu », rien d'inventé.
+- **Les assistants (MCP)** : `mdviewer_get_stats` ou un nouvel outil rend la part de chaque auteur et
+  les passages d'un assistant jamais repris — sans jamais les réécrire (voir les Pensées).
+- **Pour tous** : c'est la réponse à « mes mots ou ceux de l'IA ? », pas une analyse.
+
 ## Vérifier les liens du coffre (option Analytic)
 
 Patrick, 15/12/2026 : « option analytique : une option vérifie les liens dans les documents du
