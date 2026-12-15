@@ -914,6 +914,20 @@ struct CarteDocument<Menu: View>: View {
                     .overlay(alignment: .topLeading) { badge }
                     .overlay(alignment: .topTrailing) { MarqueHorsConnexion(sansCopie: sansCopie, garde: garde).padding(6) }
                     .overlay(alignment: .bottomTrailing) { MarqueAnnotee(cle: apercu?.cleAnnotations, cleAncienne: apercu?.cleAncienne, surVignette: true) }
+                    // La provenance, en petite icône de verre en bas à gauche de la vignette (Patrick,
+                    // 15/12/2026 : « on conservera uniquement la petite icône en liquid glass »).
+                    .overlay(alignment: .bottomLeading) {
+                        if let origine {
+                            Image(systemName: origine.symbole)
+                                .font(.system(size: 11, weight: .semibold))
+                                .foregroundStyle(.primary)
+                                .frame(width: 26, height: 26)
+                                .glassEffect(.regular, in: Circle())
+                                .padding(6)
+                                .accessibilityLabel(origine.texte)
+                                .help(origine.texte)
+                        }
+                    }
                     // L'ombre d'une forme, pas du contenu : celle de l'image entière se recalculait à
                     // chaque image du défilement, pour chaque carte.
                     .background {
@@ -932,12 +946,6 @@ struct CarteDocument<Menu: View>: View {
                         .foregroundStyle(.primary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
-                }
-                if let origine {
-                    Label(origine.texte, systemImage: origine.symbole)
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(.secondary)
-                        .lineLimit(1)
                 }
                 Text(mention)
                     .font(.caption)
