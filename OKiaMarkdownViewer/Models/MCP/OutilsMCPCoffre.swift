@@ -69,7 +69,9 @@ enum OutilsMCPCoffre {
         `user_decision` ; refusée ou encore en attente, elle revient en erreur, qui dit laquelle. \
         L'utilisateur pose aussi des notes pour l'assistant sur des passages (« raccourcis ici ») : \
         mdviewer_list_notes les donne ; une fois la retouche faite, mdviewer_resolve_note marque la \
-        note traitée, avec une courte réponse qu'il lira en la touchant.
+        note traitée, avec une courte réponse qu'il lira en la touchant. Il laisse aussi des tâches aux \
+        agents dans ses pensées (« tâche à effectuer par un agent ») : mdviewer_list_tasks les donne ; \
+        faire le travail, le rendre dans un nouveau document du coffre, puis mdviewer_complete_task.
 
         Commencer par mdviewer_vault_info, puis mdviewer_search ou mdviewer_list_documents. Lire un long \
         document par sections : mdviewer_get_outline, puis mdviewer_get_document avec `section`.
@@ -336,6 +338,8 @@ enum OutilsMCPCoffre {
         case "mdviewer_list_thoughts": return (await listerPensees(vault, a), nil)
         case "mdviewer_get_thought": return await lirePensee(vault, a)
         case "mdviewer_create_thought": return await creerPensee(vault, a)
+        case "mdviewer_list_tasks": return (await listerTaches(vault, a), nil)
+        case "mdviewer_complete_task": return await cloreTache(vault, a)
         case "mdviewer_list_annotations":
             // Un seul document demandé, et trouvé : il entre au journal.
             let chemin = a["path"]?.texteOuNil

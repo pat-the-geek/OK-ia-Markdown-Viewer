@@ -122,6 +122,8 @@ struct PostIt: View {
     var incline = true
     /// Sur le mur : une case touchée se coche (la ligne du texte) ; ailleurs, le post-it n'est qu'une image.
     var cocher: ((Int) -> Void)? = nil
+    /// Sur le mur : toucher la vignette du document de réponse d'une tâche l'ouvre.
+    var ouvrirDocument: ((String) -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
 
     /// Plus la carte est grande, plus elle montre de lignes ; à partir du cran « lisible », toute la
@@ -130,6 +132,19 @@ struct PostIt: View {
 
     private var sombre: Bool { scheme == .dark }
     private var encre: Color { PalettePensees.encre(pensee.couleur, sombre: sombre) }
+
+    /// Le texte sur le mur : sans le `[[Titre]]` du document de réponse qu'un agent a ajouté à la
+    /// fin (la vignette le montre déjà) ; il reste dans le fichier, pour tout autre éditeur. Les
+    /// numéros de ligne des cases ne bougent pas : seule la fin est retirée.
+    private var texteMontre: String {
+        guard let t = pensee.tache, t.faite, let titre = t.titreDocument else { return pensee.texte }
+        var l = pensee.texte.components(separatedBy: "\n")
+        if let d = l.last, d.trimmingCharacters(in: .whitespaces) == "[[\(titre)]]" {
+            l.removeLast()
+            while let d = l.last, d.trimmingCharacters(in: .whitespaces).isEmpty { l.removeLast() }
+        }
+        return l.joined(separator: "\n")
+    }
 
     /// Une inclinaison stable, de -1,2° à 1,2°, tirée du chemin (pas de `hashValue`, qui change à
     /// chaque lancement).
@@ -141,7 +156,7 @@ struct PostIt: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             // La police du système : l'arrondie n'a pas d'italique.
-            Text(MiniMarkdown.attribue(pensee.texte, cochable: cocher != nil))
+            Text(MiniMarkdown.attribue(texteMontre, cochable: cocher != nil))
                 .font(.callout)
                 .foregroundStyle(encre)
                 .tint(encre)
@@ -154,6 +169,9 @@ struct PostIt: View {
                 .lineLimit(lignes)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 0)
+            if let t = pensee.tache {
+                TacheDansPensee(tache: t, encre: encre, largeur: 150 * min(taille, 1.4), ouvrir: ouvrirDocument)
+            }
             HStack(spacing: 4) {
                 if pensee.enAttente {
                     Image(systemName: "clock")
@@ -176,6 +194,52 @@ struct PostIt: View {
         .shadow(color: .black.opacity(sombre ? 0.45 : 0.16), radius: 5, x: 1, y: 4)
         .rotationEffect(.degrees(incline ? inclinaison : 0))
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// 1.7 — La tâche d'une pensée (`TachePensee`) : « Tâche à effectuer par un agent » tant qu'elle
+/// attend ; accomplie, la vignette du document de réponse (un toucher l'ouvre), et qui l'a faite,
+/// le jour et l'heure.
+struct TacheDansPensee: View {
+    let tache: TachePensee
+    let encre: Color
+    var largeur: CGFloat = 150
+    var ouvrir: ((String) -> Void)? = nil
+    @ObservedObject private var loc = Localization.shared
+
+    /// Le document de réponse : son identifiant pour la vignette (le coffre de l'appareil, ou celui
+    /// du Mac relié).
+    private var idDocument: String? {
+        guard let titre = tache.titreDocument else { return nil }
+        if ModeCoffre.courant == .client { return ClientMac.partage.idPourNomDeFichier(titre + ".md") }
+        return OutilsMCPCoffre.documentNommeLocal(titre, VaultStore.partage)?.id
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if tache.faite, let titre = tache.titreDocument {
+                Button { ouvrir?(titre) } label: {
+                    // La vignette montre le titre ; sans elle (document pas encore reçu), le titre seul.
+                    if let id = idDocument {
+                        VignetteDocumentLigne(id: id, nom: titre + ".md", largeur: largeur)
+                    } else {
+                        Label(titre, systemImage: "doc.text")
+                            .font(.caption.weight(.semibold))
+                            .lineLimit(2)
+                    }
+                }
+                .buttonStyle(.plain)
+                .disabled(ouvrir == nil)
+                .accessibilityLabel(tr("Ouvrir « %@ »", titre))
+            }
+            Label(tache.mention, systemImage: tache.faite ? "checkmark.seal" : "wand.and.sparkles")
+                .font(.caption2.weight(tache.faite ? .regular : .semibold))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .foregroundStyle(encre)
+        .padding(8)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(encre.opacity(0.07), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
     }
 }
 
@@ -226,6 +290,7 @@ enum TaillePensees {
 /// couleur. Toucher une pensée l'ouvre en grand, sur son papier.
 struct MurPensees: View {
     var ouvrir: (Pensee?) -> Void
+    @EnvironmentObject private var store: DocumentStore
     @ObservedObject private var pensees = PenseesStore.partage
     @ObservedObject private var loc = Localization.shared
     @State private var recherche = ""
@@ -279,6 +344,9 @@ struct MurPensees: View {
                             PostIt(pensee: p, taille: taille, cocher: { n in
                                 guard let t = MiniMarkdown.basculerCase(p.texte, ligne: n) else { return }
                                 Task { await pensees.enregistrer(p, texte: t, couleur: p.couleur) }
+                            }, ouvrirDocument: { titre in
+                                rechercheActive = false
+                                DocumentDePensee.ouvrir(titre, store: store)
                             })
                                 .contentShape(Rectangle())
                                 .onTapGesture { rechercheActive = false; ouvrir(p) }
@@ -415,12 +483,24 @@ struct EditeurPensee: View {
     /// Le texte vient d'être retouché par `suiteDeListe` : ce changement-là n'est pas une frappe.
     @State private var retouche = false
     @State private var supprimer = false
+    /// 1.7 : la pensée est une tâche pour un agent (Patrick, 15/12/2026 : « Il faut ajouter dans la
+    /// note : tâche à effectuer par un agent »).
+    @State private var tache: Bool
     @FocusState private var focus: Bool
 
     init(existante: Pensee?) {
         self.existante = existante
         _texte = State(initialValue: existante?.texte ?? "")
         _couleur = State(initialValue: existante?.couleur ?? PenseesStore.partage.derniereCouleur)
+        _tache = State(initialValue: existante?.tache != nil)
+    }
+
+    /// Ce que la feuille montre de la tâche : celle de la pensée si elle est accomplie, sinon
+    /// l'interrupteur tel qu'il est.
+    private var tacheMontree: TachePensee? {
+        guard tache else { return nil }
+        if let t = existante?.tache, t.faite { return t }
+        return TachePensee()
     }
 
     private var sombre: Bool { scheme == .dark }
@@ -450,6 +530,13 @@ struct EditeurPensee: View {
                 }
             }
             .safeAreaInset(edge: .bottom) { barreDuBas }
+            .safeAreaInset(edge: .top) {
+                if let t = tacheMontree {
+                    TacheDansPensee(tache: t, encre: encre, largeur: 200, ouvrir: { ouvrirDocument($0) })
+                        .padding(.horizontal, 16)
+                        .padding(.top, 4)
+                }
+            }
             .navigationTitle(existante.map { DecoupageParDate.mention(pour: $0.date) } ?? tr("Nouvelle pensée"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -459,7 +546,8 @@ struct EditeurPensee: View {
                 ToolbarItem(placement: .confirmationAction) {
                     Button(tr("OK")) {
                         let t = texte, c = couleur, e = existante
-                        Task { await pensees.enregistrer(e, texte: t, couleur: c) }
+                        let marque: Bool? = (e?.tache != nil) == tache ? nil : tache
+                        Task { await pensees.enregistrer(e, texte: t, couleur: c, tache: marque) }
                         dismiss()
                     }
                     .keyboardShortcut(.return, modifiers: .command)
@@ -514,6 +602,16 @@ struct EditeurPensee: View {
                 Button { caseACocher() } label: { Image(systemName: "checklist") }
                     .keyboardShortcut("l", modifiers: [.command, .shift])
                     .accessibilityLabel(tr("Case à cocher"))
+                // Une tâche accomplie le reste : seul celle qui attend se retire d'ici.
+                if existante?.tache?.faite != true {
+                    Button { tache.toggle() } label: {
+                        Image(systemName: tache ? "wand.and.sparkles.inverse" : "wand.and.sparkles")
+                            .padding(5)
+                            .background(encre.opacity(tache ? 0.14 : 0), in: Circle())
+                    }
+                    .accessibilityLabel(tr("Tâche pour un agent"))
+                    .accessibilityAddTraits(tache ? .isSelected : [])
+                }
                 Spacer()
             }
             .font(.title3)
@@ -630,19 +728,8 @@ struct EditeurPensee: View {
 
     /// Un document cité, par son nom : celui du coffre de l'appareil, ou du Mac relié.
     private func ouvrirDocument(_ titre: String) {
-        if ModeCoffre.courant == .client {
-            guard let id = ClientMac.partage.idPourNomDeFichier(titre + ".md") else {
-                store.errorMessage = tr("« %@ » n’est pas dans le coffre.", titre); return
-            }
-            dismiss()
-            ClientMac.partage.ouvrir(id, chercher: nil, store: store)
-        } else {
-            guard let r = OutilsMCPCoffre.documentNommeLocal(titre, store.vault) else {
-                store.errorMessage = tr("« %@ » n’est pas dans le coffre.", titre); return
-            }
-            dismiss()
-            store.ouvrirRapportHorsFil(r)
-        }
+        if DocumentDePensee.existe(titre, store: store) { dismiss() }
+        DocumentDePensee.ouvrir(titre, store: store)
     }
 
     /// « En faire un document » : un document du coffre, titré par la première ligne, ouvert dans
@@ -683,6 +770,30 @@ struct EditeurPensee: View {
             case .failure(let e):
                 s.errorMessage = e.localizedDescription
             }
+        }
+    }
+}
+
+/// Ouvrir un document cité par une pensée (`[[Titre]]`, ou la réponse d'une tâche), du mur comme
+/// de la feuille : celui du coffre de l'appareil, ou du Mac relié.
+@MainActor
+enum DocumentDePensee {
+    static func existe(_ titre: String, store: DocumentStore) -> Bool {
+        if ModeCoffre.courant == .client { return ClientMac.partage.idPourNomDeFichier(titre + ".md") != nil }
+        return OutilsMCPCoffre.documentNommeLocal(titre, store.vault) != nil
+    }
+
+    static func ouvrir(_ titre: String, store: DocumentStore) {
+        if ModeCoffre.courant == .client {
+            guard let id = ClientMac.partage.idPourNomDeFichier(titre + ".md") else {
+                store.errorMessage = tr("« %@ » n’est pas dans le coffre.", titre); return
+            }
+            ClientMac.partage.ouvrir(id, chercher: nil, store: store)
+        } else {
+            guard let r = OutilsMCPCoffre.documentNommeLocal(titre, store.vault) else {
+                store.errorMessage = tr("« %@ » n’est pas dans le coffre.", titre); return
+            }
+            store.ouvrirRapportHorsFil(r)
         }
     }
 }

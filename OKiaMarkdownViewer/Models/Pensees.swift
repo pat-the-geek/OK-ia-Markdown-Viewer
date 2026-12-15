@@ -36,9 +36,49 @@ struct Pensee: Identifiable, Equatable, Sendable, Codable {
     var auteur: String?
     /// Écrite ici sans réseau : elle attend le Mac du coffre.
     var enAttente: Bool = false
+    /// 1.7 : une tâche laissée à un agent (MCP), et ce qu'il en a fait.
+    var tache: TachePensee? = nil
 
     /// Les documents qu'elle cite (`[[Titre]]`), dans l'ordre, sans doublon.
     var liens: [String] { FichiersPensees.liens(texte) }
+}
+
+/// 1.7 — Une tâche laissée à un agent dans une pensée (Patrick, 15/12/2026 : « Si une IA peut lire
+/// mes pensées : est-ce que je peux lui laisser une tâche à faire ? », puis « l'IA répond par un
+/// document dans le coffre, et le lien et la vignette du document sont mis dans la note. Et dans la
+/// note on met le nom de l'agent, la date et l'heure de la tâche accomplie »).
+///
+/// Dans l'en-tête du fichier, en clair et dans aucune langue en particulier :
+/// ```
+/// tache: agent                  ← à effectuer
+/// tache: faite                  ← accomplie, avec :
+/// tache_par: "Claude"
+/// tache_le: 2026-12-15T18:42:00+01:00
+/// tache_document: "coffre md viewer/Réponse.md"
+/// ```
+/// L'agent rend son travail dans un document du coffre ; la clore est la seule écriture qu'il fasse
+/// dans une pensée (`mdviewer_complete_task`) : l'en-tête, et le lien `[[Titre]]` du document à la
+/// fin du texte. Les tâches planifiées, c'est l'utilisateur qui les crée dans son assistant.
+struct TachePensee: Equatable, Sendable, Codable {
+    var faite = false
+    /// L'agent qui l'a accomplie.
+    var agent: String?
+    var le: Date?
+    /// Le chemin du document de réponse, depuis la racine du coffre.
+    var document: String?
+
+    /// Le titre du document de réponse : son nom de fichier, sans extension.
+    var titreDocument: String? {
+        document.map { (($0 as NSString).lastPathComponent as NSString).deletingPathExtension.precomposedStringWithCanonicalMapping }
+    }
+
+    /// « Tâche accomplie par Claude le 15/12/2026 à 18:42 », ou « Tâche à effectuer par un agent ».
+    var mention: String {
+        guard faite else { return tr("Tâche à effectuer par un agent") }
+        let jour = le.map { $0.formatted(date: .numeric, time: .omitted) } ?? ""
+        let heure = le.map { $0.formatted(date: .omitted, time: .shortened) } ?? ""
+        return tr("Tâche accomplie par %@ le %@ à %@", agent ?? tr("un agent"), jour, heure)
+    }
 }
 
 // MARK: - La palette
@@ -169,10 +209,11 @@ enum FichiersPensees {
     // MARK: Le texte
 
     /// L'en-tête et le texte d'un fichier de pensée.
-    nonisolated static func analyser(_ brut: String) -> (date: Date?, couleur: String?, auteur: String?, texte: String) {
+    nonisolated static func analyser(_ brut: String) -> (date: Date?, couleur: String?, auteur: String?, texte: String, tache: TachePensee?) {
         var s = brut.replacingOccurrences(of: "\r\n", with: "\n")
         if s.hasPrefix("\u{FEFF}") { s.removeFirst() }
         var date: Date?, couleur: String?, auteur: String?
+        var tache: TachePensee?, par: String?, le: Date?, document: String?
         if s.hasPrefix("---\n"), let fin = s.range(of: "\n---", range: s.index(s.startIndex, offsetBy: 3)..<s.endIndex) {
             let entete = s[s.index(s.startIndex, offsetBy: 4)..<fin.lowerBound]
             for ligne in entete.split(separator: "\n") {
@@ -186,6 +227,15 @@ enum FichiersPensees {
                 case "date": date = lireDate(valeur)
                 case "couleur", "color": couleur = PalettePensees.code(valeur)
                 case "auteur", "author": auteur = valeur.isEmpty ? nil : valeur
+                case "tache", "tâche", "task":
+                    switch valeur.lowercased() {
+                    case "agent", "à faire", "a faire", "pending", "todo": tache = TachePensee()
+                    case "faite", "fait", "done": tache = TachePensee(faite: true)
+                    default: break
+                    }
+                case "tache_par", "task_by": par = valeur.isEmpty ? nil : valeur
+                case "tache_le", "task_done": le = lireDate(valeur)
+                case "tache_document", "task_document": document = valeur.isEmpty ? nil : valeur
                 default: break
                 }
             }
@@ -193,7 +243,8 @@ enum FichiersPensees {
             if let n = apres.firstIndex(of: "\n") { apres = apres[apres.index(after: n)...] } else { apres = "" }
             s = String(apres)
         }
-        return (date, couleur, auteur, s.trimmingCharacters(in: .whitespacesAndNewlines))
+        if tache?.faite == true { tache?.agent = par; tache?.le = le; tache?.document = document }
+        return (date, couleur, auteur, s.trimmingCharacters(in: .whitespacesAndNewlines), tache)
     }
 
     nonisolated static func lireDate(_ v: String) -> Date? {
@@ -204,13 +255,28 @@ enum FichiersPensees {
     }
 
     /// Le fichier d'une pensée : l'en-tête, puis le texte.
-    nonisolated static func contenu(texte: String, date: Date, couleur: String, auteur: String?) -> String {
+    nonisolated static func contenu(texte: String, date: Date, couleur: String, auteur: String?, tache: TachePensee? = nil) -> String {
         let iso = ISO8601DateFormatter.string(from: date, timeZone: .current, formatOptions: [.withInternetDateTime])
         var e = "---\ndate: \(iso)\ncouleur: \"\(PalettePensees.normaliser(couleur) ?? PalettePensees.parDefaut)\"\ngenre: pensée\n"
         if let auteur {
             let propre = auteur.components(separatedBy: .newlines).joined(separator: " ")
                 .replacingOccurrences(of: "\"", with: "'").prefix(80)
             e += "auteur: \"\(propre)\"\n"
+        }
+        if let tache {
+            func propre(_ v: String) -> String {
+                v.components(separatedBy: .newlines).joined(separator: " ").replacingOccurrences(of: "\"", with: "'")
+            }
+            if tache.faite {
+                e += "tache: faite\n"
+                if let a = tache.agent { e += "tache_par: \"\(propre(String(a.prefix(80))))\"\n" }
+                if let d = tache.le {
+                    e += "tache_le: \(ISO8601DateFormatter.string(from: d, timeZone: .current, formatOptions: [.withInternetDateTime]))\n"
+                }
+                if let d = tache.document { e += "tache_document: \"\(propre(d))\"\n" }
+            } else {
+                e += "tache: agent\n"
+            }
         }
         return e + "---\n\n" + texte.trimmingCharacters(in: .whitespacesAndNewlines) + "\n"
     }
@@ -297,7 +363,8 @@ enum FichiersPensees {
                 let relatif = RangementDocuments.dossierDuCoffre + "/" + nom + "/" + p.dropFirst(basePath.count + 1)
                 let modif = (try? u.resourceValues(forKeys: [.contentModificationDateKey]))?.contentModificationDate
                 resultat.append(Pensee(chemin: relatif, date: a.date ?? modif ?? Date(),
-                                       couleur: a.couleur ?? PalettePensees.parDefaut, texte: a.texte, auteur: a.auteur))
+                                       couleur: a.couleur ?? PalettePensees.parDefaut, texte: a.texte, auteur: a.auteur,
+                                       tache: a.tache))
             }
         }
         return resultat.sorted { $0.date > $1.date }
@@ -305,7 +372,8 @@ enum FichiersPensees {
 
     /// Une nouvelle pensée : `coffre md viewer/<Pensées>/AAAA/MM/AAAA-MM-JJ HH.mm.md`, jamais à la
     /// place d'une autre (« … 2.md »).
-    nonisolated static func creer(texte: String, couleur: String, date: Date, auteur: String?, nomDossier: String) throws -> Pensee {
+    nonisolated static func creer(texte: String, couleur: String, date: Date, auteur: String?, nomDossier: String,
+                                  tache: TachePensee? = nil) throws -> Pensee {
         let (racine, coffre) = racine()
         let acces = racine.startAccessingSecurityScopedResource()
         defer { if acces { racine.stopAccessingSecurityScopedResource() } }
@@ -333,9 +401,10 @@ enum FichiersPensees {
         }
         let u = dossier.appendingPathComponent(nom, isDirectory: false)
         let couleur = PalettePensees.normaliser(couleur) ?? PalettePensees.parDefaut
-        try ecrire(contenu(texte: texte, date: date, couleur: couleur, auteur: auteur), vers: u, nouveau: true)
+        try ecrire(contenu(texte: texte, date: date, couleur: couleur, auteur: auteur, tache: tache), vers: u, nouveau: true)
         return Pensee(chemin: [RangementDocuments.dossierDuCoffre, nomDossier, annee, mois, nom].joined(separator: "/"),
-                      date: date, couleur: couleur, texte: texte.trimmingCharacters(in: .whitespacesAndNewlines), auteur: auteur)
+                      date: date, couleur: couleur, texte: texte.trimmingCharacters(in: .whitespacesAndNewlines), auteur: auteur,
+                      tache: tache)
     }
 
     /// Le fichier d'une pensée existante, sous la racine ; refusé hors du dossier des pensées.
@@ -346,8 +415,10 @@ enum FichiersPensees {
     }
 
     /// Réécrit une pensée (l'utilisateur, jamais un assistant) : son texte et sa couleur ; sa date
-    /// et son auteur restent.
-    nonisolated static func modifier(_ chemin: String, texte: String, couleur: String, noms: [String]) throws -> Pensee {
+    /// et son auteur restent. `tache` : nil garde la tâche telle quelle ; `true` en pose une à
+    /// effectuer (celle qui existe déjà reste) ; `false` la retire.
+    nonisolated static func modifier(_ chemin: String, texte: String, couleur: String, noms: [String],
+                                     tache marquer: Bool? = nil) throws -> Pensee {
         let (racine, _) = racine()
         let acces = racine.startAccessingSecurityScopedResource()
         defer { if acces { racine.stopAccessingSecurityScopedResource() } }
@@ -356,9 +427,47 @@ enum FichiersPensees {
         let avant = analyser(String(decoding: d, as: UTF8.self))
         let date = avant.date ?? Date()
         let couleur = PalettePensees.normaliser(couleur) ?? avant.couleur ?? PalettePensees.parDefaut
-        try ecrire(contenu(texte: texte, date: date, couleur: couleur, auteur: avant.auteur), vers: u, nouveau: false)
+        var tache = avant.tache
+        switch marquer {
+        case true?: if tache == nil { tache = TachePensee() }
+        case false?: tache = nil
+        case nil: break
+        }
+        try ecrire(contenu(texte: texte, date: date, couleur: couleur, auteur: avant.auteur, tache: tache), vers: u, nouveau: false)
         return Pensee(chemin: chemin, date: date, couleur: couleur,
-                      texte: texte.trimmingCharacters(in: .whitespacesAndNewlines), auteur: avant.auteur)
+                      texte: texte.trimmingCharacters(in: .whitespacesAndNewlines), auteur: avant.auteur, tache: tache)
+    }
+
+    enum ErreurTache: LocalizedError {
+        case pasUneTache, dejaFaite(String)
+        var errorDescription: String? {
+            switch self {
+            case .pasUneTache: return "Cette pensée n'est pas une tâche pour un agent : l'utilisateur ne l'a pas marquée. Rien n'a été écrit."
+            case .dejaFaite(let m): return "Cette tâche est déjà accomplie (\(m)). Rien n'a été écrit."
+            }
+        }
+    }
+
+    /// Clôt la tâche d'une pensée (un agent, par MCP) : l'en-tête dit qui l'a faite, quand, et dans
+    /// quel document ; le lien `[[Titre]]` du document s'ajoute à la fin du texte. Rien d'autre ne
+    /// change.
+    nonisolated static func clore(_ chemin: String, agent: String, document: String, noms: [String],
+                                  le date: Date = Date()) throws -> Pensee {
+        let (racine, _) = racine()
+        let acces = racine.startAccessingSecurityScopedResource()
+        defer { if acces { racine.stopAccessingSecurityScopedResource() } }
+        let u = try fichier(chemin, racine: racine, noms: noms)
+        guard let d = try? Data(contentsOf: u) else { throw Erreur.introuvable }
+        let avant = analyser(String(decoding: d, as: UTF8.self))
+        guard let t = avant.tache else { throw ErreurTache.pasUneTache }
+        if t.faite { throw ErreurTache.dejaFaite(t.mention) }
+        let tache = TachePensee(faite: true, agent: agent, le: date, document: document)
+        var texte = avant.texte
+        if let titre = tache.titreDocument, !texte.contains("[[\(titre)]]") { texte += "\n\n[[\(titre)]]" }
+        let pensee = avant.date ?? Date()
+        let couleur = avant.couleur ?? PalettePensees.parDefaut
+        try ecrire(contenu(texte: texte, date: pensee, couleur: couleur, auteur: avant.auteur, tache: tache), vers: u, nouveau: false)
+        return Pensee(chemin: chemin, date: pensee, couleur: couleur, texte: texte, auteur: avant.auteur, tache: tache)
     }
 
     /// À la Corbeille (on la reprend de là), comme un document.
@@ -448,9 +557,10 @@ final class PenseesStore: ObservableObject {
         for e in Self.enAttente() {
             if let chemin = e.chemin, let i = l.firstIndex(where: { $0.chemin == chemin }) {
                 l[i].texte = e.texte; l[i].couleur = e.couleur; l[i].enAttente = true
+                if let t = e.tache { l[i].tache = t ? (l[i].tache ?? TachePensee()) : nil }
             } else if e.chemin == nil {
                 l.append(Pensee(chemin: "attente:" + e.id.uuidString, date: e.date, couleur: e.couleur,
-                                texte: e.texte, auteur: nil, enAttente: true))
+                                texte: e.texte, auteur: nil, enAttente: true, tache: e.tache == true ? TachePensee() : nil))
             }
         }
         pensees = l.sorted { $0.date > $1.date }
@@ -458,24 +568,28 @@ final class PenseesStore: ObservableObject {
     }
 
     /// Écrit une pensée : nouvelle (`existante` nil) ou réécrite. Un texte vide n'écrit rien.
-    func enregistrer(_ existante: Pensee?, texte: String, couleur: String) async {
+    func enregistrer(_ existante: Pensee?, texte: String, couleur: String, tache: Bool? = nil) async {
         let t = texte.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !t.isEmpty else { return }
         derniereCouleur = couleur
-        if let existante, existante.texte == t, existante.couleur == couleur { return }
+        // `tache` : nil la garde ; true en pose une à effectuer ; false la retire.
+        let tacheChange = tache.map { $0 != (existante?.tache != nil) } ?? false
+        if let existante, existante.texte == t, existante.couleur == couleur, !tacheChange { return }
         if client {
             // Une pensée qui attend encore le Mac : on change ce qui attend.
             if let existante, existante.chemin.hasPrefix("attente:") {
                 var a = Self.enAttente()
                 if let i = a.firstIndex(where: { "attente:" + $0.id.uuidString == existante.chemin }) {
                     a[i].texte = t; a[i].couleur = couleur
+                    if let tache { a[i].tache = tache }
                     Self.garderEnAttente(a)
                 }
                 publier(pensees.filter { !$0.enAttente })
                 return
             }
             var a = Self.enAttente()
-            a.append(Envoi(id: UUID(), chemin: existante?.chemin, date: existante?.date ?? Date(), texte: t, couleur: couleur))
+            a.append(Envoi(id: UUID(), chemin: existante?.chemin, date: existante?.date ?? Date(), texte: t, couleur: couleur,
+                           tache: tache))
             Self.garderEnAttente(a)
             publier(pensees.filter { !$0.enAttente })
             await charger()
@@ -484,8 +598,11 @@ final class PenseesStore: ObservableObject {
         let noms = self.noms, nomDossier = self.nomDossier
         let r = await Task.detached(priority: .userInitiated) { () -> Result<Pensee, Error> in
             Result {
-                if let existante { return try FichiersPensees.modifier(existante.chemin, texte: t, couleur: couleur, noms: noms) }
-                return try FichiersPensees.creer(texte: t, couleur: couleur, date: Date(), auteur: nil, nomDossier: nomDossier)
+                if let existante {
+                    return try FichiersPensees.modifier(existante.chemin, texte: t, couleur: couleur, noms: noms, tache: tache)
+                }
+                return try FichiersPensees.creer(texte: t, couleur: couleur, date: Date(), auteur: nil, nomDossier: nomDossier,
+                                                 tache: tache == true ? TachePensee() : nil)
             }
         }.value
         switch r {
@@ -531,6 +648,8 @@ final class PenseesStore: ObservableObject {
         var date: Date
         var texte: String
         var couleur: String
+        /// nil : la tâche reste telle quelle ; true : une tâche pour un agent ; false : retirée.
+        var tache: Bool? = nil
     }
 
     static let cleEnAttente = "okia.pensees.enAttente"
@@ -566,12 +685,13 @@ final class PenseesStore: ObservableObject {
         for e in Self.enAttente() {
             do {
                 if let chemin = e.chemin {
-                    _ = try await ClientMac.partage.appeler("mdviewer_app_write_thought",
-                                                            ["path": chemin, "text": e.texte, "color": e.couleur], delai: 15)
+                    var a: [String: Any] = ["path": chemin, "text": e.texte, "color": e.couleur]
+                    if let t = e.tache { a["task"] = t }
+                    _ = try await ClientMac.partage.appeler("mdviewer_app_write_thought", a, delai: 15)
                 } else {
-                    _ = try await ClientMac.partage.appeler("mdviewer_app_new_thought",
-                                                            ["text": e.texte, "color": e.couleur,
-                                                             "date": e.date.timeIntervalSince1970], delai: 15)
+                    var a: [String: Any] = ["text": e.texte, "color": e.couleur, "date": e.date.timeIntervalSince1970]
+                    if e.tache == true { a["task"] = true }
+                    _ = try await ClientMac.partage.appeler("mdviewer_app_new_thought", a, delai: 15)
                 }
             } catch ClientMac.Erreur.reponse(let m) where Self.macSansPensees(m) {
                 // Un Mac du coffre d'avant les Pensées (build 325, 15/12/2026 : l'iMac encore en 324
@@ -609,7 +729,13 @@ final class PenseesStore: ObservableObject {
         let date = (o["date"] as? String).flatMap(FichiersPensees.lireDate)
             ?? (o["timestamp"] as? Double).map { Date(timeIntervalSince1970: $0) } ?? Date()
         let couleur = ((o["color"] as? [String: Any])?["code"] as? String) ?? (o["color"] as? String) ?? PalettePensees.parDefaut
+        var tache: TachePensee?
+        if let t = o["task"] as? [String: Any] {
+            tache = TachePensee(faite: (t["status"] as? String) == "done", agent: t["by"] as? String,
+                                le: (t["done_at"] as? String).flatMap(FichiersPensees.lireDate),
+                                document: (t["document"] as? [String: Any])?["path"] as? String)
+        }
         return Pensee(chemin: chemin, date: date, couleur: PalettePensees.normaliser(couleur) ?? PalettePensees.parDefaut,
-                      texte: texte, auteur: o["author"] as? String)
+                      texte: texte, auteur: o["author"] as? String, tache: tache)
     }
 }

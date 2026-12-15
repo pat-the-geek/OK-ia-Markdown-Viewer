@@ -278,6 +278,11 @@ Décidé :
 
 ### Une tâche laissée à un agent, dans une pensée
 
+✅ **Fait dans la 1.7** (Patrick, 15/12/2026 : « Tout de suite ») : en-tête `tache: agent` / `tache: faite`
+(`tache_par`, `tache_le`, `tache_document`), bouton baguette dans la feuille, marque et vignette sur le mur,
+`mdviewer_list_tasks` et `mdviewer_complete_task`, appareil relié (`task` dans `mdviewer_app_*_thought`) ; essai MCP
+`taches-pensees`.
+
 Patrick, 15/12/2026 : « Si une IA peut lire mes pensées : est-ce que je peux lui laisser une tâche à
 faire ? », puis : « l'IA répond par un document dans le coffre, et le lien et la vignette du document
 sont mis dans la note. Et dans la note on met le nom de l'agent, la date et l'heure de la tâche

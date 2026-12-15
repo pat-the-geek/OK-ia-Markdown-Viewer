@@ -818,6 +818,46 @@ def pensees(C):
     verifier("Réécrite sur l'appareil" in f and '"#FFCF9E"' in f, f"réécriture : {f}")
 
 
+@essai("taches-pensees", "Une tâche laissée à un agent dans une pensée : posée par l'appareil, trouvée, rendue dans un document, close une seule fois",
+       plan=["Pensées par MCP"])
+def taches_pensees(C):
+    c = C.client()
+    noms = c.outils()
+    for o in ("mdviewer_list_tasks", "mdviewer_complete_task"):
+        verifier(o in noms, f"{o} absent")
+    # Posée sur un appareil relié, comme dans la feuille d'une pensée.
+    d = ClientMCP(C.url, Contexte.appareil, nom="Essai")
+    t = d.ok("mdviewer_app_new_thought", {"text": "Résume en trois points le document de l'essai.", "color": "#FFCF9E", "task": True})
+    verifier(t.get("task", {}).get("status") == "pending", f"tâche posée : {t.get('task')}")
+    verifier("tache: agent" in C.fichier(t["path"]), f"en-tête : {C.fichier(t['path'])[:200]}")
+    sans = c.ok("mdviewer_create_thought", {"text": "Une pensée sans tâche"})
+    # L'agent la trouve, la plus ancienne d'abord, et seulement celles qui attendent.
+    l = c.ok("mdviewer_list_tasks")
+    chemins = [x["path"] for x in l["tasks"]]
+    verifier(t["path"] in chemins and sans["path"] not in chemins, f"tâches : {chemins}")
+    # Clore sans document, ou une pensée qui n'est pas une tâche : refusé.
+    c.refus("mdviewer_complete_task", {"path": t["path"], "document": "nulle part.md"})
+    c.refus("mdviewer_complete_task", {"path": sans["path"], "document": t["path"]})
+    r = c.ok("mdviewer_create_document", {"title": "Réponse à la tâche", "content": "# Réponse\n\n1. Un.\n2. Deux.\n3. Trois.\n"})["path"]
+    fin = c.ok("mdviewer_complete_task", {"path": t["path"], "document": r})
+    tache = fin.get("task", {})
+    verifier(tache.get("status") == "done" and (tache.get("by") or "").startswith("essais-mcp") and tache.get("done_at")
+             and tache.get("document", {}).get("path") == r, f"tâche close : {tache}")
+    f = C.fichier(t["path"])
+    verifier("tache: faite" in f and "tache_par:" in f and "tache_le:" in f and "tache_document:" in f, f"en-tête : {f[:300]}")
+    verifier("Résume en trois points le document de l'essai." in f and "[[Réponse à la tâche]]" in f, f"texte : {f}")
+    c.refus("mdviewer_complete_task", {"path": t["path"], "document": r})
+    verifier(t["path"] not in [x["path"] for x in c.ok("mdviewer_list_tasks")["tasks"]], "une tâche close attend encore")
+    verifier(t["path"] in [x["path"] for x in c.ok("mdviewer_list_tasks", {"include_done": True})["tasks"]], "include_done")
+    # L'appareil la reçoit close ; il peut retirer la tâche d'une autre pensée.
+    vue = [x for x in d.ok("mdviewer_app_thoughts")["thoughts"] if x["path"] == t["path"]]
+    verifier(vue and vue[0].get("task", {}).get("status") == "done", f"vue de l'appareil : {vue}")
+    u = d.ok("mdviewer_app_new_thought", {"text": "Une autre tâche", "task": True})
+    d.ok("mdviewer_app_write_thought", {"path": u["path"], "text": "Une autre tâche", "task": False})
+    verifier("tache:" not in C.fichier(u["path"]), "la tâche retirée reste")
+    C.notes.append(f"close par {tache.get('by')}")
+
+
 @essai("outils", "Le serveur annonce tous ses outils et ses autorisations", plan=["tools_available"])
 def outils(C):
     c = C.client()
