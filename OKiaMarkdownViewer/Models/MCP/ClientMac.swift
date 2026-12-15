@@ -193,9 +193,14 @@ final class ClientMac: ObservableObject {
         // Le réseau revient (Wi-Fi retrouvé, Tailscale reconnecté) : on relève sans attendre.
         let suivi = NWPathMonitor()
         suivi.pathUpdateHandler = { chemin in
-            guard chemin.status == .satisfied else { return }
+            let reseau = chemin.status == .satisfied
             Task { @MainActor in
                 guard ClientMac.partage.actif else { return }
+                // Le réseau perdu (mode Avion, Wi-Fi coupé) : le Mac est injoignable dès maintenant.
+                // Sans cela, l'app le croyait encore à jour jusqu'à l'échec de la relève suivante,
+                // et chaque document touché attendait le Mac en vain (Patrick, 15/12/2026, sur le
+                // Duo : « md viewer se bloque si le réseau est coupé »).
+                guard reseau else { ClientMac.partage.noterInjoignable(tr("Pas de réseau.")); return }
                 if case .injoignable = ClientMac.partage.etat { await ClientMac.partage.synchroniser() }
             }
         }
@@ -452,13 +457,19 @@ final class ClientMac: ObservableObject {
             print("[client] synchronisé :", distants.count, "documents reçus,", partis.count, "retirés")
             #endif
         } catch {
-            let depuis: Date
-            if case .injoignable(let d, _) = etat { depuis = d } else { depuis = Date() }
-            etat = .injoignable(depuis: depuis, message: error.localizedDescription)
+            noterInjoignable(error.localizedDescription)
             #if DEBUG
             print("[client] échec :", error)
             #endif
         }
+    }
+
+    /// Le Mac ne répond pas : les documents s'ouvrent ensuite sur leur dernière copie, sans l'attendre.
+    func noterInjoignable(_ message: String) {
+        guard lien != nil else { return }
+        let depuis: Date
+        if case .injoignable(let d, _) = etat { depuis = d } else { depuis = Date() }
+        etat = .injoignable(depuis: depuis, message: message)
     }
 
     private struct Distant {
@@ -650,20 +661,30 @@ final class ClientMac: ObservableObject {
             }
             // Une copie d'une autre version, et le Mac injoignable : elle tout de suite — on
             // n'attend pas un Mac qui ne répond pas (Patrick, 30/11/2026 : l'app « s'est bloquée »
-            // en coupant le Wi-Fi). Avec une copie, le Mac a dix secondes ; sans, trente.
-            if copie != nil, case .injoignable = self.etat {
+            // en coupant le Wi-Fi). Avec une copie, le Mac a trois secondes (dix jusqu'au 15/12/2026 :
+            // le réseau coupé sur le Duo, chaque document touché ne s'ouvrait qu'après dix secondes) ;
+            // sans copie, trente — huit s'il ne répond déjà plus.
+            let injoignable: Bool
+            if case .injoignable = self.etat { injoignable = true } else { injoignable = false }
+            if copie != nil, injoignable {
                 Task.detached { Self.noterOuverture(id) }
                 return (local, nil)
             }
             do {
                 let avant = await Task.detached(priority: .userInitiated) { try? Data(contentsOf: local) }.value
-                let r = try await self.appeler("mdviewer_app_file", ["id": id], delai: copie == nil ? 30 : 10)
+                let r = try await self.appeler("mdviewer_app_file", ["id": id],
+                                               delai: copie != nil ? 3 : injoignable ? 8 : 30)
                 try await Task.detached(priority: .userInitiated) { try Self.ranger(r, dans: local, siCopie: .some(avant)) }.value
                 Self.noterOuverture(id)
                 Task.detached(priority: .utility) { Self.elaguer() }
                 return (local, nil)
             } catch {
-                // Le Mac injoignable : la dernière copie reçue, s'il y en a une.
+                // Le Mac injoignable : la dernière copie reçue, s'il y en a une. Pas une réponse
+                // du Mac (il répond, mais refuse) : les documents suivants ne l'attendront plus.
+                switch error {
+                case Erreur.reponse, HTTPBrut.Erreur.reponse: break
+                default: self.noterInjoignable(error.localizedDescription)
+                }
                 if copie != nil { Task.detached { Self.noterOuverture(id) }; return (local, nil) }
                 return nil
             }
