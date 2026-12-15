@@ -415,8 +415,6 @@ struct EditeurPensee: View {
     /// Le texte vient d'être retouché par `suiteDeListe` : ce changement-là n'est pas une frappe.
     @State private var retouche = false
     @State private var supprimer = false
-    /// « Relier à un document… » : le choix dans le coffre.
-    @State private var choixDocument = false
     @FocusState private var focus: Bool
 
     init(existante: Pensee?) {
@@ -482,12 +480,6 @@ struct EditeurPensee: View {
             }
         }
         .onAppear { if existante == nil { focus = true } }
-        .sheet(isPresented: $choixDocument) {
-            ChoisirDocumentCoffreView { lien in
-                guard let u = URL(string: lien) else { return }
-                relier(LiensCoffre.sansExtension(LienWeb.cheminCoffre(u).removingPercentEncoding.map { ($0 as NSString).lastPathComponent } ?? ""))
-            }
-        }
     }
 
     /// La palette, puis les gestes du mini Markdown.
@@ -522,8 +514,6 @@ struct EditeurPensee: View {
                 Button { caseACocher() } label: { Image(systemName: "checklist") }
                     .keyboardShortcut("l", modifiers: [.command, .shift])
                     .accessibilityLabel(tr("Case à cocher"))
-                Button { choixDocument = true } label: { Image(systemName: "link") }
-                    .accessibilityLabel(tr("Relier à un document…"))
                 Spacer()
             }
             .font(.title3)
@@ -545,7 +535,6 @@ struct EditeurPensee: View {
                     }
                 }
             }
-            Button { choixDocument = true } label: { Label(tr("Relier à un document…"), systemImage: "link") }
             Button { enFaireUnDocument() } label: { Label(tr("En faire un document"), systemImage: "doc.badge.plus") }
             Button { UIPasteboard.general.string = texte } label: { Label(tr("Copier le texte"), systemImage: "doc.on.doc") }
             Button { UIPasteboard.general.string = FichiersPensees.lien(p) } label: {
@@ -635,19 +624,6 @@ struct EditeurPensee: View {
         texte.replaceSubrange(debutLigne..<texte.index(debutLigne, offsetBy: ancien), with: nouveau)
         let curseur = max(dl + nouveau.count, decalage - ancien + nouveau.count)
         selection = TextSelection(insertionPoint: texte.index(texte.startIndex, offsetBy: min(curseur, texte.count)))
-    }
-
-    /// `[[Titre]]` du document choisi, au curseur ; sur une sélection, `[[Titre|sélection]]` — le mot
-    /// choisi reste, et mène au document. Le curseur après le lien.
-    private func relier(_ nom: String) {
-        guard !nom.isEmpty else { return }
-        let r = plage()
-        let choisi = String(texte[r]).trimmingCharacters(in: .whitespacesAndNewlines)
-        let avant = r.lowerBound > texte.startIndex && !texte[texte.index(before: r.lowerBound)].isWhitespace ? " " : ""
-        let lien = avant + "[[" + nom + (choisi.isEmpty || choisi.contains("\n") ? "" : "|" + choisi) + "]]"
-        let debut = texte.distance(from: texte.startIndex, to: r.lowerBound)
-        texte.replaceSubrange(r, with: lien)
-        selection = TextSelection(insertionPoint: texte.index(texte.startIndex, offsetBy: debut + lien.count))
     }
 
     // MARK: Les documents

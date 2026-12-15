@@ -120,6 +120,7 @@ struct EmptyStateView: View {
                     .background(Color(uiColor: .systemGroupedBackground))
                     // Le bord du haut, pas la première carte : le grand titre « md Viewer » revient aussi.
                     .scrollPosition($positionAccueil)
+                    .refreshable { await rechargerLeCoffre() }
                     // 1.7 : pincer agrandit ou réduit les vignettes, sur tous les appareils.
                     .simultaneousGesture(TailleAccueil.pincement($taille))
                     // Plus d'un écran sous le haut : la flèche apparaît. Un booléen, réévalué seulement
@@ -137,6 +138,7 @@ struct EmptyStateView: View {
                 } else {
                     List { sections }
                         .listStyle(.insetGrouped)
+                        .refreshable { await rechargerLeCoffre() }
                 }
             }
             .modifier(TexteAccueil(taille: taille))
@@ -452,6 +454,17 @@ struct EmptyStateView: View {
         }
         .teinteBarre()
         .accessibilityLabel(tr("Nouveau document"))
+        }
+    }
+
+    /// Tirer l'accueil vers le bas relit le coffre, comme le mur des Pensées (Patrick, 15/12/2026) :
+    /// le même travail que le bouton « Recharger le coffre » — le Mac relié, ou le dossier de
+    /// l'appareil. La roue reste tant que la relecture n'est pas finie.
+    private func rechargerLeCoffre() async {
+        if ModeCoffre.courant == .client {
+            await ClientMac.partage.synchroniser(forcee: true)
+        } else if vault.hasFolder {
+            await vault.rafraichirEnArrierePlan(forcee: true)
         }
     }
 
