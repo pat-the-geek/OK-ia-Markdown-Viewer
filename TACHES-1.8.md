@@ -430,6 +430,29 @@ widgets sur Mac ».
 - Lien avec **l'Apple Watch en télécommande** (TACHES-1.7.md, 11, prévue pour la 2.0) : une seule
   app de montre pour les deux.
 
+## Une carte ou une vue d'un lieu dans un document
+
+Patrick, 15/12/2026 : « peut-on insérer une vue map ou Street View depuis Google Maps ou Plans
+d'Apple dans un document ? » — noté pour la 1.8. Le point de départ est le **lieu**, pas l'image :
+md Viewer dessine déjà les blocs ```leaflet``` (syntaxe d'Obsidian, fond OpenFreeMap).
+
+À faire, dans cet ordre :
+- **Un lien Google Maps ou Plans collé devient une carte.** Les coordonnées se lisent dans
+  l'adresse (`@lat,lng,zoomz` de Google, `ll=` / `q=` de Plans ; un lien court `maps.app.goo.gl`
+  ou `maps.apple` se déplie d'abord) ; md Viewer pose un bloc ```leaflet``` centré, avec un repère,
+  et garde dessous un lien « Ouvrir dans Plans / Google Maps ». Markdown pur, lisible dans
+  Obsidian, dessiné hors ligne une fois les tuiles en cache, rien envoyé à Google.
+- **Insérer › Carte…** : chercher un lieu (MKLocalSearch, sur l'appareil) et poser la même carte.
+  Aussi par MCP (`mdviewer_insert_map`, un lieu ou des coordonnées).
+- **Plans d'Apple en image, et Look Around** (l'équivalent de Street View) : MKMapSnapshotter et
+  MKLookAroundSnapshotter donnent une image fixe, insérée comme une photo avec la mention
+  « Plans ». À vérifier avant : la couverture de Look Around (en Suisse notamment) et ce que les
+  conditions de MapKit permettent de garder dans un fichier.
+
+Jamais : Google Street View ni une carte Google dans le document. Il faudrait une clé d'API
+Google (facturable au-delà d'un quota), leurs conditions ne permettent pas, à notre connaissance,
+de garder leurs images dans un fichier, et chaque affichage enverrait le lieu à Google.
+
 ## Classer les documents par modèle, et les retrouver (plus tard dans la 1.8)
 
 Patrick, 15/12/2026 : « Plus tard dans la 1.8 on pourra classer les documents par type de modèle et
