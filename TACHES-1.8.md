@@ -194,6 +194,14 @@ Décidé :
   au nuancier ; la couleur est gardée dans l'en-tête du fichier (`couleur: "#FCE79A"`), une pensée
   sans couleur prend la dernière utilisée. Le texte reste lisible sur chaque couleur (contraste
   calculé) ; en mode sombre, le papier garde sa couleur, un peu assourdie, sans devenir noir.
+- **Une édition minimale : un mini Markdown** (Patrick, 15/12/2026 : « Pour les notes il y aurait des
+  possibilités minimales d'édition — mini markdown ») : sur son papier, une pensée s'écrit avec le
+  **gras**, l'*italique*, les listes à puces, le lien vers un document (`[[Titre]]`) et les liens web
+  — et rien d'autre : ni titres, ni tableaux, ni images, ni diagrammes, ni blocs de code, ni cases à
+  cocher (voir « Jamais »). Une petite barre au-dessus du clavier (G, I, liste, lien) et les
+  raccourcis du clavier (⌘B, ⌘I) ; le texte reste du Markdown pur dans le fichier. Le post-it
+  l'affiche mis en forme ; ce qui dépasse (un `#` collé d'ailleurs, un tableau) reste du texte tel
+  quel, sans casser la pensée. Pour aller plus loin, « En faire un document » ouvre l'éditeur complet.
 - **Deux pages à l'accueil : Coffre et Pensées** (Patrick, 15/12/2026, sur une capture de l'accueil
   du Duo replié : « Pour les pensées on affichera 2 options : coffre et pensées. On peut passer
   d'un à l'autre horizontalement ») : en haut de l'accueil, un choix à deux segments « Coffre » et
