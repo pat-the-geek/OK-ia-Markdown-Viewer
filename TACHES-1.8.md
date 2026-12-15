@@ -165,6 +165,16 @@ Décidé :
 - **Écrire en deux secondes** : un bouton à l'accueil, un widget, une action Siri (« Note une pensée
   dans md Viewer », sur le modèle d'`InsererDansDocumentIntent` ; pas « Apple » dans l'intent), la
   montre de la 1.8 ; le partage d'un texte ou d'un lien depuis une autre app.
+- **Un widget des pensées** (Patrick, 15/12/2026 : « Il faut un widget pour les pensées et pour créer
+  rapidement une pensée ») : les dernières pensées sur leur papier et leur couleur, une touche en ouvre
+  une sur le mur ; un bouton « Nouvelle pensée » dans le widget (et sur l'écran verrouillé, dans le
+  Centre de contrôle et sur le bouton Action) qui ouvre une pensée vierge, clavier sorti, sans passer
+  par l'accueil. Dans l'extension WidgetCoffre de la 1.7 (catalogue Widget/Localizable.xcstrings).
+- **Une pensée dictée** (Patrick, 15/12/2026 : « On doit pouvoir créer une pensée directement par la
+  voix ») : l'action Siri prend le texte dit (« Dis Siri, note une pensée dans md Viewer : … ») et
+  range la pensée sans ouvrir l'app ; dans l'app, un bouton micro sur une pensée vierge dicte le texte
+  (la dictée du système, sur l'appareil). Le paramètre de l'intent est le texte lui-même, demandé par
+  Siri s'il manque.
 - **De vrais post-it en papier** (Patrick, 15/12/2026 : « les notes devront vraiment ressembler à un
   post-it en papier, avec une texture de papier et une multitude de couleurs possibles ») : une
   texture de papier (grain léger, fibres, faite par le code — un bruit — plutôt qu'une image, pour
