@@ -170198,6 +170198,101 @@
           }
         }
       }
+    },
+    "Le Mac du coffre n’a pas encore les Pensées : mettez à jour md Viewer sur ce Mac, puis ouvrez-le. Vos pensées attendent ici et partiront ensuite.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Le Mac du coffre n’a pas encore les Pensées : mettez à jour md Viewer sur ce Mac, puis ouvrez-le. Vos pensées attendent ici et partiront ensuite."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "The vault’s Mac doesn’t have Thoughts yet: update md Viewer on that Mac, then open it. Your thoughts are waiting here and will go once it’s done."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Der Mac der Ablage kennt die Gedanken noch nicht: Aktualisieren Sie md Viewer auf diesem Mac und öffnen Sie es dann. Ihre Gedanken warten hier und werden danach übertragen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "El Mac del archivo aún no tiene Pensamientos: actualiza md Viewer en ese Mac y ábrelo. Tus pensamientos esperan aquí y se enviarán después."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Il Mac dell’archivio non ha ancora i Pensieri: aggiorna md Viewer su quel Mac, poi aprilo. I tuoi pensieri aspettano qui e partiranno dopo."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "保管庫の Mac にはまだ「ひらめき」がありません。その Mac の md Viewer をアップデートしてから開いてください。ひらめきはここで待機し、その後に送られます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "보관함의 Mac에는 아직 생각 기능이 없습니다. 해당 Mac에서 md Viewer를 업데이트한 다음 여세요. 생각은 여기서 기다렸다가 그 후에 전송됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "资料库所在的 Mac 还没有“随想”：请在那台 Mac 上更新 md Viewer，然后打开它。你的随想会在这里等待，之后再发送。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O Mac do Cofre ainda não tem Pensamentos: atualize o md Viewer nesse Mac e depois abra-o. Seus pensamentos esperam aqui e serão enviados em seguida."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "De Mac van de kluis heeft nog geen Gedachten: werk md Viewer op die Mac bij en open het daarna. Je gedachten wachten hier en gaan daarna mee."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На Mac хранилища ещё нет «Мыслей»: обновите md Viewer на этом Mac, затем откройте его. Ваши мысли ждут здесь и будут отправлены потом."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "На Mac сховища ще немає «Думок»: оновіть md Viewer на цьому Mac, а потім відкрийте його. Ваші думки чекають тут і будуть надіслані згодом."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kasanın Mac’inde henüz Düşünceler yok: o Mac’te md Viewer’ı güncelleyin, ardından açın. Düşünceleriniz burada bekliyor ve sonra gönderilecek."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Máy Mac của Kho chưa có Suy nghĩ: hãy cập nhật md Viewer trên máy Mac đó rồi mở nó. Suy nghĩ của bạn đang chờ ở đây và sẽ được gửi sau."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "वॉल्ट वाले Mac में अभी विचार नहीं हैं: उस Mac पर md Viewer अपडेट करें, फिर उसे खोलें। आपके विचार यहाँ प्रतीक्षा कर रहे हैं और बाद में भेजे जाएँगे।"
+          }
+        }
+      }
     }
   }
 }

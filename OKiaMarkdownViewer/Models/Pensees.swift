@@ -433,6 +433,7 @@ final class PenseesStore: ObservableObject {
             } catch {
                 // Sans réseau : les pensées gardées ici, et celles qui attendent.
                 publier(Self.lireCache() ?? pensees.filter { !$0.enAttente })
+                if case ClientMac.Erreur.reponse(let m) = error, Self.macSansPensees(m) { avertirMacSansPensees() }
             }
         } else {
             let noms = self.noms
@@ -543,6 +544,19 @@ final class PenseesStore: ObservableObject {
 
     private var envoi = false
 
+    /// Le Mac du coffre ne connaît pas les outils des pensées : une version d'avant la 1.7 (325).
+    static func macSansPensees(_ message: String) -> Bool {
+        message.hasPrefix("Outil inconnu") && message.contains("thought")
+    }
+
+    /// Dit une fois par lancement que le Mac du coffre doit être mis à jour ; les pensées attendent.
+    private var averti = false
+    private func avertirMacSansPensees() {
+        guard !averti else { return }
+        averti = true
+        erreur = tr("Le Mac du coffre n’a pas encore les Pensées : mettez à jour md Viewer sur ce Mac, puis ouvrez-le. Vos pensées attendent ici et partiront ensuite.")
+    }
+
     /// Envoie au Mac, dans l'ordre, ce qui a été écrit sans lui. Le Mac injoignable : tout attend ;
     /// une pensée refusée (disparue du Mac) quitte la file.
     func envoyerEnAttente() async {
@@ -559,6 +573,11 @@ final class PenseesStore: ObservableObject {
                                                             ["text": e.texte, "color": e.couleur,
                                                              "date": e.date.timeIntervalSince1970], delai: 15)
                 }
+            } catch ClientMac.Erreur.reponse(let m) where Self.macSansPensees(m) {
+                // Un Mac du coffre d'avant les Pensées (build 325, 15/12/2026 : l'iMac encore en 324
+                // perdait la pensée du Duo) : tout attend, comme sans réseau, jusqu'à sa mise à jour.
+                avertirMacSansPensees()
+                return
             } catch ClientMac.Erreur.reponse(let m) {
                 erreur = m
             } catch {

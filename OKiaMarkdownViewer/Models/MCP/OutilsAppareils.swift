@@ -169,6 +169,14 @@ enum OutilsAppareils {
             }
             return (await ecrireBalise(id, json: json), id)
         // 1.7 : les Pensées du coffre du Mac.
+        #if DEBUG
+        // Essai : un Mac d'avant les Pensées (`OKIA_ESSAI_MAC_SANS_PENSEES=1`), pour voir l'appareil
+        // relié garder ses pensées en attente au lieu de les perdre.
+        // (Un seul motif : le `where` d'un `case a, b, c where …` ne garde que le dernier.)
+        case let n where n.hasPrefix("mdviewer_app_") && n.contains("thought")
+            && ProcessInfo.processInfo.environment["OKIA_ESSAI_MAC_SANS_PENSEES"] == "1":
+            return (MCP.erreurOutil("Outil inconnu : \(nom)"), nil)
+        #endif
         case "mdviewer_app_thoughts": return (await pensees(), nil)
         case "mdviewer_app_new_thought": return (await nouvellePensee(a), nil)
         case "mdviewer_app_write_thought": return (await reecrirePensee(a), a["path"]?.texteOuNil)
