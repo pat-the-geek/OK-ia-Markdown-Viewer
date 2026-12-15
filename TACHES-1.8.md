@@ -482,3 +482,43 @@ facture n'est plus qu'un document parmi d'autres.
   assistant peut alors répondre à « combien de factures en octobre ? » à partir du coffre.
 - **Avec l'option Analytic** (à voir) : les montants et dates lus dans des documents d'un même type,
   pour un total par mois — sans rien inventer : seulement ce qui est écrit.
+
+## Ce que disent les lecteurs de Reddit (enseignements, 15/12/2026)
+
+Patrick, 15/12/2026 : « Est-ce qu'on a des enseignements à tirer des messages reddit », puis
+« Notes-les ». Une dizaine de personnes sur r/PKMS, r/Zettelkasten et r/secondbrain, en réponse à
+ses questions sur l'IA et les notes permanentes (brouillons et réponses dans `store/reddit/`).
+Pas une étude ; mais tous disent la même chose, et cela conforte la direction des Pensées.
+
+1. **Ce qui compte, c'est la propriété de la pensée, pas l'outil.** Personne ne demande plus
+   d'IA ; plusieurs la refusent (« Jamais de la vie je laisserais l'IA intervenir »). Ceux qui
+   l'acceptent posent une limite nette : l'IA seulement pour les liens (py2gb), deux bibliothèques
+   séparées (lysregn), un séparateur dans la note (stanlymt). Des textes d'IA « convaincants mais
+   pas utiles » (Elfpainter).
+   → **À faire** : mettre en avant « vos pensées restent à vous ; un assistant ne les réécrit
+   jamais » (page des Pensées, annonce de la 1.7), plus que les fonctions. Piste aussi pour le nom
+   de la 2.0 (mémoire, calme).
+2. **La marque d'auteur doit se voir en lisant, pas après coup.** Un `ai-edited: true` ou un diff
+   (`git blame`) disent qui a écrit, ils ne protègent rien (Few-Matter9796, stanlymt). Ils veulent
+   la frontière sous les yeux : un séparateur, une note à part, un titre « AI suggestion ».
+   → La tâche rendue dans un document à part, liée à la pensée et signée, va dans ce sens (1.7).
+   **À faire** : dans un document, marquer à l'écran les passages écrits par un assistant —
+   voir « Qui a écrit ce passage » plus haut ; les révisions le savent déjà.
+3. **Reformuler soi-même, c'est le filtre.** « Si je n'ai pas la motivation de le reformuler, ce
+   n'était pas ma réflexion » (stanlymt) ; Few-Matter réécrit avec ses propres mots.
+   → **À faire** : pas de bouton « accepter tel quel » pour faire passer le texte d'un assistant
+   dans une pensée ou une note. Plutôt « Reprendre en mes mots » : une feuille vide à côté de la
+   réponse de l'assistant.
+4. **Ne pas fusionner.** Deux notes qui « disent la même chose » ont souvent deux angles ; la
+   fusion efface la nuance (stanlymt).
+   → **À faire** : « les pensées rassemblées par le sens » (plus haut) les montre côte à côte,
+   sans jamais proposer de les fusionner.
+5. **Deux questions à ne pas mélanger** : « faut-il garder cette affirmation ? » (la
+   vérification) et « qui a écrit cette phrase ? » (l'auteur) (Few-Matter9796).
+   → Les liens vérifiés répondent à la première, les révisions et les tâches à la seconde : deux
+   endroits distincts dans l'interface.
+
+Pour les prochains posts : une vraie question, sans app ni lien, reçoit des réponses longues et
+réfléchies ; leur vocabulaire est « fleeting / permanent notes », « above / below the line »,
+« spark » ; le ton geek passe bien en réponse. Ne jamais laisser entendre que Patrick écrit une
+app.
