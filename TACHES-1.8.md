@@ -155,11 +155,17 @@ Décidé :
   coffre, nommé par sa date (`2026-12-15 08.12.md`), sans titre à choisir ; lisible partout,
   synchronisé comme le reste. Il se relie, se déplace et devient un document plus facilement qu'un
   fichier par jour ; le mur évite de voir le dossier.
-- **Jamais écrite par un assistant** : une pensée est à soi. Par MCP, les assistants la lisent, la
-  cherchent et la citent, jamais ne la modifient ni ne la créent. Un document fait à partir de
-  pensées, à la demande, porte la marque de l'assistant dans ses révisions ; les pensées restent
-  intactes. (Retour d'un lecteur de r/PKMS, 15/12/2026 : « mon IA peut lire mes notes, mais elle
-  n'y écrit jamais ».)
+- **Par MCP : lire et créer, jamais modifier** (Patrick, 15/12/2026 : « on doit pouvoir gérer les
+  pensées par mcp », puis « Lire et créer ») : les assistants lisent, cherchent et citent les pensées,
+  et en créent une quand l'utilisateur la leur dicte (« note cette pensée ») — `mdviewer_list_thoughts`,
+  `mdviewer_get_thought`, `mdviewer_create_thought` (texte, couleur facultative). Une pensée créée
+  par un assistant porte sa marque (dans l'en-tête et les révisions) et se reconnaît sur le mur. Mais
+  aucune ne se modifie ni ne part à la Corbeille par MCP, même celle qu'un assistant a créée : une
+  fois écrite, la pensée est à soi. La création suit l'autorisation « créer des documents » du coffre
+  (`can_create_documents`) ; l'Atelier d'un appareil client la relaie au Mac du coffre. Un document
+  fait à partir de pensées, à la demande, porte la marque de l'assistant dans ses révisions ; les
+  pensées restent intactes. (Retour d'un lecteur de r/PKMS, 15/12/2026 : « mon IA peut lire mes
+  notes, mais elle n'y écrit jamais » — ici, elle n'y réécrit jamais.)
 
 À faire :
 - **Écrire en deux secondes** : un bouton à l'accueil, un widget, une action Siri (« Note une pensée
