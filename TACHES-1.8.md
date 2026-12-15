@@ -144,6 +144,43 @@ veut la corriger doit encore en insérer une nouvelle. À faire : `replace: "ill
 `mdviewer_insert_image`, qui réécrit la définition `data:` sous le même nom, sans toucher au texte
 ni à la légende (une écriture : mêmes autorisations, inscrite dans les révisions).
 
+## Vérifier les liens du coffre (option Analytic)
+
+Patrick, 15/12/2026 : « option analytique : une option vérifie les liens dans les documents du
+coffre » — pour la 1.8 (la 1.7 reste figée pour sa sortie), les liens du coffre **et** ceux
+d'internet. Avec l'option Analytic, pas « pour tous ».
+
+Ce qui existe : `LiensCoffre` relève déjà les liens entre documents (`mdviewer://coffre/…` et
+`[[Titre]]`, hors blocs de code) et sait ceux qui ne mènent à rien (`introuvables`) ; seul le MCP
+le dit (`broken` dans `mdviewer_get_links`), l'app ne le montre nulle part. Les liens internet d'un
+document sont relevés (`OutilsMCPLiens.liensWeb`), jamais vérifiés.
+
+À faire :
+- **Le réglage** : « Vérifier les liens » dans les réglages de l'option Analytic, éteint par défaut —
+  vérifier un lien internet, c'est une requête au site, qui voit l'adresse IP ; le réglage le dit.
+- **Les liens du coffre** : sur l'appareil, sans réseau. Un document déplacé ou renommé : proposer
+  le document de même titre trouvé ailleurs, et réécrire le lien d'un toucher (une écriture,
+  inscrite dans les révisions).
+- **Les liens internet** : une requête `HEAD` (repli : `GET` avec `Range: bytes=0-0` pour les sites
+  qui refusent `HEAD`), sans cookies ni référent, 10 s au plus, quatre à la fois et une à la fois
+  par site. Le résultat est gardé dans la base locale (`BaseCoffre`) avec sa date, et revérifié
+  au plus une fois par semaine ; seuls les documents modifiés sont relus. Sur un appareil relié,
+  c'est le Mac du coffre qui vérifie.
+- **Les états** : bon ; déplacé pour de bon (301/308 : proposer la nouvelle adresse) ; disparu
+  (404, 410) ; injoignable (nom de domaine, délai) ; incertain (401, 403, 429 — un mur payant ou un
+  site qui refuse les robots n'est pas un lien cassé : ne pas crier au loup). Un lien « injoignable »
+  n'est signalé qu'après deux vérifications ratées, à un jour d'écart.
+- **Où le voir** : dans l'analyse du coffre, « Liens cassés », par document ; dans le lecteur, le
+  lien cassé souligné autrement, avec son état au toucher ; une carte de lien (`LienWeb`) dont le
+  site a disparu le dit sur la carte.
+- **Les assistants (MCP)** : l'état de chaque lien internet dans `mdviewer_get_links` (`status`,
+  `checked`) ; un `mdviewer_check_links` pour tout le coffre ou un dossier, qui rend les liens
+  cassés par document.
+- **Jamais** : vérifier les liens d'un dossier exclu des assistants pour un assistant ; suivre un
+  lien `file:` ou d'un réseau local ; télécharger la page.
+- **Les essais** : un petit serveur local dans `Tests/MCP/essais.py` (200, 301, 404, 403, délai
+  dépassé) ; un document du coffre déplacé, puis son lien réparé.
+
 ## Sauvegarder le coffre
 
 Patrick, 11/12/2026 : « prévoir un système de sauvegarde du coffre ». Aujourd'hui, md Viewer ne
