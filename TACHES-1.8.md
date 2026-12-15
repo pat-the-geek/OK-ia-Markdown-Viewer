@@ -345,3 +345,32 @@ widgets sur Mac ».
   signée (voir les actions Siri et extensions).
 - Lien avec **l'Apple Watch en télécommande** (TACHES-1.7.md, 11, prévue pour la 2.0) : une seule
   app de montre pour les deux.
+
+## Classer les documents par modèle, et les retrouver (plus tard dans la 1.8)
+
+Patrick, 15/12/2026 : « Plus tard dans la 1.8 on pourra classer les documents par type de modèle et
+les rechercher : par ex. toutes les factures du mois d'octobre ».
+
+Aujourd'hui, un document créé depuis un modèle du coffre (dossier « Modèles », 1.7) reçoit son titre
+et sa date dans l'en-tête (`ModelesDocument.remplir`), mais rien ne dit de quel modèle il vient : une
+facture n'est plus qu'un document parmi d'autres.
+
+À faire :
+- **Le type gardé dans l'en-tête** : un document créé depuis un modèle reçoit `modele: Facture` (le
+  nom du modèle), comme `titre` et `date`. Lisible partout, sans format propre à md Viewer ; un
+  modèle qui pose déjà sa clé (`type:`, ou `modele:` comme le modèle de prompt) la garde.
+- **Les documents d'avant** : ceux qui n'ont pas la clé et ressemblent à un modèle (mêmes titres de
+  sections, même en-tête) sont proposés, jamais classés en silence : « 12 documents ressemblent à
+  Facture — les classer ? ». Le classement écrit la clé dans l'en-tête (une modification : les
+  révisions la gardent).
+- **Rechercher par type et par période** : « toutes les factures d'octobre » — dans la recherche (un
+  filtre « Type » à côté des dates, et la phrase comprise telle quelle), dans la liste du coffre (un
+  regroupement par type) et par Siri (« Montre les factures d'octobre dans md Viewer »). La date
+  retenue est celle de l'en-tête (`date`, que le modèle remplit), sinon celle du fichier.
+  - ⚠️ À trancher : pour une facture, la date qui compte peut être celle écrite dans le document
+    (date de la facture, échéance) plutôt que celle de sa création.
+- **Par MCP** : `mdviewer_search` et `mdviewer_list_documents` acceptent un type (`template`) et une
+  période (`from`, `to`) ; `mdviewer_vault_info` liste les types du coffre et leur nombre. Un
+  assistant peut alors répondre à « combien de factures en octobre ? » à partir du coffre.
+- **Avec l'option Analytic** (à voir) : les montants et dates lus dans des documents d'un même type,
+  pour un total par mois — sans rien inventer : seulement ce qui est écrit.
