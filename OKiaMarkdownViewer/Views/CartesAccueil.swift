@@ -1071,6 +1071,9 @@ struct PapierDocument: View {
                             .font(.system(size: police * 1.6, weight: .bold, design: .serif))
                             .foregroundStyle(.primary)
                             .lineLimit(lisible ? 2 : 3)
+                            // Un long mot dans une petite vignette : un peu plus petit, plutôt que
+                            // coupé en deux (« Comprendr / e », Patrick, 15/12/2026).
+                            .minimumScaleFactor(0.7)
                     }
                     let corps = avecTitre ? Self.sansTitre(extrait, titre: titre) : extrait
                     if !corps.isEmpty {

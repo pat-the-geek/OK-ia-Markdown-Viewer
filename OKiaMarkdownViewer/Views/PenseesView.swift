@@ -206,6 +206,20 @@ struct TacheDansPensee: View {
     var largeur: CGFloat = 96
     var ouvrir: ((String) -> Void)? = nil
     @ObservedObject private var loc = Localization.shared
+    /// La largeur de la boîte : le titre ne se met à côté de la vignette que s'il y a la place
+    /// (sur un téléphone, deux colonnes de post-it laissaient « Co … », Patrick, 15/12/2026).
+    @State private var largeurBoite: CGFloat = 0
+
+    private var titreACote: Bool { largeurBoite >= largeur + 8 + 90 + 16 }
+
+    /// L'assistant sans sa version (« Codex », pas « Codex 0.178.0-alpha.5 ») ; la pensée garde
+    /// le nom entier.
+    private var mention: String {
+        guard tache.faite, let a = tache.agent else { return tache.mention }
+        var t = tache
+        t.agent = RevisionsView.nomAssistant(a)
+        return t.mention
+    }
 
     /// Le document de réponse : son identifiant pour la vignette (le coffre de l'appareil, ou celui
     /// du Mac relié).
@@ -227,17 +241,19 @@ struct TacheDansPensee: View {
                         } else {
                             Image(systemName: "doc.text")
                         }
-                        Text(titre)
-                            .font(.caption.weight(.semibold))
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
+                        if titreACote {
+                            Text(titre)
+                                .font(.caption.weight(.semibold))
+                                .lineLimit(2)
+                                .multilineTextAlignment(.leading)
+                        }
                     }
                 }
                 .buttonStyle(.plain)
                 .disabled(ouvrir == nil)
                 .accessibilityLabel(tr("Ouvrir « %@ »", titre))
             }
-            Label(tache.mention, systemImage: tache.faite ? "checkmark.seal" : "wand.and.sparkles")
+            Label(mention, systemImage: tache.faite ? "checkmark.seal" : "wand.and.sparkles")
                 .font(.caption2.weight(tache.faite ? .regular : .semibold))
                 .fixedSize(horizontal: false, vertical: true)
         }
@@ -245,6 +261,7 @@ struct TacheDansPensee: View {
         .padding(8)
         .frame(maxWidth: .infinity, alignment: .leading)
         .background(encre.opacity(0.07), in: RoundedRectangle(cornerRadius: 8, style: .continuous))
+        .onGeometryChange(for: CGFloat.self, of: { $0.size.width }) { largeurBoite = $0 }
     }
 }
 
