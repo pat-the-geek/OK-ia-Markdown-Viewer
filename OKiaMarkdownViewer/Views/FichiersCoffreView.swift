@@ -66,6 +66,8 @@ struct FichiersCoffreView: View {
     @State private var choisi: String?
     @State private var chemin: [Etape] = []
     @State private var selection = false
+    /// Le coffre en cours de rechargement (le bouton ↻ de la barre).
+    @State private var recharge = false
     @State private var coches: Set<String> = []
     @State private var filtre = ""
     @AppStorage("okia.fichiersCoffre.tri") private var tri: Tri = .date
@@ -197,6 +199,26 @@ struct FichiersCoffreView: View {
     @ToolbarContentBuilder private func barre(fermer: Bool) -> some ToolbarContent {
         if fermer {
             ToolbarItem(placement: .topBarLeading) { Button(tr("Fermer")) { dismiss() } }
+        }
+        // Recharger le coffre (Patrick, 15/12/2026 : « une option à droite pour rafraîchir le coffre
+        // sur le client et aussi sur le serveur d'abord ») : sur un appareil relié, le Mac relit son
+        // coffre sur le disque, puis l'appareil reprend ce qui a changé ; sinon, le coffre de
+        // l'appareil est relu. La roue tourne à la place du bouton jusqu'à la fin.
+        ToolbarItem(placement: .topBarTrailing) {
+            Button {
+                guard !recharge else { return }
+                recharge = true
+                Task {
+                    if ModeCoffre.courant == .client { await ClientMac.partage.synchroniser(forcee: true) }
+                    else if vault.hasFolder { await vault.rafraichirEnArrierePlan(forcee: true) }
+                    reconstruire()
+                    recharge = false
+                }
+            } label: {
+                if recharge { ProgressView() } else { Image(systemName: "arrow.clockwise") }
+            }
+            .disabled(recharge)
+            .accessibilityLabel(ModeCoffre.courant == .client ? tr("Recharger le coffre du Mac") : tr("Recharger le coffre"))
         }
         ToolbarItem(placement: .topBarTrailing) {
             Button { nonLusSeulement.toggle() } label: {
