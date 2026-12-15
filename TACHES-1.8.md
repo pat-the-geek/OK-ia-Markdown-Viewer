@@ -197,8 +197,23 @@ Décidé :
 - **Le mur** : ces post-it du plus récent au plus ancien, la recherche — y compris par le sens —,
   le tri ou le filtre par couleur, et les étiquettes de la 1.8. Une pensée s'ouvre en grand, toujours
   sur son papier, et s'écrit là, pas dans l'éditeur des documents.
-- **Les faire grandir** : une pensée cite un document (`[[Titre]]`) et paraît dans son « Cité
-  par » ; un geste en fait un document, ou l'ajoute à la fin d'un document.
+- **Dans le coffre, reliée aux documents** (Patrick, 15/12/2026 : « une pensée est dans le coffre et
+  peut être reliée à une note qui n'est pas une pensée ») : une pensée est un fichier du coffre comme
+  les autres — la recherche, les liens, l'analyse et la synchronisation la voient. Le lien va dans
+  les deux sens :
+  - une pensée cite un document (`[[Titre]]`) et paraît dans son « Cité par » ;
+  - un document cite une pensée (`[[2026-12-15 08.12]]`, montré par ses premiers mots plutôt que par
+    sa date) et la pensée en garde la trace ;
+  - sur le mur, une pensée montre les documents qui lui sont reliés ; dans le lecteur, un document
+    montre ses pensées (un petit post-it dans la marge, ou une section « Pensées » en bas).
+  - Relier se fait au clavier (`[[` propose aussi les pensées, par leurs premiers mots) ou par un
+    geste : « Relier à un document… » sur une pensée, « Relier une pensée… » dans un document.
+  - Par MCP : `mdviewer_create_thought` accepte les documents à relier (`link_to`, leurs chemins) ; un
+    assistant peut aussi relier une pensée existante en écrivant le lien **dans le document** (avec
+    l'autorisation de modifier les documents) — jamais dans la pensée. `mdviewer_get_thought` rend
+    ses liens dans les deux sens, et `mdviewer_get_links` compte les pensées d'un document.
+- **Les faire grandir** : un geste fait d'une pensée un document, ou l'ajoute à la fin d'un document
+  (la pensée reste, reliée à lui).
 - **Pour tous** : l'écriture et le mur. **Avec l'option Analytic** : entités et lieux d'une pensée,
   sa place dans la frise, la vieille pensée qui parle du document que l'on lit.
 - **Jamais** : un format propre à md Viewer ; des rappels à heure fixe ou des cases à cocher (un
