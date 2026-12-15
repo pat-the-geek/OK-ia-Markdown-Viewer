@@ -388,9 +388,10 @@ struct EmptyStateView: View {
             boutonNouveau
             // La télécommande n'a plus de bouton dans la barre de l'iPhone (Patrick, 4/12/2026 : sa
             // place va au libellé « Analyse ») : elle reste dans le menu du bouton dossier.
-            // Tous les fichiers du coffre, par dossier (1.6) : en vue sur iPad et Mac ; sur iPhone,
-            // dans le menu du dossier, la barre y est déjà pleine.
-            if aDesFichiers && UIDevice.current.userInterfaceIdiom != .phone {
+            // Tous les fichiers du coffre, par dossier (1.6) : en vue partout depuis le build 329,
+            // téléphones compris (Patrick, 15/12/2026, Duo replié : « il faut ajouter un bouton pour
+            // ouvrir les fichiers du coffre ») ; il n'était que dans le menu du dossier.
+            if aDesFichiers {
                 Button { NotificationCenter.default.post(name: .okiaFichiersCoffre, object: store) } label: {
                     Image.barre("list.bullet.rectangle")
                 }

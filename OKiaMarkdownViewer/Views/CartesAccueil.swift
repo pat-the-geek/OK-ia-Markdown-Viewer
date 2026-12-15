@@ -787,10 +787,12 @@ struct BandeauRepris<Contenu: View>: View {
         let largeur = (etroit ? 128 : 168) * taille
         ScrollView(.horizontal, showsIndicators: false) {
             LazyHStack(alignment: .top, spacing: (etroit ? 12 : 16) * taille) {
-                contenu().frame(width: largeur)
+                // Chaque carte à sa hauteur : une mention sur deux lignes rapetissait la vignette.
+                contenu().frame(width: largeur).fixedSize(horizontal: false, vertical: true)
             }
             .padding(.horizontal, 14)
-            .padding(.vertical, 14)
+            .padding(.top, 14)
+            .padding(.bottom, 18)
         }
         .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(orange.opacity(0.07)))
         .padding(EdgeInsets(top: 8, leading: 0, bottom: 14, trailing: 0))
