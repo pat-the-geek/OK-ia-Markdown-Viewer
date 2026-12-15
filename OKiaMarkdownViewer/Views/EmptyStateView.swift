@@ -240,17 +240,20 @@ struct EmptyStateView: View {
         if recents.isEmpty && !vault.hasFolder && ModeCoffre.courant != .client {
             accueilVide
         }
-        ForEach(Array(groupesRecents.enumerated()), id: \.element.id) { rang, groupe in
+        // Les dernières consultations, à part du coffre : un bandeau qu'on fait défiler de côté, sur
+        // un fond teinté (Patrick, 15/12/2026 : « on doit mieux distinguer les dernières
+        // consultations et les documents dans le coffre » — le bandeau, choisi parmi trois).
+        if !recents.isEmpty {
             Section {
                 if enGrille {
-                    GrilleCartes { ForEach(groupe.elements) { item in carteRecente(item).id(item.id.uuidString + item.name) } }
+                    BandeauRepris { ForEach(recents) { item in carteRecente(item).id(item.id.uuidString + item.name) } }
                 } else {
-                    ForEach(groupe.elements) { item in ligneRecente(item) }
-                        .onDelete { positions in positions.map { groupe.elements[$0] }.forEach(recentsStore.remove) }
+                    ForEach(recents) { item in ligneRecente(item) }
+                        .onDelete { positions in positions.map { recents[$0] }.forEach(recentsStore.remove) }
                 }
             } header: {
-                Text(rang == 0 ? tr("Récents") + " · " + groupe.titre : groupe.titre)
-                    .foregroundStyle(.secondary)
+                Label(tr("Repris récemment"), systemImage: "clock.arrow.circlepath")
+                    .foregroundStyle(.primary)
                     .enTeteAccueil()
             }
         }
@@ -285,7 +288,7 @@ struct EmptyStateView: View {
                 RechercheCoffre.partage.indexerSpotlight()
             }
         }, mettreDansCoffre: vault.hasFolder ? { d in mettreDansCoffre(d) } : nil)
-        VaultSectionView(vault: vault, onPick: onPickVault, onOpen: onOpenVault, onDelete: { r in
+        VaultSectionView(vault: vault, dejaRepris: reprisAujourdhui, onPick: onPickVault, onOpen: onOpenVault, onDelete: { r in
             aSupprimer = Suppression(nom: (r.name as NSString).deletingPathExtension,
                                      precision: r.mentionDossier + dateComplete(r.modified),
                                      duCoffre: true) {
@@ -461,8 +464,13 @@ struct EmptyStateView: View {
     /// le même travail que le bouton « Recharger le coffre » — le Mac relié, ou le dossier de
     /// l'appareil. La roue reste tant que la relecture n'est pas finie.
     private func rechargerLeCoffre() async {
+        // Un appareil relié : ce que le Mac sait déjà, tout de suite — la roue s'arrête —, puis sa
+        // relecture complète du coffre, en arrière-plan. Attendre celle-ci (le disque relu, puis
+        // jusqu'à 20 s pour sa base) faisait tourner la roue longtemps (Patrick, 15/12/2026 : « je
+        // trouve lent »).
         if ModeCoffre.courant == .client {
-            await ClientMac.partage.synchroniser(forcee: true)
+            await ClientMac.partage.synchroniser()
+            Task { await ClientMac.partage.synchroniser(forcee: true) }
         } else if vault.hasFolder {
             await vault.rafraichirEnArrierePlan(forcee: true)
         }
@@ -556,9 +564,8 @@ struct EmptyStateView: View {
     /// Les récents, découpés par date d'ouverture. Une liste de douze noms ne dit pas
     /// d'elle-même ce qui date d'aujourd'hui et ce qui remonte au mois dernier ; les
     /// intitulés le disent, et la mention de chaque ligne n'a plus qu'à préciser l'heure.
-    private var groupesRecents: [GroupeDate<RecentFile>] {
-        DecoupageParDate.grouper(recents, date: \.openedAt)
-    }
+    /// (Jusqu'au build 328, découpés par date ; le bandeau les montre d'un seul tenant, chaque carte
+    /// disant son jour.)
 
     /// Les cartes partout, l'iPhone compris (Patrick, 28/10/2026 : « il faut utiliser des
     /// thumbnails aussi sur iPhone petit écran ») ; la liste revient aux tailles de texte
@@ -568,16 +575,42 @@ struct EmptyStateView: View {
     /// La mention d'un récent : sa date, précédée de son dossier quand un autre récent porte le même
     /// nom — comme le coffre, qui donne toujours le sien.
     private func mentionRecente(_ item: RecentFile) -> String {
-        let date = DecoupageParDate.mention(pour: item.openedAt)
+        // Le jour et l'heure de la consultation, toujours (Patrick, 15/12/2026 : « on indiquera
+        // l'heure et la date de consultation dans le bandeau ») : « 15 déc. · 19:14 ».
+        let o = item.openedAt
+        let locale = Localization.shared.locale
+        let memeAnnee = Calendar.current.isDate(o, equalTo: Date(), toGranularity: .year)
+        let jour = memeAnnee ? o.formatted(.dateTime.locale(locale).day().month(.abbreviated))
+                             : o.formatted(.dateTime.locale(locale).day().month(.abbreviated).year())
+        let date = jour + " · " + o.formatted(.dateTime.locale(locale).hour().minute())
         guard recents.contains(where: { $0.id != item.id && $0.name == item.name }),
               let dossier = recentsStore.dossier(item) else { return date }
         return dossier + " · " + date
+    }
+
+    /// Les documents repris aujourd'hui (leur chemin) : le coffre ne les montre pas une deuxième fois
+    /// juste en dessous du bandeau.
+    private var reprisAujourdhui: Set<String> {
+        Set(recents.filter { Calendar.current.isDateInToday($0.openedAt) }
+            .compactMap { recentsStore.cheminNote($0)?.cheminSansDisque })
+    }
+
+    /// D'où un récent a été ouvert (Patrick, 15/12/2026 : « indiquer si le document consulté l'a été
+    /// depuis le coffre ou depuis l'extérieur du coffre »). Sans toucher au disque.
+    private func origineRecente(_ item: RecentFile) -> (symbole: String, texte: String) {
+        let horsCoffre = (symbole: "folder", texte: tr("Hors du coffre"))
+        if item.isRemote { return (symbole: "globe", texte: tr("Hors du coffre")) }
+        guard let chemin = recentsStore.cheminNote(item) else { return horsCoffre }
+        let duCoffre = ModeCoffre.courant == .client ? VaultStore.dans(chemin, ClientMac.dossierCache.appendingPathComponent("coffre"))
+                                                     : vault.contientSansDisque(chemin)
+        return duCoffre ? (symbole: "archivebox", texte: tr("Coffre")) : horsCoffre
     }
 
     /// Un récent en carte : mêmes gestes que la ligne.
     private func carteRecente(_ item: RecentFile) -> some View {
         CarteDocument(nom: (item.name as NSString).deletingPathExtension,
                       mention: mentionRecente(item),
+                      origine: origineRecente(item),
                       resoudre: { await recentsStore.cheminPourVignette(item).map { ($0, $0) } },
                       action: { onRecent(item) }) {
             BoutonNouvelleFenetre {

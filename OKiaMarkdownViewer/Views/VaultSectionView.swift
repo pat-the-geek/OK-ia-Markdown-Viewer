@@ -3,6 +3,8 @@ import SwiftUI
 /// Home-screen section listing the Markdown reports found in the watched vault folder.
 struct VaultSectionView: View {
     @ObservedObject var vault: VaultStore
+    /// Les documents déjà dans le bandeau « Repris récemment » aujourd'hui (chemins) : pas en double.
+    var dejaRepris: Set<String> = []
     var onPick: () -> Void
     var onOpen: (VaultReport) -> Void
     /// Demande la suppression d'un rapport (l'accueil confirme).
@@ -127,8 +129,9 @@ struct VaultSectionView: View {
                 // 13/11/2026 : « place le sur la ligne du dessous ») : un long nom ne se coupe plus
                 // sur la même ligne que les boutons.
                 VStack(alignment: .leading, spacing: 1) {
-                    Text(tr("Coffre"))
-                        .foregroundStyle(.secondary)
+                    // 1.7 : un vrai titre, sous le bandeau « Repris récemment ».
+                    Label(tr("Coffre"), systemImage: "archivebox")
+                        .foregroundStyle(.primary)
                         .lineLimit(1)
                     if let nom = vault.folderName, !nom.isEmpty {
                         Text(nom)
@@ -282,7 +285,10 @@ struct VaultSectionView: View {
     private var groupes: [GroupeDate<VaultReport>] {
         // 1.7 : les pensées ont leur page à l'accueil ; elles ne remplissent pas celle du coffre.
         let noms = PenseesStore.partage.noms
-        let rapports = vault.reports.filter { !FichiersPensees.estPensee($0.id, noms: noms) }
+        let rapports = vault.reports.filter { r in
+            !FichiersPensees.estPensee(r.id, noms: noms)
+                && !(vault.cheminSansDisque(r).map(dejaRepris.contains) ?? false)
+        }
         let dates = Dictionary(rapports.map { ($0.id, recherche.dateDuRapport($0)) }, uniquingKeysWith: { a, _ in a })
         let tries = rapports.sorted { (dates[$0.id] ?? $0.modified) > (dates[$1.id] ?? $1.modified) }
         return DecoupageParDate.grouper(Array(tries.prefix(plafond)), date: { dates[$0.id] ?? $0.modified })

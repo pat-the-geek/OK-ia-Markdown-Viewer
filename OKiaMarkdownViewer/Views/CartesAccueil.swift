@@ -774,6 +774,29 @@ struct GrilleCartes<Contenu: View>: View {
     }
 }
 
+/// Le bandeau « Repris récemment » : les cartes des dernières consultations sur une rangée qu'on
+/// fait défiler de côté, plus petites que celles du coffre, sur un fond teinté.
+struct BandeauRepris<Contenu: View>: View {
+    @Environment(\.horizontalSizeClass) private var tailleHorizontale
+    @AppStorage(TailleAccueil.cle) private var taille = 1.0
+    @ViewBuilder var contenu: () -> Contenu
+    private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
+
+    var body: some View {
+        let etroit = tailleHorizontale == .compact
+        let largeur = (etroit ? 128 : 168) * taille
+        ScrollView(.horizontal, showsIndicators: false) {
+            LazyHStack(alignment: .top, spacing: (etroit ? 12 : 16) * taille) {
+                contenu().frame(width: largeur)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 14)
+        }
+        .background(RoundedRectangle(cornerRadius: 22, style: .continuous).fill(orange.opacity(0.07)))
+        .padding(EdgeInsets(top: 8, leading: 0, bottom: 14, trailing: 0))
+    }
+}
+
 extension View {
     /// L'en-tête d'une section de l'accueil. En cartes, l'accueil n'est plus une `List`, qui
     /// mettait ses en-têtes en forme : on reprend sa forme, en retrait des cartes.
@@ -839,6 +862,9 @@ struct CarteDocument<Menu: View>: View {
     /// connexion à la demande — une petite marque en haut à droite de la vignette.
     var sansCopie = false
     var garde = false
+    /// 1.7, bandeau « Repris récemment » : d'où le document a été ouvert — le coffre, ou hors du
+    /// coffre (Fichiers, le web).
+    var origine: (symbole: String, texte: String)?
 
     @State private var apercu: ApercuDocument?
     /// La clé du cadrage de la vignette : le chemin du document.
@@ -846,7 +872,7 @@ struct CarteDocument<Menu: View>: View {
     @AppStorage(TailleAccueil.cle) private var taille = 1.0
 
     init(nom: String, mention: String, apercuID: String? = nil, nonLu: Bool = false,
-         sansCopie: Bool = false, garde: Bool = false,
+         sansCopie: Bool = false, garde: Bool = false, origine: (symbole: String, texte: String)? = nil,
          resoudre: @escaping () async -> (url: URL, portee: URL?)? = { nil },
          action: @escaping () -> Void, @ViewBuilder menu: @escaping () -> Menu) {
         self.nom = nom
@@ -855,6 +881,7 @@ struct CarteDocument<Menu: View>: View {
         self.nonLu = nonLu
         self.sansCopie = sansCopie
         self.garde = garde
+        self.origine = origine
         self.resoudre = resoudre
         self.action = action
         self.menu = menu
@@ -905,6 +932,12 @@ struct CarteDocument<Menu: View>: View {
                         .foregroundStyle(.primary)
                         .lineLimit(2)
                         .multilineTextAlignment(.leading)
+                }
+                if let origine {
+                    Label(origine.texte, systemImage: origine.symbole)
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(.secondary)
+                        .lineLimit(1)
                 }
                 Text(mention)
                     .font(.caption)
