@@ -43,7 +43,7 @@ final class RecentFilesStore: ObservableObject {
     /// Le même, avec un signet fait hors du fil principal (`DocumentStore.ouvrirHorsFil`) : sur un
     /// partage réseau, le faire ici figeait l'écran.
     func add(url: URL, signet data: Data) {
-        let chemin = Self.chemin(url)
+        let chemin = Self.cle(Self.chemin(url))
         insert(RecentFile(name: url.lastPathComponent, bookmark: data, remoteURLString: nil, openedAt: Date())) { item in
             guard item.bookmark != nil else { return false }
             // Un signet qui ne se résout plus (fichier supprimé, déplacé hors d'atteinte) ne désigne
@@ -131,28 +131,27 @@ final class RecentFilesStore: ObservableObject {
 
     /// Ce fichier est-il parmi les récents ? (1.7 : un document renommé d'après son titre.)
     func contient(url: URL) -> Bool {
-        let chemin = Self.chemin(url)
+        let chemin = Self.cle(Self.chemin(url))
         return items.contains { item in
-            guard item.bookmark != nil, let u = resolve(item) else { return false }
-            return Self.chemin(u) == chemin
+            item.bookmark != nil && cheminSansEffet(item) == chemin
         }
     }
 
     /// 1.7 : un récent dont le signet a noté ce chemin (sans résoudre le signet : le fichier a pu
     /// partir sous un autre nom).
     func contientNote(url: URL) -> Bool {
-        let chemin = Self.chemin(url)
-        return items.contains { cheminNote($0).map(Self.chemin) == chemin }
+        let chemin = Self.cle(Self.chemin(url))
+        return items.contains { cheminNote($0).map(Self.cle) == chemin }
     }
 
     /// 1.7 — Un document renommé ailleurs (sur le Mac du coffre, par un autre appareil) : son récent
     /// garde sa place et sa date, avec le nouveau nom et un signet sur le nouveau fichier.
     func remplacer(_ avant: URL, par apres: URL) {
-        let ancien = Self.chemin(avant), nouveau = Self.chemin(apres)
+        let ancien = Self.cle(Self.chemin(avant)), nouveau = Self.cle(Self.chemin(apres))
         guard let i = items.firstIndex(where: { item in
             guard item.bookmark != nil else { return false }
-            if cheminNote(item).map(Self.chemin) == ancien { return true }
-            return resolus[item.id].map(Self.chemin) == nouveau || resolus[item.id].map(Self.chemin) == ancien
+            if cheminNote(item).map(Self.cle) == ancien { return true }
+            return resolus[item.id].map(Self.cle) == nouveau || resolus[item.id].map(Self.cle) == ancien
         }), let signet = try? apres.bookmarkData(options: [], includingResourceValuesForKeys: nil, relativeTo: nil)
         else { return }
         let item = items[i]
@@ -161,7 +160,7 @@ final class RecentFilesStore: ObservableObject {
         items[i] = RecentFile(id: item.id, name: apres.lastPathComponent, bookmark: signet, remoteURLString: nil,
                               openedAt: item.openedAt)
         // Un autre récent du nouveau fichier : un seul reste.
-        items.removeAll { $0.id != item.id && $0.bookmark != nil && cheminNote($0).map(Self.chemin) == nouveau }
+        items.removeAll { $0.id != item.id && $0.bookmark != nil && cheminNote($0).map(Self.cle) == nouveau }
         save()
     }
 
@@ -176,11 +175,10 @@ final class RecentFilesStore: ObservableObject {
 
     /// Retire des récents le fichier qu'on va supprimer : son signet le suivrait jusqu'à la corbeille.
     func retirer(url: URL) {
-        let chemin = Self.chemin(url)
+        let chemin = Self.cle(Self.chemin(url))
         let avant = items.count
         items.removeAll { item in
-            guard item.bookmark != nil, let u = resolve(item) else { return false }
-            return Self.chemin(u) == chemin
+            item.bookmark != nil && cheminSansEffet(item) == chemin
         }
         if items.count != avant { save() }
     }
@@ -195,6 +193,18 @@ final class RecentFilesStore: ObservableObject {
         url.standardizedFileURL.resolvingSymlinksInPath().path
     }
 
+    /// Un chemin comparable sans toucher au disque : `.` et `..` retirés, et `/private/var` lu comme
+    /// `/var` (les deux désignent le même dossier sur iOS ; `chemin` le savait en suivant le lien
+    /// sur le disque, ce qu'un volume hors d'atteinte fait attendre).
+    nonisolated static func cle(_ url: URL) -> String { cle(url.path) }
+    nonisolated static func cle(_ chemin: String) -> String {
+        var c = URL(fileURLWithPath: chemin).standardized.path
+        for prefixe in ["/private/var/", "/private/tmp/"] where c.hasPrefix(prefixe) {
+            c = String(c.dropFirst("/private".count))
+        }
+        return c
+    }
+
     /// Le chemin d'un récent local tel que son signet l'a noté, sans le résoudre ni toucher au disque.
     func cheminNote(_ item: RecentFile) -> URL? {
         if let c = chemins[item.id] { return URL(fileURLWithPath: c) }
@@ -202,17 +212,20 @@ final class RecentFilesStore: ObservableObject {
             .map { URL(fileURLWithPath: $0) }
     }
 
-    /// Le chemin d'un récent local, sans rafraîchir son signet (au contraire de `resolve`).
+    /// La clé du chemin d'un récent local (`cle`), sans toucher au disque : le signet déjà résolu, sinon
+    /// le chemin noté dans le signet. Il le résolvait : sur le fil principal, à chaque document ouvert
+    /// et pour chaque récent. Un récent d'un volume hors d'atteinte (un partage réseau, en mode Avion)
+    /// faisait parcourir au système ses volumes montés ; l'écran se figeait, et iOS tuait l'app au bout
+    /// de dix secondes (Patrick, 15/12/2026, build 324 sur le Duo : « J'ai mis le mode avion et tout
+    /// s'est bloqué » — `RecentFilesStore.add` → `URL(resolvingBookmarkData:)` → `getattrlist`).
     private func cheminSansEffet(_ item: RecentFile) -> String? {
         if let c = chemins[item.id] { return c }
-        guard let b = item.bookmark else { return nil }
-        var perime = false
-        guard let u = resolus[item.id]
-                ?? (try? URL(resolvingBookmarkData: b, options: [], relativeTo: nil, bookmarkDataIsStale: &perime))
-        else { return nil }
-        let c = Self.chemin(u)
-        chemins[item.id] = c
-        return c
+        if let u = resolus[item.id] {
+            let c = Self.cle(u)
+            chemins[item.id] = c
+            return c
+        }
+        return cheminNote(item).map(Self.cle)
     }
 
     func remove(_ item: RecentFile) {
