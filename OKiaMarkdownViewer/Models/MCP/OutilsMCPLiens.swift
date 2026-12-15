@@ -18,12 +18,12 @@ extension OutilsMCPCoffre {
     static let outilsLiens: [MCP.Outil] = [
         MCP.Outil("mdviewer_read_link", "Lire un lien internet",
                   "Ce que md Viewer sait d'une adresse web, comme « Insérer › Lien internet… » : le genre (`kind` : page, video, podcast, music, post), le titre, le service, l'auteur ou l'artiste, l'album, l'année, le nombre de titres, la durée, la vignette, le résumé, l'extrait audio. Pour une vidéo (YouTube, Vimeo), un épisode (Apple Podcasts, Spotify, fichier audio), un album ou un titre de musique (Apple Music, Spotify, Deezer, TIDAL, Qobuz, Bandcamp, YouTube Music) ou une publication (X, Mastodon, Bluesky), md Viewer demande au service lui-même ; sinon il lit la page. Rend aussi `markdown`, la carte prête à insérer (images par leur adresse web) : avec mdviewer_editor_insert, au curseur de l'utilisateur. N'écrit rien. Seule l'adresse part au service.",
-                  proprietes: ["url": .texte("L'adresse, http ou https.")],
+                  proprietes: ["url": .texte("L'adresse, http ou https ; ou un document du coffre, par son `uri` (mdviewer://coffre/…).")],
                   requis: ["url"]),
         MCP.Outil("mdviewer_insert_link", "Insérer un lien internet",
-                  "Insère une carte de lien dans un document du coffre, si md Viewer l'autorise (can_edit_documents dans mdviewer_vault_info) : la carte de « Insérer › Lien internet… » — vignette, titre, site (« Radiohead · Spotify · 1997 »), résumé ; un épisode ou un extrait de musique avec son lecteur audio. Dans le lecteur de md Viewer, une vidéo ou un album (Apple Music, Spotify, Deezer, TIDAL) y joue ; plusieurs cartes à la suite font une liste. La vignette et l'icône du site sont rangées à côté du document (dossier images) : la carte reste entière hors ligne. `title` et `summary` remplacent ceux du service ; `plain: true` insère un lien simple. Où : comme mdviewer_insert_markdown (`after_section`, `after_text`, `position`). Rend le nouvel `etag` et le Markdown inséré.",
+                  "Insère une carte de lien dans un document du coffre, si md Viewer l'autorise (can_edit_documents dans mdviewer_vault_info) : la carte de « Insérer › Lien internet… » — vignette, titre, site (« Radiohead · Spotify · 1997 »), résumé ; un épisode ou un extrait de musique avec son lecteur audio. Dans le lecteur de md Viewer, une vidéo ou un album (Apple Music, Spotify, Deezer, TIDAL) y joue ; plusieurs cartes à la suite font une liste. La vignette et l'icône du site sont rangées à côté du document (dossier images) : la carte reste entière hors ligne. `title` et `summary` remplacent ceux du service ; `plain: true` insère un lien simple. Où : comme mdviewer_insert_markdown (`after_section`, `after_text`, `position`). Un document du coffre aussi (`url` : son `uri`, mdviewer://coffre/…, ou son chemin) : la carte de « Insérer › Lien internet › Document du coffre… » — son titre, sa vignette d'accueil (rangée à côté du document), ses premières lignes ; dans md Viewer, la toucher ouvre le document, qui voit la carte dans « Cité par ». Rend le nouvel `etag` et le Markdown inséré.",
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
-                               "url": .texte("L'adresse, http ou https."),
+                               "url": .texte("L'adresse, http ou https ; ou le document du coffre à citer : son `uri` (mdviewer://coffre/…) ou son chemin."),
                                "title": .texte("Facultatif : le titre de la carte, à la place de celui du service."),
                                "summary": .texte("Facultatif : le résumé, à la place de celui du service ; vide pour aucun."),
                                "thumbnail": .booleen("La vignette (vrai par défaut)."),
@@ -40,7 +40,7 @@ extension OutilsMCPCoffre {
         MCP.Outil("mdviewer_remove_link", "Retirer un lien internet",
                   "Retire un lien internet d'un document du coffre par son adresse (celle que mdviewer_get_links rend dans `web_links`), si md Viewer l'autorise (can_edit_documents) : une carte de lien part entière (vignette, titre, site, lecteur audio, résumé) ; un lien simple dans une phrase perd son lien, son texte reste. Le reste du document ne bouge pas. La vignette et l'icône de la carte, rangées à côté du document, vont à la Corbeille du Mac si aucun document du coffre ne s'en sert plus (`trashed_images` ; `kept_images` : encore citées ; `keep_images: true` pour tout garder). Signé dans les révisions ; mdviewer_editor_undo remet le texte (une image mise à la Corbeille s'y reprend). Rend le nouvel `etag`.",
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre."),
-                               "url": .texte("L'adresse du lien, telle que mdviewer_get_links la rend."),
+                               "url": .texte("L'adresse du lien, telle que mdviewer_get_links la rend (http, https, ou mdviewer://coffre/… pour la carte d'un document du coffre)."),
                                "keep_images": .booleen("Garder la vignette et l'icône dans le dossier du document (faux par défaut)."),
                                "etag": .texte("Facultatif : l'`etag` rendu par mdviewer_get_document."),
                                "reason": .texte(raisonDescription)],
@@ -57,6 +57,28 @@ extension OutilsMCPCoffre {
         guard let u = URL(string: t), let s = u.scheme?.lowercased(), ["http", "https"].contains(s), u.host != nil else { return nil }
         return u
     }
+
+    /// 1.7 — Le document du coffre donné en `url` : son `uri` (mdviewer://coffre/…), ou, si `vault`
+    /// est là, son chemin. Patrick, 15/12/2026 (un assistant, par MCP) : « les liens entre documents
+    /// passent par des URI mdviewer://, tandis que mdviewer_insert_link crée des cartes pour des URL
+    /// Web […] il faudrait que le MCP expose une fonction de carte interne ». La même carte que
+    /// « Insérer › Lien internet › Document du coffre… ».
+    private static func adresseCoffre(_ a: [String: MCP.Valeur], vault: VaultStore? = nil) -> URL? {
+        let t = (a["url"]?.texteOuNil ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
+        if let u = URL(string: t), LienWeb.estLienCoffre(u) { return u }
+        guard let vault, !t.isEmpty, !t.contains("://"), let r = resoudre(vault, t) else { return nil }
+        let c = chemin(r)
+        return URL(string: "mdviewer://coffre/" + (c.addingPercentEncoding(withAllowedCharacters: .urlPathAllowed) ?? c))
+    }
+
+    /// Ce que md Viewer dit d'un document du coffre pour sa carte ; nil s'il est introuvable ou dans
+    /// un dossier exclu des assistants (son titre et ses lignes n'en sortent pas).
+    private static func lireCoffre(_ u: URL) async -> PageWeb? {
+        guard !ProtectionAssistants.exclu(chemin: LienWeb.cheminCoffre(u).precomposedStringWithCanonicalMapping) else { return nil }
+        return try? await LienWeb.lireCoffre(u)
+    }
+
+    private static let refusCoffre = "`url` : aucun document du coffre à cette adresse. Donner son `uri` (mdviewer://coffre/…, rendu par mdviewer_list_documents ou mdviewer_search) ou son chemin."
 
     private static func genre(_ m: MediaLien?) -> String {
         switch m?.genre {
@@ -110,7 +132,17 @@ extension OutilsMCPCoffre {
     }
 
     static func lireLien(_ a: [String: MCP.Valeur]) async -> Data {
-        guard let u = adresseWeb(a) else { return MCP.erreurOutil("`url` doit être une adresse web (http ou https).") }
+        if let u = adresseCoffre(a) {
+            guard let p = await lireCoffre(u) else { return MCP.erreurOutil(refusCoffre) }
+            if let i = p.image, let f = URL(string: i), f.isFileURL { try? FileManager.default.removeItem(at: f) }
+            var d: [String: Any] = ["url": u.absoluteString, "kind": "document", "title": p.titre ?? "",
+                                    "site": p.media ?? "md Viewer", "document": LienWeb.cheminCoffre(u)]
+            if let r = p.description, !r.isEmpty { d["summary"] = r }
+            d["markdown"] = carte(u, p, nil, a, vignette: nil, icone: nil)
+            d["note"] = "Rien n'a été écrit. Pour l'insérer avec la vignette du document : mdviewer_insert_link. Le Markdown ci-dessus n'a pas la vignette (elle se range à côté du document où la carte entre)."
+            return MCP.contenu(d)
+        }
+        guard let u = adresseWeb(a) else { return MCP.erreurOutil("`url` doit être une adresse web (http ou https), ou l'`uri` d'un document du coffre (mdviewer://coffre/…).") }
         do {
             let (p, m) = try await LienWeb.lire(u)
             var d = decrire(u, p, m)
@@ -126,7 +158,8 @@ extension OutilsMCPCoffre {
 
     static func insererLien(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
         guard modificationAutorisee else { return (MCP.erreurOutil(lectureSeule ? refusLectureSeule : refusModification), nil) }
-        guard let u = adresseWeb(a) else { return (MCP.erreurOutil("`url` doit être une adresse web (http ou https)."), nil) }
+        if adresseWeb(a) == nil, let u = adresseCoffre(a, vault: vault) { return await insererCarteCoffre(vault, a, u) }
+        guard let u = adresseWeb(a) else { return (MCP.erreurOutil("`url` doit être une adresse web (http ou https), ou un document du coffre (son `uri`, mdviewer://coffre/…, ou son chemin)."), nil) }
         let brut = a["path"]?.texteOuNil ?? ""
         guard let r = resoudre(vault, brut), r.downloaded, let racine = await vault.racineHorsFil() else {
             return (introuvable(vault, brut), nil)
@@ -178,6 +211,34 @@ extension OutilsMCPCoffre {
         return await inserer(vault, a, bloc: bloc, sorte: "link", plus: plus)
     }
 
+    /// La carte d'un document du coffre, comme « Document du coffre… » : sa vignette d'accueil rangée
+    /// à côté du document où la carte entre, son titre, « md Viewer · dossier », ses premières lignes.
+    private static func insererCarteCoffre(_ vault: VaultStore, _ a: [String: MCP.Valeur], _ u: URL) async -> (Data, String?) {
+        let brut = a["path"]?.texteOuNil ?? ""
+        guard let r = resoudre(vault, brut), r.downloaded, let racine = await vault.racineHorsFil() else {
+            return (introuvable(vault, brut), nil)
+        }
+        guard let p = await lireCoffre(u) else { return (MCP.erreurOutil(refusCoffre), nil) }
+        let simple = a["plain"]?.booleenOuNil == true
+        var vignette: String?
+        if let i = p.image, let f = URL(string: i), f.isFileURL {
+            if !simple, a["thumbnail"]?.booleenOuNil != false, let octets = try? Data(contentsOf: f) {
+                let document = racine.appendingPathComponent(chemin(r))
+                let nom = tr("vignette") + " " + (p.titre ?? "document")
+                vignette = await Task.detached(priority: .userInitiated) { () -> String? in
+                    guard let jpeg = LienWeb.reduire(octets) else { return nil }
+                    return try? ImageChoisie.copier(jpeg, nom: nom, ext: "jpg", aCoteDe: document, racine: racine)
+                }.value
+            }
+            try? FileManager.default.removeItem(at: f)
+        }
+        let bloc = carte(u, p, nil, a, vignette: vignette, icone: nil)
+        if let refus = refusMarkdown(bloc) { return (MCP.erreurOutil(refus), nil) }
+        let plus: [String: Any] = ["markdown": bloc, "kind": simple ? "plain" : "document",
+                                   "title": p.titre ?? "", "document": LienWeb.cheminCoffre(u)]
+        return await inserer(vault, a, bloc: bloc, sorte: "link", plus: plus)
+    }
+
     // MARK: - Retirer
 
     /// Le texte sans le lien : chaque carte vers l'adresse retirée (avec une ligne vide voisine),
@@ -187,7 +248,7 @@ extension OutilsMCPCoffre {
     nonisolated static func retirerLien(_ texte: String, adresses: Set<String>)
         -> (texte: String, cartes: Int, liensSimples: Int, images: [String])? {
         let lignes = texte.split(separator: "\n", omittingEmptySubsequences: false).map(String.init)
-        let lien = try! NSRegularExpression(pattern: #"(?<!!)\[((?:\\.|[^\]\\\n])*)\]\((https?://[^)\s]+)\)"#)
+        let lien = try! NSRegularExpression(pattern: #"(?<!!)\[((?:\\.|[^\]\\\n])*)\]\(((?:https?|mdviewer)://[^)\s]+)\)"#)
         let image = try! NSRegularExpression(pattern: #"!\[[^\]\n]*\]\(([^)\s]+)\)"#)
         func vide(_ i: Int) -> Bool { i >= 0 && i < lignes.count && lignes[i].trimmingCharacters(in: .whitespaces).isEmpty }
         var retirer = Set<Int>(), images: [String] = [], cartes = 0
@@ -240,7 +301,7 @@ extension OutilsMCPCoffre {
     static func retirerLienDuDocument(_ vault: VaultStore, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
         guard modificationAutorisee else { return (MCP.erreurOutil(lectureSeule ? refusLectureSeule : refusModification), nil) }
         let demande = (a["url"]?.texteOuNil ?? "").trimmingCharacters(in: .whitespacesAndNewlines)
-        guard demande.hasPrefix("http://") || demande.hasPrefix("https://") else {
+        guard demande.hasPrefix("http://") || demande.hasPrefix("https://") || demande.hasPrefix("mdviewer://coffre/") else {
             return (MCP.erreurOutil("`url` : l'adresse du lien, telle que mdviewer_get_links la rend dans `web_links`."), nil)
         }
         let adresses: Set<String> = [demande, LienWeb.adresse(demande),

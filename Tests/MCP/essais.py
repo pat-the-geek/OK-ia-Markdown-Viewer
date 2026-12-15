@@ -29,6 +29,7 @@ import threading
 import time
 import traceback
 import unicodedata
+import urllib.parse
 from pathlib import Path
 
 ICI = Path(__file__).resolve().parent
@@ -60,6 +61,9 @@ PHASES = {
     "local": {},
     "normal": {},
     "editeur": {},
+    # 1.7 (Patrick, 15/12/2026) : les accès simultanés — l'éditeur ouvert, frais, pendant qu'un
+    # assistant écrit le même document par le disque.
+    "editeur-course": {},
     # 1.7, build 313 : le même document écrit à deux endroits — fusion par paragraphes.
     "fusion": {},
     "diaporama": {},
@@ -442,6 +446,47 @@ def liens(C):
     C.notes.append(f"{lu.get('title')} · {lu.get('site')} ; carte retirée")
 
 
+@essai("carte-coffre", "Carte d'un document du coffre : lue sans écrire, insérée par son uri ou son chemin, citée, retirée",
+       plan=["Lien internet par MCP"])
+def carte_coffre(C):
+    # Patrick, 15/12/2026 (un assistant, par MCP) : « il faudrait que le MCP expose une fonction de
+    # carte interne qui accepte le chemin ou l'URI d'un document du coffre ».
+    c = C.client()
+    cible = c.ok("mdviewer_create_document", {"title": "Essai carte cible",
+                                              "content": "# Essai carte cible\n\nLe compte rendu de la réunion de mardi.\n\nLa suite.\n"})
+    pc = cible["path"]
+    uri = cible.get("uri") or "mdviewer://coffre/" + urllib.parse.quote(pc)
+    lu = c.ok("mdviewer_read_link", {"url": uri})
+    verifier(lu.get("kind") == "document" and lu.get("title") == "Essai carte cible", f"lecture : {lu}")
+    verifier("> **[Essai carte cible](mdviewer://coffre/" in lu.get("markdown", ""), f"carte lue : {lu.get('markdown')!r}")
+    texte = "# Sommaire\n\n## Réunions\n\nÀ relire.\n\n## Fin\n\nLa fin.\n"
+    p = c.ok("mdviewer_create_document", {"title": "Essai carte sommaire", "content": texte})["path"]
+    r = c.ok("mdviewer_insert_link", {"path": p, "url": uri, "after_section": "Réunions"})
+    verifier(r.get("kind") == "document" and r.get("inserted") == "link", f"insertion par l'uri : {r}")
+    t = C.corps(p)
+    verifier("> **[Essai carte cible](mdviewer://coffre/" in t and t.index("Essai carte cible") < t.index("## Fin"),
+             "la carte n'est pas à la fin de la section Réunions")
+    verifier("compte rendu de la réunion de mardi" in t, "les premières lignes du document cité manquent")
+    verifier("md Viewer" in t, "la ligne « md Viewer · dossier » manque")
+    # Par le chemin, à la fin.
+    r = c.ok("mdviewer_insert_link", {"path": p, "url": pc, "plain": True})
+    verifier(r.get("kind") == "plain" and "[Essai carte cible](mdviewer://coffre/" in C.corps(p), f"par le chemin : {r}")
+    # Le document cité le voit : « Cité par ».
+    liens = c.ok("mdviewer_get_links", {"path": pc})
+    verifier(p in json.dumps(liens, ensure_ascii=False), f"le document cité ne voit pas la carte : {liens}")
+    # Un document qui n'existe pas : refusé, rien d'écrit.
+    avant = C.fichier(p)
+    c.refus("mdviewer_insert_link", {"path": p, "url": "mdviewer://coffre/N%27existe/pas.md"})
+    verifier(C.fichier(p) == avant, "une carte vers un document absent a écrit quelque chose")
+    # Retirer la carte (et le lien simple) par l'uri.
+    adresse = re.search(r"\*\*\[Essai carte cible\]\((mdviewer://coffre/[^)]+)\)\*\*", C.corps(p)).group(1)
+    r = c.ok("mdviewer_remove_link", {"path": p, "url": adresse})
+    t = C.corps(p)
+    verifier(r.get("removed_cards") == 1 and "compte rendu de la réunion" not in t and "À relire." in t and "## Fin" in t,
+             f"la carte n'est pas retirée proprement : {r}")
+    C.notes.append(f"carte : {lu.get('site')}")
+
+
 @essai("concurrence", "Trois assistants à la fois : rien ne se perd, chacun signe ses révisions",
        plan=["Plusieurs assistants"])
 def concurrence(C):
@@ -796,6 +841,200 @@ def editeur(C):
     a.refus("mdviewer_move_document", {"path": p, "new_name": "Ailleurs"})
 
 
+class Camera:
+    """Filme une course : une capture de chaque simulateur toutes les ~2 s, puis une planche par
+    simulateur (build/tests-mcp/captures/<essai>/). Patrick, 15/12/2026 : « Tu dois vérifier
+    visuellement qu'aucune erreur ne se passe lors des accès simultanés » — une alerte, un bandeau
+    « Ce document a changé ailleurs », un écran vide se voient sur la planche."""
+    def __init__(self, nom, sims, pas=2.0):
+        self.dossier = Path("build/tests-mcp/captures") / nom
+        self.dossier.mkdir(parents=True, exist_ok=True)
+        for f in self.dossier.glob("*.png"):
+            f.unlink()
+        self.sims, self.pas, self.stop = sims, pas, threading.Event()
+        self.fil = threading.Thread(target=self._filmer, daemon=True)
+
+    def __enter__(self):
+        self.fil.start()
+        return self
+
+    def __exit__(self, *_):
+        self.stop.set()
+        self.fil.join()
+        prefixes = sorted({f.stem.rsplit("-", 1)[0] for f in self.dossier.glob("*.png")})
+        self.planches = [x for x in (self._planche(e) for e in prefixes) if x]
+
+    def _filmer(self):
+        n = 0
+        while True:
+            for etiquette, sim in self.sims.items():
+                r = simctl("io", sim, "screenshot", "--type=png", str(self.dossier / f"{etiquette}-{n:03d}.png"), check=False)
+                # Le Duo a deux écrans (plié, déplié) : chacun le sien, l'éteint reste noir.
+                for ecran in re.findall(r"--display=(\d+)", r.stderr or ""):
+                    simctl("io", sim, "screenshot", f"--display={ecran}", "--type=png",
+                           str(self.dossier / f"{etiquette}{ecran}-{n:03d}.png"), check=False)
+            n += 1
+            if self.stop.wait(self.pas):
+                break
+
+    def _planche(self, etiquette):
+        images = sorted(self.dossier.glob(f"{etiquette}-[0-9]*.png"))
+        if not images:
+            return None
+        try:
+            from PIL import Image, ImageDraw
+        except ImportError:
+            return None
+        vues = [Image.open(f).convert("RGB") for f in images]
+        h = 360
+        vues = [v.resize((int(v.width * h / v.height), h)) for v in vues]
+        par_ligne = 8
+        w = max(v.width for v in vues)
+        planche = Image.new("RGB", (w * min(par_ligne, len(vues)), (h + 18) * ((len(vues) + par_ligne - 1) // par_ligne)), "white")
+        dessin = ImageDraw.Draw(planche)
+        for i, v in enumerate(vues):
+            x, y = (i % par_ligne) * w, (i // par_ligne) * (h + 18)
+            planche.paste(v, (x, y + 18))
+            dessin.text((x + 4, y + 3), images[i].stem, fill="black")
+        sortie = self.dossier / f"planche-{etiquette}.jpg"
+        planche.save(sortie, quality=80)
+        return sortie
+
+
+def _montrer(C, chemin):
+    """Le document ouvert dans le lecteur du simulateur du coffre, pour que la planche le montre
+    pendant la course (deux fois : la première ouverture réveille l'app)."""
+    url = (C.coffre / chemin).as_uri()
+    for _ in range(2):
+        simctl("openurl", C.args.simulateur, url, check=False)
+        time.sleep(2)
+
+
+def _dans_l_editeur(cl, outil, args, reprises, essais=10):
+    """Une écriture dans l'éditeur, comme le ferait un assistant : si l'éditeur répond qu'il vient
+    d'être modifié (une frappe, ou ce qu'un autre a écrit et qui vient d'y entrer), relire et
+    recommencer, comme la réponse le demande. Les reprises sont comptées."""
+    for _ in range(essais):
+        e, texte = cl.appel(outil, args)
+        if not e:
+            return
+        if "vient de modifier" not in texte:
+            raise EchecOutil(f"{outil} : {texte[:300]}")
+        reprises.append(outil)
+        cl.appel("mdviewer_editor_read", {})
+        time.sleep(1)
+    raise EchecOutil(f"{outil} : {essais} refus de suite (« vient de modifier »)")
+
+
+def _veiller(lire, marques, stop, regressions, conflits=None, etat=None, pas=0.6):
+    """Regarde un texte (l'éditeur ou le disque) tant que la course dure : une marque vue une fois
+    ne doit plus disparaître (build 314 : l'ancienne version d'un paragraphe revenait à la pause) ;
+    l'éditeur ne doit jamais dire « conflict » (build 318)."""
+    vues = set()
+    while not stop.is_set():
+        try:
+            t = lire()
+            for m in marques:
+                if m in t:
+                    vues.add(m)
+                elif m in vues and m not in regressions:
+                    regressions.append(m)
+            if etat and conflits is not None and etat().get("state") == "conflict":
+                conflits.append(time.strftime("%H:%M:%S"))
+        except Exception:  # noqa: BLE001 — une lecture qui échoue en pleine course n'est pas le sujet
+            pass
+        time.sleep(pas)
+
+
+def _veiller_absence(lire, supprimes, stop, resurrections, pas=0.6):
+    """Un paragraphe supprimé, une fois parti, ne revient pas (une ancienne version qui
+    reparaîtrait le ramènerait)."""
+    partis = set()
+    while not stop.is_set():
+        try:
+            t = lire()
+            for m in supprimes:
+                if m not in t:
+                    partis.add(m)
+                elif m in partis and m not in resurrections:
+                    resurrections.append(m)
+        except Exception:  # noqa: BLE001
+            pass
+        time.sleep(pas)
+
+
+def _lignes_course(n):
+    """Le document d'une course : `n` lignes séparées d'une ligne vide. Les lignes impaires restent
+    intactes : deux changements ne se collent jamais (collés, la fusion laisse choisir l'utilisateur)."""
+    return "\n\n".join(f"Ligne {i}." for i in range(n)) + "\n"
+
+
+@essai("course-editeur",
+       "L'éditeur ouvert pendant qu'un autre assistant écrit et supprime dans le même document : rien ne revient, ni conflit, ni perte",
+       phase="editeur-course", plan=["Écriture en direct", "Plusieurs assistants"])
+def course_editeur(C):
+    a, b, veille = C.client("essais-claude"), C.client("essais-codex"), C.client("essais-veille")
+    n = 32  # k % 8 : 0 Claude réécrit, 2 Codex réécrit, 4 Claude supprime, 6 Codex supprime
+    texte = "# Course de l'éditeur\n\n" + _lignes_course(n)
+    p = a.ok("mdviewer_create_document", {"title": "Essai course éditeur", "content": texte})["path"]
+    a.ok("mdviewer_open_document", {"path": p})
+    reecrits = {k: ("Claude" if k % 8 == 0 else "Codex") for k in range(n) if k % 8 in (0, 2)}
+    supprimes = [f"Ligne {k}." for k in range(n) if k % 8 in (4, 6)]
+    marques = [f"Ligne {k}, par {q}." for k, q in reecrits.items()]
+    erreurs, regressions, conflits, regressions_disque, resurrections, resurrections_disque = [], [], [], [], [], []
+    reprises = []
+    stop = threading.Event()
+
+    def claude():
+        try:
+            for k in range(0, n, 8):
+                _dans_l_editeur(a, "mdviewer_editor_replace", {"target": "text", "old_text": f"Ligne {k}.", "new_text": f"Ligne {k}, par Claude."}, reprises)
+                time.sleep(0.3)
+                _dans_l_editeur(a, "mdviewer_editor_delete", {"target": "text", "old_text": f"Ligne {k + 4}.\n\n"}, reprises)
+                time.sleep(0.3)
+        except Exception as e:  # noqa: BLE001
+            erreurs.append(f"Claude (éditeur) : {e}")
+
+    def codex():
+        try:
+            for k in range(2, n, 8):
+                b.ok("mdviewer_update_document", {"path": p, "old_text": f"Ligne {k}.\n", "new_text": f"Ligne {k}, par Codex.\n"})
+                time.sleep(0.3)
+                b.ok("mdviewer_update_document", {"path": p, "old_text": f"Ligne {k + 4}.\n\n", "new_text": ""})
+                time.sleep(0.3)
+        except Exception as e:  # noqa: BLE001
+            erreurs.append(f"Codex (disque) : {e}")
+
+    lire_editeur = lambda: veille.ok("mdviewer_editor_read", {})["text"]  # noqa: E731
+    lire_disque = lambda: C.corps(p)  # noqa: E731
+    veilleurs = [threading.Thread(target=_veiller, args=(lire_editeur, marques, stop, regressions, conflits,
+                                                         lambda: veille.ok("mdviewer_editor_state"))),
+                 threading.Thread(target=_veiller, args=(lire_disque, marques, stop, regressions_disque)),
+                 threading.Thread(target=_veiller_absence, args=(lire_editeur, supprimes, stop, resurrections)),
+                 threading.Thread(target=_veiller_absence, args=(lire_disque, supprimes, stop, resurrections_disque))]
+    [v.start() for v in veilleurs]
+    with Camera("course-editeur", {"duo": C.args.simulateur}) as cam:
+        fils = [threading.Thread(target=claude), threading.Thread(target=codex)]
+        [f.start() for f in fils]; [f.join() for f in fils]
+
+        def fini(t):
+            return all(m in t for m in marques) and not any(s in t for s in supprimes)
+        tout = C.attendre(lambda: fini(lire_disque()) and fini(lire_editeur()), delai=60, pas=1)
+        time.sleep(3)  # la pause, où l'ancienne version revenait
+    C.notes.append("planches : " + ", ".join(str(x) for x in cam.planches))
+    stop.set(); [v.join() for v in veilleurs]
+    verifier(not erreurs, "; ".join(erreurs)[:600])
+    d = lire_disque()
+    verifier(tout, f"après la course : manquent {[m for m in marques if m not in d]}, restent {[s for s in supprimes if s in d]}")
+    verifier(not regressions, f"l'éditeur est revenu en arrière (build 314) : {regressions}")
+    verifier(not regressions_disque, f"le disque est revenu en arrière : {regressions_disque}")
+    verifier(not resurrections, f"un paragraphe supprimé est revenu dans l'éditeur : {resurrections}")
+    verifier(not resurrections_disque, f"un paragraphe supprimé est revenu sur le disque : {resurrections_disque}")
+    verifier(not conflits, f"l'éditeur a dit « conflict » sans raison (build 318) : {conflits[:3]}")
+    verifier(lire_editeur().strip() == d.strip(), "l'éditeur et le disque diffèrent après la course")
+    C.notes.append(f"{len(marques)} réécritures, {len(supprimes)} suppressions, {len(reprises)} reprise(s) après « vient de modifier »")
+
+
 @essai("fusion-appareil", "Un appareil relié qui sait fusionner : le Mac rend son texte au lieu d'écraser le sien",
        phase="fusion", plan=["Fusion par paragraphes"])
 def fusion_appareil(C):
@@ -836,6 +1075,231 @@ def fusion_appareil(C):
     # Un appareil d'avant le build 313 (sans `merge`) : le dernier qui écrit l'emporte, comme avant.
     r = d.ok("mdviewer_app_write_document", {"id": ident, "base": empreinte, "text": depart})
     verifier(r.get("written") is True, f"sans fusion : {r}")
+
+
+# ---------------------------------------------------------------------------------------------
+# Les accès simultanés (Patrick, 15/12/2026 : « une série de tests automatisés pour vérifier les
+# problèmes d'accès simultané que nous avons rencontrés »). Chaque essai rejoue, en vrai et en même
+# temps, un problème vu sur les appareils :
+#   • build 313 — le même document écrit sur deux appareils : le dernier écrasait l'autre ;
+#   • build 314 — à la pause, l'ancienne version d'un paragraphe revenait dans l'éditeur ;
+#   • build 317 — un « Sans titre » renommé sur le Mac, écrit sous l'ancien nom ailleurs ;
+#   • build 318 — seul à écrire, « Ce document a changé ailleurs » (un retour final en moins).
+# La logique de fusion seule est dans Tests/Editeur/ConcurrenceFusionTests.swift.
+
+def _sha(texte):
+    return hashlib.sha256(texte.encode("utf-8")).hexdigest()
+
+
+def _base(texte):
+    """L'empreinte d'où part l'appareil, comme `ClientMac` : sans les blancs de la fin."""
+    return _sha(texte.rstrip())
+
+
+def _ecrire_comme_un_appareil(d, ident, connu, changer, journal, essais=12):
+    """Écrit comme `ClientMac` : depuis la dernière version connue, avec fusion. Si le Mac répond
+    « changed », refait ses changements sur la version du Mac (paragraphes différents : la fusion
+    est sûre) et renvoie. Rend la version écrite."""
+    texte = changer(connu)
+    for _ in range(essais):
+        r = d.ok("mdviewer_app_write_document", {"id": ident, "base": _base(connu), "text": texte, "merge": True})
+        verifier(not r.get("replaced"), f"le Mac a remplacé une version qu'il n'aurait pas dû : {r}")
+        if r.get("written"):
+            return texte
+        verifier(r.get("changed") and isinstance(r.get("current"), str), f"écriture ni faite ni rendue : {r}")
+        journal.append("fusion")
+        connu = r["current"]
+        texte = changer(connu)
+    raise Echec(f"{essais} fusions de suite sans pouvoir écrire")
+
+
+@essai("course-appareil-assistant",
+       "Un appareil relié et un assistant écrivent le même document en même temps : rien ne se perd, rien n'est écrasé",
+       phase="fusion", plan=["Fusion par paragraphes", "Plusieurs assistants"])
+def course_appareil_assistant(C):
+    c = C.client("essais-course")
+    n = 10
+    depart = "# Course\n\n" + "\n\n".join(f"Paragraphe {i}." for i in range(2 * n)) + "\n"
+    p = c.ok("mdviewer_create_document", {"title": "Essai course appareil", "content": depart})["path"]
+    ident = "coffre:" + p
+    d = ClientMCP(C.url, Contexte.appareil, nom="Essai")
+    C.attendre(lambda: ident in (d.ok("mdviewer_app_changes", {"state": "", "since": 0, "all_ids": True}).get("ids") or []),
+               delai=30, pas=2)
+    erreurs, journal = [], []
+
+    def assistant():
+        try:
+            for i in range(n):
+                k = 2 * i
+                c.ok("mdviewer_update_document", {"path": p, "old_text": f"Paragraphe {k}.\n",
+                                                   "new_text": f"Paragraphe {k}, par l'assistant.\n"})
+                time.sleep(0.05)
+        except Exception as e:  # noqa: BLE001
+            erreurs.append(f"assistant : {e}")
+
+    def appareil():
+        try:
+            connu = C.corps(p)
+            for i in range(n):
+                faits = [2 * j + 1 for j in range(i + 1)]
+
+                def changer(t, faits=faits):
+                    for k in faits:
+                        t = t.replace(f"Paragraphe {k}.\n", f"Paragraphe {k}, par l'appareil.\n")
+                    return t
+                connu = _ecrire_comme_un_appareil(d, ident, connu, changer, journal)
+        except Exception as e:  # noqa: BLE001
+            erreurs.append(f"appareil : {e}")
+
+    _montrer(C, p)
+    with Camera("course-appareil-assistant", {"duo": C.args.simulateur}) as cam:
+        fils = [threading.Thread(target=assistant), threading.Thread(target=appareil)]
+        [f.start() for f in fils]; [f.join() for f in fils]
+    C.notes.append("planches : " + ", ".join(str(x) for x in cam.planches))
+    verifier(not erreurs, "; ".join(erreurs)[:600])
+    corps = C.corps(p)
+    qui = {0: "l'assistant", 1: "l'appareil"}
+    perdus = [k for k in range(2 * n) if f"Paragraphe {k}, par {qui[k % 2]}." not in corps]
+    verifier(not perdus, f"écritures perdues : paragraphes {perdus}")
+    noms = {r.get("nom", "").split(" ")[0] for r in C.revisions(p)}
+    verifier({"Essai", "essais-course"} <= noms, f"signatures : {noms}")
+    C.notes.append(f"{len(journal)} fusion(s) en course")
+
+
+@essai("course-suppression",
+       "Un appareil relié et un assistant suppriment et réécrivent des paragraphes du même document en même temps : un paragraphe supprimé ne revient jamais",
+       phase="fusion", plan=["Fusion par paragraphes"])
+def course_suppression(C):
+    c = C.client("essais-course")
+    n = 32  # k % 8 : 0 l'appareil supprime, 2 l'assistant réécrit, 4 l'assistant supprime, 6 l'appareil réécrit
+    depart = "# Course aux suppressions\n\n" + "\n\n".join(f"Paragraphe {i}." for i in range(n)) + "\n"
+    p = c.ok("mdviewer_create_document", {"title": "Essai course suppressions", "content": depart})["path"]
+    ident = "coffre:" + p
+    d = ClientMCP(C.url, Contexte.appareil, nom="Essai")
+    C.attendre(lambda: ident in (d.ok("mdviewer_app_changes", {"state": "", "since": 0, "all_ids": True}).get("ids") or []),
+               delai=30, pas=2)
+    supprimes = [f"Paragraphe {k}." for k in range(n) if k % 8 in (0, 4)]
+    qui = {2: "l'assistant", 6: "l'appareil"}
+    marques = [f"Paragraphe {k}, par {qui[k % 8]}." for k in range(n) if k % 8 in (2, 6)]
+    erreurs, journal, resurrections, regressions = [], [], [], []
+    stop = threading.Event()
+
+    def assistant():
+        try:
+            for k in range(2, n, 8):
+                c.ok("mdviewer_update_document", {"path": p, "old_text": f"Paragraphe {k}.\n", "new_text": f"Paragraphe {k}, par l'assistant.\n"})
+                time.sleep(0.05)
+                c.ok("mdviewer_update_document", {"path": p, "old_text": f"Paragraphe {k + 2}.\n\n", "new_text": ""})
+                time.sleep(0.05)
+        except Exception as e:  # noqa: BLE001
+            erreurs.append(f"assistant : {e}")
+
+    def appareil():
+        try:
+            connu = C.corps(p)
+            faits = []
+            for k in range(0, n, 8):
+                faits += [("x", k), ("r", k + 6)]  # une suppression et une réécriture par tour
+
+                def changer(t, faits=list(faits)):
+                    for g, i in faits:
+                        if g == "x":
+                            t = t.replace(f"Paragraphe {i}.\n\n", "")
+                        else:
+                            t = t.replace(f"Paragraphe {i}.\n", f"Paragraphe {i}, par l'appareil.\n")
+                    return t
+                connu = _ecrire_comme_un_appareil(d, ident, connu, changer, journal)
+        except Exception as e:  # noqa: BLE001
+            erreurs.append(f"appareil : {e}")
+
+    lire = lambda: C.corps(p)  # noqa: E731
+    veilleurs = [threading.Thread(target=_veiller_absence, args=(lire, supprimes, stop, resurrections, 0.2)),
+                 threading.Thread(target=_veiller, args=(lire, marques, stop, regressions, None, None, 0.2))]
+    [v.start() for v in veilleurs]
+    _montrer(C, p)
+    with Camera("course-suppression", {"duo": C.args.simulateur}) as cam:
+        fils = [threading.Thread(target=assistant), threading.Thread(target=appareil)]
+        [f.start() for f in fils]; [f.join() for f in fils]
+    stop.set(); [v.join() for v in veilleurs]
+    C.notes.append("planches : " + ", ".join(str(x) for x in cam.planches))
+    verifier(not erreurs, "; ".join(erreurs)[:600])
+    corps = lire()
+    verifier(not [s for s in supprimes if s in corps], f"paragraphes supprimés encore là : {[s for s in supprimes if s in corps]}")
+    verifier(not [m for m in marques if m not in corps], f"réécritures perdues : {[m for m in marques if m not in corps]}")
+    verifier(not resurrections, f"un paragraphe supprimé est revenu : {resurrections}")
+    verifier(not regressions, f"une réécriture a disparu en route : {regressions}")
+    intacts = [k for k in range(1, n, 2) if f"Paragraphe {k}.\n" not in corps + "\n"]
+    verifier(not intacts, f"des paragraphes que personne n'a touchés ont disparu : {intacts}")
+    C.notes.append(f"{len(journal)} fusion(s) en course")
+
+
+@essai("course-blancs-de-fin",
+       "Seul à écrire sur un appareil relié : une fin de texte différente sur le Mac n'est jamais « changé ailleurs »",
+       phase="fusion", plan=["Fusion par paragraphes"])
+def course_blancs_de_fin(C):
+    c = C.client()
+    p = c.ok("mdviewer_create_document", {"title": "Essai blancs de fin", "content": "# Fin\n\nUn.\n\nLe dernier.\n"})["path"]
+    ident = "coffre:" + p
+    d = ClientMCP(C.url, Contexte.appareil, nom="Essai")
+    C.attendre(lambda: ident in (d.ok("mdviewer_app_changes", {"state": "", "since": 0, "all_ids": True}).get("ids") or []),
+               delai=30, pas=2)
+    f = C.coffre / p
+    for n, fin in enumerate(["", "\n", "\n\n", "\n\n\n", " \n", "\t\n", "\n \n"]):
+        corps = C.corps(p).rstrip()
+        f.write_text(corps + fin, encoding="utf-8")       # le Mac, avec cette fin-là
+        texte = corps + f" Frappe {n}.\n"                   # l'appareil tape dans le dernier paragraphe
+        r = d.ok("mdviewer_app_write_document", {"id": ident, "base": _base(corps + "\n"), "text": texte, "merge": True})
+        verifier(r.get("written") is True and not r.get("changed"), f"fin {fin!r} : {r}")
+    verifier(all(f"Frappe {n}." in C.corps(p) for n in range(7)), f"une frappe manque : {C.corps(p)!r}")
+
+
+@essai("course-renommage",
+       "Un « Sans titre » renommé pendant qu'un autre appareil écrit encore sous l'ancien nom : tout arrive au document renommé",
+       phase="fusion", plan=["Appareil relié au Mac"])
+def course_renommage(C):
+    d = ClientMCP(C.url, Contexte.appareil, nom="Essai")
+    autre = ClientMCP(C.url, Contexte.appareil, nom="Essai B")
+    ancien = d.ok("mdviewer_app_new_document", {"title": "Sans titre"})["id"]
+    titre = f"Essai course au renommage {int(time.time())}"
+    texte = f"# {titre}\n\nLigne 0.\n"
+    d.ok("mdviewer_app_write_document", {"id": ancien, "text": texte})
+    erreurs, nouvel = [], {}
+
+    def ecrire_sous_l_ancien_nom():
+        t = texte
+        try:
+            for i in range(1, 16):
+                t += f"\nLigne {i}.\n"
+                r = autre.ok("mdviewer_app_write_document", {"id": ancien, "text": t})
+                if r.get("written") is not True:
+                    erreurs.append(f"ligne {i} : {r}")
+                time.sleep(0.1)
+        except Exception as e:  # noqa: BLE001
+            erreurs.append(str(e))
+
+    def renommer():
+        time.sleep(0.6)
+        try:
+            r = d.ok("mdviewer_app_rename_by_title", {"id": ancien})
+            nouvel["id"] = r.get("id", "")
+            if r.get("renamed") is not True:
+                erreurs.append(f"renommage : {r}")
+        except Exception as e:  # noqa: BLE001
+            erreurs.append(f"renommage : {e}")
+
+    with Camera("course-renommage", {"duo": C.args.simulateur}) as cam:
+        fils = [threading.Thread(target=ecrire_sous_l_ancien_nom), threading.Thread(target=renommer)]
+        [f.start() for f in fils]; [f.join() for f in fils]
+    C.notes.append("planches : " + ", ".join(str(x) for x in cam.planches))
+    verifier(not erreurs, "; ".join(erreurs)[:600])
+    verifier(unicodedata.normalize("NFC", nouvel.get("id", "")).endswith(f"/{titre}.md"), f"renommage : {nouvel}")
+    chemin = nouvel["id"].split(":", 1)[1].lstrip("/")
+    corps = C.corps(chemin)
+    manque = [i for i in range(16) if f"Ligne {i}." not in corps]
+    verifier(not manque, f"lignes perdues : {manque}")
+    verifier(not (C.coffre / ancien.split(":", 1)[1].lstrip("/")).exists(), "l'ancien « Sans titre » a été recréé")
+    doubles = [q for q in C.coffre.rglob("*.md") if f"# {titre}" in q.read_text(encoding="utf-8", errors="ignore")]
+    verifier(len(doubles) == 1, f"le document existe {len(doubles)} fois : {[q.name for q in doubles]}")
 
 
 # ---------------------------------------------------------------------------------------------
@@ -923,6 +1387,91 @@ def atelier_client(C):
                  and derniere.get("nom", "").startswith("Claude"),
                  f"l'annulation de l'Atelier n'est pas inscrite comme telle au coffre : {derniere}")
         C.notes.append(f"signé « {next(n for n in noms if n.startswith('Claude'))} »")
+    finally:
+        simctl("terminate", C.args.client, BUNDLE, check=False)
+
+
+@essai("course-atelier-client",
+       "Un appareil relié écrit et supprime pendant que le Mac en fait autant dans le même document : rien ne revient, ni conflit, ni perte",
+       phase="atelier-client", plan=["Atelier d'un Mac client", "Fusion par paragraphes"])
+def course_atelier_client(C):
+    c = C.client("essais-mac")
+    n = 16  # k % 8 : 0 l'appareil réécrit, 2 le Mac réécrit, 4 l'appareil supprime, 6 le Mac supprime
+    texte = "# Course de l'appareil relié\n\n" + "\n\n".join(f"Ligne {i}." for i in range(n)) + "\n"
+    # Un titre neuf : l'appareil relié garde en cache les documents d'un passage précédent, au même
+    # chemin dans un autre coffre d'essai, et ouvrirait d'abord cette copie-là.
+    p = c.ok("mdviewer_create_document", {"title": f"Essai course appareil relié {int(time.time())}", "content": texte})["path"]
+    jeton = "mdv_atelier_" + secrets.token_hex(12)
+    a = lancer_client(C, jeton)
+    try:
+        veille = ClientMCP(a.url, jeton, nom="Veille")
+
+        def ouvert():
+            e, t = a.appel("mdviewer_open_document", {"path": p})
+            return not e and json.loads(t).get("open") is True
+        verifier(C.attendre(ouvert, delai=90, pas=3), "le document du coffre ne s'ouvre pas dans l'éditeur de l'appareil relié")
+        verifier(C.attendre(lambda: veille.ok("mdviewer_editor_read", {})["text"].strip() == C.corps(p).strip(), delai=60, pas=2),
+                 "l'éditeur de l'appareil relié n'a pas la version du Mac avant la course")
+        qui = {0: "l'appareil", 2: "le Mac"}
+        marques = [f"Ligne {k}, par {qui[k % 8]}." for k in range(n) if k % 8 in (0, 2)]
+        supprimes = [f"Ligne {k}." for k in range(n) if k % 8 in (4, 6)]
+        erreurs, regressions, conflits, regressions_mac, resurrections, resurrections_mac = [], [], [], [], [], []
+        reprises = []
+        stop = threading.Event()
+
+        def appareil():
+            try:
+                for k in range(0, n, 8):
+                    _dans_l_editeur(a, "mdviewer_editor_replace", {"target": "text", "old_text": f"Ligne {k}.",
+                                                                   "new_text": f"Ligne {k}, par l'appareil.", "reason": "course"}, reprises)
+                    time.sleep(2)
+                    _dans_l_editeur(a, "mdviewer_editor_delete", {"target": "text", "old_text": f"Ligne {k + 4}.\n\n", "reason": "course"}, reprises)
+                    time.sleep(2)
+            except Exception as e:  # noqa: BLE001
+                erreurs.append(f"appareil : {e}")
+
+        def mac():
+            try:
+                time.sleep(1)
+                for k in range(2, n, 8):
+                    c.ok("mdviewer_update_document", {"path": p, "old_text": f"Ligne {k}.\n", "new_text": f"Ligne {k}, par le Mac.\n"})
+                    time.sleep(2)
+                    c.ok("mdviewer_update_document", {"path": p, "old_text": f"Ligne {k + 4}.\n\n", "new_text": ""})
+                    time.sleep(2)
+            except Exception as e:  # noqa: BLE001
+                erreurs.append(f"Mac : {e}")
+
+        lire_appareil = lambda: veille.ok("mdviewer_editor_read", {})["text"]  # noqa: E731
+        lire_mac = lambda: C.corps(p)  # noqa: E731
+        veilleurs = [threading.Thread(target=_veiller, args=(lire_appareil, marques, stop, regressions, conflits,
+                                                             lambda: veille.ok("mdviewer_editor_state"), 1.0)),
+                     threading.Thread(target=_veiller, args=(lire_mac, marques, stop, regressions_mac)),
+                     threading.Thread(target=_veiller_absence, args=(lire_appareil, supprimes, stop, resurrections, 1.0)),
+                     threading.Thread(target=_veiller_absence, args=(lire_mac, supprimes, stop, resurrections_mac))]
+        [v.start() for v in veilleurs]
+        with Camera("course-atelier-client", {"mac": C.args.simulateur, "appareil": C.args.client}, pas=3.0) as cam:
+            fils = [threading.Thread(target=appareil), threading.Thread(target=mac)]
+            [f.start() for f in fils]; [f.join() for f in fils]
+
+            def fini(t):
+                return all(m in t for m in marques) and not any(s in t for s in supprimes)
+            sur_mac = C.attendre(lambda: fini(lire_mac()), delai=120, pas=2)
+            sur_appareil = C.attendre(lambda: fini(lire_appareil()), delai=120, pas=2)
+            time.sleep(25)  # au moins une relève de l'appareil relié, et la pause de l'éditeur
+        C.notes.append("planches : " + ", ".join(str(x) for x in cam.planches))
+        stop.set(); [v.join() for v in veilleurs]
+        verifier(not erreurs, "; ".join(erreurs)[:600])
+        d = lire_mac()
+        verifier(sur_mac, f"au coffre du Mac : manquent {[m for m in marques if m not in d]}, restent {[s for s in supprimes if s in d]}")
+        verifier(sur_appareil, "l'éditeur de l'appareil relié n'a pas rejoint le coffre du Mac")
+        verifier(not regressions, f"l'éditeur de l'appareil relié est revenu en arrière (build 314) : {regressions}")
+        verifier(not regressions_mac, f"le coffre du Mac est revenu en arrière : {regressions_mac}")
+        verifier(not resurrections, f"un paragraphe supprimé est revenu sur l'appareil relié : {resurrections}")
+        verifier(not resurrections_mac, f"un paragraphe supprimé est revenu au coffre du Mac : {resurrections_mac}")
+        verifier(not conflits, f"l'éditeur de l'appareil relié a dit « conflict » sans raison (build 318) : {conflits[:3]}")
+        noms = {r.get("nom", "") for r in C.revisions(p)}
+        verifier(any(x.startswith("essais-mac") for x in noms), f"révisions du Mac : {noms}")
+        C.notes.append(f"{len(reprises)} reprise(s) après « vient de modifier »")
     finally:
         simctl("terminate", C.args.client, BUNDLE, check=False)
 
@@ -1136,6 +1685,22 @@ def masquage(C):
     c.refus("mdviewer_editor_delete", {"target": "text", "old_text": "Le mot zygomorphe."})
     verifier(secret.read_text(encoding="utf-8") == avant, "un outil de l'éditeur a écrit dans le document exclu")
     C.notes.append("document exclu ouvert par l'utilisateur : refusé, non nommé")
+
+
+@essai("carte-coffre-exclu", "Carte d'un document d'un dossier exclu : refusée, rien de lui ne sort",
+       phase="masquage", plan=["Masquage"])
+def carte_coffre_exclu(C):
+    c = C.client()
+    (C.coffre / "Privé").mkdir(exist_ok=True)
+    (C.coffre / "Privé" / "Secret carte.md").write_text("# Le titre secret\n\nUne ligne secrète.\n", encoding="utf-8")
+    p = c.ok("mdviewer_create_document", {"title": "Essai carte exclue", "content": "# Carte exclue\n\nTexte.\n"})["path"]
+    avant = C.fichier(p)
+    for url in ("mdviewer://coffre/" + urllib.parse.quote("Privé/Secret carte.md"), "Privé/Secret carte.md"):
+        e = c.refus("mdviewer_insert_link", {"path": p, "url": url})
+        verifier("secret" not in e.lower(), f"le refus laisse passer le document exclu : {e[:200]}")
+    e = c.refus("mdviewer_read_link", {"url": "mdviewer://coffre/" + urllib.parse.quote("Privé/Secret carte.md")})
+    verifier("secret" not in e.lower(), f"la lecture laisse passer le document exclu : {e[:200]}")
+    verifier(C.fichier(p) == avant, "une carte vers un document exclu a écrit quelque chose")
 
 
 def _proposition(C, accepter):

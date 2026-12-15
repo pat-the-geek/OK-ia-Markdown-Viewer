@@ -59,7 +59,7 @@ enum OutilsMCPCoffre {
         (notes de l'orateur comprises), mdviewer_present le lance depuis une diapositive. Une image : \
         mdviewer_insert_image (SVG ou PNG/JPEG, avec un texte de remplacement) ; la corriger : \
         mdviewer_replace_image (même place, même légende), la retirer : mdviewer_remove_image. Un lien \
-        internet (article, vidéo, album de musique, publication) : mdviewer_insert_link en pose la \
+        internet (article, vidéo, album de musique, publication) ou un document du coffre : mdviewer_insert_link en pose la \
         carte, mdviewer_read_link la rend sans écrire, mdviewer_remove_link la retire ; les liens web \
         d'un document sont dans mdviewer_get_links. Un diagramme tiré d'un \
         fichier de données du coffre (CSV, Excel, JSON) : mdviewer_insert_chart — md Viewer calcule, \
@@ -159,7 +159,7 @@ enum OutilsMCPCoffre {
                   proprietes: ["since": .texte("Ne garder que les documents arrivés depuis cette date, AAAA-MM-JJ."),
                                "limit": .entier("Nombre de documents au plus par nom.", defaut: 10)]),
         MCP.Outil("mdviewer_get_links", "Liens d'un document",
-                  "Les liens d'un document du coffre : les documents qu'il cite (liens mdviewer://coffre/… et [[Titre]]), ceux qui le citent (rétroliens), ses liens qui ne mènent à aucun document, et ses liens internet (`web_links` : l'adresse, le texte, `card` quand c'est une carte de lien). Pour lier un document dans un texte, écrire son `uri` (mdviewer://coffre/…) en lien Markdown ; pour une carte de lien internet, mdviewer_insert_link.",
+                  "Les liens d'un document du coffre : les documents qu'il cite (liens mdviewer://coffre/… et [[Titre]]), ceux qui le citent (rétroliens), ses liens qui ne mènent à aucun document, et ses liens internet (`web_links` : l'adresse, le texte, `card` quand c'est une carte de lien). Pour lier un document dans un texte, écrire son `uri` (mdviewer://coffre/…) en lien Markdown ; pour une carte — d'un lien internet ou d'un document du coffre, avec sa vignette —, mdviewer_insert_link.",
                   proprietes: ["path": .texte("Le chemin du document depuis la racine du coffre.")],
                   requis: ["path"]),
         MCP.Outil("mdviewer_get_outline", "Plan d'un document",
