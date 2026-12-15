@@ -158,7 +158,11 @@ Décidé :
 - **Par MCP : lire et créer, jamais modifier** (Patrick, 15/12/2026 : « on doit pouvoir gérer les
   pensées par mcp », puis « Lire et créer ») : les assistants lisent, cherchent et citent les pensées,
   et en créent une quand l'utilisateur la leur dicte (« note cette pensée ») — `mdviewer_list_thoughts`,
-  `mdviewer_get_thought`, `mdviewer_create_thought` (texte, couleur facultative). Une pensée créée
+  `mdviewer_get_thought`, `mdviewer_create_thought`. **La couleur se choisit par MCP** (Patrick,
+  15/12/2026 : « On peut choisir la couleur par mcp ») : un nom de la palette (« jaune », « rose
+  pastel »…, la liste dans la description de l'outil, en anglais et dans la langue de l'app) ou un
+  code `#RRGGBB` ; sans couleur, la dernière utilisée. La lecture rend la couleur de chaque pensée
+  (son nom et son code), et `mdviewer_list_thoughts` filtre par couleur. Une pensée créée
   par un assistant porte sa marque (dans l'en-tête et les révisions) et se reconnaît sur le mur. Mais
   aucune ne se modifie ni ne part à la Corbeille par MCP, même celle qu'un assistant a créée : une
   fois écrite, la pensée est à soi. La création suit l'autorisation « créer des documents » du coffre
