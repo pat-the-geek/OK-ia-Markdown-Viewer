@@ -203,7 +203,7 @@ struct FichiersCoffreView: View {
         // Recharger le coffre (Patrick, 15/12/2026 : « une option à droite pour rafraîchir le coffre
         // sur le client et aussi sur le serveur d'abord ») : sur un appareil relié, le Mac relit son
         // coffre sur le disque, puis l'appareil reprend ce qui a changé ; sinon, le coffre de
-        // l'appareil est relu. La roue tourne à la place du bouton jusqu'à la fin.
+        // l'appareil est relu. L'icône tourne jusqu'à la fin.
         ToolbarItem(placement: .topBarTrailing) {
             Button {
                 guard !recharge else { return }
@@ -215,9 +215,12 @@ struct FichiersCoffreView: View {
                     recharge = false
                 }
             } label: {
-                if recharge { ProgressView() } else { Image(systemName: "arrow.clockwise") }
+                // Toujours la même icône, qui tourne pendant le rechargement : passer d'une roue à
+                // l'icône reconstruisait la barre, et refermait le menu de tri ouvert entre-temps
+                // (Patrick, 15/12/2026, vidéo du Duo relié à l'iMac, où la relecture dure).
+                Image(systemName: "arrow.clockwise")
+                    .symbolEffect(.rotate, options: .repeat(.continuous), isActive: recharge)
             }
-            .disabled(recharge)
             .accessibilityLabel(ModeCoffre.courant == .client ? tr("Recharger le coffre du Mac") : tr("Recharger le coffre"))
         }
         ToolbarItem(placement: .topBarTrailing) {
