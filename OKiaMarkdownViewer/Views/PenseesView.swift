@@ -170,7 +170,7 @@ struct PostIt: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 0)
             if let t = pensee.tache {
-                TacheDansPensee(tache: t, encre: encre, largeur: 150 * min(taille, 1.4), ouvrir: ouvrirDocument)
+                TacheDansPensee(tache: t, encre: encre, largeur: 48 * min(taille, 1.4), ouvrir: ouvrirDocument)
             }
             HStack(spacing: 4) {
                 if pensee.enAttente {
@@ -203,7 +203,7 @@ struct PostIt: View {
 struct TacheDansPensee: View {
     let tache: TachePensee
     let encre: Color
-    var largeur: CGFloat = 150
+    var largeur: CGFloat = 54
     var ouvrir: ((String) -> Void)? = nil
     @ObservedObject private var loc = Localization.shared
 
@@ -219,13 +219,18 @@ struct TacheDansPensee: View {
         VStack(alignment: .leading, spacing: 6) {
             if tache.faite, let titre = tache.titreDocument {
                 Button { ouvrir?(titre) } label: {
-                    // La vignette montre le titre ; sans elle (document pas encore reçu), le titre seul.
-                    if let id = idDocument {
-                        VignetteDocumentLigne(id: id, nom: titre + ".md", largeur: largeur)
-                    } else {
-                        Label(titre, systemImage: "doc.text")
+                    // Une petite vignette de document, comme dans les listes, et son titre à côté
+                    // (Patrick, 15/12/2026 : « La vignette de document plus petite »).
+                    HStack(spacing: 8) {
+                        if let id = idDocument {
+                            VignetteDocumentLigne(id: id, nom: titre + ".md", largeur: largeur)
+                        } else {
+                            Image(systemName: "doc.text")
+                        }
+                        Text(titre)
                             .font(.caption.weight(.semibold))
                             .lineLimit(2)
+                            .multilineTextAlignment(.leading)
                     }
                 }
                 .buttonStyle(.plain)
@@ -532,7 +537,7 @@ struct EditeurPensee: View {
             .safeAreaInset(edge: .bottom) { barreDuBas }
             .safeAreaInset(edge: .top) {
                 if let t = tacheMontree {
-                    TacheDansPensee(tache: t, encre: encre, largeur: 200, ouvrir: { ouvrirDocument($0) })
+                    TacheDansPensee(tache: t, encre: encre, largeur: 54, ouvrir: { ouvrirDocument($0) })
                         .padding(.horizontal, 16)
                         .padding(.top, 4)
                 }
