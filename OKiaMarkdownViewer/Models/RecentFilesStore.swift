@@ -43,6 +43,9 @@ final class RecentFilesStore: ObservableObject {
     /// Le même, avec un signet fait hors du fil principal (`DocumentStore.ouvrirHorsFil`) : sur un
     /// partage réseau, le faire ici figeait l'écran.
     func add(url: URL, signet data: Data) {
+        // Une pensée a son mur : elle n'entre pas dans les récents du coffre (Patrick, 15/12/2026 :
+        // « Attention une idée est arrivée dans le coffre »).
+        if FichiersPensees.estFichierPensee(url.path) { return }
         let chemin = Self.cle(Self.chemin(url))
         insert(RecentFile(name: url.lastPathComponent, bookmark: data, remoteURLString: nil, openedAt: Date())) { item in
             guard item.bookmark != nil else { return false }
@@ -244,7 +247,9 @@ final class RecentFilesStore: ObservableObject {
         #endif
         guard let data = UserDefaults.standard.data(forKey: key),
               let decoded = try? JSONDecoder().decode([RecentFile].self, from: data) else { return }
-        items = decoded
+        // Celles qui y sont entrées avant le build 327 en sortent, sans toucher au disque.
+        items = decoded.filter { item in !(cheminNote(item).map { FichiersPensees.estFichierPensee($0.path) } ?? false) }
+        if items.count != decoded.count { save() }
     }
 
     private func save() {

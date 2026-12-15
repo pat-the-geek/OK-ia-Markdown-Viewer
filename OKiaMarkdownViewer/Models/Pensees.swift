@@ -193,6 +193,15 @@ enum FichiersPensees {
         return courant
     }
 
+    /// Un fichier du disque (le coffre, ou la copie reçue du Mac sur un appareil relié) est-il une
+    /// pensée : « …/coffre md viewer/<Pensées, dans une des langues>/… » ? Sans toucher au disque.
+    nonisolated static func estFichierPensee(_ chemin: String) -> Bool {
+        let morceaux = chemin.precomposedStringWithCanonicalMapping.split(separator: "/").map(String.init)
+        guard let i = morceaux.lastIndex(of: RangementDocuments.dossierDuCoffre), i + 2 < morceaux.count else { return false }
+        let dossier = morceaux[i + 1]
+        return nomsConnus.contains { $0.precomposedStringWithCanonicalMapping == dossier }
+    }
+
     /// Un chemin sous la racine du coffre désigne-t-il une pensée ?
     nonisolated static func estPensee(_ chemin: String, noms: [String]) -> Bool {
         // Le disque rend parfois « é » décomposé (NFD) : comparé en forme composée.
