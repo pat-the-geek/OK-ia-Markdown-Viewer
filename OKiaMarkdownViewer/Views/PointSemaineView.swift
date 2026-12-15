@@ -179,12 +179,34 @@ struct VignetteDocumentLigne: View {
 
     @State private var apercu: ApercuDocument?
     @State private var cle = ""
+    /// 1.7 : une pensée a pour vignette son post-it, de sa couleur (Patrick, 15/12/2026 : « Il faut
+    /// la vignette de la note avec la bonne couleur »).
+    @ObservedObject private var pensees = PenseesStore.partage
+    @Environment(\.colorScheme) private var scheme
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
+
+    /// La pensée que désigne `id`, si c'en est une (le chemin comparé en forme composée).
+    private var pensee: Pensee? {
+        guard FichiersPensees.estPensee(id, noms: pensees.noms) else { return nil }
+        var c = id.precomposedStringWithCanonicalMapping
+        if c.hasPrefix("coffre:") { c.removeFirst("coffre:".count) }
+        return pensees.pensees.first { $0.chemin.precomposedStringWithCanonicalMapping == c }
+    }
 
     var body: some View {
         ZStack {
+            if let p = pensee {
+                // Le papier de la pensée, et ses premiers mots à son encre.
+                let sombre = scheme == .dark
+                Papier(couleur: p.couleur, sombre: sombre)
+                Text(FichiersPensees.titre(p.texte))
+                    .font(.system(size: max(7, largeur / 9), weight: .medium))
+                    .foregroundStyle(PalettePensees.encre(p.couleur, sombre: sombre))
+                    .lineLimit(4)
+                    .padding(largeur / 14)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             // 1.7 : grande (liste des fichiers agrandie), elle montre le texte du document.
-            if largeur >= 110 {
+            } else if largeur >= 110 {
                 VignetteContenu(apercu: apercu, nom: nom, cle: cle, police: largeur / 16,
                                 lisible: true, retraitBadge: false)
             } else if let image = apercu?.image {
@@ -206,6 +228,11 @@ struct VignetteDocumentLigne: View {
     }
 
     private func charger() async {
+        // Une pensée : son post-it, dès que les pensées sont lues (une liste ouverte avant le mur).
+        if FichiersPensees.estPensee(id, noms: pensees.noms) {
+            if !pensees.chargee { await pensees.charger() }
+            return
+        }
         let apercus = ApercusDocuments.partage
         // Un appareil client : l'aperçu reçu du Mac — la première image du document, comme dans la
         // liste des fichiers —, rangé sous l'identifiant `coffre:…` (celui de l'index de l'analyse
