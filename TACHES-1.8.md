@@ -248,6 +248,12 @@ Décidé :
   - un document ne cite jamais une pensée : `[[` dans l'éditeur des documents ne propose pas les
     pensées, et un `[[2026-12-15 08.12]]` écrit à la main ne se suit pas (il reste du texte) ;
   - relier se fait depuis la pensée : `[[` en l'écrivant, ou « Relier à un document… » sur elle.
+  - **Des liens proposés pendant qu'on écrit** (retour d'un lecteur sur Reddit, transmis par Patrick
+    le 15/12/2026 : il n'utilise l'IA que pour l'aider à faire des liens — un petit greffon Dokuwiki
+    qui liste, par des embeddings, les notes proches de celle qu'il écrit ; « rien n'est rédigé
+    automatiquement ») : sous la pensée en cours, quelques documents du coffre qui en parlent,
+    trouvés sur l'appareil par la recherche par le sens ; un toucher ajoute `[[Titre]]`. Rien ne
+    s'écrit sans ce toucher, et aucun texte n'est généré.
   - Par MCP : `mdviewer_create_thought` accepte les documents à citer (`link_to`, leurs chemins). Une
     pensée ne se modifiant pas par MCP, un assistant ne relie une pensée qu'en la créant ;
     `mdviewer_get_thought` rend les documents qu'elle cite, et la lecture d'un document (`mdviewer_get_links`)

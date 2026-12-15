@@ -225,6 +225,7 @@ struct RootView: View {
             AnalyseCoffreView(vault: store.vault, ouvrir: { store.ouvrirTrouve($0) },
                               ouvrirPhrase: { store.ouvrirTrouve($0, chercher: $1) }, entiteInitiale: entiteDuLien)
         }
+        // 1.7 : un lien mdviewer://coffre/… vers une pensée l'ouvre sur son papier.
         // 1.6 : un lien mdviewer://entite/… ouvre la fiche de l'entité dans l'analyse du coffre.
         .onChange(of: store.entiteDemandee) { _, cle in
             guard let cle else { return }
@@ -579,6 +580,18 @@ private struct AnalyseAutomatique: ViewModifier {
         }
         .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
             WidgetCoffre.publier()
+        }
+    }
+}
+
+/// 1.7 : la pensée d'un lien `mdviewer://coffre/…`, sur son papier, par-dessus ce qui est ouvert.
+struct PenseeDuLien: ViewModifier {
+    @ObservedObject var store: DocumentStore
+
+    func body(content: Content) -> some View {
+        content.sheet(item: Binding(get: { store.penseeDemandee.map { EditionPensee(pensee: $0) } },
+                                    set: { if $0 == nil { store.penseeDemandee = nil } })) { e in
+            EditeurPensee(existante: e.pensee).environmentObject(store)
         }
     }
 }

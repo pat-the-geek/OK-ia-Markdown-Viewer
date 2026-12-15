@@ -72,6 +72,11 @@ struct EmptyStateView: View {
     @ObservedObject private var loc = Localization.shared
     /// La taille des cartes (`TailleAccueil`) ; sur Mac, celle de leur texte aussi.
     @AppStorage(TailleAccueil.cle) private var taille = 1.0
+    /// 1.7 : celle du mur des pensées, à part (Patrick, 15/12/2026 : « La taille de l'affichage est
+    /// indépendante coffre / pensée »).
+    @AppStorage(TaillePensees.cle) private var taillePensees = 1.0
+    /// La taille de la page affichée : le menu et les boutons − et + règlent celle-là.
+    private var tailleDeLaPage: Binding<Double> { page == "pensees" ? $taillePensees : $taille }
 
     struct Suppression: Identifiable {
         let nom: String
@@ -134,6 +139,7 @@ struct EmptyStateView: View {
                         .listStyle(.insetGrouped)
                 }
             }
+            .modifier(TexteAccueil(taille: taille))
             .tag("coffre")
             MurPensees { p in penseeOuverte = EditionPensee(pensee: p) }
                 .tag("pensees")
@@ -141,7 +147,6 @@ struct EmptyStateView: View {
             .tabViewStyle(.page(indexDisplayMode: .never))
             .background(Color(uiColor: .systemGroupedBackground))
             .safeAreaInset(edge: .top, spacing: 0) { choixPage }
-            .modifier(TexteAccueil(taille: taille))
             // Une analyse du coffre lancée par un assistant (MCP, 1.6) se voit et s'arrête d'ici.
             .safeAreaInset(edge: .bottom) { BandeauAnalyseAssistant() }
             .environment(\.accueilEnGrille, enGrille)
@@ -292,8 +297,8 @@ struct EmptyStateView: View {
             Menu {
                 Button { showSettings = true } label: { Label(tr("Réglages"), systemImage: "gearshape") }
                 // 1.7 : la taille des vignettes sur iPhone et iPad (sur Mac, − et + dans la barre).
-                if enGrille && !TailleAccueil.surMac {
-                    ReglageTailleVignettes(taille: $taille)
+                if (enGrille || page == "pensees") && !TailleAccueil.surMac {
+                    ReglageTailleVignettes(taille: tailleDeLaPage)
                 }
                 #if !targetEnvironment(macCatalyst)
                 // La télécommande a quitté la barre de l'iPhone pour « Analyse » : ici, elle s'ouvre
@@ -322,19 +327,19 @@ struct EmptyStateView: View {
         // Sur Mac : réduire et agrandir l'accueil, comme la taille des icônes du Finder.
         if TailleAccueil.surMac {
             ToolbarItemGroup(placement: .primaryAction) {
-                Button { taille = TailleAccueil.voisin(de: taille, plus: false) } label: {
+                Button { tailleDeLaPage.wrappedValue = TailleAccueil.voisin(de: tailleDeLaPage.wrappedValue, plus: false) } label: {
                     Image.barre("minus.magnifyingglass")
                 }
                 .teinteBarre()
                 .keyboardShortcut("-", modifiers: .command)
-                .disabled(taille <= TailleAccueil.crans.first!)
+                .disabled(tailleDeLaPage.wrappedValue <= TailleAccueil.crans.first!)
                 .accessibilityLabel(tr("Réduire l’affichage"))
-                Button { taille = TailleAccueil.voisin(de: taille, plus: true) } label: {
+                Button { tailleDeLaPage.wrappedValue = TailleAccueil.voisin(de: tailleDeLaPage.wrappedValue, plus: true) } label: {
                     Image.barre("plus.magnifyingglass")
                 }
                 .teinteBarre()
                 .keyboardShortcut("+", modifiers: .command)
-                .disabled(taille >= TailleAccueil.crans.last!)
+                .disabled(tailleDeLaPage.wrappedValue >= TailleAccueil.crans.last!)
                 .accessibilityLabel(tr("Agrandir l’affichage"))
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)

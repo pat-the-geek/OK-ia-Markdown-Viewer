@@ -86,6 +86,9 @@ struct FenetreDocument: View {
 
     var body: some View {
         RootView()
+            // 1.7 : une pensée d'un lien mdviewer://coffre/…, sur son papier (ici : le corps de
+            // `RootView` est au bout de ce que le compilateur vérifie).
+            .modifier(PenseeDuLien(store: store))
             .environmentObject(store)
             // Les fichiers et les liens confiés à l'app vont à la fenêtre ouverte : depuis que l'app
             // déclare plusieurs scènes (1.4, fenêtre du public), chacun en ouvrait une nouvelle, et

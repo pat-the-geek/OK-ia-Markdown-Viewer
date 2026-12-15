@@ -110,6 +110,7 @@ struct CoffreDuMacSection: View {
                       sansCopie: client.sansCopie.contains(f.id), garde: client.gardes.contains(f.id),
                       action: { store.ouvrirTrouve(f.id) }) {
             boutonGarder(f)
+            boutonLien(f)
             boutonSupprimer(f)
         }
     }
@@ -118,6 +119,19 @@ struct CoffreDuMacSection: View {
     /// derniers fichiers du coffre), ceux que l'on veut toujours avoir sans réseau (Patrick,
     /// 15/12/2026 : « on propose automatiquement un choix de fichiers à conserver hors connexion, mais
     /// on peut en ajouter »).
+    /// 1.7 : le lien md Viewer d'un document du Mac, comme sur le Mac lui-même : il l'ouvre sur
+    /// chaque appareil relié au même coffre.
+    @ViewBuilder private func boutonLien(_ f: RechercheCoffre.Fiche) -> some View {
+        if f.id.hasPrefix("coffre:") {
+            Button {
+                let chemin = String(f.id.dropFirst("coffre:".count).drop(while: { $0 == "/" }))
+                UIPasteboard.general.string = RessourcesMCPCoffre.uriDocument(chemin.precomposedStringWithCanonicalMapping)
+            } label: {
+                Label(tr("Copier le lien md Viewer"), systemImage: "link")
+            }
+        }
+    }
+
     @ViewBuilder private func boutonGarder(_ f: RechercheCoffre.Fiche) -> some View {
         if client.gardes.contains(f.id) {
             Button { client.garder(f.id, false) } label: { Label(tr("Ne plus garder hors connexion"), systemImage: "pin.slash") }
@@ -149,7 +163,7 @@ struct CoffreDuMacSection: View {
             MarqueHorsConnexion(sansCopie: client.sansCopie.contains(f.id), garde: client.gardes.contains(f.id))
         }
         .swipeActions(edge: .trailing) { boutonSupprimer(f) }
-        .contextMenu { boutonGarder(f); boutonSupprimer(f) }
+        .contextMenu { boutonGarder(f); boutonLien(f); boutonSupprimer(f) }
     }
 }
 

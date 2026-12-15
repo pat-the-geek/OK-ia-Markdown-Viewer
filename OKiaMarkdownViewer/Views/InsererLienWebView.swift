@@ -210,6 +210,12 @@ extension LienWeb {
         let chemin = cheminCoffre(u).precomposedStringWithCanonicalMapping
         let dossier = (chemin as NSString).deletingLastPathComponent
         let nom = LiensCoffre.sansExtension((chemin as NSString).lastPathComponent)
+        // 1.7 : une pensée — sa première ligne en titre, son post-it en vignette (Patrick,
+        // 15/12/2026 : « relier manuellement une pensée à un document »).
+        if FichiersPensees.estPensee(chemin, noms: PenseesStore.partage.noms) {
+            guard let p = await PenseesStore.partage.pensee(chemin: chemin) else { return nil }
+            return carte(de: p)
+        }
         let apercu: ApercuDocument
         if ModeCoffre.courant == .client {
             // Appareil relié : l'aperçu reçu du Mac, sous l'identifiant du document.
@@ -227,6 +233,28 @@ extension LienWeb {
         let titre = apercu.titre.trimmingCharacters(in: .whitespacesAndNewlines)
         return CarteCoffre(titre: titre.isEmpty ? nom : titre, dossier: dossier,
                            extrait: extraitPourCarte(apercu.extrait), lignes: lignesCarte(apercu.extrait), image: apercu.image)
+    }
+
+    /// La carte d'une pensée : sa première ligne, le reste, et le post-it en image.
+    @MainActor
+    static func carte(de p: Pensee) -> CarteCoffre {
+        let titre = FichiersPensees.titre(p.texte)
+        let corps = FichiersPensees.corps(p.texte)
+        return CarteCoffre(titre: titre.isEmpty ? tr("Pensée") : titre, dossier: tr("Pensées"),
+                           extrait: extraitPourCarte(corps), lignes: lignesCarte(corps), image: imagePostIt(p))
+    }
+
+    /// Le post-it d'une pensée, droit, sur un fond clair : la vignette de sa carte.
+    @MainActor
+    static func imagePostIt(_ p: Pensee) -> UIImage? {
+        let vue = PostIt(pensee: p, incline: false)
+            .frame(width: 280)
+            .padding(18)
+            .background(Color(white: 0.96))
+            .environment(\.colorScheme, .light)
+        let r = ImageRenderer(content: vue)
+        r.scale = 3
+        return r.uiImage
     }
 
     /// Ce qu'une carte dit d'un document du coffre, pour « Insérer › Lien internet… » : la vignette en
@@ -394,16 +422,18 @@ struct ChoisirDocumentCoffreView: View {
         let lien: String
     }
 
+    /// Les pensées ont leur propre choix (« Pensée… ») : elles ne sont pas des documents.
     private var tous: [Element] {
+        let noms = PenseesStore.partage.noms
         if ModeCoffre.courant == .client {
             // Appareil relié : les documents du Mac, tels que la recherche du coffre les connaît.
-            return RechercheCoffre.partage.documents.values.filter { $0.source == .coffre }.map { f in
+            return RechercheCoffre.partage.documents.values.filter { $0.source == .coffre && !FichiersPensees.estPensee($0.id, noms: noms) }.map { f in
                 let chemin = String(f.id.dropFirst("coffre:".count).drop(while: { $0 == "/" }))
                 return Element(id: f.id, titre: f.titre, dossier: (chemin as NSString).deletingLastPathComponent,
                                date: f.modifie, lien: RessourcesMCPCoffre.uriDocument(chemin.precomposedStringWithCanonicalMapping))
             }.sorted { $0.date > $1.date }
         }
-        return VaultStore.partage.reports.map { r in
+        return VaultStore.partage.reports.filter { !FichiersPensees.estPensee($0.id, noms: noms) }.map { r in
             // Le chemin en forme composée : « é » et non « e » + accent, que le disque rend parfois.
             Element(id: r.id, titre: LiensCoffre.sansExtension(r.name), dossier: r.subfolder, date: r.modified,
                     lien: RessourcesMCPCoffre.uriDocument(LiensCoffre.chemin(r).precomposedStringWithCanonicalMapping))
@@ -471,6 +501,8 @@ struct InsererLienWebView: View {
     @State private var resumeEnCours = false
     /// « Document du coffre… » (1.7).
     @State private var choixCoffre = false
+    /// « Pensée… » (1.7).
+    @State private var choixPensee = false
 
     private var url: URL? {
         let t = adresse.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -506,6 +538,9 @@ struct InsererLienWebView: View {
                     }
                     Button { choixCoffre = true } label: {
                         Label(tr("Document du coffre…"), systemImage: "doc.text.magnifyingglass")
+                    }
+                    Button { choixPensee = true } label: {
+                        Label(tr("Pensée…"), systemImage: "note.text")
                     }
                     if enLecture {
                         HStack(spacing: 10) {
@@ -595,6 +630,9 @@ struct InsererLienWebView: View {
             .navigationTitle(duCoffre ? tr("Document du coffre") : tr("Lien internet"))
             .sheet(isPresented: $choixCoffre) {
                 ChoisirDocumentCoffreView { adresse = $0 }
+            }
+            .sheet(isPresented: $choixPensee) {
+                ChoisirPenseeView { adresse = FichiersPensees.lien($0) }
             }
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

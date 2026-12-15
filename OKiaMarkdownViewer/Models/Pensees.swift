@@ -155,7 +155,8 @@ enum FichiersPensees {
 
     /// Un chemin sous la racine du coffre désigne-t-il une pensée ?
     nonisolated static func estPensee(_ chemin: String, noms: [String]) -> Bool {
-        var c = chemin
+        // Le disque rend parfois « é » décomposé (NFD) : comparé en forme composée.
+        var c = chemin.precomposedStringWithCanonicalMapping
         if c.hasPrefix("coffre:") { c.removeFirst("coffre:".count) }
         while c.hasPrefix("/") { c.removeFirst() }
         let prefixe = RangementDocuments.dossierDuCoffre + "/"
@@ -212,6 +213,30 @@ enum FichiersPensees {
             e += "auteur: \"\(propre)\"\n"
         }
         return e + "---\n\n" + texte.trimmingCharacters(in: .whitespacesAndNewlines) + "\n"
+    }
+
+    /// La première ligne d'une pensée, sans ses marques : son titre dans une carte, ou le nom d'un
+    /// document qu'on en fait.
+    nonisolated static func titre(_ texte: String) -> String {
+        let premiere = texte.split(separator: "\n").map { $0.trimmingCharacters(in: .whitespaces) }.first { !$0.isEmpty } ?? ""
+        var t = premiere.replacingOccurrences(of: #"^(#+|[-*+]( \[[ xX]\])?|>|\d{1,3}[.)])\s+"#, with: "", options: .regularExpression)
+        t = t.replacingOccurrences(of: #"\[\[([^\]|]*\|)?([^\]]*)\]\]"#, with: "$2", options: .regularExpression)
+        for m in ["**", "__", "~~", "`", "*"] { t = t.replacingOccurrences(of: m, with: "") }
+        t = t.trimmingCharacters(in: .whitespaces)
+        if t.count > 80 { t = String(t.prefix(80)).trimmingCharacters(in: .whitespaces) + "…" }
+        return t
+    }
+
+    /// Le reste de la pensée, sous son titre.
+    nonisolated static func corps(_ texte: String) -> String {
+        var l = texte.components(separatedBy: "\n")
+        if let i = l.firstIndex(where: { !$0.trimmingCharacters(in: .whitespaces).isEmpty }) { l.removeSubrange(...i) }
+        return l.joined(separator: "\n").trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// Le lien qui ouvre la pensée dans md Viewer (`mdviewer://coffre/…`), comme celui d'un document.
+    nonisolated static func lien(_ p: Pensee) -> String {
+        RessourcesMCPCoffre.uriDocument(p.chemin.precomposedStringWithCanonicalMapping)
     }
 
     /// Les `[[Titre]]` d'un texte, sans doublon.
@@ -379,6 +404,21 @@ final class PenseesStore: ObservableObject {
     var noms: [String] { FichiersPensees.nomsDossier(nomDossier) }
 
     private var client: Bool { ModeCoffre.courant == .client }
+
+    /// La pensée d'un chemin du coffre (un lien `mdviewer://coffre/…`, une carte dans un document) ;
+    /// relue une fois si elle n'est pas encore là.
+    func pensee(chemin: String) async -> Pensee? {
+        func cle(_ c: String) -> String {
+            var c = c.precomposedStringWithCanonicalMapping
+            if c.hasPrefix("coffre:") { c.removeFirst("coffre:".count) }
+            while c.hasPrefix("/") { c.removeFirst() }
+            return c.lowercased()
+        }
+        let k = cle(chemin.removingPercentEncoding ?? chemin)
+        if let p = pensees.first(where: { cle($0.chemin) == k }) { return p }
+        await charger()
+        return pensees.first { cle($0.chemin) == k }
+    }
 
     /// Relit les pensées : sur le disque, ou auprès du Mac du coffre (appareil relié).
     func charger() async {

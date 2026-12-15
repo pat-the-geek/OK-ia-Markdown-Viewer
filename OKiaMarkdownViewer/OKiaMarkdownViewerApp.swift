@@ -151,6 +151,9 @@ final class DocumentStore: ObservableObject {
     /// 1.6 : l'entité d'un lien `mdviewer://entite/<qid ou nom>` ; l'accueil ouvre sa fiche dans
     /// l'analyse du coffre.
     @Published var entiteDemandee: String?
+    /// 1.7 : une pensée à ouvrir, d'un lien `mdviewer://coffre/…` (une carte dans un document, un
+    /// lien copié) ; `RootView` la montre sur son papier.
+    @Published var penseeDemandee: Pensee?
     /// L'annotation touchée dans la liste de toutes les annotations (1.5.1) : le lecteur y défile.
     @Published var annotationDemandee: String?
     /// 1.7 : le document qui s'ouvre (« Nouveau document ») part dans l'éditeur.
@@ -428,6 +431,17 @@ final class DocumentStore: ObservableObject {
     /// nom de fichier ; à sa section si le lien en nomme une. Un lien vers un document introuvable ne
     /// dit rien de ce que contient le coffre.
     func ouvrirLienCoffre(chemin: String, section: String?) {
+        // 1.7 : une pensée s'ouvre sur son papier, pas dans le lecteur.
+        if FichiersPensees.estPensee(chemin, noms: PenseesStore.partage.noms) {
+            Task {
+                if let p = await PenseesStore.partage.pensee(chemin: chemin) {
+                    penseeDemandee = p
+                } else {
+                    errorMessage = tr("Cette pensée n’est plus dans le coffre.")
+                }
+            }
+            return
+        }
         // 1.6, appareil client : le document vient du Mac (`ClientMac`).
         if ModeCoffre.courant == .client {
             let c = chemin.hasPrefix("/") ? String(chemin.dropFirst()) : chemin
