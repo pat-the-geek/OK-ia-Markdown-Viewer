@@ -2204,7 +2204,29 @@
   // Below it, announcing anything would only add a flash.
   var BIG_DOCUMENT_CHARS = 2000000;
 
+  /* La flèche « Revenir en haut » de l'app : plus d'un écran sous le haut du document. L'app la cache
+     à chaque document qu'elle (re)donne ; la page redit donc où elle en est après chaque rendu
+     (`force`), sans attendre un défilement. Patrick, 15/12/2026 : « La flèche pour revenir en haut
+     du document a disparu » — depuis que le lecteur relit un document changé ailleurs (14/12),
+     l'app la cachait à chaque relecture, la page se croyait toujours « loin » et ne la redemandait
+     plus tant qu'on ne remontait pas d'abord en haut. */
+  var loinDuHaut = false;
+  function signalerDefilement(force) {
+    var loin = (window.scrollY || 0) > (window.innerHeight || 0);
+    if (force || loin !== loinDuHaut) { loinDuHaut = loin; post('defilement', { loin: loin }); }
+  }
+  function apresRendu(promesse) {
+    var redire = function () { setTimeout(function () { signalerDefilement(true); }, 0); };
+    if (promesse && typeof promesse.then === 'function') promesse.then(redire, redire);
+    else redire();
+    return promesse;
+  }
+
   function render(md, filename) {
+    return apresRendu(rendre(md, filename));
+  }
+
+  function rendre(md, filename) {
     var container = document.getElementById('content');
     if (typeof md === 'string' && md.length > BIG_DOCUMENT_CHARS && container) {
       container.innerHTML = '<div class="okia-rendering">' +
@@ -3746,12 +3768,7 @@
       if (p) post('positionLecture', p);
     }, 1200);
   }, { passive: true });
-  // La flèche « Revenir en haut » de l'app : plus d'un écran sous le haut du document.
-  var loinDuHaut = false;
-  window.addEventListener('scroll', function () {
-    var loin = (window.scrollY || 0) > (window.innerHeight || 0);
-    if (loin !== loinDuHaut) { loinDuHaut = loin; post('defilement', { loin: loin }); }
-  }, { passive: true });
+  window.addEventListener('scroll', function () { signalerDefilement(false); }, { passive: true });
   }
 
   /* =========================================================================
@@ -5295,7 +5312,7 @@
   window.OKIA = {
     langue: function () { return LANG; },
     render: render,
-    renderPlain: renderPlain,
+    renderPlain: function (md) { return apresRendu(renderPlain(md)); },
     freezeMapsForPrint: freezeMapsForPrint,
     unfreezeMaps: unfreezeMaps,
     markBreakBefore: markBreakBefore,
