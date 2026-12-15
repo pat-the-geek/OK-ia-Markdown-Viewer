@@ -300,7 +300,7 @@ struct EmptyStateView: View {
                     Label(tr("Librairies & licences"), systemImage: "info.circle")
                 }
             } label: {
-                Image(systemName: "gearshape")
+                Image.barre("gearshape")
             }
             .teinteBarre()
             .accessibilityLabel(tr("Réglages"))
@@ -310,14 +310,14 @@ struct EmptyStateView: View {
         if TailleAccueil.surMac {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { taille = TailleAccueil.voisin(de: taille, plus: false) } label: {
-                    Image(systemName: "minus.magnifyingglass")
+                    Image.barre("minus.magnifyingglass")
                 }
                 .teinteBarre()
                 .keyboardShortcut("-", modifiers: .command)
                 .disabled(taille <= TailleAccueil.crans.first!)
                 .accessibilityLabel(tr("Réduire l’affichage"))
                 Button { taille = TailleAccueil.voisin(de: taille, plus: true) } label: {
-                    Image(systemName: "plus.magnifyingglass")
+                    Image.barre("plus.magnifyingglass")
                 }
                 .teinteBarre()
                 .keyboardShortcut("+", modifiers: .command)
@@ -333,7 +333,7 @@ struct EmptyStateView: View {
         if aDesFichiers || !analyses.isEmpty || !annotes.cles.isEmpty {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { NotificationCenter.default.post(name: .okiaRechercheCoffre, object: store) } label: {
-                    Image(systemName: "magnifyingglass")
+                    Image.barre("magnifyingglass")
                 }
                 .teinteBarre()
                 .accessibilityLabel(tr("Rechercher dans le coffre"))
@@ -369,7 +369,7 @@ struct EmptyStateView: View {
             // dans le menu du dossier, la barre y est déjà pleine.
             if aDesFichiers && UIDevice.current.userInterfaceIdiom != .phone {
                 Button { NotificationCenter.default.post(name: .okiaFichiersCoffre, object: store) } label: {
-                    Image(systemName: "list.bullet.rectangle")
+                    Image.barre("list.bullet.rectangle")
                 }
                 .teinteBarre()
                 .accessibilityLabel(tr("Fichiers du coffre"))
@@ -394,7 +394,7 @@ struct EmptyStateView: View {
                 }
                 #endif
             } label: {
-                Image(systemName: "folder")
+                Image.barre("folder")
             } primaryAction: {
                 onOpen()
             }
@@ -423,7 +423,7 @@ struct EmptyStateView: View {
         Menu {
             ContenuNouveauDocument(store: store)
         } label: {
-            Image(systemName: "plus")
+            Image.barre("plus")
         }
         .teinteBarre()
         .accessibilityLabel(tr("Nouveau document"))

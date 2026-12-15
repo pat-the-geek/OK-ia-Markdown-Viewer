@@ -1641,13 +1641,13 @@ struct ReaderView: View {
     }
 
     private var boutonAccueil: some View {
-        Button(action: onHome) { Image(systemName: "house") }
+        Button(action: onHome) { Label(tr("Écran d’accueil"), barre: "house") }
             .accessibilityLabel(tr("Écran d’accueil"))
     }
 
     /// 1.6 : le document d'où l'on vient par un lien ; ⌘[ sur Mac, comme dans Safari.
     private var boutonRetour: some View {
-        Button { store.revenir() } label: { Image(systemName: "chevron.backward") }
+        Button { store.revenir() } label: { Image.barre("chevron.backward") }
             .keyboardShortcut("[", modifiers: .command)
             .accessibilityLabel(tr("Revenir à « %@ »", store.precedents.last.map { $0.entite?.nom ?? ($0.document.filename as NSString).deletingPathExtension } ?? ""))
     }
@@ -1684,10 +1684,10 @@ struct ReaderView: View {
                 Text(compteRecherche)
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
-                Button { web.searchPrev() } label: { Image(systemName: "chevron.up") }
+                Button { web.searchPrev() } label: { Image.barre("chevron.up") }
                     .disabled(web.searchResult.count == 0)
                     .accessibilityLabel(tr("Précédent"))
-                Button { web.searchNext() } label: { Image(systemName: "chevron.down") }
+                Button { web.searchNext() } label: { Image.barre("chevron.down") }
                     .disabled(web.searchResult.count == 0)
                     .accessibilityLabel(tr("Suivant"))
             }
@@ -1773,7 +1773,7 @@ struct ReaderView: View {
     private var boutonEcoute: some View {
         Button { if ecoute.etat == .arret { ecouter() } else { ecoute.arreter() } } label: {
             Label(ecoute.etat == .arret ? tr("Écouter le document") : tr("Arrêter l’écoute"),
-                  systemImage: ecoute.etat == .arret ? "speaker.wave.2" : "speaker.slash")
+                  barre: ecoute.etat == .arret ? "speaker.wave.2" : "speaker.slash")
         }
         .teinteBarre()
         .accessibilityLabel(ecoute.etat == .arret ? tr("Écouter le document") : tr("Arrêter l’écoute"))
@@ -1781,7 +1781,7 @@ struct ReaderView: View {
 
     private var boutonDiaporama: some View {
         // Diaporama — present the document as full-screen slides (split on "---").
-        Button { presenting = true } label: { Label(tr("Diaporama"), systemImage: "play.rectangle") }
+        Button { presenting = true } label: { Label(tr("Diaporama"), barre: "play.rectangle") }
             .teinteBarre()
             .accessibilityLabel(tr("Diaporama"))
     }
@@ -1808,7 +1808,7 @@ struct ReaderView: View {
                     Label(tr("Convertir en présentation"), systemImage: "rectangle.on.rectangle.angled")
                 }
             } label: {
-                Label("Apple Intelligence", systemImage: "apple.intelligence")
+                Label("Apple Intelligence", barre: "apple.intelligence")
             }
             .teinteBarre()
             .accessibilityLabel("Apple Intelligence")
@@ -1816,7 +1816,7 @@ struct ReaderView: View {
     }
 
     private var boutonApparence: some View {
-        Button { showTextSize = true } label: { Label(tr("Apparence"), systemImage: "textformat.size") }
+        Button { showTextSize = true } label: { Label(tr("Apparence"), barre: "textformat.size") }
             .teinteBarre()
             .accessibilityLabel(tr("Apparence"))
             .popover(isPresented: $showTextSize) {
@@ -1826,7 +1826,7 @@ struct ReaderView: View {
     }
 
     private var boutonSommaire: some View {
-        Button { ouvrir(.sommaire) } label: { Label(tr("Sommaire"), systemImage: "list.bullet") }
+        Button { ouvrir(.sommaire) } label: { Label(tr("Sommaire"), barre: "list.bullet") }
             .teinteBarre()
             .disabled(web.toc.isEmpty)
             .accessibilityLabel(tr("Sommaire (accessibilité)"))
@@ -1836,7 +1836,7 @@ struct ReaderView: View {
     private var boutonEntites: some View {
         // Ouvertes à côté du document, un second toucher les referme.
         Button { if panneauDuo == .entites { panneauDuo = nil } else { ouvrir(.entites) } } label: {
-            Label(tr("Entités"), systemImage: panneauDuo == .entites ? "person.2.fill" : "person.2")
+            Label(tr("Entités"), barre: panneauDuo == .entites ? "person.2.fill" : "person.2")
         }
             .teinteBarre()
             .accessibilityLabel(tr("Entités"))
@@ -1922,7 +1922,7 @@ struct ReaderView: View {
     /// sans titre — Annoter n'y était plus (Patrick, 31/10/2026).
     private var boutonAnnoter: some View {
         Button { annoter() } label: {
-            Label(tr("Annoter"), systemImage: annotationsDoc.actif ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle")
+            Label(tr("Annoter"), barre: annotationsDoc.actif ? "pencil.tip.crop.circle.fill" : "pencil.tip.crop.circle")
         }
         .teinteBarre()
         .accessibilityLabel(tr("Annoter"))
@@ -1932,7 +1932,7 @@ struct ReaderView: View {
     private var boutonRevisions: AnyView { AnyView(boutonRevisionsContenu) }
     @ViewBuilder private var boutonRevisionsContenu: some View {
         if revisionsDoc != nil {
-            Button { afficheRevisions = true } label: { Label(tr("Révisions"), systemImage: "clock.arrow.circlepath") }
+            Button { afficheRevisions = true } label: { Label(tr("Révisions"), barre: "clock.arrow.circlepath") }
                 .teinteBarre()
                 .accessibilityLabel(tr("Révisions"))
         }
@@ -1960,13 +1960,13 @@ struct ReaderView: View {
     private var boutonModifier: AnyView { AnyView(boutonModifierContenu) }
     @ViewBuilder private var boutonModifierContenu: some View {
         if EditionDocument.modifiable(document) {
-            Button { modifier() } label: { Label(tr("Modifier"), systemImage: "square.and.pencil") }
+            Button { modifier() } label: { Label(tr("Modifier"), barre: "square.and.pencil") }
                 .teinteBarre()
                 .keyboardShortcut("e", modifiers: .command)
                 .accessibilityLabel(tr("Modifier"))
         } else if EditionDocument.copiable(document) {
             // Un exemple, une pièce jointe, un document converti : on écrit dans une copie.
-            Button { modifierUneCopie() } label: { Label(tr("Modifier une copie"), systemImage: "square.and.pencil") }
+            Button { modifierUneCopie() } label: { Label(tr("Modifier une copie"), barre: "square.and.pencil") }
                 .teinteBarre()
                 .keyboardShortcut("e", modifiers: .command)
                 .accessibilityLabel(tr("Modifier une copie"))
@@ -2127,7 +2127,7 @@ struct ReaderView: View {
     /// sur le Duo (Patrick) : sans ancre, sa bulle n'avait nulle part où se poser.
     private var boutonPartage: AnyView { AnyView(boutonPartageContenu) }
     private var boutonPartageContenu: some View {
-        Menu { elementsPartage } label: { Label(tr("Partager"), systemImage: "square.and.arrow.up") }
+        Menu { elementsPartage } label: { Label(tr("Partager"), barre: "square.and.arrow.up") }
             .teinteBarre()
             .accessibilityLabel(tr("Partager"))
     }
@@ -2206,7 +2206,7 @@ struct ReaderView: View {
             // Pour comparer (1.4, iPad) : ce document dans une autre fenêtre, où en ouvrir un autre.
             BoutonNouvelleFenetre { store.reference() }
         } label: {
-            Label(tr("Ouvrir un fichier"), systemImage: "folder")
+            Label(tr("Ouvrir un fichier"), barre: "folder")
         } primaryAction: {
             onOpen()
         }
@@ -2223,7 +2223,7 @@ struct ReaderView: View {
             Menu {
                 elementsTraduction(source)
             } label: {
-                Label(tr("Traduire"), systemImage: "character.book.closed")
+                Label(tr("Traduire"), barre: "character.book.closed")
             }
             .teinteBarre()
             .accessibilityLabel(tr("Traduire"))
@@ -2296,7 +2296,7 @@ struct ReaderView: View {
                 Label(tr("Importer un document…"), systemImage: "square.and.arrow.down.on.square")
             }
         } label: {
-            Image(systemName: "ellipsis")
+            Image.barre("ellipsis")
         }
         .teinteBarre()
         .accessibilityLabel(tr("Plus"))
@@ -2341,7 +2341,7 @@ struct ReaderView: View {
                 Label(tr("Importer un document…"), systemImage: "square.and.arrow.down.on.square")
             }
         } label: {
-            Image(systemName: "ellipsis")
+            Image.barre("ellipsis")
         }
         .teinteBarre()
         .accessibilityLabel(tr("Plus"))
@@ -4024,15 +4024,45 @@ enum PanneauDuo: Hashable {
     case sommaire, resume, discussion, conversion, entites
 }
 
+extension Image {
+    /// Un symbole de barre au trait fin (1.7, Patrick, 15/12/2026) : la graisse est fixée dans l'image,
+    /// la colonne du Duo et la barre d'iOS 27 redessinant un symbole nommé à leur propre graisse.
+    static func barre(_ nom: String) -> Image {
+        #if targetEnvironment(macCatalyst)
+        Image(systemName: nom)
+        #else
+        // Dessiné une fois en image plate : un symbole, la barre lui réimpose parfois sa graisse
+        // (le bouton Accueil restait gras). La taille est celle de la barre (17 points, échelle large).
+        if let u = UIImage(systemName: nom, withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .light, scale: .large)) {
+            let format = UIGraphicsImageRendererFormat.preferred()
+            format.scale = max(3, format.scale)
+            let plat = UIGraphicsImageRenderer(size: u.size, format: format).image { _ in u.draw(at: .zero) }
+            return Image(uiImage: plat.withRenderingMode(.alwaysTemplate))
+        }
+        return Image(systemName: nom)
+        #endif
+    }
+}
+
+extension Label where Title == Text, Icon == Image {
+    /// Un bouton de barre au trait fin, avec son titre (que lisent VoiceOver et le menu de débordement).
+    init(_ titre: String, barre nom: String) {
+        self.init { Text(titre) } icon: { Image.barre(nom) }
+    }
+}
+
 extension View {
     /// Les icônes de la barre en monochrome sur iPhone et iPad — sans quoi elles prendraient
     /// l'orange de l'app. Sur Mac, la barre de la fenêtre les dessine elle-même ; une teinte
     /// imposée les posait sur des pastilles noires.
+    /// Le trait fin (1.7, Patrick, 15/12/2026 : « les nouveaux agents ont des illustrations plus
+    /// fines dans les toolbars ») : les symboles en graisse légère (« thin » était trop fin), en gris
+    /// plutôt qu'en noir, « la couleur grisée » des barres des nouveaux agents.
     @ViewBuilder func teinteBarre() -> some View {
         #if targetEnvironment(macCatalyst)
         self
         #else
-        tint(.primary)
+        tint(Color.primary.opacity(0.68)).fontWeight(.light)
         #endif
     }
 

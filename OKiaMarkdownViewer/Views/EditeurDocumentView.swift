@@ -992,13 +992,16 @@ struct EditeurDocumentView: View {
         ToolbarItemGroup(placement: .primaryAction) {
             if laptopMode {
                 Button { documentEnHaut.toggle() } label: {
-                    Image(systemName: documentEnHaut ? "chevron.left.forwardslash.chevron.right" : "doc.richtext")
+                    Image.barre(documentEnHaut ? "chevron.left.forwardslash.chevron.right" : "doc.richtext")
                 }
+                .teinteBarre()
                 .accessibilityLabel(documentEnHaut ? tr("Le code en haut") : tr("Le document en haut"))
             }
-            Button { texte.vue?.undoManager?.undo() } label: { Image(systemName: "arrow.uturn.backward") }
+            Button { texte.vue?.undoManager?.undo() } label: { Image.barre("arrow.uturn.backward") }
+                .teinteBarre()
                 .accessibilityLabel(tr("Annuler"))
-            Button { texte.vue?.undoManager?.redo() } label: { Image(systemName: "arrow.uturn.forward") }
+            Button { texte.vue?.undoManager?.redo() } label: { Image.barre("arrow.uturn.forward") }
+                .teinteBarre()
                 .accessibilityLabel(tr("Rétablir"))
             // Quatre sous-menus : à plat, la quinzaine d'entrées ne tenait pas au-dessus du clavier
             // du Duo plié (Patrick, 8/12/2026 : « Le menu est tronqué »). Insérer d'abord.
@@ -1171,8 +1174,9 @@ struct EditeurDocumentView: View {
                     Label(tr("Document"), systemImage: "doc.text")
                 }
             } label: {
-                Image(systemName: "ellipsis")
+                Image.barre("ellipsis")
             }
+            .teinteBarre()
             .accessibilityLabel(tr("Plus"))
         }
         // Sur le Duo, fermer aussi depuis la colonne, sous le pouce (Patrick, 14/12/2026) : comme
@@ -1180,7 +1184,8 @@ struct EditeurDocumentView: View {
         if appareilPliable {
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
-                Button { terminer() } label: { Image(systemName: "xmark") }
+                Button { terminer() } label: { Image.barre("xmark") }
+                    .teinteBarre()
                     .accessibilityLabel(tr("Fermer"))
             }
         }
