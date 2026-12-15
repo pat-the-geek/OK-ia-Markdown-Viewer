@@ -498,7 +498,10 @@ enum OutilsAppareils {
                     // (écrit ici, ou par un autre appareil) : l'appareil qui sait fusionner reçoit le
                     // texte du Mac, garde les changements des deux côtés, et renvoie le résultat
                     // (Patrick, 14/12/2026 : le même document modifié depuis le Mac, l'iPhone et l'iPad).
-                    if fusion, assistant == nil, let base, !HistoriqueEdition.correspond(base, actuel) {
+                    // L'écriture d'un assistant de l'Atelier aussi (15/12/2026, essai « course-atelier-
+                    // client ») : elle partait d'une version dépassée et remplaçait celle du Mac — ses
+                    // changements écrits entre-temps ne restaient que dans l'historique des versions.
+                    if fusion, let base, !HistoriqueEdition.correspond(base, actuel) {
                         resultat["changed"] = true
                         resultat["current"] = actuel
                         return

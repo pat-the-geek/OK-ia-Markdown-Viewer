@@ -22,7 +22,11 @@ enum FusionTextes {
         // 14/12/2026, seul à écrire, sur un Mac relié).
         if sansFin(autre) == sansFin(base) { return mien }
         if sansFin(mien) == sansFin(base) { return autre }
-        let b = lignes(base), m = lignes(mien), a = lignes(autre)
+        // Les lignes sans les blancs de la fin, rendus ensuite tels qu'ils sont ici : une fin
+        // différente sur le Mac, plus une vraie écriture ailleurs, ne colle plus au dernier paragraphe
+        // tapé ici (15/12/2026, Tests/Editeur/ConcurrenceFusionTests : la fausse alerte revenait).
+        let fin = String(mien[sansFin(mien).endIndex...])
+        let b = lignes(String(sansFin(base))), m = lignes(String(sansFin(mien))), a = lignes(String(sansFin(autre)))
         let dm = morceaux(b, m), da = morceaux(b, a)
         var tous: [Morceau] = []
         var i = 0, j = 0
@@ -44,7 +48,7 @@ enum FusionTextes {
             k = c.fin
         }
         sortie.append(contentsOf: b[k...])
-        return sortie.joined(separator: "\n")
+        return sortie.joined(separator: "\n") + fin
     }
 
     /// Le texte sans ses blancs de la fin.
