@@ -210,8 +210,9 @@ struct VignetteDocumentLigne: View {
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             // 1.7 : grande (liste des fichiers agrandie), elle montre le texte du document.
             } else if largeur >= 110 || papier {
-                VignetteContenu(apercu: apercu, nom: nom, cle: cle, police: max(largeur / 16, largeur >= 110 ? 0 : largeur / 12),
-                                lisible: true, retraitBadge: false)
+                VignetteContenu(apercu: apercu, nom: nom, cle: cle, police: papier ? largeur / 12 : largeur / 16,
+                                // En carte, une illustration la remplit, comme dans les Récents.
+                                lisible: !papier || apercu?.image == nil, retraitBadge: false)
             } else if let image = apercu?.image {
                 Color.clear.overlay(ImageRecadree(image: image, cle: cle))
             } else {
