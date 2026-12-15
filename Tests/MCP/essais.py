@@ -918,9 +918,12 @@ def _dans_l_editeur(cl, outil, args, reprises, essais=10):
         e, texte = cl.appel(outil, args)
         if not e:
             return
-        if "vient de modifier" not in texte:
+        if "vient de modifier" not in texte and "vient de changer" not in texte:
             raise EchecOutil(f"{outil} : {texte[:300]}")
-        reprises.append(outil)
+        # Qui le refus désigne : l'assistant qui vient d'écrire, ou « Le document » — jamais
+        # l'utilisateur à coup sûr (15/12/2026).
+        verifier("L'utilisateur vient de modifier" not in texte, f"{outil} : le refus accuse l'utilisateur : {texte[:200]}")
+        reprises.append(texte.split(" vient de")[0][-30:])
         cl.appel("mdviewer_editor_read", {})
         time.sleep(1)
     raise EchecOutil(f"{outil} : {essais} refus de suite (« vient de modifier »)")
@@ -1032,7 +1035,7 @@ def course_editeur(C):
     verifier(not resurrections_disque, f"un paragraphe supprimé est revenu sur le disque : {resurrections_disque}")
     verifier(not conflits, f"l'éditeur a dit « conflict » sans raison (build 318) : {conflits[:3]}")
     verifier(lire_editeur().strip() == d.strip(), "l'éditeur et le disque diffèrent après la course")
-    C.notes.append(f"{len(marques)} réécritures, {len(supprimes)} suppressions, {len(reprises)} reprise(s) après « vient de modifier »")
+    C.notes.append(f"{len(marques)} réécritures, {len(supprimes)} suppressions, {len(reprises)} reprise(s) après « vient de modifier »" + (f" ({', '.join(sorted(set(reprises)))})" if reprises else ""))
 
 
 @essai("fusion-appareil", "Un appareil relié qui sait fusionner : le Mac rend son texte au lieu d'écraser le sien",
@@ -1471,7 +1474,7 @@ def course_atelier_client(C):
         verifier(not conflits, f"l'éditeur de l'appareil relié a dit « conflict » sans raison (build 318) : {conflits[:3]}")
         noms = {r.get("nom", "") for r in C.revisions(p)}
         verifier(any(x.startswith("essais-mac") for x in noms), f"révisions du Mac : {noms}")
-        C.notes.append(f"{len(reprises)} reprise(s) après « vient de modifier »")
+        C.notes.append(f"{len(reprises)} reprise(s) après « vient de modifier »" + (f" ({', '.join(sorted(set(reprises)))})" if reprises else ""))
     finally:
         simctl("terminate", C.args.client, BUNDLE, check=False)
 

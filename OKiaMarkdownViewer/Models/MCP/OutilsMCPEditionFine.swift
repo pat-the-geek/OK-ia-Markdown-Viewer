@@ -273,7 +273,8 @@ extension OutilsMCPCoffre {
             }
             return .success(ns.replacingCharacters(in: enFichier, with: remplacant))
         }
-        return rendre(vault, c, r2, note: retirer ? "Retiré." : "Remplacé.", refusEtag: true)
+        return rendre(vault, c, r2, note: retirer ? "Retiré." : "Remplacé.", refusEtag: true,
+                      cle: racine.appendingPathComponent(fichier).cheminSansDisque)
     }
 
     // MARK: - Insérer
@@ -358,7 +359,8 @@ extension OutilsMCPCoffre {
                 return .success(placerBloc(ajout, dans: actuel, a: o))
             }
         }
-        return rendre(vault, c, r2, note: "Inséré.", refusEtag: true)
+        return rendre(vault, c, r2, note: "Inséré.", refusEtag: true,
+                      cle: racine.appendingPathComponent(fichier).cheminSansDisque)
     }
 
     /// Le texte avec le bloc inséré à une place (UTF-16), séparé d'une ligne vide avant et après.
@@ -431,12 +433,18 @@ extension OutilsMCPCoffre {
     // MARK: - La réponse
 
     private static func rendre(_ vault: VaultStore, _ c: String, _ r: Result<[String: Any], Refus>, note: String,
-                               refusEtag: Bool) -> (Data, String?) {
+                               refusEtag: Bool, cle: String? = nil) -> (Data, String?) {
         switch r {
         case .failure(let e):
-            // L'`etag` de l'éditeur : l'utilisateur a tapé entre la lecture et l'écriture.
+            // L'`etag` de l'éditeur : le document a changé entre la lecture et l'écriture — un autre
+            // assistant qui vient d'y écrire est nommé ; sinon, l'utilisateur a tapé, ou le texte est
+            // arrivé d'un autre appareil (une fusion) : le message ne l'accuse plus à coup sûr.
             if refusEtag, e.message.contains("etag") {
-                return (MCP.erreurOutil("L'utilisateur vient de modifier le document dans l'éditeur : rien n'a été écrit. Relire (mdviewer_editor_read ou mdviewer_editor_state) et recommencer."), nil)
+                let relire = "rien n'a été écrit. Relire (mdviewer_editor_read ou mdviewer_editor_state) et recommencer."
+                if let cle, let autre = EcrituresAssistants.autreRecent(cle: cle, auteur: AuteurEcriture.nom) {
+                    return (MCP.erreurOutil("\(SessionEdition.nomCourt(autre)) vient de modifier ce document dans l'éditeur : \(relire)"), nil)
+                }
+                return (MCP.erreurOutil("Le document vient de changer dans l'éditeur (l'utilisateur y tape, ou un autre appareil y a écrit) : \(relire)"), nil)
             }
             return (MCP.erreurOutil(e.message), nil)
         case .success(var res):
@@ -484,6 +492,8 @@ enum EcrituresAssistants {
         let auteur: String?
         let avant: String
         let apres: String
+        /// Quand elle a été écrite : un refus d'écriture peut nommer l'assistant qui vient d'écrire.
+        var quand = Date()
 
         /// `texte` où le passage écrit redevient celui d'avant : tout le texte s'il n'a pas bougé
         /// depuis ; sinon le passage changé, retrouvé une seule fois.
@@ -523,6 +533,15 @@ enum EcrituresAssistants {
         compteur += 1
         liste.append(Ecriture(id: compteur, cle: cle, auteur: auteur, avant: avant, apres: apres))
         if liste.count > maximum { liste.removeFirst(liste.count - maximum) }
+    }
+
+    /// L'assistant (un autre que `auteur`) qui a écrit dans ce document il y a moins de `secondes` :
+    /// un refus d'écriture le nomme, plutôt que d'accuser l'utilisateur (15/12/2026).
+    nonisolated static func autreRecent(cle: String, auteur: String?, secondes: TimeInterval = 15) -> String? {
+        verrou.lock(); defer { verrou.unlock() }
+        guard let e = liste.last(where: { $0.cle == cle }), let a = e.auteur, a != auteur,
+              Date().timeIntervalSince(e.quand) < secondes else { return nil }
+        return a
     }
 
     /// La dernière écriture de cet auteur dans ce document ; de n'importe quel assistant avec `nImporteQui`.
