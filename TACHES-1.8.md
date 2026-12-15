@@ -304,8 +304,11 @@ qu'elle est faite (une pensée ne se modifie pas par MCP), et sa réponse ne rev
 - **Sur un appareil relié** : la tâche se pose et se lit comme toute pensée (relais par le Mac du
   coffre) ; l'agent travaille sur le Mac du coffre.
 - **Ce qui ne change pas** : un agent ne se réveille pas tout seul — il faut lui parler, ou une tâche
-  planifiée de son côté (une routine Cowork qui regarde les tâches chaque matin). md Viewer n'appelle
-  aucune IA pour faire la tâche.
+  planifiée de son côté. **C'est à l'utilisateur de créer ses tâches planifiées** (Patrick,
+  15/12/2026), dans son assistant (une routine Cowork, une tâche planifiée de Claude…) : md Viewer
+  n'en crée aucune, n'appelle aucune IA pour faire la tâche, et ne propose pas de planificateur.
+  L'aide peut montrer un exemple de consigne à donner à son assistant (« chaque matin, fais les
+  tâches de mes pensées »).
 - **À corriger en passant** : la description de `mdviewer_create_thought` interdit encore les cases à
   cocher aux assistants, alors que les pensées les ont depuis le build 326.
 
