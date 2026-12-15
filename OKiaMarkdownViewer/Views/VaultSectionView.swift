@@ -280,8 +280,11 @@ struct VaultSectionView: View {
     /// l'app change en y écrivant des annotations (Patrick, 8/12/2026 : « les plus récents
     /// d'abord »).
     private var groupes: [GroupeDate<VaultReport>] {
-        let dates = Dictionary(vault.reports.map { ($0.id, recherche.dateDuRapport($0)) }, uniquingKeysWith: { a, _ in a })
-        let tries = vault.reports.sorted { (dates[$0.id] ?? $0.modified) > (dates[$1.id] ?? $1.modified) }
+        // 1.7 : les pensées ont leur page à l'accueil ; elles ne remplissent pas celle du coffre.
+        let noms = PenseesStore.partage.noms
+        let rapports = vault.reports.filter { !FichiersPensees.estPensee($0.id, noms: noms) }
+        let dates = Dictionary(rapports.map { ($0.id, recherche.dateDuRapport($0)) }, uniquingKeysWith: { a, _ in a })
+        let tries = rapports.sorted { (dates[$0.id] ?? $0.modified) > (dates[$1.id] ?? $1.modified) }
         return DecoupageParDate.grouper(Array(tries.prefix(plafond)), date: { dates[$0.id] ?? $0.modified })
     }
 

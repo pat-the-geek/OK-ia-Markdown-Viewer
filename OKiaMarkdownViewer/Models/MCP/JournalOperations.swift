@@ -104,6 +104,8 @@ final class JournalOperations: ObservableObject {
     static func libelle(_ outil: String) -> String {
         switch outil {
         case "mdviewer_create_document", "mdviewer_app_new_document": tr("Document créé")
+        case "mdviewer_create_thought", "mdviewer_app_new_thought": tr("Pensée notée")
+        case "mdviewer_app_write_thought": tr("Pensée réécrite")
         case "mdviewer_update_document", "mdviewer_app_write_document": tr("Document modifié")
         case "mdviewer_delete_document": tr("Mis à la Corbeille")
         case "mdviewer_insert_markdown": tr("Texte inséré")

@@ -97,7 +97,10 @@ struct CoffreDuMacSection: View {
 
     private var groupes: [GroupeDate<RechercheCoffre.Fiche>] {
         // 1.7 : par la date du document (son en-tête, son nom), que le Mac envoie avec la fiche.
-        let fiches = recherche.documents.values.sorted { $0.date > $1.date }.prefix(plafond)
+        // 1.7 : les pensées ont leur page à l'accueil.
+        let noms = PenseesStore.partage.noms
+        let fiches = recherche.documents.values.filter { !FichiersPensees.estPensee($0.id, noms: noms) }
+            .sorted { $0.date > $1.date }.prefix(plafond)
         return DecoupageParDate.grouper(Array(fiches), date: \.date)
     }
 

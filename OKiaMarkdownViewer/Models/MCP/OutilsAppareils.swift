@@ -99,15 +99,15 @@ enum OutilsAppareils {
         MCP.Outil("mdviewer_app_ask", "Interroger le coffre",
                   "Pour les appareils reliés : « Interroger le coffre » sur le Mac, avec son modèle ; la réponse et ses sources.",
                   proprietes: ["question": .texte("La question.")], requis: ["question"]),
-    ]
+    ] + outilsPensees
 
     static func contient(_ nom: String) -> Bool { catalogue.contains { $0.nom == nom } }
 
     /// Les outils qui écrivent dans le coffre du Mac : refusés quand il est en lecture seule (1.7).
-    static let ecrivent: Set<String> = ["mdviewer_app_set_annotations", "mdviewer_app_new_document",
+    static let ecrivent: Set<String> = Set(["mdviewer_app_set_annotations", "mdviewer_app_new_document",
                                          "mdviewer_app_save_template", "mdviewer_app_write_document",
                                          "mdviewer_app_rename_by_title", "mdviewer_app_set_entities_tag",
-                                         "mdviewer_app_trash_document"]
+                                         "mdviewer_app_trash_document"]).union(nomsPensees)
 
     static func executer(_ nom: String, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
         if ecrivent.contains(nom), OutilsMCPCoffre.lectureSeule {
@@ -168,6 +168,10 @@ enum OutilsAppareils {
                 return (MCP.erreurOutil("Paramètres « id » et « json » requis."), nil)
             }
             return (await ecrireBalise(id, json: json), id)
+        // 1.7 : les Pensées du coffre du Mac.
+        case "mdviewer_app_thoughts": return (await pensees(), nil)
+        case "mdviewer_app_new_thought": return (await nouvellePensee(a), nil)
+        case "mdviewer_app_write_thought": return (await reecrirePensee(a), a["path"]?.texteOuNil)
         case "mdviewer_app_followed": return (nomsSuivis(a), nil)
         case "mdviewer_app_set_corrections": return (corrections(a), nil)
         case "mdviewer_app_ask":

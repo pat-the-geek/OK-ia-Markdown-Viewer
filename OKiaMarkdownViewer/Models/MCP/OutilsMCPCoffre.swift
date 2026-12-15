@@ -253,11 +253,18 @@ enum OutilsMCPCoffre {
                   proprietes: ["name": .texte("Le nom de l'entité."),
                                "qid": .texte("Ou son identifiant Wikidata (Q…).")]),
 
-    ] + outilsInsertion + outilsLiens + outilsEditeur + outilsEditionFine + outilsDiapositives + outilsFichiers + outilsImages + outilsGraphiques + outilsNotes
+    ] + outilsInsertion + outilsLiens + outilsEditeur + outilsEditionFine + outilsDiapositives + outilsFichiers + outilsImages + outilsGraphiques + outilsNotes + outilsPensees
 
     /// Exécute un outil ; rend le résultat MCP et le document lu (pour le journal).
     static func executer(_ nom: String, _ a: [String: MCP.Valeur]) async -> (Data, String?) {
         let vault = VaultStore.partage
+        // 1.7 : une pensée ne se modifie, ne se déplace ni ne part à la Corbeille par MCP — même
+        // celle qu'un assistant a écrite (Patrick, 15/12/2026 : « Lire et créer »).
+        if (ecrivent.contains(nom) && !nomsPensees.contains(nom)) || nom == "mdviewer_open_document",
+           let chemin = a["path"]?.texteOuNil ?? a["destination"]?.texteOuNil,
+           FichiersPensees.estPensee(chemin.precomposedStringWithCanonicalMapping, noms: PenseesStore.partage.noms) {
+            return (MCP.erreurOutil("« \(chemin) » est une pensée : elle appartient à l'utilisateur et ne se modifie, ne se déplace ni ne se supprime par MCP. mdviewer_create_thought en note une nouvelle."), nil)
+        }
         switch nom {
         case "mdviewer_vault_info": return (await vaultInfo(vault), nil)
         case "mdviewer_analysis_status": return (await statutAnalyse(vault, a), nil)
@@ -325,6 +332,10 @@ enum OutilsMCPCoffre {
             let d = await listerNotes(vault, a)
             return (d, chemin.flatMap { resoudre(vault, $0) != nil ? $0 : nil })
         case "mdviewer_resolve_note": return await resoudreNote(vault, a)
+        // 1.7 : les Pensées — lire et créer, jamais modifier.
+        case "mdviewer_list_thoughts": return (await listerPensees(vault, a), nil)
+        case "mdviewer_get_thought": return await lirePensee(vault, a)
+        case "mdviewer_create_thought": return await creerPensee(vault, a)
         case "mdviewer_list_annotations":
             // Un seul document demandé, et trouvé : il entre au journal.
             let chemin = a["path"]?.texteOuNil
@@ -391,7 +402,7 @@ enum OutilsMCPCoffre {
     /// Les outils des assistants qui écrivent dans le coffre (le journal des opérations les garde).
     static let ecrivent: Set<String> = Set(["mdviewer_create_document", "mdviewer_update_document", "mdviewer_delete_document",
                                         "mdviewer_insert_markdown", "mdviewer_insert_mermaid"]).union(nomsEditionFine).union(nomsDiapositives).union(["mdviewer_move_document", "mdviewer_insert_image", "mdviewer_replace_image",
-                                        "mdviewer_remove_image", "mdviewer_insert_chart"]).union(nomsNotes).union(nomsLiens)
+                                        "mdviewer_remove_image", "mdviewer_insert_chart"]).union(nomsNotes).union(nomsLiens).union(nomsPensees)
     /// Sur un Mac client (l'Atelier seul), la lecture seule est celle du Mac qui garde le coffre.
     static var lectureSeule: Bool {
         ModeCoffre.courant == .client ? UserDefaults.standard.bool(forKey: ClientMac.cleMacLectureSeule)

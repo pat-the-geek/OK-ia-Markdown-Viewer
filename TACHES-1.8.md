@@ -150,6 +150,14 @@ Patrick, 15/12/2026 : « un nouveau type de note plus simple comme des post-it, 
 simplement des pensées et les retrouver ». Aujourd'hui tout est un document (un titre, un dossier,
 l'éditeur) : noter une idée en passant coûte trop, et elle part ailleurs (Notes, un message à soi).
 
+✅ **Le cœur est dans la 1.7** (Patrick, 15/12/2026 : « On fait le coeur dans la 1.7 ») : un fichier par
+pensée dans « Pensées/AAAA/MM », l'écriture rapide en mini Markdown sur son papier de couleur (9
+couleurs, gras, italique, liste, `[[lien]]`), le mur simple, l'accueil en deux pages Coffre / Pensées
+d'un balayage, les outils MCP (`mdviewer_list_thoughts`, `mdviewer_get_thought`,
+`mdviewer_create_thought` ; une pensée ne se modifie ni ne se supprime par MCP) et l'appareil relié
+(relais par le Mac, file d'attente hors connexion). Restent pour la 1.8 : le vrai papier, le widget,
+la dictée par Siri, les liens « Cité par » et les regroupements par sens.
+
 Décidé :
 - **Un fichier par pensée** (Patrick, 15/12/2026) : un petit `.md` dans un dossier « Pensées » du
   coffre, nommé par sa date (`2026-12-15 08.12.md`), sans titre à choisir ; lisible partout,

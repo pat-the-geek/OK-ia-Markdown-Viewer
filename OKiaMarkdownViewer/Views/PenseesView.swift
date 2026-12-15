@@ -1,0 +1,526 @@
+import SwiftUI
+
+/// 1.7 — Le mur des Pensées, leur post-it et leur écriture (TACHES-1.8.md, « Les Pensées » ;
+/// Patrick, 15/12/2026 : « On fait le cœur dans la 1.7 »). La page « Pensées » de l'accueil, à côté
+/// de « Coffre », d'un balayage horizontal.
+
+/// Une pensée à écrire : une nouvelle (`pensee` nil) ou une existante.
+struct EditionPensee: Identifiable {
+    let id = UUID()
+    let pensee: Pensee?
+}
+
+// MARK: - Le mini Markdown
+
+/// Le texte d'une pensée mis en forme : **gras**, *italique*, listes à puces, `[[Titre]]` et liens
+/// web. Le reste (un `#` collé d'ailleurs, un tableau) reste du texte tel quel.
+enum MiniMarkdown {
+    static func attribue(_ texte: String) -> AttributedString {
+        let lignes = texte.components(separatedBy: "\n").map { l -> String in
+            let sans = l.drop { $0 == " " }
+            for puce in ["- ", "* ", "+ "] where sans.hasPrefix(puce) {
+                return String(repeating: " ", count: l.count - sans.count) + "•\u{00A0}" + sans.dropFirst(2)
+            }
+            return l
+        }
+        // [[Titre]] et [[Titre|nom]] : le nom, en gras.
+        let brut = lignes.joined(separator: "\n")
+        var t = ""
+        var reste = brut[...]
+        while let a = reste.range(of: "[["), let b = reste.range(of: "]]", range: a.upperBound..<reste.endIndex) {
+            var nom = String(reste[a.upperBound..<b.lowerBound])
+            if let barre = nom.firstIndex(of: "|") { nom = String(nom[nom.index(after: barre)...]) }
+            nom = nom.trimmingCharacters(in: .whitespaces)
+            t += reste[..<a.lowerBound]
+            // Un lien vide ou sur deux lignes reste tel quel.
+            t += nom.isEmpty || nom.contains("\n") ? String(reste[a.lowerBound..<b.upperBound]) : "**\(nom)**"
+            reste = reste[b.upperBound...]
+        }
+        t += reste
+        let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace,
+                                                              failurePolicy: .returnPartiallyParsedIfPossible)
+        return (try? AttributedString(markdown: t, options: options)) ?? AttributedString(texte)
+    }
+}
+
+// MARK: - Le post-it
+
+/// Une pensée sur son papier : sa couleur, un léger grain, une ombre, une petite inclinaison
+/// propre à chacune, un coin à peine relevé.
+struct PostIt: View {
+    let pensee: Pensee
+    var lignes: Int? = 9
+    @Environment(\.colorScheme) private var scheme
+
+    private var sombre: Bool { scheme == .dark }
+    private var encre: Color { PalettePensees.encre(pensee.couleur, sombre: sombre) }
+
+    /// Une inclinaison stable, de -1,2° à 1,2°, tirée du chemin (pas de `hashValue`, qui change à
+    /// chaque lancement).
+    private var inclinaison: Double {
+        let h = pensee.chemin.unicodeScalars.reduce(7) { ($0 &* 31 &+ Int($1.value)) & 0xFFFF }
+        return Double(h % 9 - 4) * 0.3
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            // La police du système : l'arrondie n'a pas d'italique.
+            Text(MiniMarkdown.attribue(pensee.texte))
+                .font(.callout)
+                .foregroundStyle(encre)
+                .tint(encre)
+                .lineLimit(lignes)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            Spacer(minLength: 0)
+            HStack(spacing: 4) {
+                if pensee.enAttente {
+                    Image(systemName: "clock")
+                        .accessibilityLabel(tr("En attente du Mac"))
+                }
+                if let a = pensee.auteur {
+                    Image(systemName: "sparkles")
+                    Text(a).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+                Text(DecoupageParDate.mention(pour: pensee.date))
+            }
+            .font(.caption2)
+            .foregroundStyle(encre.opacity(0.62))
+        }
+        .padding(14)
+        .frame(maxWidth: .infinity, minHeight: 150, alignment: .topLeading)
+        .background { Papier(couleur: pensee.couleur, sombre: sombre) }
+        .compositingGroup()
+        .shadow(color: .black.opacity(sombre ? 0.45 : 0.16), radius: 5, x: 1, y: 4)
+        .rotationEffect(.degrees(inclinaison))
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// Le papier d'un post-it : la couleur, un dégradé à peine plus clair en haut (la colle), un grain
+/// fait par le code et le coin bas droit légèrement relevé.
+struct Papier: View {
+    let couleur: String
+    let sombre: Bool
+
+    var body: some View {
+        let fond = PalettePensees.papier(couleur, sombre: sombre)
+        ZStack {
+            fond
+            LinearGradient(colors: [.white.opacity(sombre ? 0.05 : 0.22), .clear], startPoint: .top, endPoint: .center)
+            Canvas { ctx, taille in
+                // Le grain : de petits points, toujours les mêmes (une suite pseudo-aléatoire fixe).
+                var x: UInt64 = 0x9E3779B97F4A7C15
+                func suivant() -> Double {
+                    x ^= x << 13; x ^= x >> 7; x ^= x << 17
+                    return Double(x % 10_000) / 10_000
+                }
+                let n = Int(taille.width * taille.height / 90)
+                for _ in 0..<n {
+                    let p = CGPoint(x: suivant() * taille.width, y: suivant() * taille.height)
+                    let clair = suivant() > 0.5
+                    ctx.fill(Path(ellipseIn: CGRect(x: p.x, y: p.y, width: 1.1, height: 1.1)),
+                             with: .color(clair ? .white.opacity(0.10) : .black.opacity(0.045)))
+                }
+            }
+            // Le coin relevé : une ombre douce dans l'angle bas droit.
+            RadialGradient(colors: [.black.opacity(sombre ? 0.18 : 0.10), .clear],
+                           center: .bottomTrailing, startRadius: 0, endRadius: 46)
+        }
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 2, bottomLeadingRadius: 3,
+                                          bottomTrailingRadius: 14, topTrailingRadius: 2))
+    }
+}
+
+// MARK: - Le mur
+
+/// La page « Pensées » : les post-it du plus récent au plus ancien, la recherche et le filtre par
+/// couleur. Toucher une pensée l'ouvre en grand, sur son papier.
+struct MurPensees: View {
+    var ouvrir: (Pensee?) -> Void
+    @ObservedObject private var pensees = PenseesStore.partage
+    @ObservedObject private var loc = Localization.shared
+    @State private var recherche = ""
+    @State private var filtre: String?
+    @State private var aSupprimer: Pensee?
+
+    private var visibles: [Pensee] {
+        var l = pensees.pensees
+        if let filtre { l = l.filter { $0.couleur == filtre } }
+        let q = recherche.trimmingCharacters(in: .whitespaces)
+        if !q.isEmpty {
+            let mots = q.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil).split(separator: " ")
+            l = l.filter { p in
+                let t = p.texte.folding(options: [.caseInsensitive, .diacriticInsensitive], locale: nil)
+                return mots.allSatisfy { t.contains($0) }
+            }
+        }
+        return l
+    }
+
+    /// Les couleurs présentes sur le mur, dans l'ordre de la palette, puis les autres.
+    private var couleursDuMur: [String] {
+        let presentes = Set(pensees.pensees.map(\.couleur))
+        return PalettePensees.couleurs.map(\.code).filter(presentes.contains)
+            + presentes.subtracting(PalettePensees.couleurs.map(\.code)).sorted()
+    }
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 16) {
+                if !pensees.pensees.isEmpty { barreRecherche }
+                if pensees.chargee && pensees.pensees.isEmpty {
+                    ContentUnavailableView {
+                        Label(tr("Aucune pensée"), systemImage: "note.text")
+                    } description: {
+                        Text(tr("Une idée en passant, sans titre ni dossier : elle se range dans le coffre, sur son papier de couleur."))
+                    } actions: {
+                        Button(tr("Nouvelle pensée")) { ouvrir(nil) }
+                            .buttonStyle(.borderedProminent)
+                    }
+                    .padding(.top, 40)
+                } else if !visibles.isEmpty {
+                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150, maximum: 260), spacing: 18)], spacing: 22) {
+                        ForEach(visibles) { p in
+                            PostIt(pensee: p)
+                                .contentShape(Rectangle())
+                                .onTapGesture { ouvrir(p) }
+                                .contextMenu { menu(p) }
+                        }
+                    }
+                } else if !pensees.pensees.isEmpty {
+                    Text(tr("Aucune pensée ne correspond."))
+                        .foregroundStyle(.secondary)
+                        .frame(maxWidth: .infinity)
+                        .padding(.top, 30)
+                }
+            }
+            .padding(.horizontal, 18)
+            .padding(.vertical, 12)
+        }
+        .background(Color(uiColor: .systemGroupedBackground))
+        .refreshable { await pensees.charger() }
+        .task { await pensees.charger() }
+        .confirmationDialog(tr("Supprimer cette pensée ?"),
+                            isPresented: Binding(get: { aSupprimer != nil }, set: { if !$0 { aSupprimer = nil } }),
+                            titleVisibility: .visible, presenting: aSupprimer) { p in
+            Button(tr("Supprimer"), role: .destructive) { Task { await pensees.supprimer(p) } }
+            Button(tr("Annuler"), role: .cancel) {}
+        } message: { _ in
+            Text(tr("Elle va à la Corbeille, d’où vous pouvez la reprendre."))
+        }
+        .alert(tr("Pensées"), isPresented: Binding(get: { pensees.erreur != nil }, set: { if !$0 { pensees.erreur = nil } })) {
+            Button("OK") {}
+        } message: {
+            Text(pensees.erreur ?? "")
+        }
+    }
+
+    private var barreRecherche: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
+                TextField(tr("Chercher dans les pensées"), text: $recherche)
+                    .textFieldStyle(.plain)
+                if !recherche.isEmpty {
+                    Button { recherche = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(tr("Effacer"))
+                }
+            }
+            .padding(10)
+            .background(Color(uiColor: .secondarySystemGroupedBackground), in: Capsule())
+            if couleursDuMur.count > 1 {
+                ScrollView(.horizontal, showsIndicators: false) {
+                    HStack(spacing: 10) {
+                        ForEach(couleursDuMur, id: \.self) { c in
+                            Button { filtre = filtre == c ? nil : c } label: {
+                                Circle()
+                                    .fill(PalettePensees.papier(c, sombre: false))
+                                    .frame(width: 26, height: 26)
+                                    .overlay(Circle().stroke(Color.primary.opacity(filtre == c ? 0.8 : 0.12), lineWidth: filtre == c ? 2.5 : 1))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(PalettePensees.nomAffiche(c))
+                        }
+                    }
+                    .padding(.vertical, 2)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder private func menu(_ p: Pensee) -> some View {
+        Button { ouvrir(p) } label: { Label(tr("Ouvrir"), systemImage: "note.text") }
+        Menu {
+            ForEach(PalettePensees.couleurs) { c in
+                Button { Task { await pensees.enregistrer(p, texte: p.texte, couleur: c.code) } } label: {
+                    Label(PalettePensees.nomAffiche(c.code),
+                          systemImage: p.couleur == c.code ? "checkmark.circle.fill" : "circle.fill")
+                }
+            }
+        } label: { Label(tr("Couleur"), systemImage: "paintpalette") }
+        Button { UIPasteboard.general.string = p.texte } label: { Label(tr("Copier le texte"), systemImage: "doc.on.doc") }
+        Button(role: .destructive) { aSupprimer = p } label: { Label(tr("Supprimer"), systemImage: "trash") }
+    }
+}
+
+// MARK: - L'écriture
+
+/// Une pensée ouverte en grand, sur son papier : on l'écrit là, en mini Markdown, avec une petite
+/// barre (gras, italique, liste, lien vers un document) et ⌘B, ⌘I. « OK » range la pensée ; un
+/// texte vide ne range rien.
+struct EditeurPensee: View {
+    let existante: Pensee?
+    @EnvironmentObject private var store: DocumentStore
+    @ObservedObject private var pensees = PenseesStore.partage
+    @ObservedObject private var loc = Localization.shared
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
+    @State private var texte: String
+    @State private var couleur: String
+    @State private var selection: TextSelection?
+    @State private var supprimer = false
+    @FocusState private var focus: Bool
+
+    init(existante: Pensee?) {
+        self.existante = existante
+        _texte = State(initialValue: existante?.texte ?? "")
+        _couleur = State(initialValue: existante?.couleur ?? PenseesStore.partage.derniereCouleur)
+    }
+
+    private var sombre: Bool { scheme == .dark }
+    private var encre: Color { PalettePensees.encre(couleur, sombre: sombre) }
+    private var vide: Bool { texte.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
+
+    var body: some View {
+        NavigationStack {
+            ZStack(alignment: .topLeading) {
+                Papier(couleur: couleur, sombre: sombre).ignoresSafeArea()
+                TextEditor(text: $texte, selection: $selection)
+                    .scrollContentBackground(.hidden)
+                    .font(.system(.title3, design: .rounded))
+                    .foregroundStyle(encre)
+                    .tint(encre)
+                    .focused($focus)
+                    .padding(.horizontal, 14)
+                    .padding(.top, 6)
+                if vide {
+                    Text(tr("Une pensée…"))
+                        .font(.system(.title3, design: .rounded))
+                        .foregroundStyle(encre.opacity(0.4))
+                        .padding(.horizontal, 19)
+                        .padding(.top, 14)
+                        .allowsHitTesting(false)
+                }
+            }
+            .safeAreaInset(edge: .bottom) { barreDuBas }
+            .navigationTitle(existante.map { DecoupageParDate.mention(pour: $0.date) } ?? tr("Nouvelle pensée"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button(tr("Annuler")) { dismiss() }
+                }
+                ToolbarItem(placement: .confirmationAction) {
+                    Button(tr("OK")) {
+                        let t = texte, c = couleur, e = existante
+                        Task { await pensees.enregistrer(e, texte: t, couleur: c) }
+                        dismiss()
+                    }
+                    .keyboardShortcut(.return, modifiers: .command)
+                    .disabled(vide)
+                }
+                if let existante {
+                    ToolbarItem(placement: .primaryAction) { menuPlus(existante) }
+                }
+            }
+            .confirmationDialog(tr("Supprimer cette pensée ?"), isPresented: $supprimer, titleVisibility: .visible) {
+                Button(tr("Supprimer"), role: .destructive) {
+                    if let existante { Task { await pensees.supprimer(existante) } }
+                    dismiss()
+                }
+                Button(tr("Annuler"), role: .cancel) {}
+            } message: {
+                Text(tr("Elle va à la Corbeille, d’où vous pouvez la reprendre."))
+            }
+        }
+        .onAppear { if existante == nil { focus = true } }
+    }
+
+    /// La palette, puis les gestes du mini Markdown.
+    private var barreDuBas: some View {
+        VStack(spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(PalettePensees.couleurs) { c in
+                        Button { couleur = c.code } label: {
+                            Circle()
+                                .fill(PalettePensees.papier(c.code, sombre: false))
+                                .frame(width: 30, height: 30)
+                                .overlay(Circle().stroke(encre.opacity(couleur == c.code ? 0.85 : 0.18),
+                                                         lineWidth: couleur == c.code ? 2.5 : 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(PalettePensees.nomAffiche(c.code))
+                        .accessibilityAddTraits(couleur == c.code ? .isSelected : [])
+                    }
+                }
+                .padding(.horizontal, 16)
+            }
+            HStack(spacing: 22) {
+                Button { entourer("**") } label: { Image(systemName: "bold") }
+                    .keyboardShortcut("b", modifiers: .command)
+                    .accessibilityLabel(tr("Gras"))
+                Button { entourer("*") } label: { Image(systemName: "italic") }
+                    .keyboardShortcut("i", modifiers: .command)
+                    .accessibilityLabel(tr("Italique"))
+                Button { puce() } label: { Image(systemName: "list.bullet") }
+                    .accessibilityLabel(tr("Liste"))
+                Button { lien() } label: { Image(systemName: "link") }
+                    .accessibilityLabel(tr("Lien vers un document"))
+                Spacer()
+            }
+            .font(.title3)
+            .foregroundStyle(encre)
+            .buttonStyle(.plain)
+            .padding(.horizontal, 20)
+        }
+        .padding(.vertical, 10)
+        .background(.ultraThinMaterial)
+    }
+
+    @ViewBuilder private func menuPlus(_ p: Pensee) -> some View {
+        Menu {
+            let cites = FichiersPensees.liens(texte)
+            if !cites.isEmpty {
+                Section(tr("Documents cités")) {
+                    ForEach(cites, id: \.self) { t in
+                        Button { ouvrirDocument(t) } label: { Label(t, systemImage: "doc.text") }
+                    }
+                }
+            }
+            Button { enFaireUnDocument() } label: { Label(tr("En faire un document"), systemImage: "doc.badge.plus") }
+            Button { UIPasteboard.general.string = texte } label: { Label(tr("Copier le texte"), systemImage: "doc.on.doc") }
+            Button(role: .destructive) { supprimer = true } label: { Label(tr("Supprimer"), systemImage: "trash") }
+        } label: {
+            Image(systemName: "ellipsis")
+        }
+        .accessibilityLabel(tr("Plus"))
+    }
+
+    // MARK: Le mini Markdown
+
+    /// La sélection, ou le curseur ; la fin du texte sans elle.
+    private func plage() -> Range<String.Index> {
+        if let s = selection, case .selection(let r) = s.indices,
+           r.lowerBound >= texte.startIndex, r.upperBound <= texte.endIndex { return r }
+        return texte.endIndex..<texte.endIndex
+    }
+
+    private func entourer(_ m: String) {
+        let r = plage()
+        let debut = texte.distance(from: texte.startIndex, to: r.lowerBound)
+        let choisi = String(texte[r])
+        texte.replaceSubrange(r, with: m + choisi + m)
+        let a = texte.index(texte.startIndex, offsetBy: debut + m.count)
+        selection = TextSelection(range: a..<texte.index(a, offsetBy: choisi.count))
+    }
+
+    /// Une puce au début de la ligne du curseur, ou retirée si elle y est.
+    private func puce() {
+        let r = plage()
+        let debutLigne = texte[..<r.lowerBound].lastIndex(of: "\n").map { texte.index(after: $0) } ?? texte.startIndex
+        let decalage = texte.distance(from: texte.startIndex, to: r.lowerBound)
+        let finLigne = texte[debutLigne...].firstIndex(of: "\n") ?? texte.endIndex
+        let ligne = texte[debutLigne..<finLigne]
+        let dl = texte.distance(from: texte.startIndex, to: debutLigne)
+        let nouveau: Int
+        if ligne.hasPrefix("- ") {
+            texte.removeSubrange(debutLigne..<texte.index(debutLigne, offsetBy: 2))
+            nouveau = max(dl, decalage - 2)
+        } else {
+            texte.insert(contentsOf: "- ", at: debutLigne)
+            nouveau = decalage + 2
+        }
+        let i = texte.index(texte.startIndex, offsetBy: min(nouveau, texte.count))
+        selection = TextSelection(insertionPoint: i)
+    }
+
+    /// `[[…]]` autour de la sélection, ou vide, le curseur au milieu.
+    private func lien() {
+        let r = plage()
+        let debut = texte.distance(from: texte.startIndex, to: r.lowerBound)
+        let choisi = String(texte[r])
+        texte.replaceSubrange(r, with: "[[" + choisi + "]]")
+        let a = texte.index(texte.startIndex, offsetBy: debut + 2)
+        selection = TextSelection(range: a..<texte.index(a, offsetBy: choisi.count))
+    }
+
+    // MARK: Les documents
+
+    /// Un document cité, par son nom : celui du coffre de l'appareil, ou du Mac relié.
+    private func ouvrirDocument(_ titre: String) {
+        if ModeCoffre.courant == .client {
+            guard let id = ClientMac.partage.idPourNomDeFichier(titre + ".md") else {
+                store.errorMessage = tr("« %@ » n’est pas dans le coffre.", titre); return
+            }
+            dismiss()
+            ClientMac.partage.ouvrir(id, chercher: nil, store: store)
+        } else {
+            guard let r = OutilsMCPCoffre.documentNommeLocal(titre, store.vault) else {
+                store.errorMessage = tr("« %@ » n’est pas dans le coffre.", titre); return
+            }
+            dismiss()
+            store.ouvrirRapportHorsFil(r)
+        }
+    }
+
+    /// « En faire un document » : un document du coffre, titré par la première ligne, ouvert dans
+    /// l'éditeur ; la pensée reste, et le cite.
+    private func enFaireUnDocument() {
+        let premiere = texte.split(separator: "\n").first.map(String.init) ?? tr("Pensée")
+        var titre = premiere.replacingOccurrences(of: "*", with: "").replacingOccurrences(of: "[[", with: "")
+            .replacingOccurrences(of: "]]", with: "").replacingOccurrences(of: "/", with: " ")
+            .trimmingCharacters(in: CharacterSet(charactersIn: "-•+ ").union(.whitespaces))
+        if titre.count > 60 { titre = String(titre.prefix(60)).trimmingCharacters(in: .whitespaces) + "…" }
+        if titre.isEmpty { titre = tr("Pensée") }
+        let jour = ISO8601DateFormatter.string(from: Date(), timeZone: .current, formatOptions: [.withFullDate])
+        let contenu = "---\ntitre: \(titre)\ndate: \(jour)\n---\n\n# \(titre)\n\n\(texte.trimmingCharacters(in: .whitespacesAndNewlines))\n"
+        let pensee = existante, actuel = texte, c = couleur
+        let relier: @MainActor (String) -> Void = { nom in
+            guard let pensee else { return }
+            let base = (nom as NSString).deletingPathExtension
+            Task { await PenseesStore.partage.enregistrer(pensee, texte: actuel + "\n\n[[\(base)]]", couleur: c) }
+        }
+        dismiss()
+        if ModeCoffre.courant == .client {
+            ClientMac.partage.creerDocument(titre: titre, texte: contenu, store: store) { chemin in
+                relier((chemin as NSString).lastPathComponent)
+            }
+            return
+        }
+        let s = store
+        Task {
+            let r = await Task.detached(priority: .userInitiated) { () -> Result<URL, Error> in
+                Result { try EditionDocument.creerDansCoffre(titre: titre, texte: contenu) }
+            }.value
+            switch r {
+            case .success(let u):
+                s.editionDemandee = u
+                s.ouvrirHorsFil(url: u)
+                s.vault.refresh()
+                relier(u.lastPathComponent)
+            case .failure(let e):
+                s.errorMessage = e.localizedDescription
+            }
+        }
+    }
+}
+
+extension OutilsMCPCoffre {
+    /// Le document que cite `[[Titre]]`, pour l'app elle-même (sans la protection des assistants).
+    static func documentNommeLocal(_ titre: String, _ vault: VaultStore) -> VaultReport? {
+        let t = titre.lowercased()
+        return vault.reports.first { ($0.name as NSString).deletingPathExtension.lowercased() == t }
+    }
+}

@@ -775,6 +775,49 @@ def supprimer(C):
     c.refus("mdviewer_delete_document", {"path": "../hors du coffre.md"})
 
 
+@essai("pensees", "Les pensées : créées par MCP avec leur couleur et leurs liens, lues, jamais modifiées ; un appareil relié les lit, en écrit et en réécrit",
+       plan=["Pensées par MCP"])
+def pensees(C):
+    c = C.client()
+    noms = c.outils()
+    for o in ("mdviewer_list_thoughts", "mdviewer_get_thought", "mdviewer_create_thought"):
+        verifier(o in noms, f"{o} absent")
+    cite = c.ok("mdviewer_create_document", {"title": "Document cité par une pensée", "content": "# Cité\n\nTexte.\n"})["path"]
+    a = c.ok("mdviewer_create_thought", {"text": "Une idée **à garder**\n- un point", "color": "bleu", "link_to": cite})
+    p = a["path"]
+    verifier(unicodedata.normalize("NFC", p).startswith("coffre md viewer/Pensées/"), f"rangée ailleurs : {p}")
+    verifier(a["color"]["code"] == "#B5D8F5" and a["color"]["name"] == "blue", f"couleur : {a['color']}")
+    verifier((a.get("author") or "").startswith("essais-mcp"), f"auteur : {a.get('author')}")
+    f = C.fichier(p)
+    verifier('couleur: "#B5D8F5"' in f and "auteur:" in f and "genre: pensée" in f, f"en-tête : {f[:200]}")
+    verifier("[[Document cité par une pensée]]" in f, "le lien vers le document manque")
+    g = c.ok("mdviewer_get_thought", {"path": p})
+    verifier(any(l.get("path") == cite for l in g.get("links", [])), f"liens : {g.get('links')}")
+    b = c.ok("mdviewer_create_thought", {"text": "Deuxième, en code", "color": "#f9c0d3"})
+    verifier(b["color"]["code"] == "#F9C0D3", f"code : {b['color']}")
+    c.refus("mdviewer_create_thought", {"text": "Couleur inconnue", "color": "chartreuse-fluo"})
+    c.refus("mdviewer_create_thought", {"text": "Lien faux", "link_to": "nulle part.md"})
+    l = c.ok("mdviewer_list_thoughts", {"color": "blue"})
+    verifier(any(t["path"] == p for t in l["thoughts"]) and all(t["color"]["code"] == "#B5D8F5" for t in l["thoughts"]),
+             f"filtre par couleur : {l}")
+    verifier(any(t["path"] == p for t in c.ok("mdviewer_list_thoughts", {"query": "garder"})["thoughts"]), "recherche « garder »")
+    # Jamais modifiée, déplacée ni supprimée par MCP.
+    m = c.refus("mdviewer_update_document", {"path": p, "old_text": "Une idée", "new_text": "Changée"})
+    verifier("pensée" in m, f"refus : {m}")
+    c.refus("mdviewer_move_document", {"path": p, "new_name": "ailleurs"})
+    c.refus("mdviewer_insert_markdown", {"path": p, "markdown": "ajout"})
+    verifier("Une idée **à garder**" in C.fichier(p), "la pensée a changé")
+    # Un appareil relié : la liste entière, une nouvelle (sans auteur), une réécrite.
+    d = ClientMCP(C.url, Contexte.appareil, nom="Essai")
+    toutes = d.ok("mdviewer_app_thoughts")["thoughts"]
+    verifier(any(t["path"] == p for t in toutes), "l'appareil ne voit pas la pensée")
+    n = d.ok("mdviewer_app_new_thought", {"text": "Écrite sur l'appareil", "color": "#C9E7A7"})
+    verifier("author" not in n and "auteur:" not in C.fichier(n["path"]), f"une pensée de l'appareil signée : {n}")
+    d.ok("mdviewer_app_write_thought", {"path": n["path"], "text": "Réécrite sur l'appareil", "color": "#FFCF9E"})
+    f = C.fichier(n["path"])
+    verifier("Réécrite sur l'appareil" in f and '"#FFCF9E"' in f, f"réécriture : {f}")
+
+
 @essai("outils", "Le serveur annonce tous ses outils et ses autorisations", plan=["tools_available"])
 def outils(C):
     c = C.client()

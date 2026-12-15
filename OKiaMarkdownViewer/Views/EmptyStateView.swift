@@ -86,6 +86,10 @@ struct EmptyStateView: View {
 
     /// La liste est-elle descendue de plus d'un écran ? Un objet à part, lu par la seule flèche.
     @State private var defileLoin = DefilementAccueil()
+    /// 1.7 — Deux pages à l'accueil, « Coffre » et « Pensées », d'un balayage horizontal ; la
+    /// dernière choisie revient au lancement suivant (Patrick, 15/12/2026).
+    @AppStorage("okia.accueil.page") private var page = "coffre"
+    @State private var penseeOuverte: EditionPensee?
     @State private var positionAccueil = ScrollPosition(edge: .top)
 
     private var recents: [RecentFile] { recentsStore.items }
@@ -98,6 +102,7 @@ struct EmptyStateView: View {
             // Les cartes hors d'une `List` : une rangée de cartes y est UNE ligne, et la liste ne
             // gardait qu'un menu contextuel pour toute la ligne, celui d'une seule carte — « Supprimer »
             // sur une carte supprimait sa voisine (Patrick, 31/10/2026, deux documents du même nom).
+            TabView(selection: Binding(get: { page }, set: { p in withAnimation(.easeInOut(duration: 0.25)) { page = p } })) {
             Group {
                 if enGrille {
                     ScrollView {
@@ -129,6 +134,13 @@ struct EmptyStateView: View {
                         .listStyle(.insetGrouped)
                 }
             }
+            .tag("coffre")
+            MurPensees { p in penseeOuverte = EditionPensee(pensee: p) }
+                .tag("pensees")
+            }
+            .tabViewStyle(.page(indexDisplayMode: .never))
+            .background(Color(uiColor: .systemGroupedBackground))
+            .safeAreaInset(edge: .top, spacing: 0) { choixPage }
             .modifier(TexteAccueil(taille: taille))
             // Une analyse du coffre lancée par un assistant (MCP, 1.6) se voit et s'arrête d'ici.
             .safeAreaInset(edge: .bottom) { BandeauAnalyseAssistant() }
@@ -175,6 +187,7 @@ struct EmptyStateView: View {
             Text(erreurSuppression ?? "")
         }
         .sheet(isPresented: $showAbout) { AboutLibrariesView() }
+        .sheet(item: $penseeOuverte) { e in EditeurPensee(existante: e.pensee).environmentObject(store) }
         .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
         .sheet(isPresented: $showSettings) { SettingsView() }
         .fullScreenCover(isPresented: $telecommande) { TelecommandeView() }
@@ -420,6 +433,13 @@ struct EmptyStateView: View {
     /// 8/12/2026 : « On doit pouvoir créer un fichier dans le coffre »).
     /// 1.7 : les modèles (TACHES-1.7.md point 2) — le menu propose le document vide et les modèles.
     @ViewBuilder private var boutonNouveau: some View {
+        // 1.7 : sur la page « Pensées », le « + » écrit une pensée.
+        if page == "pensees" {
+            Button { penseeOuverte = EditionPensee(pensee: nil) } label: { Image.barre("plus") }
+                .teinteBarre()
+                .keyboardShortcut("n", modifiers: [.command, .shift])
+                .accessibilityLabel(tr("Nouvelle pensée"))
+        } else {
         Menu {
             ContenuNouveauDocument(store: store)
         } label: {
@@ -427,6 +447,21 @@ struct EmptyStateView: View {
         }
         .teinteBarre()
         .accessibilityLabel(tr("Nouveau document"))
+        }
+    }
+
+    /// 1.7 : « Coffre » ou « Pensées », en haut de l'accueil ; un balayage horizontal fait de même.
+    private var choixPage: some View {
+        Picker(tr("Page de l’accueil"), selection: Binding(get: { page }, set: { p in withAnimation(.easeInOut(duration: 0.25)) { page = p } })) {
+            Text(tr("Coffre")).tag("coffre")
+            Text(tr("Pensées")).tag("pensees")
+        }
+        .pickerStyle(.segmented)
+        .labelsHidden()
+        .frame(maxWidth: 300)
+        .frame(maxWidth: .infinity)
+        .padding(.horizontal, 16)
+        .padding(.bottom, 8)
     }
 
     /// 1.7 : « Dupliquer pour modifier » — « nom copie.md » à côté, ouvert dans l'éditeur.

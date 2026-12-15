@@ -460,6 +460,11 @@ final class ClientMac: ObservableObject {
                 if modifies.contains(id), await renouvelerDocumentLu(id) == true { rythme.changement() } else { rythme.rienDeNeuf() }
             }
             precharger()
+            // 1.7 : une pensée arrivée, changée ou retirée sur le Mac : le mur se relit.
+            let noms = PenseesStore.partage.noms
+            if (Array(modifies) + partis).contains(where: { FichiersPensees.estPensee($0, noms: noms) }) {
+                Task { await PenseesStore.partage.charger() }
+            }
             #if DEBUG
             print("[client] synchronisé :", distants.count, "documents reçus,", partis.count, "retirés")
             #endif
@@ -922,6 +927,11 @@ final class ClientMac: ObservableObject {
         // Les textes d'abord : les annotations d'un document réécrit portent la clé du nouveau texte.
         await envoyerTextesEnAttente()
         await envoyerBalisesEnAttente()
+        // 1.7 : les pensées écrites sans réseau ; le mur se relit si quelque chose est parti.
+        if !PenseesStore.enAttente().isEmpty {
+            await PenseesStore.partage.envoyerEnAttente()
+            if PenseesStore.enAttente().isEmpty { await PenseesStore.partage.charger() }
+        }
         for (id, a) in Self.annotationsEnAttente() {
             guard let r = try? await appeler("mdviewer_app_set_annotations", ["id": id, "key": a.cle, "block": a.bloc]) else { return }
             var attente = Self.annotationsEnAttente()
