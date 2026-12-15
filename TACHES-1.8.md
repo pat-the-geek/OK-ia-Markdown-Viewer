@@ -194,6 +194,16 @@ Décidé :
   au nuancier ; la couleur est gardée dans l'en-tête du fichier (`couleur: "#FCE79A"`), une pensée
   sans couleur prend la dernière utilisée. Le texte reste lisible sur chaque couleur (contraste
   calculé) ; en mode sombre, le papier garde sa couleur, un peu assourdie, sans devenir noir.
+- **Deux pages à l'accueil : Coffre et Pensées** (Patrick, 15/12/2026, sur une capture de l'accueil
+  du Duo replié : « Pour les pensées on affichera 2 options : coffre et pensées. On peut passer
+  d'un à l'autre horizontalement ») : en haut de l'accueil, un choix à deux segments « Coffre » et
+  « Pensées » ; un balayage horizontal passe de l'une à l'autre, comme des pages côte à côte (le
+  segment suit). « Coffre » est l'accueil d'aujourd'hui (récents, documents du coffre) ; « Pensées »
+  est le mur. Le choix est gardé d'un lancement à l'autre. Sur le Duo replié, le segment tient dans
+  la barre du haut, à côté d'« Analyse », et la colonne de droite garde ses boutons ; le « + » de la
+  colonne crée un document sur « Coffre », une pensée sur « Pensées ». ⚠️ Le balayage horizontal ne
+  doit pas gêner celui des diapositives ni le geste de retour du système (bord gauche) : seulement
+  sur l'accueil, pas dans un document ouvert.
 - **Le mur** : ces post-it du plus récent au plus ancien, la recherche — y compris par le sens —,
   le tri ou le filtre par couleur, et les étiquettes de la 1.8. Une pensée s'ouvre en grand, toujours
   sur son papier, et s'écrit là, pas dans l'éditeur des documents.
