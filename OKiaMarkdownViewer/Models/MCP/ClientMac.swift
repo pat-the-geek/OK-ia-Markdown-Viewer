@@ -593,6 +593,16 @@ final class ClientMac: ObservableObject {
         return caches.appendingPathComponent("CoffreDuMac", isDirectory: true)
     }
 
+    /// Un fichier est-il la copie d'un document du coffre du Mac (« …/CoffreDuMac/coffre/… ») ? Par la
+    /// fin du chemin : iOS change le dossier de l'app à chaque mise à jour, et le chemin noté dans le
+    /// signet d'un récent garde l'ancien (Patrick, 15/12/2026 : un document du coffre marqué « Hors du
+    /// coffre » après le passage au build 328).
+    nonisolated static func estCopieDuCoffre(_ url: URL) -> Bool {
+        let morceaux = url.pathComponents
+        guard let i = morceaux.lastIndex(of: dossierCache.lastPathComponent), i + 2 < morceaux.count else { return false }
+        return morceaux[i + 1] == "coffre"
+    }
+
     /// Le fichier en cache d'un document du Mac. Nil : un identifiant qui sortirait du cache.
     nonisolated static func cheminCache(_ id: String) -> URL? {
         let relatif: String

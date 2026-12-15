@@ -464,13 +464,14 @@ struct EmptyStateView: View {
     /// le même travail que le bouton « Recharger le coffre » — le Mac relié, ou le dossier de
     /// l'appareil. La roue reste tant que la relecture n'est pas finie.
     private func rechargerLeCoffre() async {
-        // Un appareil relié : ce que le Mac sait déjà, tout de suite — la roue s'arrête —, puis sa
-        // relecture complète du coffre, en arrière-plan. Attendre celle-ci (le disque relu, puis
-        // jusqu'à 20 s pour sa base) faisait tourner la roue longtemps (Patrick, 15/12/2026 : « je
-        // trouve lent »).
+        // Un appareil relié : la roue n’attend pas le Mac. La relecture du coffre par le Mac part
+        // en arrière-plan ; l'en-tête du coffre montre qu'elle travaille (« Demande au Mac… ») et la
+        // liste se met à jour à son retour. Attendre ne serait-ce que la synchronisation simple —
+        // plusieurs allers-retours par Tailscale, le disque du Mac relu — faisait tourner la roue
+        // longtemps (Patrick, 15/12/2026 : « je trouve lent », puis « rafraîchissement est long »).
         if ModeCoffre.courant == .client {
-            await ClientMac.partage.synchroniser()
             Task { await ClientMac.partage.synchroniser(forcee: true) }
+            try? await Task.sleep(for: .milliseconds(400))
         } else if vault.hasFolder {
             await vault.rafraichirEnArrierePlan(forcee: true)
         }
@@ -601,8 +602,7 @@ struct EmptyStateView: View {
         let horsCoffre = (symbole: "folder", texte: tr("Hors du coffre"))
         if item.isRemote { return (symbole: "globe", texte: tr("Hors du coffre")) }
         guard let chemin = recentsStore.cheminNote(item) else { return horsCoffre }
-        let duCoffre = ModeCoffre.courant == .client ? VaultStore.dans(chemin, ClientMac.dossierCache.appendingPathComponent("coffre"))
-                                                     : vault.contientSansDisque(chemin)
+        let duCoffre = ModeCoffre.courant == .client ? ClientMac.estCopieDuCoffre(chemin) : vault.contientSansDisque(chemin)
         return duCoffre ? (symbole: "archivebox", texte: tr("Coffre")) : horsCoffre
     }
 
