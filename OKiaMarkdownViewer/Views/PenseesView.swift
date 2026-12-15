@@ -104,6 +104,10 @@ enum MiniMarkdown {
         }
         t += reste
         t = t.replacingOccurrences(of: #"!\[([^\]]*)\]\([^)]*\)"#, with: "$1", options: .regularExpression)
+        // Une espace collée aux astérisques (« **Trucs à faire ** », Patrick, 15/12/2026) : Markdown
+        // refuse alors le gras et montre les astérisques. Sur un post-it, on la retire (le gras
+        // seulement : « 2 * 3 * 4 » n'est pas de l'italique).
+        t = t.replacingOccurrences(of: #"(\*\*|__)[ \t]*([^*_\n]*?[^*_\s])[ \t]*\1"#, with: "$1$2$1", options: .regularExpression)
         let options = AttributedString.MarkdownParsingOptions(interpretedSyntax: .inlineOnlyPreservingWhitespace,
                                                               failurePolicy: .returnPartiallyParsedIfPossible)
         return (try? AttributedString(markdown: t, options: options)) ?? AttributedString(texte)
@@ -211,6 +215,9 @@ struct TacheDansPensee: View {
     @State private var largeurBoite: CGFloat = 0
 
     private var titreACote: Bool { largeurBoite >= largeur + 8 + 90 + 16 }
+    /// Sans titre à côté, la vignette prend toute la largeur : la vraie carte du document, son
+    /// illustration en haut et son titre dessous, comme à l'accueil.
+    private var largeurVignette: CGFloat { titreACote || largeurBoite == 0 ? largeur : max(largeur, largeurBoite - 16) }
 
     /// L'assistant sans sa version (« Codex », pas « Codex 0.178.0-alpha.5 ») ; la pensée garde
     /// le nom entier.
@@ -225,7 +232,13 @@ struct TacheDansPensee: View {
     /// du Mac relié).
     private var idDocument: String? {
         guard let titre = tache.titreDocument else { return nil }
-        if ModeCoffre.courant == .client { return ClientMac.partage.idPourNomDeFichier(titre + ".md") }
+        // Sur un appareil relié, l'identifiant de la base porte « coffre: », que la vignette ajoute
+        // elle-même : sans le retirer, elle cherchait « coffre:coffre:… » et ne trouvait jamais
+        // l'aperçu (Patrick, 15/12/2026 : « J'aurais voulu la réelle vignette »).
+        if ModeCoffre.courant == .client {
+            guard let id = ClientMac.partage.idPourNomDeFichier(titre + ".md") else { return nil }
+            return id.hasPrefix("coffre:") ? String(id.dropFirst("coffre:".count)) : id
+        }
         return OutilsMCPCoffre.documentNommeLocal(titre, VaultStore.partage)?.id
     }
 
@@ -237,7 +250,7 @@ struct TacheDansPensee: View {
                     // (Patrick, 15/12/2026 : « La vignette de document plus petite »).
                     HStack(spacing: 8) {
                         if let id = idDocument {
-                            VignetteDocumentLigne(id: id, nom: titre + ".md", largeur: largeur, papier: true)
+                            VignetteDocumentLigne(id: id, nom: titre + ".md", largeur: largeurVignette, papier: true)
                         } else {
                             Image(systemName: "doc.text")
                         }

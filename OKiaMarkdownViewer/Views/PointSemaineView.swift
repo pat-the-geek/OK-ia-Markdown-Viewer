@@ -211,8 +211,9 @@ struct VignetteDocumentLigne: View {
             // 1.7 : grande (liste des fichiers agrandie), elle montre le texte du document.
             } else if largeur >= 110 || papier {
                 VignetteContenu(apercu: apercu, nom: nom, cle: cle, police: papier ? largeur / 12 : largeur / 16,
-                                // En carte, une illustration la remplit, comme dans les Récents.
-                                lisible: !papier || apercu?.image == nil, retraitBadge: false)
+                                // En carte : assez large, l'illustration en haut et le titre dessous,
+                                // comme à l'accueil ; petite, l'illustration la remplit.
+                                lisible: !papier || largeur >= 120 || apercu?.image == nil, retraitBadge: false)
             } else if let image = apercu?.image {
                 Color.clear.overlay(ImageRecadree(image: image, cle: cle))
             } else {
@@ -229,6 +230,13 @@ struct VignetteDocumentLigne: View {
         .overlay(RoundedRectangle(cornerRadius: 7, style: .continuous).strokeBorder(.primary.opacity(0.08)))
         .accessibilityHidden(true)
         .task(id: id) { await charger() }
+        // Un aperçu arrivé après coup (le Mac relié qui finit le sien, un document réécrit) : la
+        // vignette le reprend, sans attendre le lancement suivant.
+        .onReceive(NotificationCenter.default.publisher(for: .okiaApercuRenouvele)) { n in
+            guard !cle.isEmpty, let cles = n.userInfo?["cles"] as? [String], cles.contains(cle),
+                  let a = ApercusDocuments.partage.enMemoire(cle) else { return }
+            apercu = a
+        }
     }
 
     private func charger() async {
