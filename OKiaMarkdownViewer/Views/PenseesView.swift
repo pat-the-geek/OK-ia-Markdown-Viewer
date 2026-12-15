@@ -18,7 +18,11 @@ struct EditionPensee: Identifiable {
 /// cocher, citations, filets, `[[Titre]]` et liens web. Ligne à ligne : un post-it n'a ni tableau ni
 /// diagramme ; un tableau reste du texte.
 enum MiniMarkdown {
-    static func attribue(_ texte: String) -> AttributedString {
+    /// `cochable` : chaque case porte un lien `mdviewer-case:<ligne>`, que le mur reçoit pour la
+    /// cocher d'un toucher (1.7, Patrick, 15/12/2026 : « On doit ajouter la checkbox aux pensées »).
+    static let schemaCase = "mdviewer-case"
+
+    static func attribue(_ texte: String, cochable: Bool = false) -> AttributedString {
         var sortie = AttributedString()
         var dansCode = false
         let lignes = texte.components(separatedBy: "\n")
@@ -40,8 +44,11 @@ enum MiniMarkdown {
                 ligne.inlinePresentationIntent = .emphasized
             } else if sans.range(of: #"^[-*+] \[[ xX]\] "#, options: .regularExpression) != nil {
                 let coche = sans.dropFirst(3).first.map { $0 != " " } ?? false
-                ligne = AttributedString(retrait + (coche ? "☑\u{00A0}" : "☐\u{00A0}")) + enLigne(String(sans.dropFirst(6)))
-                if coche { ligne.strikethroughStyle = .single }
+                var boite = AttributedString(coche ? "☑\u{00A0}" : "☐\u{00A0}")
+                if cochable { boite.link = URL(string: "\(schemaCase):\(i)") }
+                var suite = enLigne(String(sans.dropFirst(6)))
+                if coche { suite.strikethroughStyle = .single }
+                ligne = AttributedString(retrait) + boite + suite
             } else if let puce = ["- ", "* ", "+ "].first(where: { sans.hasPrefix($0) }) {
                 ligne = AttributedString(retrait + "•\u{00A0}") + enLigne(String(sans.dropFirst(puce.count)))
             } else if sans.range(of: #"^\d{1,3}[.)] "#, options: .regularExpression) != nil,
@@ -66,6 +73,19 @@ enum MiniMarkdown {
         let dieses = l.prefix { $0 == "#" }.count
         guard (1...6).contains(dieses), l.dropFirst(dieses).first == " " else { return nil }
         return (dieses, String(l.dropFirst(dieses + 1)).trimmingCharacters(in: CharacterSet(charactersIn: "# ")))
+    }
+
+    /// La case de la ligne `n` cochée, ou décochée ; le reste du texte intact.
+    static func basculerCase(_ texte: String, ligne n: Int) -> String? {
+        var lignes = texte.components(separatedBy: "\n")
+        guard lignes.indices.contains(n) else { return nil }
+        let l = lignes[n]
+        guard let r = l.range(of: #"^ *[-*+] \[[ xX]\] "#, options: .regularExpression) else { return nil }
+        let marque = l[r]
+        guard let ouvert = marque.firstIndex(of: "[") else { return nil }
+        let dedans = l.index(after: ouvert)
+        lignes[n] = l.replacingCharacters(in: dedans...dedans, with: l[dedans] == " " ? "x" : " ")
+        return lignes.joined(separator: "\n")
     }
 
     /// Le Markdown d'une ligne : gras, italique, code, liens ; `[[Titre]]` et `[[Titre|nom]]` en gras ;
@@ -100,6 +120,8 @@ struct PostIt: View {
     var taille: Double = 1
     /// Penchée sur le mur ; droite dans la carte d'un document.
     var incline = true
+    /// Sur le mur : une case touchée se coche (la ligne du texte) ; ailleurs, le post-it n'est qu'une image.
+    var cocher: ((Int) -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
 
     /// Plus la carte est grande, plus elle montre de lignes ; à partir du cran « lisible », toute la
@@ -119,10 +141,16 @@ struct PostIt: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             // La police du système : l'arrondie n'a pas d'italique.
-            Text(MiniMarkdown.attribue(pensee.texte))
+            Text(MiniMarkdown.attribue(pensee.texte, cochable: cocher != nil))
                 .font(.callout)
                 .foregroundStyle(encre)
                 .tint(encre)
+                .environment(\.openURL, OpenURLAction { url in
+                    guard url.scheme == MiniMarkdown.schemaCase, let n = Int(url.absoluteString.split(separator: ":").last ?? "")
+                    else { return .systemAction }
+                    cocher?(n)
+                    return .handled
+                })
                 .lineLimit(lignes)
                 .frame(maxWidth: .infinity, alignment: .leading)
             Spacer(minLength: 0)
@@ -245,7 +273,10 @@ struct MurPensees: View {
                     LazyVGrid(columns: [GridItem(.adaptive(minimum: 150 * taille, maximum: 260 * taille), spacing: 18)],
                               spacing: 22) {
                         ForEach(visibles) { p in
-                            PostIt(pensee: p, taille: taille)
+                            PostIt(pensee: p, taille: taille, cocher: { n in
+                                guard let t = MiniMarkdown.basculerCase(p.texte, ligne: n) else { return }
+                                Task { await pensees.enregistrer(p, texte: t, couleur: p.couleur) }
+                            })
                                 .contentShape(Rectangle())
                                 .onTapGesture { ouvrir(p) }
                                 .contextMenu { menu(p) }
@@ -455,6 +486,9 @@ struct EditeurPensee: View {
                     .accessibilityLabel(tr("Italique"))
                 Button { puce() } label: { Image(systemName: "list.bullet") }
                     .accessibilityLabel(tr("Liste"))
+                Button { caseACocher() } label: { Image(systemName: "checklist") }
+                    .keyboardShortcut("l", modifiers: [.command, .shift])
+                    .accessibilityLabel(tr("Case à cocher"))
                 Button { choixDocument = true } label: { Image(systemName: "link") }
                     .accessibilityLabel(tr("Relier à un document…"))
                 Spacer()
@@ -527,6 +561,28 @@ struct EditeurPensee: View {
         }
         let i = texte.index(texte.startIndex, offsetBy: min(nouveau, texte.count))
         selection = TextSelection(insertionPoint: i)
+    }
+
+    /// Une case `- [ ] ` au début de la ligne du curseur (une puce devient une case) ; sur une case,
+    /// retirée.
+    private func caseACocher() {
+        let r = plage()
+        let debutLigne = texte[..<r.lowerBound].lastIndex(of: "\n").map { texte.index(after: $0) } ?? texte.startIndex
+        let decalage = texte.distance(from: texte.startIndex, to: r.lowerBound)
+        let finLigne = texte[debutLigne...].firstIndex(of: "\n") ?? texte.endIndex
+        let ligne = String(texte[debutLigne..<finLigne])
+        let dl = texte.distance(from: texte.startIndex, to: debutLigne)
+        let ancien: Int, nouveau: String
+        if ligne.range(of: #"^[-*+] \[[ xX]\] "#, options: .regularExpression) != nil {
+            ancien = 6; nouveau = ""
+        } else if ["- ", "* ", "+ "].contains(where: ligne.hasPrefix) {
+            ancien = 2; nouveau = "- [ ] "
+        } else {
+            ancien = 0; nouveau = "- [ ] "
+        }
+        texte.replaceSubrange(debutLigne..<texte.index(debutLigne, offsetBy: ancien), with: nouveau)
+        let curseur = max(dl + nouveau.count, decalage - ancien + nouveau.count)
+        selection = TextSelection(insertionPoint: texte.index(texte.startIndex, offsetBy: min(curseur, texte.count)))
     }
 
     /// `[[Titre]]` du document choisi, au curseur ; sur une sélection, `[[Titre|sélection]]` — le mot
