@@ -33,6 +33,12 @@ struct EditeurDocumentView: View {
     @State private var regionPli: CGRect?
     /// Le Duo : ses commandes sont en colonne, à droite ; « Terminé » reste en haut, loin du pouce.
     @State private var appareilPliable = false
+    /// Le clavier à l'écran (il ne compte que sur le Duo, pour la colonne).
+    @State private var clavierVisible = false
+    /// Le Duo, clavier sorti : la colonne n'a la place que d'un bouton (Patrick, 15/12/2026, le Duo
+    /// plié : les boutons qui débordaient partaient dans une capsule « ••• » vide, posée sur la
+    /// barre de mise en forme). Annuler, Rétablir et Fermer passent alors dans « … ».
+    private var colonneSerree: Bool { appareilPliable && clavierVisible && !laptopMode }
     @State private var fenetre: CGSize = .zero
     @State private var origine: CGPoint = .zero
     /// Duo en Laptop Mode : le document en haut à la place du code, qu'on écrit sans le voir.
@@ -333,6 +339,12 @@ struct EditeurDocumentView: View {
             })
             // Laptop Mode : le clavier se pose sur la moitié du bas sans rien pousser vers le haut.
             .ignoresSafeArea(.keyboard, edges: laptopMode ? .bottom : [])
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillShowNotification)) { _ in
+                clavierVisible = true
+            }
+            .onReceive(NotificationCenter.default.publisher(for: UIResponder.keyboardWillHideNotification)) { _ in
+                clavierVisible = false
+            }
             .navigationTitle(titreDansLeTexte ? "" : session.nom)
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { barre }
@@ -997,15 +1009,27 @@ struct EditeurDocumentView: View {
                 .teinteBarre()
                 .accessibilityLabel(documentEnHaut ? tr("Le code en haut") : tr("Le document en haut"))
             }
-            Button { texte.vue?.undoManager?.undo() } label: { Image.barre("arrow.uturn.backward") }
-                .teinteBarre()
-                .accessibilityLabel(tr("Annuler"))
-            Button { texte.vue?.undoManager?.redo() } label: { Image.barre("arrow.uturn.forward") }
-                .teinteBarre()
-                .accessibilityLabel(tr("Rétablir"))
+            if !colonneSerree {
+                Button { texte.vue?.undoManager?.undo() } label: { Image.barre("arrow.uturn.backward") }
+                    .teinteBarre()
+                    .accessibilityLabel(tr("Annuler"))
+                Button { texte.vue?.undoManager?.redo() } label: { Image.barre("arrow.uturn.forward") }
+                    .teinteBarre()
+                    .accessibilityLabel(tr("Rétablir"))
+            }
             // Quatre sous-menus : à plat, la quinzaine d'entrées ne tenait pas au-dessus du clavier
             // du Duo plié (Patrick, 8/12/2026 : « Le menu est tronqué »). Insérer d'abord.
             Menu {
+                if colonneSerree {
+                    ControlGroup {
+                        Button { texte.vue?.undoManager?.undo() } label: {
+                            Label(tr("Annuler"), systemImage: "arrow.uturn.backward")
+                        }
+                        Button { texte.vue?.undoManager?.redo() } label: {
+                            Label(tr("Rétablir"), systemImage: "arrow.uturn.forward")
+                        }
+                    }
+                }
                 // Des libellés d'une ligne : le sous-menu tient au-dessus du clavier du Duo plié.
                 Menu {
                     Button { galerieMermaid = true } label: {
@@ -1173,6 +1197,10 @@ struct EditeurDocumentView: View {
                 } label: {
                     Label(tr("Document"), systemImage: "doc.text")
                 }
+                if colonneSerree {
+                    Divider()
+                    Button { terminer() } label: { Label(tr("Fermer"), systemImage: "xmark") }
+                }
             } label: {
                 Image.barre("ellipsis")
             }
@@ -1181,7 +1209,7 @@ struct EditeurDocumentView: View {
         }
         // Sur le Duo, fermer aussi depuis la colonne, sous le pouce (Patrick, 14/12/2026) : comme
         // « Terminé », le texte enregistré d'abord.
-        if appareilPliable {
+        if appareilPliable && !colonneSerree {
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { terminer() } label: { Image.barre("xmark") }
