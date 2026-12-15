@@ -144,6 +144,36 @@ veut la corriger doit encore en insérer une nouvelle. À faire : `replace: "ill
 `mdviewer_insert_image`, qui réécrit la définition `data:` sous le même nom, sans toucher au texte
 ni à la légende (une écriture : mêmes autorisations, inscrite dans les révisions).
 
+## Les Pensées : des notes simples, comme des post-it
+
+Patrick, 15/12/2026 : « un nouveau type de note plus simple comme des post-it, qui permet de mettre
+simplement des pensées et les retrouver ». Aujourd'hui tout est un document (un titre, un dossier,
+l'éditeur) : noter une idée en passant coûte trop, et elle part ailleurs (Notes, un message à soi).
+
+Décidé :
+- **Un fichier par pensée** (Patrick, 15/12/2026) : un petit `.md` dans un dossier « Pensées » du
+  coffre, nommé par sa date (`2026-12-15 08.12.md`), sans titre à choisir ; lisible partout,
+  synchronisé comme le reste. Il se relie, se déplace et devient un document plus facilement qu'un
+  fichier par jour ; le mur évite de voir le dossier.
+- **Jamais écrite par un assistant** : une pensée est à soi. Par MCP, les assistants la lisent, la
+  cherchent et la citent, jamais ne la modifient ni ne la créent. Un document fait à partir de
+  pensées, à la demande, porte la marque de l'assistant dans ses révisions ; les pensées restent
+  intactes. (Retour d'un lecteur de r/PKMS, 15/12/2026 : « mon IA peut lire mes notes, mais elle
+  n'y écrit jamais ».)
+
+À faire :
+- **Écrire en deux secondes** : un bouton à l'accueil, un widget, une action Siri (« Note une pensée
+  dans md Viewer », sur le modèle d'`InsererDansDocumentIntent` ; pas « Apple » dans l'intent), la
+  montre de la 1.8 ; le partage d'un texte ou d'un lien depuis une autre app.
+- **Le mur** : des post-it du plus récent au plus ancien, quelques couleurs (gardées dans l'en-tête
+  du fichier), la recherche — y compris par le sens — et les étiquettes de la 1.8.
+- **Les faire grandir** : une pensée cite un document (`[[Titre]]`) et paraît dans son « Cité
+  par » ; un geste en fait un document, ou l'ajoute à la fin d'un document.
+- **Pour tous** : l'écriture et le mur. **Avec l'option Analytic** : entités et lieux d'une pensée,
+  sa place dans la frise, la vieille pensée qui parle du document que l'on lit.
+- **Jamais** : un format propre à md Viewer ; des rappels à heure fixe ou des cases à cocher (un
+  autre produit).
+
 ## Vérifier les liens du coffre (option Analytic)
 
 Patrick, 15/12/2026 : « option analytique : une option vérifie les liens dans les documents du
