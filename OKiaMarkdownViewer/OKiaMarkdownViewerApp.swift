@@ -1361,10 +1361,14 @@ struct MdViewerShortcuts: AppShortcutsProvider {
                               "Write in \(.applicationName)"],
                     shortTitle: "Insérer",
                     systemImageName: "text.badge.plus")
-        AppShortcut(intent: ExporterPDFAnnoteIntent(),
-                    phrases: ["Exporte en PDF avec \(.applicationName)",
-                              "Export to PDF with \(.applicationName)"],
-                    shortTitle: "PDF annoté",
-                    systemImageName: "doc.richtext")
+        // 1.7 : « Note une pensée » prend la place de « Exporte en PDF » (Patrick, 15/12/2026) ;
+        // l'export en PDF annoté reste dans Raccourcis.
+        AppShortcut(intent: NoterPenseeIntent(),
+                    phrases: ["Note une pensée dans \(.applicationName)",
+                              "Nouvelle pensée dans \(.applicationName)",
+                              "Note a thought in \(.applicationName)",
+                              "New thought in \(.applicationName)"],
+                    shortTitle: "Noter une pensée",
+                    systemImageName: "note.text")
     }
 }
