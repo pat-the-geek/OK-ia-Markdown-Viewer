@@ -228,6 +228,12 @@ Décidé :
     rend les pensées qui le citent.
 - **Les faire grandir** : un geste fait d'une pensée un document, ou l'ajoute à la fin d'un document
   (la pensée reste, reliée à lui).
+- **Hors connexion, le plus grand nombre** (Patrick, 15/12/2026 : « plus tard dans la 1.8 on
+  conservera le plus grand nombre de pensées personnelles ») : sur un appareil relié, les pensées
+  se téléchargent avec la priorité des documents gardés hors connexion (1.7, build 325), avant les
+  lectures en cours et les derniers fichiers ; minuscules, elles tiennent presque toutes dans le
+  cache, et ne le quittent qu'en dernier, les plus anciennes d'abord. Une pensée écrite sans réseau
+  attend le retour du Mac, comme un texte écrit ici (1.7).
 - **Pour tous** : l'écriture et le mur. **Avec l'option Analytic** : entités et lieux d'une pensée,
   sa place dans la frise, la vieille pensée qui parle du document que l'on lit.
 - **Jamais** : un format propre à md Viewer ; des rappels à heure fixe ou des cases à cocher (un
