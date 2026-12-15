@@ -33,7 +33,8 @@ enum WidgetDocuments {
         var images: Set<String> = []
         let dernier = await dernierAjoute(images: &images)
         var recents: [InstantaneDocuments.Document] = []
-        for item in RecentFilesStore.partage.items.prefix(5) {
+        let store = RecentFilesStore.partage
+        for item in store.items.filter({ !(store.cheminNote($0).map { FichiersPensees.estFichierPensee($0.path) } ?? false) }).prefix(5) {
             if let d = await recent(item, images: &images) { recents.append(d) }
         }
         ranger(garder: images)
@@ -76,7 +77,10 @@ enum WidgetDocuments {
         // le plus récemment modifié des noms nouveaux : un renommage (« Sans titre » → son titre), une
         // liste du Mac reçue en plusieurs fois ou des annotations réécrites désignaient un document
         // ancien.
-        var candidats = liste
+        // Une pensée n'est pas un document : elle a son mur, pas les widgets des documents (Patrick,
+        // 15/12/2026 : « je les vois dans le widget du Mac alors qu'il ne faudrait pas »).
+        var candidats = liste.filter { !FichiersPensees.estFichierPensee($0.chemin) }
+        if candidats.isEmpty { return InstantaneDocuments.lire()?.dernierAjoute }
         if !client, let racine = await vault.racinePourVignettes() {
             candidats = await Self.datesDesEntetes(candidats, racine: racine, connus: Set(recherche.documents.keys))
         }

@@ -30,6 +30,8 @@ enum WidgetCoffre {
                 arrives.append((r.id, (r.name as NSString).deletingPathExtension, r.modified))
             }
         }
+        // Les pensées ont leur mur : elles ne comptent pas parmi les documents arrivés.
+        arrives.removeAll { FichiersPensees.estFichierPensee($0.id) }
         arrives.sort { $0.date > $1.date }
         #if DEBUG
         print("[widget] publier :", arrives.count, "documents depuis le", depuis, "·", point?.documents.count ?? 0, "de l'analyse")
