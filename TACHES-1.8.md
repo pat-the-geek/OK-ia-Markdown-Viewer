@@ -272,8 +272,42 @@ Décidé :
   attend le retour du Mac, comme un texte écrit ici (1.7).
 - **Pour tous** : l'écriture et le mur. **Avec l'option Analytic** : entités et lieux d'une pensée,
   sa place dans la frise, la vieille pensée qui parle du document que l'on lit.
-- **Jamais** : un format propre à md Viewer ; des rappels à heure fixe ou des cases à cocher (un
-  autre produit).
+- **Jamais** : un format propre à md Viewer ; des rappels à heure fixe (un autre produit). Les cases
+  à cocher sont venues dès la 1.7 (build 326, Patrick : « On doit ajouter la checkbox aux pensées »),
+  avec Retour qui continue la liste.
+
+### Une tâche laissée à un agent, dans une pensée
+
+Patrick, 15/12/2026 : « Si une IA peut lire mes pensées : est-ce que je peux lui laisser une tâche à
+faire ? », puis : « l'IA répond par un document dans le coffre, et le lien et la vignette du document
+sont mis dans la note. Et dans la note on met le nom de l'agent, la date et l'heure de la tâche
+accomplie. Il faut ajouter dans la note : tâche à effectuer par un agent. »
+
+Aujourd'hui (1.7) un assistant relié par MCP lit déjà les pensées et peut faire ce qu'une pensée lui
+demande, si on le lui dit ; mais rien ne marque une pensée comme une tâche, il ne peut pas dire
+qu'elle est faite (une pensée ne se modifie pas par MCP), et sa réponse ne revient pas sur le mur.
+
+- **Marquer** : un geste dans la feuille d'une pensée (la barre ou « … ») y ajoute la mention
+  « Tâche à effectuer par un agent », en clair dans le fichier (pas de format propre à md Viewer) ;
+  sur le mur, la pensée porte une marque discrète tant que la tâche attend.
+- **Trouver** : un outil MCP (`mdviewer_list_tasks`, ou `mdviewer_list_thoughts` avec `tasks`) rend
+  les tâches en attente, la plus ancienne d'abord.
+- **Répondre par un document** : l'agent fait le travail et le rend dans un document du coffre
+  (`mdviewer_create_document`), jamais dans la pensée elle-même.
+- **Clore** : un seul outil peut écrire dans une pensée, et seulement pour clore sa tâche
+  (`mdviewer_complete_task`, sur le modèle de `mdviewer_resolve_note`) : la mention devient « Tâche
+  accomplie par <agent> le <date> à <heure> » (le nom de l'agent, celui qui signe déjà ses pensées),
+  et le lien `[[Document]]` de la réponse s'ajoute à la fin. Le reste du texte ne bouge pas.
+- **Sur le mur** : la pensée accomplie montre la vignette du document de réponse (la même que les
+  cartes du coffre) ; un toucher l'ouvre. Le nom de l'agent, la date et l'heure se lisent sous le
+  texte.
+- **Sur un appareil relié** : la tâche se pose et se lit comme toute pensée (relais par le Mac du
+  coffre) ; l'agent travaille sur le Mac du coffre.
+- **Ce qui ne change pas** : un agent ne se réveille pas tout seul — il faut lui parler, ou une tâche
+  planifiée de son côté (une routine Cowork qui regarde les tâches chaque matin). md Viewer n'appelle
+  aucune IA pour faire la tâche.
+- **À corriger en passant** : la description de `mdviewer_create_thought` interdit encore les cases à
+  cocher aux assistants, alors que les pensées les ont depuis le build 326.
 
 ## Qui a écrit ce passage (le « blame » de md Viewer)
 
