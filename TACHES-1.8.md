@@ -197,6 +197,20 @@ Décidé :
 - **Le mur** : ces post-it du plus récent au plus ancien, la recherche — y compris par le sens —,
   le tri ou le filtre par couleur, et les étiquettes de la 1.8. Une pensée s'ouvre en grand, toujours
   sur son papier, et s'écrit là, pas dans l'éditeur des documents.
+- **Rassemblées par le sens** (Patrick, 15/12/2026 : « les pensées pourront être rassemblées dans le
+  même contexte sémantique ») : sur le mur, une vue « Par sujet » regroupe les pensées qui parlent de
+  la même chose, chaque tas sous un nom court ; sur une pensée ouverte, « Pensées proches ». Le
+  regroupement est une vue : il ne déplace aucun fichier, n'écrit rien dans les pensées et ne crée
+  aucun lien (une pensée reste à soi). Les tas se refont quand une pensée arrive.
+  - ⚠️ Mesuré le 30/11/2026 (`RechercheSens.swift`) : les vecteurs de passage calculés sur
+    l'appareil (`NLEmbedding` par phrase, `NLContextualEmbedding` moyenné) ne départagent pas les
+    sujets. Le regroupement ne s'y fie donc pas seul. Il combine les mots qui portent le sens,
+    étendus à leurs voisins (`NLEmbedding` des mots, comme la recherche par le sens), les documents
+    que les pensées citent, et, avec l'option Analytic, leurs entités et lieux. Apple Intelligence,
+    quand elle est là, nomme les tas et départage les cas douteux ; sans elle, un tas prend pour nom
+    ses mots les plus fréquents. À mesurer sur de vraies pensées avant de choisir.
+  - Par MCP : `mdviewer_list_thoughts` peut rendre les pensées par sujet (`group_by: "topic"`), et
+    `mdviewer_get_thought` ses pensées proches — en lecture, comme le reste.
 - **Dans le coffre, reliée aux documents** (Patrick, 15/12/2026 : « une pensée est dans le coffre et
   peut être reliée à une note qui n'est pas une pensée », puis « On peut lier une pensée à une note
   mais pas une note à une pensée ») : une pensée est un fichier du coffre comme les autres — la
