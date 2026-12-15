@@ -4033,7 +4033,7 @@ extension Image {
         #else
         // Dessiné une fois en image plate : un symbole, la barre lui réimpose parfois sa graisse
         // (le bouton Accueil restait gras). La taille est celle de la barre (17 points, échelle large).
-        if let u = UIImage(systemName: nom, withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .light, scale: .large)) {
+        if let u = UIImage(systemName: nom, withConfiguration: UIImage.SymbolConfiguration(pointSize: 17, weight: .regular, scale: .large)) {
             let format = UIGraphicsImageRendererFormat.preferred()
             format.scale = max(3, format.scale)
             let plat = UIGraphicsImageRenderer(size: u.size, format: format).image { _ in u.draw(at: .zero) }
@@ -4056,7 +4056,8 @@ extension View {
     /// l'orange de l'app. Sur Mac, la barre de la fenêtre les dessine elle-même ; une teinte
     /// imposée les posait sur des pastilles noires.
     /// Le trait fin (1.7, Patrick, 15/12/2026 : « les nouveaux agents ont des illustrations plus
-    /// fines dans les toolbars ») : les symboles en graisse légère (« thin » était trop fin), en gris
+    /// fines dans les toolbars ») : les symboles en graisse « regular » plutôt que celle, plus
+    /// épaisse, que la barre leur donnait (« light » puis « thin » étaient trop fins), en gris
     /// plutôt qu'en noir, « la couleur grisée » des barres des nouveaux agents.
     @ViewBuilder func teinteBarre() -> some View {
         #if targetEnvironment(macCatalyst)
