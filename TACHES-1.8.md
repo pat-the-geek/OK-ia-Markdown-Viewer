@@ -245,8 +245,12 @@ Décidé :
   - une pensée cite un document (`[[Titre]]`) et paraît dans son « Cité par » : dans le lecteur, un
     document montre les pensées qui le citent (un petit post-it dans la marge, ou une section
     « Pensées » en bas) ; sur le mur, une pensée montre les documents qu'elle cite ;
-  - un document ne cite jamais une pensée : `[[` dans l'éditeur des documents ne propose pas les
-    pensées, et un `[[2026-12-15 08.12]]` écrit à la main ne se suit pas (il reste du texte) ;
+  - ~~un document ne cite jamais une pensée~~ — **revu le 15/12/2026 dans la 1.7** (Patrick : « insérer
+    une note dans un document à l'image de ce qu'on fait pour podcast ou autres formats ») : un
+    document porte la **carte** d'une pensée, par « Insérer › Pensée… » (ou « Lien internet › Pensée… ») —
+    sa première ligne, son post-it en vignette, la suite, chacun en option comme pour les autres
+    cartes ; la toucher ouvre la pensée sur son papier. `[[` dans l'éditeur des documents ne propose
+    toujours pas les pensées, et un `[[2026-12-15 08.12]]` écrit à la main ne se suit pas ;
   - relier se fait depuis la pensée : `[[` en l'écrivant, ou « Relier à un document… » sur elle.
   - **Des liens proposés pendant qu'on écrit** (retour d'un lecteur sur Reddit, transmis par Patrick
     le 15/12/2026 : il n'utilise l'IA que pour l'aider à faire des liens — un petit greffon Dokuwiki

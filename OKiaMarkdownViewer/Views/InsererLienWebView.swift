@@ -480,6 +480,8 @@ struct ChoisirDocumentCoffreView: View {
 /// La feuille « Lien internet » : l'adresse (tapée ou collée), puis, la page lue, son titre, sa
 /// vignette et son résumé, chacun en option.
 struct InsererLienWebView: View {
+    /// 1.7 : « Insérer › Pensée… » — la feuille s'ouvre sur le choix d'une pensée.
+    var pensee = false
     var inserer: (LienWebChoisi) -> Void
     @Environment(\.dismiss) private var fermer
 
@@ -514,6 +516,11 @@ struct InsererLienWebView: View {
     }
 
     private var duCoffre: Bool { url.map(LienWeb.estLienCoffre) ?? false }
+    /// Une pensée du coffre : sa carte a son post-it en vignette.
+    private var estPensee: Bool {
+        guard let u = url, LienWeb.estLienCoffre(u) else { return false }
+        return FichiersPensees.estPensee(LienWeb.cheminCoffre(u), noms: PenseesStore.partage.noms)
+    }
 
     private var image: URL? { page?.image.flatMap { URL(string: $0) } }
     /// L'icône que la page déclare (la plus grande), sinon `/favicon.ico` à la racine du site.
@@ -552,7 +559,9 @@ struct InsererLienWebView: View {
                         Text(erreur).font(.footnote).foregroundStyle(.secondary)
                     }
                 } footer: {
-                    Text(duCoffre
+                    Text(estPensee
+                         ? tr("md Viewer prend la première ligne de la pensée, son post-it en vignette et la suite ; la carte l’ouvre dans md Viewer.")
+                         : duCoffre
                          ? tr("md Viewer prend le titre du document, sa vignette et ses premières lignes ; le lien l’ouvre dans md Viewer.")
                          : tr("md Viewer lit la page pour en prendre le titre, l’image et la description."))
                 }
@@ -627,7 +636,8 @@ struct InsererLienWebView: View {
                     }
                 }
             }
-            .navigationTitle(duCoffre ? tr("Document du coffre") : tr("Lien internet"))
+            .navigationTitle(estPensee || (pensee && url == nil) ? tr("Pensée") : duCoffre ? tr("Document du coffre") : tr("Lien internet"))
+            .onAppear { if pensee && url == nil { choixPensee = true } }
             .sheet(isPresented: $choixCoffre) {
                 ChoisirDocumentCoffreView { adresse = $0 }
             }

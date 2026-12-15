@@ -170103,6 +170103,101 @@
           }
         }
       }
+    },
+    "md Viewer prend la première ligne de la pensée, son post-it en vignette et la suite ; la carte l’ouvre dans md Viewer.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer prend la première ligne de la pensée, son post-it en vignette et la suite ; la carte l’ouvre dans md Viewer."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer takes the thought’s first line, its sticky note as the thumbnail, and the rest; the card opens it in md Viewer."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer übernimmt die erste Zeile des Gedankens, seinen Haftzettel als Vorschaubild und den Rest; die Karte öffnet ihn in md Viewer."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer toma la primera línea del pensamiento, su nota adhesiva como miniatura y el resto; la tarjeta lo abre en md Viewer."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer prende la prima riga del pensiero, il suo post-it come miniatura e il resto; la scheda lo apre in md Viewer."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer はひらめきの1行目、付箋のサムネール、続きの文を取り込みます。カードをタップすると md Viewer で開きます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer가 생각의 첫 줄, 포스트잇 썸네일, 나머지 내용을 가져옵니다. 카드를 누르면 md Viewer에서 열립니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer 会取随想的第一行、作为缩略图的便签和其余内容；点按卡片即可在 md Viewer 中打开。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "O md Viewer usa a primeira linha do pensamento, seu post-it como miniatura e o resto; o cartão o abre no md Viewer."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer neemt de eerste regel van de gedachte, het briefje als miniatuur en de rest; de kaart opent hem in md Viewer."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer берёт первую строку мысли, её стикер в качестве миниатюры и остальной текст; карточка открывает её в md Viewer."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer бере перший рядок думки, її стікер як мініатюру й решту тексту; картка відкриває її в md Viewer."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer düşüncenin ilk satırını, yapışkan notunu küçük resim olarak ve devamını alır; kart onu md Viewer’da açar."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer lấy dòng đầu của suy nghĩ, tờ giấy nhớ làm ảnh thu nhỏ và phần còn lại; thẻ sẽ mở nó trong md Viewer."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "md Viewer विचार की पहली पंक्ति, उसका स्टिकी नोट थंबनेल के रूप में और बाकी हिस्सा लेता है; कार्ड इसे md Viewer में खोलता है।"
+          }
+        }
+      }
     }
   }
 }

@@ -105,7 +105,7 @@ struct EditeurDocumentView: View {
     /// 1.7 : Insérer › Champ de formulaire… ; la ligne choisie s'insère à la fermeture de la feuille.
     @State private var champFormulaire = false
     /// 1.7 : « Insérer › Lien internet… » (`InsererLienWebView`), et le lien choisi, inséré à la fermeture.
-    @State private var lienWeb = false
+    @State private var lienWeb: FeuilleLien?
     @State private var lienChoisi: LienWebChoisi?
     @State private var champChoisi: String?
     @State private var illustrationChoisie: (IllustrationChoisie, NSRange?)?
@@ -389,7 +389,7 @@ struct EditeurDocumentView: View {
             }
             // Harnais (1.7) : OKIA_LIEN_WEB=<adresse> ouvre « Lien internet » sur cette adresse, au lancement.
             if ProcessInfo.processInfo.environment["OKIA_LIEN_WEB"] != nil {
-                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { lienWeb = true }
+                DispatchQueue.main.asyncAfter(deadline: .now() + 3) { lienWeb = FeuilleLien(pensee: false) }
             }
             // Harnais (1.7) : OKIA_CHAMP_FORMULAIRE ouvre « Champ de formulaire » au lancement.
             if ProcessInfo.processInfo.environment["OKIA_CHAMP_FORMULAIRE"] != nil {
@@ -737,12 +737,12 @@ struct EditeurDocumentView: View {
                 aInsererPCC = pcc
             }
         }
-        .sheet(isPresented: $lienWeb, onDismiss: {
+        .sheet(item: $lienWeb, onDismiss: {
             guard let l = lienChoisi else { return }
             lienChoisi = nil
             Task { await insererLienWeb(l) }
-        }) {
-            InsererLienWebView { lienChoisi = $0 }
+        }) { f in
+            InsererLienWebView(pensee: f.pensee) { lienChoisi = $0 }
         }
         .sheet(isPresented: $champFormulaire, onDismiss: {
             guard let l = champChoisi else { return }
@@ -1047,8 +1047,14 @@ struct EditeurDocumentView: View {
                         Label(tr("Champ de formulaire"), systemImage: "character.textbox")
                     }
                     // 1.7 (Patrick, 13/12/2026) : un lien internet, avec sa vignette et son résumé en option.
-                    Button { lienWeb = true } label: {
+                    Button { lienWeb = FeuilleLien(pensee: false) } label: {
                         Label(tr("Lien internet…"), systemImage: "link.badge.plus")
+                    }
+                    // 1.7 (Patrick, 15/12/2026 : « insérer une note dans un document à l'image de ce
+                    // qu'on fait pour podcast ou autres formats ») : la carte d'une pensée, son
+                    // post-it en vignette ; la toucher dans le lecteur l'ouvre.
+                    Button { lienWeb = FeuilleLien(pensee: true) } label: {
+                        Label(tr("Pensée…"), systemImage: "note.text")
                     }
                     // 1.7 (Patrick, 13/12/2026 : « il faut ajouter dans le menu : insérer table des
                     // matières ») : `[TOC]`, que le lecteur montre en liste des chapitres, cliquables
@@ -4196,4 +4202,11 @@ struct CartePropositionAssistant: View {
                 .font(.system(.footnote, design: .monospaced))
                 .textSelection(.enabled)
     }
+}
+
+/// 1.7 : la feuille « Lien internet… », ou « Pensée… » qui commence par le choix d'une pensée —
+/// présentée par élément, pour qu'elle voie le bon mode.
+struct FeuilleLien: Identifiable {
+    let id = UUID()
+    let pensee: Bool
 }
