@@ -366,9 +366,10 @@ facture n'est plus qu'un document parmi d'autres.
 - **Rechercher par type et par période** : « toutes les factures d'octobre » — dans la recherche (un
   filtre « Type » à côté des dates, et la phrase comprise telle quelle), dans la liste du coffre (un
   regroupement par type) et par Siri (« Montre les factures d'octobre dans md Viewer »). La date
-  retenue est celle de l'en-tête (`date`, que le modèle remplit), sinon celle du fichier.
-  - ⚠️ À trancher : pour une facture, la date qui compte peut être celle écrite dans le document
-    (date de la facture, échéance) plutôt que celle de sa création.
+  retenue est **la date de création** (Patrick, 15/12/2026) : celle de l'en-tête (`date`, que le
+  modèle remplit au jour de la création), sinon la date de création du fichier — jamais une date lue
+  dans le texte (date de la facture, échéance). Une facture créée le 2 novembre pour octobre compte
+  donc en novembre ; corriger sa date dans l'en-tête la range ailleurs.
 - **Par MCP** : `mdviewer_search` et `mdviewer_list_documents` acceptent un type (`template`) et une
   période (`from`, `to`) ; `mdviewer_vault_info` liste les types du coffre et leur nombre. Un
   assistant peut alors répondre à « combien de factures en octobre ? » à partir du coffre.
