@@ -165,8 +165,18 @@ Décidé :
 - **Écrire en deux secondes** : un bouton à l'accueil, un widget, une action Siri (« Note une pensée
   dans md Viewer », sur le modèle d'`InsererDansDocumentIntent` ; pas « Apple » dans l'intent), la
   montre de la 1.8 ; le partage d'un texte ou d'un lien depuis une autre app.
-- **Le mur** : des post-it du plus récent au plus ancien, quelques couleurs (gardées dans l'en-tête
-  du fichier), la recherche — y compris par le sens — et les étiquettes de la 1.8.
+- **De vrais post-it en papier** (Patrick, 15/12/2026 : « les notes devront vraiment ressembler à un
+  post-it en papier, avec une texture de papier et une multitude de couleurs possibles ») : une
+  texture de papier (grain léger, fibres, faite par le code — un bruit — plutôt qu'une image, pour
+  rester nette à toutes les tailles), une ombre portée, un coin légèrement relevé, une petite
+  inclinaison différente pour chacune. Les couleurs : une large palette prête (les jaunes, roses,
+  oranges, verts, bleus, violets des vrais blocs, en tons vifs et pastel) et n'importe quelle autre
+  au nuancier ; la couleur est gardée dans l'en-tête du fichier (`couleur: "#FCE79A"`), une pensée
+  sans couleur prend la dernière utilisée. Le texte reste lisible sur chaque couleur (contraste
+  calculé) ; en mode sombre, le papier garde sa couleur, un peu assourdie, sans devenir noir.
+- **Le mur** : ces post-it du plus récent au plus ancien, la recherche — y compris par le sens —,
+  le tri ou le filtre par couleur, et les étiquettes de la 1.8. Une pensée s'ouvre en grand, toujours
+  sur son papier, et s'écrit là, pas dans l'éditeur des documents.
 - **Les faire grandir** : une pensée cite un document (`[[Titre]]`) et paraît dans son « Cité
   par » ; un geste en fait un document, ou l'ajoute à la fin d'un document.
 - **Pour tous** : l'écriture et le mur. **Avec l'option Analytic** : entités et lieux d'une pensée,
