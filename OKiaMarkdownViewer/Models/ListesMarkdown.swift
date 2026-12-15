@@ -160,6 +160,37 @@ enum ListesMarkdown {
         return renumeroter(Edition(texte: t, curseur: debutCoupe + (insere as NSString).length))
     }
 
+    // MARK: - Après la frappe
+
+    /// Pour une zone de texte qui ne laisse pas intercepter la touche (le `TextEditor` d'une pensée) :
+    /// d'après le texte d'avant et celui d'après, un Retour tapé ou un caractère effacé reçoit la
+    /// même règle que dans l'éditeur (`retour`, `effacer`), appliquée au texte d'avant. Nil : une
+    /// frappe ordinaire, un collage, ou rien à faire.
+    /// `curseur` : sa place après la frappe (UTF-16), si la zone la connaît — elle seule départage un
+    /// Retour tapé contre un autre saut de ligne ; sans elle, le premier de la suite.
+    static func apresFrappe(_ ancien: String, _ nouveau: String, curseur: Int? = nil) -> Edition? {
+        let a = Array(ancien.utf16), n = Array(nouveau.utf16)
+        guard abs(a.count - n.count) == 1 else { return nil }
+        var d = 0
+        while d < min(a.count, n.count), a[d] == n[d] { d += 1 }
+        if n.count == a.count + 1, n[d] == 10, n[(d + 1)...].elementsEqual(a[d...]) {
+            // Le Retour peut être n'importe lequel des sauts de ligne qui se suivent jusqu'à `d`.
+            var premier = d
+            while premier > 0, n[premier - 1] == 10 { premier -= 1 }
+            let place = curseur.map { $0 - 1 }.flatMap { (premier...d).contains($0) ? $0 : nil } ?? premier
+            return retour(ancien, a: place)
+        }
+        if a.count == n.count + 1, a[(d + 1)...].elementsEqual(n[d...]) {
+            // Un caractère répété (« -- » → « - ») : n'importe lequel de la suite a pu partir ; le
+            // curseur le dit, sinon le dernier.
+            var dernier = d
+            while dernier + 1 < a.count, a[dernier + 1] == a[d] { dernier += 1 }
+            let place = curseur.flatMap { (d...dernier).contains($0) ? $0 : nil } ?? dernier
+            return effacer(ancien, a: place + 1)
+        }
+        return nil
+    }
+
     // MARK: - Effacer
 
     /// Effacer (retour arrière) au curseur `pos`, juste après la marque : la marque part d'un coup,

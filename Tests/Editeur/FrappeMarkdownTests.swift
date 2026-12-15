@@ -222,3 +222,54 @@ struct Elements {
     @Test("pas une liste", arguments: ["-x", "1.x", "texte", "", "#- titre"])
     func pasUneListe(_ l: String) { #expect(ListesMarkdown.element(l) == nil) }
 }
+
+// MARK: - Après la frappe (la feuille d'une pensée)
+
+/// Le texte d'avant (avec « | ») et la touche : Retour (« \n ») ou Effacer (« ⌫ »).
+private func frappe(_ s: String, _ touche: String) -> String? {
+    let (t, p) = lire(s)
+    let i = t.utf16.index(t.utf16.startIndex, offsetBy: p)
+    let nouveau = touche == "⌫"
+        ? String(t[..<t.utf16.index(before: i)]) + String(t[i...])
+        : String(t[..<i]) + touche + String(t[i...])
+    let curseur = touche == "⌫" ? p - 1 : p + 1
+    return ecrire(ListesMarkdown.apresFrappe(t, nouveau, curseur: curseur))
+}
+
+@Suite("Après la frappe")
+struct ApresFrappe {
+    @Test("Retour reprend la marque", arguments: [
+        ("- un|", "- un\n- |"),
+        ("- [ ] tâche|", "- [ ] tâche\n- [ ] |"),
+        ("- [x] faite|", "- [x] faite\n- [ ] |"),
+        ("1. un|", "1. un\n2. |"),
+        ("Courses\n- [ ] pain|\n- [ ] lait", "Courses\n- [ ] pain\n- [ ] |\n- [ ] lait"),
+    ])
+    func retour(_ avant: String, _ apres: String) { #expect(frappe(avant, "\n") == apres) }
+
+    @Test("Retour sur un élément vide ferme la liste")
+    func vide() { #expect(frappe("- [ ] pain\n- [ ] |", "\n") == "- [ ] pain\n\n|") }
+
+    @Test("Effacer juste après la marque la retire", arguments: [
+        ("- [ ] |", "|"),
+        ("- |", "|"),
+        ("texte\n- [ ] |suite", "texte\n|suite"),
+    ])
+    func effacer(_ avant: String, _ apres: String) { #expect(frappe(avant, "⌫") == apres) }
+
+    @Test("sans le curseur : la fin de la ligne en cours")
+    func sansCurseur() {
+        let t = "Courses\n- [ ] pain\n- [ ] lait"
+        let n = "Courses\n- [ ] pain\n\n- [ ] lait"
+        #expect(ecrire(ListesMarkdown.apresFrappe(t, n)) == "Courses\n- [ ] pain\n- [ ] |\n- [ ] lait")
+    }
+
+    @Test("Retour au début d'un élément : un saut de ligne ordinaire")
+    func debutElement() { #expect(frappe("- a\n|- b", "\n") == nil) }
+
+    @Test("frappe ordinaire", arguments: ["texte|", "- un|deux"])
+    func ordinaire(_ avant: String) {
+        #expect(frappe(avant, "x") == nil)
+        #expect(frappe("un|", "\n") == nil)
+    }
+}

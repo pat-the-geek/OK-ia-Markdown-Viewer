@@ -231,6 +231,9 @@ struct MurPensees: View {
     @State private var recherche = ""
     @State private var filtre: String?
     @State private var aSupprimer: Pensee?
+    /// Le clavier de la recherche : il se ferme par OK, Rechercher, un défilement, ou en ouvrant une
+    /// pensée (Patrick, 15/12/2026, Duo replié : « Le clavier reste bloqué », « On ne peut pas le fermer »).
+    @FocusState private var rechercheActive: Bool
     /// Sa taille à lui, indépendante de celle du coffre (Patrick, 15/12/2026), gardée sur l'appareil.
     @AppStorage(TaillePensees.cle) private var taille = 1.0
 
@@ -278,7 +281,7 @@ struct MurPensees: View {
                                 Task { await pensees.enregistrer(p, texte: t, couleur: p.couleur) }
                             })
                                 .contentShape(Rectangle())
-                                .onTapGesture { ouvrir(p) }
+                                .onTapGesture { rechercheActive = false; ouvrir(p) }
                                 .contextMenu { menu(p) }
                         }
                     }
@@ -294,6 +297,15 @@ struct MurPensees: View {
             .padding(.vertical, 12)
         }
         .background(Color(uiColor: .systemGroupedBackground))
+        .scrollDismissesKeyboard(.immediately)
+        .toolbar {
+            ToolbarItemGroup(placement: .keyboard) {
+                if rechercheActive {
+                    Spacer()
+                    Button(tr("OK")) { rechercheActive = false }.fontWeight(.semibold)
+                }
+            }
+        }
         .simultaneousGesture(TailleAccueil.pincement($taille))
         .refreshable { await pensees.charger() }
         .task { await pensees.charger() }
@@ -318,6 +330,9 @@ struct MurPensees: View {
                 Image(systemName: "magnifyingglass").foregroundStyle(.secondary)
                 TextField(tr("Chercher dans les pensées"), text: $recherche)
                     .textFieldStyle(.plain)
+                    .focused($rechercheActive)
+                    .submitLabel(.search)
+                    .onSubmit { rechercheActive = false }
                 if !recherche.isEmpty {
                     Button { recherche = "" } label: { Image(systemName: "xmark.circle.fill").foregroundStyle(.secondary) }
                         .buttonStyle(.plain)
@@ -329,6 +344,20 @@ struct MurPensees: View {
             if couleursDuMur.count > 1 {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 10) {
+                        // « Toutes » : le mur entier (Patrick, 15/12/2026 : « Il manque encore le
+                        // filtre toutes les couleurs »).
+                        Button { filtre = nil } label: {
+                            Text(tr("Toutes"))
+                                .font(.footnote.weight(filtre == nil ? .semibold : .regular))
+                                .padding(.horizontal, 12)
+                                .frame(height: 26)
+                                .background(Capsule().fill(Color(uiColor: .secondarySystemGroupedBackground)))
+                                .overlay(Capsule().stroke(Color.primary.opacity(filtre == nil ? 0.8 : 0.12),
+                                                          lineWidth: filtre == nil ? 2.5 : 1))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel(tr("Toutes les couleurs"))
+                        .accessibilityAddTraits(filtre == nil ? .isSelected : [])
                         ForEach(couleursDuMur, id: \.self) { c in
                             Button { filtre = filtre == c ? nil : c } label: {
                                 Circle()
@@ -338,6 +367,7 @@ struct MurPensees: View {
                             }
                             .buttonStyle(.plain)
                             .accessibilityLabel(PalettePensees.nomAffiche(c))
+                            .accessibilityAddTraits(filtre == c ? .isSelected : [])
                         }
                     }
                     .padding(.vertical, 2)
@@ -382,6 +412,8 @@ struct EditeurPensee: View {
     @State private var texte: String
     @State private var couleur: String
     @State private var selection: TextSelection?
+    /// Le texte vient d'être retouché par `suiteDeListe` : ce changement-là n'est pas une frappe.
+    @State private var retouche = false
     @State private var supprimer = false
     /// « Relier à un document… » : le choix dans le coffre.
     @State private var choixDocument = false
@@ -407,6 +439,7 @@ struct EditeurPensee: View {
                     .foregroundStyle(encre)
                     .tint(encre)
                     .focused($focus)
+                    .onChange(of: texte) { ancien, nouveau in suiteDeListe(ancien, nouveau) }
                     .padding(.horizontal, 14)
                     .padding(.top, 6)
                 if vide {
@@ -560,6 +593,25 @@ struct EditeurPensee: View {
             nouveau = decalage + 2
         }
         let i = texte.index(texte.startIndex, offsetBy: min(nouveau, texte.count))
+        selection = TextSelection(insertionPoint: i)
+    }
+
+    /// Retour et Effacer comme dans l'éditeur des documents (`ListesMarkdown`, Patrick, 15/12/2026 :
+    /// « Regarde comment est géré le return dans les documents. On continue la liste ou les
+    /// checkbox ») : Retour reprend la marque (même puce, numéro suivant, case décochée), Retour sur
+    /// un élément vide ferme la liste, Effacer juste après la marque la retire d'un coup. Le
+    /// `TextEditor` ne laisse pas intercepter la touche : on regarde ce que la frappe vient de changer.
+    private func suiteDeListe(_ ancien: String, _ nouveau: String) {
+        guard !retouche else { retouche = false; return }
+        var curseur: Int?
+        if let sel = selection, case .selection(let r) = sel.indices, r.isEmpty, r.lowerBound <= nouveau.endIndex {
+            curseur = r.lowerBound.utf16Offset(in: nouveau)
+        }
+        let ed = ListesMarkdown.apresFrappe(ancien, nouveau, curseur: curseur)
+        guard let ed, ed.texte != nouveau else { return }
+        retouche = true
+        texte = ed.texte
+        let i = String.Index(utf16Offset: min(ed.curseur, ed.texte.utf16.count), in: ed.texte)
         selection = TextSelection(insertionPoint: i)
     }
 

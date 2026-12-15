@@ -141,7 +141,7 @@ struct EmptyStateView: View {
             }
             .modifier(TexteAccueil(taille: taille))
             .tag("coffre")
-            MurPensees { p in penseeOuverte = EditionPensee(pensee: p) }
+            MurPensees { p in rendreLeClavier(); penseeOuverte = EditionPensee(pensee: p) }
                 .tag("pensees")
             }
             .tabViewStyle(.page(indexDisplayMode: .never))
@@ -440,7 +440,7 @@ struct EmptyStateView: View {
     @ViewBuilder private var boutonNouveau: some View {
         // 1.7 : sur la page « Pensées », le « + » écrit une pensée.
         if page == "pensees" {
-            Button { penseeOuverte = EditionPensee(pensee: nil) } label: { Image.barre("plus") }
+            Button { rendreLeClavier(); penseeOuverte = EditionPensee(pensee: nil) } label: { Image.barre("plus") }
                 .teinteBarre()
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .accessibilityLabel(tr("Nouvelle pensée"))
@@ -453,6 +453,12 @@ struct EmptyStateView: View {
         .teinteBarre()
         .accessibilityLabel(tr("Nouveau document"))
         }
+    }
+
+    /// La recherche du mur rend le clavier avant qu'une pensée s'ouvre : sinon, la feuille refermée,
+    /// il revenait sur la recherche et n'en partait plus (Patrick, 15/12/2026, Duo replié).
+    private func rendreLeClavier() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
     }
 
     /// 1.7 : « Coffre » ou « Pensées », en haut de l'accueil ; un balayage horizontal fait de même.
