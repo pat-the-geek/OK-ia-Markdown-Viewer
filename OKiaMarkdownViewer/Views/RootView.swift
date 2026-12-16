@@ -169,18 +169,10 @@ struct RootView: View {
         } message: {
             Text(tr("Chaque document qui arrive dans ce dossier (Word, PDF, PowerPoint, Excel, CSV, Pages, Keynote, Numbers) est importé et rangé, tant que md Viewer est ouvert. Ce qui s’y trouve déjà n’est pas importé."))
         }
-        // Un rapport du coffre demandé par la fiche d'une entité.
-        .onReceive(NotificationCenter.default.publisher(for: .okiaOuvrirRapport)) { note in
-            guard note.estPour(store) else { return }
-            guard let id = note.userInfo?["id"] as? String else { return }
-            // Un document analysé (importé, fiche d'une page web) : il n'est pas dans le coffre.
-            if id.hasPrefix("analyse:") { store.ouvrirTrouve(id); return }
-            // La liste du coffre ne se charge qu'à l'accueil : ouvert directement sur un document,
-            // elle est encore vide.
-            if !store.vault.reports.contains(where: { $0.id == id }) { store.vault.refresh() }
-            guard let r = store.vault.reports.first(where: { $0.id == id }) else { return }
-            store.ouvrirRapportHorsFil(r)
-        }
+        // Un rapport du coffre demandé par la fiche d'une entité. Dans son propre modificateur
+        // (16/12/2026) : avec Xcode 27.3, la chaîne de cette vue dépassait de nouveau ce que le
+        // compilateur vérifie en temps raisonnable.
+        .modifier(BrancheOuvrirRapport(store: store))
         // L'analyse de tout le coffre (option Analytic).
         .onReceive(NotificationCenter.default.publisher(for: .okiaAnalyseCoffre)) { n in
             guard n.estPour(store) else { return }
@@ -471,6 +463,26 @@ private struct EnregistrerFichier: UIViewControllerRepresentable {
 
 /// « Interroger le coffre » (1.6) : la notification du menu du Mac (⌘⇧J) ouvre la recherche du
 /// coffre sur son troisième onglet, « Interroger » (Patrick, 1/12/2026).
+/// Un rapport du coffre demandé par la fiche d'une entité (sorti de la chaîne de `RootView`).
+private struct BrancheOuvrirRapport: ViewModifier {
+    let store: DocumentStore
+
+    func body(content: Content) -> some View {
+        content
+            .onReceive(NotificationCenter.default.publisher(for: .okiaOuvrirRapport)) { note in
+                guard note.estPour(store) else { return }
+                guard let id = note.userInfo?["id"] as? String else { return }
+                // Un document analysé (importé, fiche d'une page web) : il n'est pas dans le coffre.
+                if id.hasPrefix("analyse:") { store.ouvrirTrouve(id); return }
+                // La liste du coffre ne se charge qu'à l'accueil : ouvert directement sur un document,
+                // elle est encore vide.
+                if !store.vault.reports.contains(where: { $0.id == id }) { store.vault.refresh() }
+                guard let r = store.vault.reports.first(where: { $0.id == id }) else { return }
+                store.ouvrirRapportHorsFil(r)
+            }
+    }
+}
+
 private struct BrancheInterrogerCoffre: ViewModifier {
     let store: DocumentStore
 
