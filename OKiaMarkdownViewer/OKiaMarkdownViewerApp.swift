@@ -82,6 +82,17 @@ final class DocumentStore: ObservableObject {
         ficheARouvrir = p.entite
     }
 
+    /// 1.7 : revient d'un coup à un document plus ancien de l'historique (le menu du bouton « < »,
+    /// par un appui long) ; ceux d'après sont oubliés, comme dans Safari.
+    func revenir(a rang: Int) {
+        guard precedents.indices.contains(rang) else { return }
+        let p = precedents[rang]
+        precedents.removeSubrange(rang...)
+        enRetour = true
+        document = p.document
+        ficheARouvrir = p.entite
+    }
+
     /// 1.7 : le document qu'on lit a été renommé d'après son titre (`EditionDocument.renommerSelonTitre`).
     /// Ce n'est pas un autre document : rien n'entre dans l'historique, et les pas qui menaient à
     /// l'ancien nom mènent au nouveau.

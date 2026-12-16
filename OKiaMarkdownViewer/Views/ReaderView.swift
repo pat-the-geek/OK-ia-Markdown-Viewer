@@ -1691,16 +1691,38 @@ struct ReaderView: View {
         .environment(\.fermerPanneau, { panneauDuo = nil })
     }
 
-    private var boutonAccueil: some View {
-        Button(action: onHome) { Label(tr("Écran d’accueil"), barre: "house") }
-            .accessibilityLabel(tr("Écran d’accueil"))
-    }
-
-    /// 1.6 : le document d'où l'on vient par un lien ; ⌘[ sur Mac, comme dans Safari.
+    /// 1.7 — Un seul bouton « < » à la place de la maison et du retour (Patrick, 16/12/2026 : « À la
+    /// place de la maison : ne devrait-on pas mettre le signe < », puis « Oui fais » pour un bouton
+    /// unique) : le geste de retour d'iOS. Après un lien, il revient au document précédent (⌘[ sur
+    /// Mac, comme dans Safari) ; sinon, à l'accueil. Un appui long ouvre l'accueil et l'historique.
     private var boutonRetour: some View {
-        Button { store.revenir() } label: { Image.barre("chevron.backward") }
-            .keyboardShortcut("[", modifiers: .command)
-            .accessibilityLabel(tr("Revenir à « %@ »", store.precedents.last.map { $0.entite?.nom ?? ($0.document.filename as NSString).deletingPathExtension } ?? ""))
+        let avant = store.precedents
+        let nom: (DocumentStore.Precedent) -> String = { $0.entite?.nom ?? ($0.document.filename as NSString).deletingPathExtension }
+        return Menu {
+            Button(action: onHome) { Label(tr("Écran d’accueil"), systemImage: "house") }
+            if !avant.isEmpty {
+                Section {
+                    ForEach(Array(avant.indices.reversed()), id: \.self) { i in
+                        Button { store.revenir(a: i) } label: {
+                            Label(nom(avant[i]), systemImage: avant[i].entite == nil ? "doc.text" : "person.text.rectangle")
+                        }
+                    }
+                }
+            }
+        } label: {
+            Label(avant.last.map { tr("Revenir à « %@ »", nom($0)) } ?? tr("Écran d’accueil"), barre: "chevron.backward")
+        } primaryAction: {
+            if avant.isEmpty { onHome() } else { store.revenir() }
+        }
+        .accessibilityLabel(avant.last.map { tr("Revenir à « %@ »", nom($0)) } ?? tr("Écran d’accueil"))
+        .background {
+            // ⌘[ : le raccourci d'un bouton caché, un menu n'en porte pas.
+            Button { store.revenir() } label: { EmptyView() }
+                .keyboardShortcut("[", modifiers: .command)
+                .disabled(avant.isEmpty)
+                .opacity(0)
+                .accessibilityHidden(true)
+        }
     }
 
     /// La barre d'outils du système. Les commandes y vont par groupes — chacun sa capsule de
@@ -1708,10 +1730,7 @@ struct ReaderView: View {
     /// icônes, et le reste dans un menu « … » : iOS laisse tomber sans rien dire ce qui ne tient
     /// pas dans la barre.
     @ToolbarContentBuilder private var barreOutils: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) { boutonAccueil.teinteBarre() }
-        if !store.precedents.isEmpty {
-            ToolbarItem(placement: .topBarLeading) { boutonRetour.teinteBarre() }
-        }
+        ToolbarItem(placement: .topBarLeading) { boutonRetour.teinteBarre() }
         #if !targetEnvironment(macCatalyst)
         if titreEnVerre {
         ToolbarItem(placement: .topBarLeading) {
