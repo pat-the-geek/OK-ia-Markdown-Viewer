@@ -4,9 +4,10 @@ import SwiftUI
 /// 16/12/2026 : « On doit pouvoir revenir à l'écran précédent en tirant les écrans vers la droite
 /// ou vers le bas »).
 ///
-/// - Vers la droite : n'importe où sur l'écran, comme le retour d'iOS 26 — et non plus depuis le
-///   seul bord gauche : sur le vrai Duo replié, le système garde les touchers du bord, et le geste
-///   ne partait jamais (Patrick, build 339 : « le tirer à droite ne fonctionne pas »). Pas si ce
+/// - Vers la droite : en partant de la moitié gauche de l'écran (Patrick, 16/12/2026 : « Il faut
+///   prendre le mouvement depuis la moitié de l'écran »), comme le retour d'iOS 26 — et non plus
+///   depuis le seul bord gauche : sur le vrai Duo replié, le système garde les touchers du bord, et
+///   le geste ne partait jamais (Patrick, build 339 : « le tirer à droite ne fonctionne pas »). Pas si ce
 ///   qu'on touche défile encore vers la gauche (un tableau large, une page zoomée), ni si l'écran a
 ///   empilé une page (`NavigationStack`) : le système la dépile de ce même geste.
 /// - Vers le bas : sur un écran entier (les panneaux du coffre sur iPad), comme une feuille — en
@@ -132,8 +133,12 @@ final class VueSondeRetour: UIView, UIGestureRecognizerDelegate {
     private weak var defilant: UIScrollView?
     private var defileAGauche = false
 
+    /// Où le doigt s'est posé : au moment où le geste se décide, il a déjà avancé.
+    private var depart: CGPoint = .zero
+
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
         guard actif else { return false }
+        depart = touch.location(in: g.view)
         var v = touch.view
         defilant = nil
         defileAGauche = false
@@ -162,7 +167,7 @@ final class VueSondeRetour: UIView, UIGestureRecognizerDelegate {
         guard actif, let pan = g as? UIPanGestureRecognizer, let vue = pan.view else { return false }
         let v = pan.velocity(in: vue)
         sens = nil
-        if v.x > 0, v.x > abs(v.y) * 1.8, !defileAGauche, !pageEmpilee(ecran) {
+        if depart.x < vue.bounds.width / 2, v.x > 0, v.x > abs(v.y) * 1.8, !defileAGauche, !pageEmpilee(ecran) {
             sens = .droite
         } else if ecranEntier, v.y > 0, v.y > abs(v.x) * 1.2, defilementEnHaut {
             sens = .bas
