@@ -351,6 +351,7 @@ struct ReaderView: View {
                 // 1.7 : tirer la page vers la droite revient en arrière, comme « < » (`retourEnTirant`).
                 // Rien en annotation (le doigt dessine), ni dans le livre (le doigt tourne les pages).
                 .retourEnTirant(actif: !annotationsDoc.actif && !modeLivre) { retourOuAccueil() }
+                .background { raccourciRetour }
                 // La page passe sous la barre, où le défilement se voile ; sur le Duo, aussi sous la
                 // colonne de droite, où le système range les commandes. Ailleurs, la marge latérale
                 // protège l'encoche de la caméra.
@@ -1722,14 +1723,17 @@ struct ReaderView: View {
             retourOuAccueil()
         }
         .accessibilityLabel(avant.last.map { tr("Revenir à « %@ »", nom($0)) } ?? tr("Écran d’accueil"))
-        .background {
-            // ⌘[ : le raccourci d'un bouton caché, un menu n'en porte pas.
-            Button { store.revenir() } label: { EmptyView() }
-                .keyboardShortcut("[", modifiers: .command)
-                .disabled(avant.isEmpty)
-                .opacity(0)
-                .accessibilityHidden(true)
-        }
+    }
+
+    /// ⌘[ : le raccourci d'un bouton caché, un menu n'en porte pas. Derrière la page, et non plus
+    /// derrière « < » : avec lui, le bouton n'était plus un simple bouton, et le Duo le sortait de
+    /// sa colonne pour la rangée du haut.
+    private var raccourciRetour: some View {
+        Button { store.revenir() } label: { EmptyView() }
+            .keyboardShortcut("[", modifiers: .command)
+            .disabled(store.precedents.isEmpty)
+            .opacity(0)
+            .accessibilityHidden(true)
     }
 
     /// Le Duo, hors recherche : « < » dans la colonne de droite, en haut.
@@ -1801,7 +1805,7 @@ struct ReaderView: View {
             // « < » en haut de la colonne, sous le pouce, avec les autres commandes (Patrick,
             // 16/12/2026 : « Je propose de remettre le bouton < en haut de la toolbar de droite »).
             if retourEnColonne {
-                ToolbarItem(placement: .primaryAction) { boutonRetour.teinteBarre() }
+                ToolbarItemGroup(placement: .primaryAction) { boutonRetour.teinteBarre() }
                 ToolbarSpacer(.fixed, placement: .primaryAction)
             }
             ToolbarItemGroup(placement: .primaryAction) {
