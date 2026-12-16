@@ -388,7 +388,7 @@ final class BaseCoffre: @unchecked Sendable {
         defer { sqlite3_finalize(st) }
         sqlite3_bind_text(st, 1, id, -1, Self.transitoire)
         guard sqlite3_step(st) == SQLITE_ROW,
-              abs(sqlite3_column_double(st, 0) - modifie.timeIntervalSinceReferenceDate) < 1,
+              abs(sqlite3_column_double(st, 0) - modifie.timeIntervalSinceReferenceDate) < Date.toleranceModification,
               let e = sqlite3_column_text(st, 2), e.pointee != 0 else { return nil }
         return (sqlite3_column_text(st, 1).map { String(cString: $0) } ?? "", String(cString: e))
     }
@@ -544,7 +544,7 @@ final class BaseCoffre: @unchecked Sendable {
         var st: OpaquePointer?
         // `documents.modifie` compte depuis 2001, `apercus.modif` depuis 1970.
         let sql = """
-            SELECT d.id, a.id IS NULL OR a.forme IS NULL OR abs(a.modif - (d.modifie + 978307200)) >= 1, a.chemin
+            SELECT d.id, a.id IS NULL OR a.forme IS NULL OR abs(a.modif - (d.modifie + 978307200)) >= 0.001, a.chemin
             FROM documents d LEFT JOIN apercus a ON a.id = d.id
             """
         guard sqlite3_prepare_v2(db, sql, -1, &st, nil) == SQLITE_OK else { return [] }

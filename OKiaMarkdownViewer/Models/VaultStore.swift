@@ -29,6 +29,18 @@ struct VaultReport: Identifiable, Equatable, Sendable, Codable {
     var libere: Bool { !downloaded || enNuage == true }
 }
 
+extension Date {
+    /// 1.7 — Deux dates de modification d'un document sont la même à un millième de seconde près,
+    /// et non plus à une seconde : un assistant qui crée un document puis y pose son image dans la
+    /// même seconde laissait la carte sur l'aperçu de la création, sans image, jusqu'au lancement
+    /// suivant (Patrick, 16/12/2026 : « pourquoi le document qui vient d'être créé n'affiche pas
+    /// d'image dans la vignette »). Les dates voyagent partout en secondes décimales (`Double`) :
+    /// rien ne les arrondit à la seconde.
+    static let toleranceModification: TimeInterval = 0.001
+
+    func memeModification(que autre: Date) -> Bool { abs(timeIntervalSince(autre)) < Date.toleranceModification }
+}
+
 extension URL {
     /// Le chemin, nettoyé sans toucher au disque (« . », « .. », et « /private » ôté) :
     /// `standardizedFileURL` interroge le système de fichiers, et sur un partage réseau qui tarde,
@@ -513,7 +525,7 @@ final class VaultStore: ObservableObject {
             // Les documents changés depuis la lecture d'avant : leur vignette se refait (1.7).
             let avant = Dictionary(reports.map { ($0.id, $0.modified) }, uniquingKeysWith: { a, _ in a })
             let changes = l.rapports.filter { r in
-                r.downloaded && avant[r.id].map { abs($0.timeIntervalSince(r.modified)) >= 1 } == true
+                r.downloaded && avant[r.id].map { !$0.memeModification(que: r.modified) } == true
             }
             if !changes.isEmpty {
                 Task { [weak self] in

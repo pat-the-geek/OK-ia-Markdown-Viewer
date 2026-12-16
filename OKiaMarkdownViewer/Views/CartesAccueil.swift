@@ -272,7 +272,7 @@ final class ApercusDocuments {
             defer { if acces { portee?.stopAccessingSecurityScopedResource() } }
             let modif = (try? url.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate)?
                 .timeIntervalSince1970
-            guard modif.map({ abs($0 - g.modif) < 1 }) ?? true else { return nil }
+            guard modif.map({ abs($0 - g.modif) < Date.toleranceModification }) ?? true else { return nil }
             // Un extrait d'une autre forme (avant la 1.7) : le document est relu.
             guard g.forme == formeExtrait || modif == nil else { return nil }
         }

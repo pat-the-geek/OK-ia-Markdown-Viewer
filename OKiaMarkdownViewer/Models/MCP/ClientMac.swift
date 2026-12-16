@@ -505,7 +505,7 @@ final class ClientMac: ObservableObject {
         // 1.7 : une date changée sans que le texte change (la datation par l'en-tête, sur le Mac).
         let datesLocales = Dictionary(locales.map { ($0.id, $0.date) }, uniquingKeysWith: { a, _ in a })
         let redates = Dictionary(distants.compactMap { d -> (String, Date)? in
-            guard let m = modifiesLocaux[d.id], abs(m.timeIntervalSince(d.modifie)) < 1,
+            guard let m = modifiesLocaux[d.id], m.memeModification(que: d.modifie),
                   let ancienne = datesLocales[d.id], abs(ancienne.timeIntervalSince(d.date)) >= 1 else { return nil }
             return (d.id, d.date)
         }, uniquingKeysWith: { a, _ in a })
@@ -518,7 +518,7 @@ final class ClientMac: ObservableObject {
         }
 
         // Les textes des documents nouveaux ou modifiés.
-        let aLire = distants.filter { d in modifiesLocaux[d.id].map { abs($0.timeIntervalSince(d.modifie)) >= 1 } ?? true }.map(\.id)
+        let aLire = distants.filter { d in modifiesLocaux[d.id].map { !$0.memeModification(que: d.modifie) } ?? true }.map(\.id)
         let index = AnalyseCoffre.partage.index
         let aAnalyser = distants.filter { d in
             d.analyse > 0 && abs((index[OutilsAppareils.idAnalyse(d.id)]?.analyseLe?.timeIntervalSince1970 ?? 0) - d.analyse) >= 1
@@ -681,7 +681,7 @@ final class ClientMac: ObservableObject {
                 Task.detached { Self.noterOuverture(id) }
                 return (local, nil)
             }
-            if let modifie, let m = copie, abs(m.timeIntervalSince(modifie)) < 1 {
+            if let modifie, let m = copie, m.memeModification(que: modifie) {
                 Task.detached { Self.noterOuverture(id) }
                 return (local, nil)
             }
@@ -840,7 +840,7 @@ final class ClientMac: ObservableObject {
             let aTelecharger = await Task.detached(priority: .utility) { () -> [RechercheCoffre.Fiche] in
                 fiches.filter { f in
                     guard let local = Self.cheminCache(f.id), !Self.texteEnAttente(f.id) else { return false }
-                    return Self.dateDuCache(local).map { abs($0.timeIntervalSince(f.modifie)) >= 1 } ?? true
+                    return Self.dateDuCache(local).map { !$0.memeModification(que: f.modifie) } ?? true
                 }
             }.value
             self.horsConnexion = (fiches.count - aTelecharger.count, fiches.count)
