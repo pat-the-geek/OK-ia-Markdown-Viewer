@@ -60,8 +60,6 @@ struct ReaderView: View {
     /// Option Analytic (1.4) : les annotations du document, et le calque du mode « Annoter ».
     @StateObject private var annotationsDoc = AnnotationsDocument()
     @State private var calques: [CalqueAnnotation] = []
-    /// 1.7 : le déplacement de la page pendant qu'on la tire vers la droite (`bordRetour`).
-    @State private var glisseRetour: CGFloat = 0
     @ObservedObject private var achat = AchatAnalytic.partage
     /// 1.4 : la demande de note, après quelques documents ouverts (`DemandeAvis`).
     @Environment(\.requestReview) private var demanderNote
@@ -350,8 +348,9 @@ struct ReaderView: View {
                             // sans s'y cacher.
                             topInset: appareilPliable ? margeHauteDuo : 0,
                             casesModifiables: NotesOrateur.modifiable(document))
-                .offset(x: glisseRetour)
-                .overlay(alignment: .leading) { bordRetour }
+                // 1.7 : tirer la page vers la droite revient en arrière, comme « < » (`retourEnTirant`).
+                // Rien en annotation (le doigt dessine), ni dans le livre (le doigt tourne les pages).
+                .retourEnTirant(actif: !annotationsDoc.actif && !modeLivre) { retourOuAccueil() }
                 // La page passe sous la barre, où le défilement se voile ; sur le Duo, aussi sous la
                 // colonne de droite, où le système range les commandes. Ailleurs, la marge latérale
                 // protège l'encoche de la caméra.
@@ -1736,44 +1735,6 @@ struct ReaderView: View {
     /// Le document précédent, sinon l'accueil : le bouton « < » et le glissement depuis le bord.
     private func retourOuAccueil() {
         if store.precedents.isEmpty { onHome() } else { store.revenir() }
-    }
-
-    /// 1.7 — Tirer la page vers la droite depuis le bord gauche revient en arrière, comme le
-    /// bouton « < » (Patrick, 16/12/2026 : « Si on tire l'affichage vers la droite on doit aussi
-    /// revenir à l'affichage précédent »). Une bande étroite le long du bord, pour que le doigt qui
-    /// fait défiler la page ou un tableau ne déclenche rien. La page suit le doigt ; lâchée assez
-    /// loin, ou lancée, elle part. Rien en annotation (le doigt dessine), ni dans le livre (le doigt
-    /// tourne les pages), ni sur Mac (⌘[).
-    @ViewBuilder private var bordRetour: some View {
-        #if !targetEnvironment(macCatalyst)
-        if !annotationsDoc.actif && !modeLivre {
-            Color.clear
-                .frame(width: 22)
-                .frame(maxHeight: .infinity)
-                .contentShape(Rectangle())
-                .gesture(
-                    DragGesture(minimumDistance: 8, coordinateSpace: .global)
-                        .onChanged { g in
-                            guard abs(g.translation.width) > abs(g.translation.height) else { return }
-                            glisseRetour = max(0, g.translation.width)
-                        }
-                        .onEnded { g in
-                            let loin = g.translation.width > 100 || g.predictedEndTranslation.width > 260
-                            guard loin, abs(g.translation.width) > abs(g.translation.height) else {
-                                withAnimation(.spring(duration: 0.25)) { glisseRetour = 0 }
-                                return
-                            }
-                            withAnimation(.easeOut(duration: 0.18)) { glisseRetour = 1400 }
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.18) {
-                                retourOuAccueil()
-                                // Le temps que la page précédente se dessine.
-                                DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { glisseRetour = 0 }
-                            }
-                        }
-                )
-                .accessibilityHidden(true)
-        }
-        #endif
     }
 
     /// La barre d'outils du système. Les commandes y vont par groupes — chacun sa capsule de

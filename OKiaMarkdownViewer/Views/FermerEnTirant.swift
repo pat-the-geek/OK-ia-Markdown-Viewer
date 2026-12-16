@@ -2,20 +2,33 @@ import SwiftUI
 
 /// 1.7 — Revenir à l'écran précédent en tirant l'écran vers la droite ou vers le bas (Patrick,
 /// 16/12/2026 : « On doit pouvoir revenir à l'écran précédent en tirant les écrans vers la droite
-/// ou vers le bas »), comme le lecteur depuis le build 338.
+/// ou vers le bas »).
 ///
-/// - Vers la droite : depuis le bord gauche, partout — une feuille comme un écran entier. Pas si
-///   l'écran a déjà empilé une page (`NavigationStack`) : le système la dépile de ce même geste.
+/// - Vers la droite : n'importe où sur l'écran, comme le retour d'iOS 26 — et non plus depuis le
+///   seul bord gauche : sur le vrai Duo replié, le système garde les touchers du bord, et le geste
+///   ne partait jamais (Patrick, build 339 : « le tirer à droite ne fonctionne pas »). Pas si ce
+///   qu'on touche défile encore vers la gauche (un tableau large, une page zoomée), ni si l'écran a
+///   empilé une page (`NavigationStack`) : le système la dépile de ce même geste.
 /// - Vers le bas : sur un écran entier (les panneaux du coffre sur iPad), comme une feuille — en
 ///   tirant la liste quand elle est déjà tout en haut, ou ce qui ne défile pas. Pas depuis la barre
-///   de titre : sur iPad, ce geste-là appartient au système, qui détache la fenêtre (vu au
-///   simulateur). Une feuille (iPhone) le fait déjà elle-même.
+///   de titre : sur iPad, ce geste-là appartient au système, qui détache la fenêtre. Une feuille
+///   (iPhone) le fait déjà elle-même.
 ///
 /// L'écran suit le doigt ; lâché assez loin, ou lancé, il part ; sinon, il reprend sa place. Le
-/// geste est posé sur la vue de l'écran présenté, en UIKit, pour voir les listes et leur
-/// défilement. Rien sur Mac (Échap, ⌘W).
+/// geste est posé en UIKit sur la vue de l'écran, pour voir les listes et leur défilement. Rien
+/// sur Mac (Échap, ⌘W, ⌘[).
 extension View {
+    /// Un écran présenté (feuille, écran entier) : il se ferme.
     func fermerEnTirant() -> some View { modifier(FermerEnTirant()) }
+
+    /// Un écran qui n'est pas présenté (le lecteur) : `action` revient en arrière.
+    @ViewBuilder func retourEnTirant(actif: Bool = true, action: @escaping () -> Void) -> some View {
+        #if targetEnvironment(macCatalyst)
+        self
+        #else
+        background(SondeRetour(presente: false, actif: actif, action: action).allowsHitTesting(false))
+        #endif
+    }
 }
 
 private struct FermerEnTirant: ViewModifier {
@@ -25,37 +38,43 @@ private struct FermerEnTirant: ViewModifier {
         #if targetEnvironment(macCatalyst)
         content
         #else
-        content.background(SondeFermeture(fermer: { dismiss() }).allowsHitTesting(false))
+        content.background(SondeRetour(presente: true, actif: true, action: { dismiss() }).allowsHitTesting(false))
         #endif
     }
 }
 
 #if !targetEnvironment(macCatalyst)
-private struct SondeFermeture: UIViewRepresentable {
-    let fermer: () -> Void
+private struct SondeRetour: UIViewRepresentable {
+    let presente: Bool
+    let actif: Bool
+    let action: () -> Void
 
-    func makeUIView(context: Context) -> VueSondeFermeture {
-        let v = VueSondeFermeture()
+    func makeUIView(context: Context) -> VueSondeRetour {
+        let v = VueSondeRetour()
         v.isUserInteractionEnabled = false
-        v.fermer = fermer
+        v.presente = presente
+        updateUIView(v, context: context)
         return v
     }
 
-    func updateUIView(_ v: VueSondeFermeture, context: Context) { v.fermer = fermer }
+    func updateUIView(_ v: VueSondeRetour, context: Context) {
+        v.action = action
+        v.actif = actif
+    }
 
-    static func dismantleUIView(_ v: VueSondeFermeture, coordinator: ()) { v.retirer() }
+    static func dismantleUIView(_ v: VueSondeRetour, coordinator: ()) { v.retirer() }
 }
 
-final class VueSondeFermeture: UIView, UIGestureRecognizerDelegate {
-    var fermer: (() -> Void)?
+final class VueSondeRetour: UIView, UIGestureRecognizerDelegate {
+    var action: (() -> Void)?
+    var actif = true
+    /// Un écran présenté (il se ferme) ; sinon, l'écran qui contient la sonde (le lecteur).
+    var presente = true
     private enum Sens { case droite, bas }
     private var sens: Sens?
     private weak var ecran: UIViewController?
     private weak var cible: UIView?
     private var geste: UIPanGestureRecognizer?
-
-    /// La largeur de la bande du bord gauche.
-    private let bord: CGFloat = 32
 
     override func didMoveToWindow() {
         super.didMoveToWindow()
@@ -67,7 +86,6 @@ final class VueSondeFermeture: UIView, UIGestureRecognizerDelegate {
         geste = nil
     }
 
-    /// L'écran présenté (la feuille ou l'écran entier) qui contient la sonde.
     private func installer() {
         guard geste == nil, window != nil else { return }
         var r: UIResponder? = self
@@ -76,9 +94,17 @@ final class VueSondeFermeture: UIView, UIGestureRecognizerDelegate {
             if let c = suivant as? UIViewController { vc = c; break }
             r = suivant.next
         }
-        while let p = vc?.parent { vc = p }
-        guard let vc, vc.presentingViewController != nil else { return }
-        let cible = vc.presentationController?.presentedView ?? vc.view
+        let cible: UIView?
+        if presente {
+            // L'écran présenté (la feuille ou l'écran entier) qui contient la sonde.
+            while let p = vc?.parent { vc = p }
+            guard let v = vc, v.presentingViewController != nil else { return }
+            cible = v.presentationController?.presentedView ?? v.view
+        } else {
+            // Le lecteur : sa pile de navigation, barre comprise, part avec le doigt.
+            while let c = vc, !(c is UINavigationController), let p = c.parent { vc = p }
+            cible = vc?.view
+        }
         guard let cible else { return }
         let g = UIPanGestureRecognizer(target: self, action: #selector(suivre(_:)))
         g.delegate = self
@@ -90,42 +116,36 @@ final class VueSondeFermeture: UIView, UIGestureRecognizerDelegate {
     }
 
     private var ecranEntier: Bool {
-        guard let s = ecran?.modalPresentationStyle else { return false }
+        guard presente, let s = ecran?.modalPresentationStyle else { return false }
         return s == .fullScreen || s == .overFullScreen
     }
 
-    /// Une page empilée dans l'écran : le système la dépile en tirant du bord.
+    /// Une page empilée dans l'écran : le système la dépile en tirant vers la droite.
     private func pageEmpilee(_ vc: UIViewController?) -> Bool {
         guard let vc else { return false }
         if let nav = vc as? UINavigationController, nav.viewControllers.count > 1 { return true }
         return vc.children.contains { pageEmpilee($0) }
     }
 
-    override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
-        guard let pan = g as? UIPanGestureRecognizer, let vue = pan.view else { return false }
-        let p = depart, v = pan.velocity(in: vue)
-        sens = nil
-        if p.x < bord, v.x > 0, v.x > abs(v.y) * 1.2, !pageEmpilee(ecran) {
-            sens = .droite
-        } else if ecranEntier, v.y > 0, v.y > abs(v.x) * 1.2, defilementEnHaut {
-            sens = .bas
-            // La liste ne rebondit pas sous le doigt pendant que l'écran descend.
-            if let pan = defilant?.panGestureRecognizer { pan.isEnabled = false; pan.isEnabled = true }
-        }
-        return sens != nil
-    }
+    // MARK: Ce que le doigt touche
 
-    /// Où le doigt s'est posé, et ce qu'il touche : au moment où le geste se décide, il a déjà avancé.
-    private var depart: CGPoint = .zero
     private weak var defilant: UIScrollView?
+    private var defileAGauche = false
 
     func gestureRecognizer(_ g: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
-        depart = touch.location(in: g.view)
+        guard actif else { return false }
         var v = touch.view
         defilant = nil
+        defileAGauche = false
         while let vue = v, vue !== g.view {
-            if let sv = vue as? UIScrollView, sv.contentSize.height > sv.bounds.height - sv.adjustedContentInset.top - sv.adjustedContentInset.bottom + 1 || sv.alwaysBounceVertical {
-                defilant = sv; break
+            if let sv = vue as? UIScrollView {
+                // Un tableau large, une page zoomée : tant qu'ils défilent vers la gauche, le doigt
+                // est pour eux.
+                if sv.contentSize.width > sv.bounds.width + 1,
+                   sv.contentOffset.x > -sv.adjustedContentInset.left + 1 { defileAGauche = true }
+                if defilant == nil,
+                   sv.contentSize.height > sv.bounds.height - sv.adjustedContentInset.top - sv.adjustedContentInset.bottom + 1
+                    || sv.alwaysBounceVertical { defilant = sv }
             }
             v = vue.superview
         }
@@ -138,10 +158,26 @@ final class VueSondeFermeture: UIView, UIGestureRecognizerDelegate {
         return sv.contentOffset.y <= -sv.adjustedContentInset.top + 1
     }
 
-    /// Avec la liste : elle se décide, et l'on cède si elle défile vraiment.
-    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith autre: UIGestureRecognizer) -> Bool {
-        autre === defilant?.panGestureRecognizer
+    override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
+        guard actif, let pan = g as? UIPanGestureRecognizer, let vue = pan.view else { return false }
+        let v = pan.velocity(in: vue)
+        sens = nil
+        if v.x > 0, v.x > abs(v.y) * 1.8, !defileAGauche, !pageEmpilee(ecran) {
+            sens = .droite
+        } else if ecranEntier, v.y > 0, v.y > abs(v.x) * 1.2, defilementEnHaut {
+            sens = .bas
+        }
+        // La liste ne bouge plus sous le doigt pendant que l'écran part.
+        if sens != nil, let pan = defilant?.panGestureRecognizer { pan.isEnabled = false; pan.isEnabled = true }
+        return sens != nil
     }
+
+    /// Avec le défilement : il se décide, et l'on cède s'il défile vraiment.
+    func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith autre: UIGestureRecognizer) -> Bool {
+        autre.view is UIScrollView && autre is UIPanGestureRecognizer
+    }
+
+    // MARK: L'écran suit le doigt
 
     @objc private func suivre(_ pan: UIPanGestureRecognizer) {
         guard let cible, let sens else { return }
@@ -152,12 +188,17 @@ final class VueSondeFermeture: UIView, UIGestureRecognizerDelegate {
         case .changed:
             cible.transform = sens == .droite ? .init(translationX: avance, y: 0) : .init(translationX: 0, y: avance)
         case .ended:
-            if avance > 110 || elan > 900 {
+            if avance > 110 || (elan > 700 && avance > 30) {
                 let fin = sens == .droite ? cible.bounds.width : cible.bounds.height
                 UIView.animate(withDuration: 0.2, delay: 0, options: .curveEaseOut) {
                     cible.transform = sens == .droite ? .init(translationX: fin, y: 0) : .init(translationX: 0, y: fin)
-                } completion: { [weak self] _ in
-                    self?.fermer?()
+                } completion: { [weak self, weak cible] _ in
+                    self?.action?()
+                    // Le lecteur reste à l'écran (le document précédent s'y affiche) : il revient
+                    // en place, le temps que la page se dessine.
+                    if self?.presente == false {
+                        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) { cible?.transform = .identity }
+                    }
                 }
             } else {
                 remettre(cible)
