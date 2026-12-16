@@ -1732,6 +1732,9 @@ struct ReaderView: View {
         }
     }
 
+    /// Le Duo, hors recherche : « < » dans la colonne de droite, en haut.
+    private var retourEnColonne: Bool { appareilPliable && !isSearching }
+
     /// Le document précédent, sinon l'accueil : le bouton « < » et le glissement depuis le bord.
     private func retourOuAccueil() {
         if store.precedents.isEmpty { onHome() } else { store.revenir() }
@@ -1742,7 +1745,11 @@ struct ReaderView: View {
     /// icônes, et le reste dans un menu « … » : iOS laisse tomber sans rien dire ce qui ne tient
     /// pas dans la barre.
     @ToolbarContentBuilder private var barreOutils: some ToolbarContent {
-        ToolbarItem(placement: .topBarLeading) { boutonRetour.teinteBarre() }
+        // Sur le Duo, « < » est en haut de la colonne de droite (`retourEnColonne`) ; pendant une
+        // recherche, le système vide la colonne : il revient en haut à gauche.
+        if !retourEnColonne {
+            ToolbarItem(placement: .topBarLeading) { boutonRetour.teinteBarre() }
+        }
         #if !targetEnvironment(macCatalyst)
         if titreEnVerre {
         ToolbarItem(placement: .topBarLeading) {
@@ -1791,6 +1798,12 @@ struct ReaderView: View {
             // Sur le Duo, le Sommaire passe aussi dans le « … » : une activité en direct (un lecteur
             // de musique) allonge la pastille en haut de la colonne et poussait la loupe hors de
             // l'écran (Patrick, capture du 14/12/2026, build 317 ; « Sommaire » choisi par lui).
+            // « < » en haut de la colonne, sous le pouce, avec les autres commandes (Patrick,
+            // 16/12/2026 : « Je propose de remettre le bouton < en haut de la toolbar de droite »).
+            if retourEnColonne {
+                ToolbarItem(placement: .primaryAction) { boutonRetour.teinteBarre() }
+                ToolbarSpacer(.fixed, placement: .primaryAction)
+            }
             ToolbarItemGroup(placement: .primaryAction) {
                 boutonEcoute
                 if DocumentSummarizer.isAvailable { boutonIntelligence }
