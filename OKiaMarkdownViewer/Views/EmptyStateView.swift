@@ -628,8 +628,29 @@ struct EmptyStateView: View {
     /// récents, où il n'y avait que « Retirer de la liste » (Patrick, 13/12/2026 : « On ne peut pas
     /// supprimer un fichier qu'on vient de créer »). Seulement pour un fichier du coffre : un fichier
     /// ouvert depuis Fichiers n'est pas à md Viewer.
+    ///
+    /// 1.7 — Sur un appareil relié aussi : le fichier va à la Corbeille du Mac, et le récent s'en va
+    /// avec lui (Patrick, 16/12/2026 : « 2 options : supprimer le signet et supprimer le fichier (ce
+    /// qui supprimera aussi le signet) » ; il n'y avait que « Retirer de la liste »).
     @ViewBuilder private func boutonSupprimerRecent(_ item: RecentFile) -> some View {
-        if ModeCoffre.courant != .client, !item.isRemote,
+        if ModeCoffre.courant == .client, !item.isRemote, let chemin = recentsStore.cheminNote(item),
+           ClientMac.estCopieDuCoffre(chemin), let id = ClientMac.idDuCache(chemin), id.hasPrefix("coffre:") {
+            Button(role: .destructive) {
+                let mac = ClientMac.partage.lien?.nomMac ?? "Mac"
+                aSupprimer = Suppression(nom: (item.name as NSString).deletingPathExtension,
+                                         precision: dateComplete(item.openedAt), duCoffre: true,
+                                         message: tr("Le document va à la Corbeille de « %@ », d’où vous pouvez le reprendre.", mac)) {
+                    do {
+                        try await ClientMac.partage.mettreALaCorbeille(id)
+                    } catch where error.localizedDescription.hasPrefix("Document inconnu") {
+                        // Déjà parti du Mac (supprimé là-bas) : il ne reste que le récent à retirer.
+                    }
+                    recentsStore.remove(item)
+                }
+            } label: {
+                Label(tr("Supprimer le fichier"), systemImage: "trash")
+            }
+        } else if ModeCoffre.courant != .client, !item.isRemote,
            let chemin = recentsStore.cheminNote(item), vault.contientSansDisque(chemin) {
             Button(role: .destructive) {
                 aSupprimer = Suppression(nom: (item.name as NSString).deletingPathExtension,
@@ -646,7 +667,7 @@ struct EmptyStateView: View {
                     await vault.rafraichirEnArrierePlan(forcee: true)
                 }
             } label: {
-                Label(tr("Supprimer"), systemImage: "trash")
+                Label(tr("Supprimer le fichier"), systemImage: "trash")
             }
         }
     }
