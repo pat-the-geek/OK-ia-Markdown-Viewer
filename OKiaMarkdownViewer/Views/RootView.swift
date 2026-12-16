@@ -340,18 +340,18 @@ extension View {
     @ViewBuilder func feuilleOuFenetreEntiere<Contenu: View>(isPresented: Binding<Bool>,
                                                             @ViewBuilder contenu: @escaping () -> Contenu) -> some View {
         if Self.panneauxEnPleinEcran {
-            fullScreenCover(isPresented: isPresented, content: contenu)
+            fullScreenCover(isPresented: isPresented) { contenu().fermerEnTirant() }
         } else {
-            sheet(isPresented: isPresented) { contenu().presentationSizing(.page) }
+            sheet(isPresented: isPresented) { contenu().presentationSizing(.page).fermerEnTirant() }
         }
     }
 
     @ViewBuilder func feuilleOuFenetreEntiere<Element: Identifiable, Contenu: View>(item: Binding<Element?>,
                                                                                 @ViewBuilder contenu: @escaping (Element) -> Contenu) -> some View {
         if Self.panneauxEnPleinEcran {
-            fullScreenCover(item: item, content: contenu)
+            fullScreenCover(item: item) { contenu($0).fermerEnTirant() }
         } else {
-            sheet(item: item) { contenu($0).presentationSizing(.page) }
+            sheet(item: item) { contenu($0).presentationSizing(.page).fermerEnTirant() }
         }
     }
 }
@@ -547,7 +547,7 @@ private struct BrancheAide: ViewModifier {
                 guard note.estPour(store) else { return }
                 store.avecOption { ouverte = true }
             }
-            .sheet(isPresented: $ouverte) { AideView() }
+            .sheet(isPresented: $ouverte) { AideView().fermerEnTirant() }
             #if DEBUG
             // Captures et essais : `OKIA_AIDE=1` ouvre l'aide au lancement.
             .onAppear { if ProcessInfo.processInfo.environment["OKIA_AIDE"] != nil { ouverte = true } }

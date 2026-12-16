@@ -618,6 +618,7 @@ struct ReaderView: View {
         AnyView(lecteurPresentations)
         .sheet(isPresented: $showTOC) {
             TableOfContentsView(items: web.toc) { item in web.scrollToHeading(item.id) }
+                .fermerEnTirant()
         }
         .sheet(isPresented: $detailsChangements) {
             if let c = changements {
@@ -669,6 +670,7 @@ struct ReaderView: View {
         }
         .sheet(isPresented: $afficheStatistiques) {
             StatistiquesView(texte: document.text, url: document.sourceURL)
+                .fermerEnTirant()
         }
         // 1.7 : une note pour l'assistant — à poser sur le passage choisi, ou touchée dans la page.
         .alert(tr("Note pour l’assistant"),
@@ -703,6 +705,7 @@ struct ReaderView: View {
         }
         .sheet(isPresented: $showEntites) {
             EntitesView(document: document, analyse: analyseEntites, surChoix: chercherEntite)
+                .fermerEnTirant()
         }
         .sheet(item: $sharePayload) { payload in
             ShareSheet(items: [payload.url], enregistrer: payload.enregistrer) { sharePayload = nil }
@@ -718,6 +721,7 @@ struct ReaderView: View {
         .sheet(isPresented: $showSummary) {
             DocumentSummaryView(sourceTitle: title.isEmpty ? document.filename : title,
                                 sourceMarkdown: document.text)
+                .fermerEnTirant()
         }
         .sheet(isPresented: $showChat) {
             DocumentChatView(sourceTitle: title.isEmpty ? document.filename : title,

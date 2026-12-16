@@ -193,10 +193,10 @@ struct EmptyStateView: View {
         } message: {
             Text(erreurSuppression ?? "")
         }
-        .sheet(isPresented: $showAbout) { AboutLibrariesView() }
+        .sheet(isPresented: $showAbout) { AboutLibrariesView().fermerEnTirant() }
         .sheet(item: $penseeOuverte) { e in EditeurPensee(existante: e.pensee).environmentObject(store) }
         .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
-        .sheet(isPresented: $showSettings) { SettingsView() }
+        .sheet(isPresented: $showSettings) { SettingsView().fermerEnTirant() }
         .fullScreenCover(isPresented: $telecommande) { TelecommandeView() }
         #if DEBUG
         // OKIA_TELECOMMANDE=1 : ouvre la télécommande au lancement (essai à deux simulateurs).
