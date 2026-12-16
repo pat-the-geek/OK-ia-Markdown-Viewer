@@ -620,7 +620,9 @@ final class ClientMac: ObservableObject {
     /// l'ancien mode »).
     func idPourNomDeFichier(_ nom: String) -> String? {
         let documents = RechercheCoffre.partage.documents
-        if parNomCompte != documents.count {
+        // Refaite quand le nombre change, et quand le nom manque : un renommage garde le nombre
+        // (« Marc Dubois » restait sans « Cité par », essai client / serveur du 16/12/2026).
+        if parNomCompte != documents.count || parNom[nom] == nil {
             var index: [String: [String]] = [:]
             for id in documents.keys {
                 let n = (id as NSString).lastPathComponent
@@ -1264,6 +1266,18 @@ final class ClientMac: ObservableObject {
         try? fm.createDirectory(at: local.deletingLastPathComponent(), withIntermediateDirectories: true)
         if fm.fileExists(atPath: local.path) { try? fm.removeItem(at: local) }
         guard (try? fm.moveItem(at: ancien, to: local)) != nil else { return nil }
+        // 1.7 : nommé par ses champs (`filename_from`), le document a pris ce nom pour titre chez le
+        // Mac ; la copie d'ici aussi, sinon la synchronisation suivante l'apporte comme un changement
+        // « Depuis votre lecture… » (essai client / serveur du 16/12/2026).
+        let base = fichier.deletingPathExtension().lastPathComponent, defaut = tr("Sans titre")
+        let estDefaut: (String) -> Bool = { EditionDocument.estNomParDefaut($0, defaut: defaut) }
+        if let titre = EditionDocument.nomSelonTitre(base: base, texte: texte, defaut: defaut),
+           NomDepuisChamps.nomPourFichier(base: base, texte: texte, estDefaut: estDefaut) != nil,
+           let lu = try? Data(contentsOf: local),
+           let repris = NomDepuisChamps.titresRepris(MarkdownLoader.decode(lu), nom: titre, base: base, estDefaut: estDefaut) {
+            try? Data(repris.utf8).write(to: local, options: .atomic)
+        }
+        VersionsLues.suivre(de: ancien, vers: local)
         if let m = r["modified"] as? Double {
             try? fm.setAttributes([.modificationDate: Date(timeIntervalSince1970: m)], ofItemAtPath: local.path)
         }

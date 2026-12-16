@@ -1042,8 +1042,11 @@ struct ReaderView: View {
     /// « Cité par » sur un appareil relié : les documents du Mac qui citent celui-ci, tels que le Mac
     /// les donne. Un Mac qui ne répond pas, ou d'avant la 1.6, laisse le pied du document vide.
     private func servirCiteParDuMac() {
-        guard let actuel = store.document, let nom = actuel.sourceURL?.lastPathComponent,
-              let id = ClientMac.partage.idPourNomDeFichier(nom), id.hasPrefix("coffre:") else {
+        // L'index du cache d'abord : il suit un renommage tout de suite, la base de recherche
+        // seulement à la synchronisation suivante (essai client / serveur du 16/12/2026).
+        guard let actuel = store.document, let u = actuel.sourceURL,
+              let id = ClientMac.idDuCache(u) ?? ClientMac.partage.idPourNomDeFichier(u.lastPathComponent),
+              id.hasPrefix("coffre:") else {
             web.poserCitePar([], titre: "")
             return
         }
@@ -2125,6 +2128,11 @@ struct ReaderView: View {
                 RecentFilesStore.partage.add(url: n)
             }
             VaultStore.partage.refresh()
+            // Le titre repris est notre propre écriture, pas un changement « Depuis votre lecture… ».
+            if achat.acces {
+                let texteLu = relu.text
+                await Task.detached(priority: .utility) { VersionsLues.garder(texteLu, pour: n) }.value
+            }
             store.remplacerRenomme(par: relu, ancienne: u)
         }
     }
