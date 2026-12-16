@@ -60,6 +60,18 @@ enum VersionsLues {
         return (texte, date)
     }
 
+    /// 1.7 : un document renommé garde sa version lue ; son ancien nom n'en a plus. Un nouveau
+    /// document repris sous cet ancien nom (« Nouveau contact », devenu « Claire Morel ») se
+    /// comparait sinon au texte de l'autre (essai du 16/12/2026).
+    static func suivre(de ancienne: URL, vers nouvelle: URL) {
+        BaseCoffre.partage.deplacerVersionLue(de: cle(ancienne), vers: cle(nouvelle))
+        let f = fichier(ancienne)
+        if FileManager.default.fileExists(atPath: f.path) {
+            try? FileManager.default.removeItem(at: fichier(nouvelle))
+            try? FileManager.default.moveItem(at: f, to: fichier(nouvelle))
+        }
+    }
+
     static func garder(_ texte: String, pour url: URL) {
         guard let z = try? (Data(texte.utf8) as NSData).compressed(using: .zlib) as Data else { return }
         if BaseCoffre.partage.enregistrerVersionLue(cle(url), date: Date(), texte: z) {

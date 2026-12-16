@@ -486,9 +486,11 @@ struct EditeurDocumentView: View {
             EditeurActif.session = session
             EditeurActif.nom = session.nom
             EditeurActif.url = session.url
+            session.revenirDansLaListe()
         }
         .onDisappear {
             if EditeurActif.controleur === texte { EditeurActif.controleur = nil; EditeurActif.session = nil; EditeurActif.nom = ""; EditeurActif.url = nil }
+            session.quitterLaListe()
         }
         .onChange(of: readerTheme) { _, v in web.setTheme(v) }
         // Jour ou nuit : la page change de fond d'elle-même, mais une carte choisit son fond (clair ou
@@ -1857,6 +1859,9 @@ struct EditeurDocumentView: View {
             }
             var d = MarkdownDocument(filename: url.lastPathComponent, text: session.complet, sourceURL: url)
             d.integrees = document.integrees
+            // 1.7 : nommé par ses champs (`filename_from`), le fichier a aussi pris ce nom pour titre :
+            // le lecteur relit le fichier renommé.
+            if url != session.url, let relu = try? MarkdownLoader.load(from: url) { d = relu }
             onFin(d)
         }
     }

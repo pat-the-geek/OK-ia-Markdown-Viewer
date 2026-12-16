@@ -2092,11 +2092,40 @@ struct ReaderView: View {
 
     /// 1.7 : un champ de formulaire rempli dans la page s'écrit dans le fichier (`ChampsFormulaire`).
     private func remplirChamp(_ rang: Int, libelle: String, reponse: String) {
-        ecrireDansLeFichier({
+        let ecrit = ecrireDansLeFichier({
             ChampsFormulaire.remplir($0, rang: rang, libelle: libelle, reponse: reponse,
                                      videDate: tr("AAAA-MM-JJ"), videHeure: tr("HH:MM"))
         }) {
             store.errorMessage = tr("Ce champ ne se retrouve plus dans le fichier : rouvrez le document.")
+        }
+        if let ecrit { nommerParLesChamps(ecrit) }
+    }
+
+    /// 1.7 : un document dont l'en-tête dit `filename_from` (« {{Prénom}} {{Nom de famille}} ») prend
+    /// le nom que forment ses champs, dès qu'ils sont remplis — fichier et titre (`NomDepuisChamps`).
+    /// Patrick, 16/12/2026 : le contact restait « Nouveau contact », et `[[Claire Morel]]` ne menait
+    /// nulle part. Sur un appareil relié, c'est le Mac qui renomme son fichier.
+    private func nommerParLesChamps(_ texte: String) {
+        guard NomDepuisChamps.motif(texte) != nil, let u = document.sourceURL else { return }
+        let ancien = document
+        Task { @MainActor in
+            let nouvelle: URL?
+            if ClientMac.idDuCache(u) != nil {
+                nouvelle = await ClientMac.partage.renommerSelonTitre(fichier: u, texte: texte)
+            } else {
+                let defaut = tr("Sans titre")
+                nouvelle = await Task.detached(priority: .userInitiated) {
+                    EditionDocument.renommerSelonTitre(u, texte: texte, defaut: defaut)
+                }.value
+            }
+            guard let n = nouvelle, store.document?.id == ancien.id,
+                  let relu = try? MarkdownLoader.load(from: n) else { return }
+            if RecentFilesStore.partage.contient(url: u) {
+                RecentFilesStore.partage.retirer(url: u)
+                RecentFilesStore.partage.add(url: n)
+            }
+            VaultStore.partage.refresh()
+            store.remplacerRenomme(par: relu, ancienne: u)
         }
     }
 
@@ -2104,14 +2133,15 @@ struct ReaderView: View {
     /// annotations suivent le document (son empreinte change avec le texte) ; sur un appareil relié,
     /// le texte part aussi au Mac. `siEchec` : la transformation ne s'applique pas, ou l'écriture a
     /// échoué.
-    private func ecrireDansLeFichier(_ transformer: (String) -> String?, siEchec: () -> Void) {
+    @discardableResult
+    private func ecrireDansLeFichier(_ transformer: (String) -> String?, siEchec: () -> Void) -> String? {
         let avant = NotesOrateur.aJour(document)
         let texte = AnnotationsIntegrees.sans(avant.text)
         guard let u = avant.sourceURL, let nouveau = transformer(texte) else {
             siEchec()
-            return
+            return nil
         }
-        guard nouveau != texte else { return }
+        guard nouveau != texte else { return nil }
         web.texteDejaAffiche = nouveau
         do {
             try NotesOrateur.enregistrer(nouveau, document: document)
@@ -2119,14 +2149,18 @@ struct ReaderView: View {
             web.texteDejaAffiche = nil
             siEchec()
             store.errorMessage = error.localizedDescription
-            return
+            return nil
         }
         if ClientMac.idDuCache(u) != nil {
             ClientMac.partage.envoyerTexte(fichier: u, avant: texte, texte: nouveau)
         }
+        // 1.7 : ce que l'on vient d'écrire soi-même (un champ, une case) est lu : le bandeau
+        // « Depuis votre lecture… » ne le montre pas comme un changement (essai du 16/12/2026).
+        if achat.acces { VersionsLues.garder(nouveau, pour: u) }
         let apres = NotesOrateur.aJour(document)
         AnnotationsStore.relier(cle: IdentiteDocument(avant).cle, a: apres)
         annotationsDoc.charger(apres)
+        return nouveau
     }
 
     private func toucherEntite(_ nom: String) {

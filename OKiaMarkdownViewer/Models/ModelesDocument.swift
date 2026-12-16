@@ -136,13 +136,16 @@ struct ModeleDocument: Identifiable, Hashable, Sendable {
             // les contacts (le classement par modèle, TACHES-1.8). Des libellés à part — « Nom de
             // famille », « Fonction », « Clientèle » — : « Nom », « Rôle » et « Client » ont déjà un
             // autre sens dans l'app (l'appareil client, le rôle d'un outil), et leurs traductions aussi.
-            let enTete = "---\ntitre: \(titre)\ndate: \(iso)\ntype: contact\n---\n\n"
+            // 1.7 : le nom du fichier se forme avec le prénom et le nom (`NomDepuisChamps`) : les liens
+            // `[[Prénom Nom]]` des autres documents y mènent.
+            let nomDepuis = "\"{{" + tr("Prénom") + "}} {{" + tr("Nom de famille") + "}}\""
+            let enTete = "---\ntitre: \(titre)\ndate: \(iso)\ntype: contact\n\(NomDepuisChamps.cle): \(nomDepuis)\n---\n\n"
             func ligne(_ cle: String, _ valeur: String) -> String { "- **" + tr(cle) + "**:: " + valeur + "\n" }
             let jj = tr("AAAA-MM-JJ")
             let relations = ["Travail", "Clientèle", "Fournisseurs", "Amitié", "Famille", "Voisinage", "Autre"]
                 .map { tr($0) }.joined(separator: ", ")
             return enTete + "# \(titre)\n\n"
-                + "<!-- \(tr("Renommez ce document au nom de la personne : les liens [[Prénom Nom]] des autres documents y mèneront, et « Cité par » montrera où elle apparaît.")) -->\n\n"
+                + "<!-- \(tr("Ce document prend le nom de la personne dès que son prénom et son nom sont remplis : les liens [[Prénom Nom]] des autres documents y mèneront, et « Cité par » montrera où elle apparaît.")) -->\n\n"
                 + ligne("Prénom", "___") + ligne("Nom de famille", "___")
                 + ligne("Organisation", "___") + ligne("Fonction", "___")
                 + ligne("Relation", "{" + relations + "}")

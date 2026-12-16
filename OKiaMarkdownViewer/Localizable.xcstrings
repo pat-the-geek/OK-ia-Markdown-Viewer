@@ -173523,6 +173523,101 @@
           }
         }
       }
+    },
+    "Ce document prend le nom de la personne dès que son prénom et son nom sont remplis : les liens [[Prénom Nom]] des autres documents y mèneront, et « Cité par » montrera où elle apparaît.": {
+      "extractionState": "manual",
+      "localizations": {
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ce document prend le nom de la personne dès que son prénom et son nom sont remplis : les liens [[Prénom Nom]] des autres documents y mèneront, et « Cité par » montrera où elle apparaît."
+          }
+        },
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This document takes the person's name as soon as their first and last name are filled in: [[First Last]] links in other documents will lead here, and “Cited by” will show where they appear."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dieses Dokument erhält den Namen der Person, sobald Vor- und Nachname ausgefüllt sind: [[Vorname Nachname]]-Links anderer Dokumente führen dann hierher, und „Zitiert in“ zeigt, wo sie vorkommt."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este documento toma el nombre de la persona en cuanto se rellenan su nombre y apellido: los enlaces [[Nombre Apellido]] de otros documentos llevarán aquí, y «Citado en» mostrará dónde aparece."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Questo documento prende il nome della persona appena nome e cognome sono compilati: i link [[Nome Cognome]] degli altri documenti porteranno qui, e «Citato in» mostrerà dove compare."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "名と姓を入力すると、この書類は相手の名前になります。ほかの書類の [[名 姓]] リンクがここにつながり、「引用元」に登場箇所が表示されます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "이름과 성을 입력하면 이 문서는 그 사람의 이름을 갖게 됩니다. 다른 문서의 [[이름 성]] 링크가 여기로 연결되고, ‘인용한 문서’에 등장한 곳이 표시됩니다."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "填好名和姓后，此文稿会自动以此人的姓名命名：其他文稿中的 [[名 姓]] 链接将指向这里，“被引用于”会显示其出现之处。"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Este documento recebe o nome da pessoa assim que o nome e o sobrenome são preenchidos: os links [[Nome Sobrenome]] de outros documentos levarão até aqui, e “Citado em” mostrará onde ela aparece."
+          }
+        },
+        "nl": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Dit document krijgt de naam van de persoon zodra voornaam en achternaam zijn ingevuld: [[Voornaam Achternaam]]-links in andere documenten leiden dan hierheen, en ‘Geciteerd in’ toont waar die persoon voorkomt."
+          }
+        },
+        "ru": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Документ получит имя человека, как только будут заполнены имя и фамилия: ссылки [[Имя Фамилия]] из других документов будут вести сюда, а «Цитируется в» покажет, где он упоминается."
+          }
+        },
+        "uk": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Документ отримає ім’я людини, щойно буде заповнено ім’я та прізвище: посилання [[Ім’я Прізвище]] з інших документів вестимуть сюди, а «Цитується в» покаже, де її згадано."
+          }
+        },
+        "tr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Ad ve soyad doldurulur doldurulmaz bu belge kişinin adını alır: diğer belgelerdeki [[Ad Soyad]] bağlantıları buraya gelir ve “Alıntılayanlar” kişinin geçtiği yerleri gösterir."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tài liệu này sẽ mang tên người đó ngay khi tên và họ được điền: các liên kết [[Tên Họ]] trong tài liệu khác sẽ dẫn đến đây, và “Được trích dẫn trong” sẽ cho thấy họ xuất hiện ở đâu."
+          }
+        },
+        "hi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "पहला नाम और उपनाम भरते ही यह दस्तावेज़ उस व्यक्ति का नाम ले लेता है: दूसरे दस्तावेज़ों के [[पहला नाम उपनाम]] लिंक यहाँ आएँगे, और “इसमें उद्धृत” दिखाएगा कि वे कहाँ आते हैं।"
+          }
+        }
+      }
     }
   }
 }

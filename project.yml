@@ -287,6 +287,7 @@ targets:
       - path: OKiaMarkdownViewer/Models/PromptDocument.swift
       - path: OKiaMarkdownViewer/Models/CasesACocher.swift
       - path: OKiaMarkdownViewer/Models/ChampsFormulaire.swift
+      - path: OKiaMarkdownViewer/Models/NomDepuisChamps.swift
       - path: OKiaMarkdownViewer/Models/ModeleEcrit.swift
       - path: OKiaMarkdownViewer/Models/DessinIllustration.swift
       - path: OKiaMarkdownViewer/Models/MotsQuiCrient.swift

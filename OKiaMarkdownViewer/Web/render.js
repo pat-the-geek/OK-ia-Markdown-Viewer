@@ -1155,6 +1155,19 @@
     return fin === v.length ? { options: options, retenu: retenu } : null;
   }
 
+  /* 1.7 — Une case vide sans texte (« - [ ] », le point « À faire » du modèle Contact) : marked n'y
+     voit pas de case (il lui faut un texte après « [ ] »), la page montrait « [ ] » en clair, et ses
+     cases ne se comptaient plus comme celles du fichier (`CasesACocher`, qui la compte). Un espace
+     sans largeur en fait une case. */
+  function casesVides(body) {
+    if (body.indexOf('[') === -1) return body;
+    var lignes = body.split('\n');
+    lignesDuDocument(lignes).forEach(function (i) {
+      lignes[i] = lignes[i].replace(/^(\s*(?:>\s?)*\s*(?:[-*+]|\d{1,9}[.)])[ \t]+\[[ xX]\])[ \t]*$/, '$1 \u200B');
+    });
+    return lignes.join('\n');
+  }
+
   function transformChamps(body) {
     if (body.indexOf('::') === -1) return body;
     var lignes = body.split('\n'), rang = 0;
@@ -2308,6 +2321,7 @@
     var gardes = garderBlocsDeCode(body);                       // le code reste du code (1.7)
     body = gardes.texte;
     body = transformChamps(body);                               // les champs de formulaire (1.7)
+    body = casesVides(body);                                    // « - [ ] » sans texte (1.7)
     body = transformTableDesMatieres(body, langueDuDocument(body, meta) || LANG); // [TOC] (1.7)
     body = transformMermaid(body);
     body = transformLeaflet(body);

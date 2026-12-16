@@ -646,3 +646,15 @@ describe('La carte de lien (13/12/2026)', () => {
     assert.equal((h.match(/<blockquote>/g) || []).length, 2);
   });
 });
+
+describe('La case vide (16/12/2026)', () => {
+  test('« - [ ] » sans texte est une case, comme le compte CasesACocher', () => {
+    const h = html(['# Contact', '', '## À faire', '', '- [ ] ', '- [ ] Appeler', '- [x]'].join('\n'));
+    assert.equal((h.match(/type="checkbox"/g) || []).length, 3);
+    assert.doesNotMatch(h, /<li>\[ \]<\/li>/);
+  });
+  test('dans un bloc de code, rien ne change', () => {
+    const h = html(['```', '- [ ]', '```'].join('\n'));
+    assert.doesNotMatch(h, /type="checkbox"/);
+  });
+});

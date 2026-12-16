@@ -693,6 +693,18 @@ final class BaseCoffre: @unchecked Sendable {
         return true
     }
 
+    /// 1.7 : la version lue d'un document renommé passe à son nouveau nom.
+    func deplacerVersionLue(de ancienne: String, vers nouvelle: String) {
+        verrou.lock(); defer { verrou.unlock() }
+        guard db != nil else { return }
+        var st: OpaquePointer?
+        guard sqlite3_prepare_v2(db, "UPDATE OR REPLACE versions SET cle = ? WHERE cle = ?", -1, &st, nil) == SQLITE_OK else { return }
+        defer { sqlite3_finalize(st) }
+        sqlite3_bind_text(st, 1, nouvelle, -1, Self.transitoire)
+        sqlite3_bind_text(st, 2, ancienne, -1, Self.transitoire)
+        if sqlite3_step(st) != SQLITE_DONE { signaler() }
+    }
+
     // MARK: - Régénérer
 
     /// Vide les textes, les aperçus, la frise et les liens (la lecture du coffre les refait depuis

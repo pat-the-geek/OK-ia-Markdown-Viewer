@@ -105,6 +105,8 @@ extension OutilsMCPCoffre {
                 if FileManager.default.fileExists(atPath: ancien.path), !FileManager.default.fileExists(atPath: suivant.path) {
                     try? FileManager.default.moveItem(at: ancien, to: suivant)
                 }
+                // 1.7 : la version lue aussi (le bandeau « Depuis votre lecture… »).
+                VersionsLues.suivre(de: source, vers: cible)
             }
             return refus
         }.value

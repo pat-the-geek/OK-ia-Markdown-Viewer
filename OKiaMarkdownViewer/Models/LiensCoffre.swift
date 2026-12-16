@@ -98,7 +98,7 @@ final class LiensCoffre: ObservableObject {
     /// Les cibles des liens d'un texte, dans l'ordre, sans doublon.
     nonisolated static func extraire(_ brut: String) -> [String] {
         guard brut.contains(prefixe) || brut.contains("[[") else { return [] }
-        let texte = sansBlocsDeCode(sansSectionEntites(AnnotationsIntegrees.sans(brut)))
+        let texte = sansCommentaires(sansBlocsDeCode(sansSectionEntites(AnnotationsIntegrees.sans(brut))))
         var cibles: [String] = []
         var vues = Set<String>()
         func garder(_ c: String) { if vues.insert(c).inserted { cibles.append(c) } }
@@ -137,6 +137,14 @@ final class LiensCoffre: ObservableObject {
             garde.append(ligne)
         }
         return garde.joined(separator: "\n")
+    }
+
+    /// Le texte sans ses commentaires HTML (`<!-- … -->`), que le lecteur ne montre pas : le mode
+    /// d'emploi du modèle « Contact » cite `[[Prénom Nom]]`, qui comptait comme un lien mort (essai
+    /// du 16/12/2026).
+    nonisolated static func sansCommentaires(_ texte: String) -> String {
+        guard texte.contains("<!--") else { return texte }
+        return texte.replacingOccurrences(of: #"<!--[\s\S]*?-->"#, with: "", options: .regularExpression)
     }
 
     /// Le texte sans la section « Entités » d'un rapport fornews (jusqu'au titre de niveau 2 suivant).

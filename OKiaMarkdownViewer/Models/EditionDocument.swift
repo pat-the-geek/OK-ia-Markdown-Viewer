@@ -92,7 +92,10 @@ enum EditionDocument {
     /// fichier du même nom n'est pas écrasé (« titre 2.md »). L'historique des versions suit le
     /// fichier. Rend la nouvelle adresse, ou nil si rien n'a changé.
     nonisolated static func renommerSelonTitre(_ u: URL, texte: String, defaut: String) -> URL? {
-        guard let titre = nomSelonTitre(base: u.deletingPathExtension().lastPathComponent, texte: texte, defaut: defaut) else { return nil }
+        let base = u.deletingPathExtension().lastPathComponent
+        guard let titre = nomSelonTitre(base: base, texte: texte, defaut: defaut) else { return nil }
+        let estDefaut: (String) -> Bool = { estNomParDefaut($0, defaut: defaut) }
+        let parLesChamps = NomDepuisChamps.nomPourFichier(base: base, texte: texte, estDefaut: estDefaut) != nil
 
         // Renommer, c'est écrire dans le DOSSIER : l'accès au seul fichier (celui d'un récent) ne suffit
         // pas, contrairement à l'enregistrement. L'accès au coffre est donc ouvert dès que le fichier
@@ -105,6 +108,15 @@ enum EditionDocument {
         let propre = u.startAccessingSecurityScopedResource()
         defer { if propre { u.stopAccessingSecurityScopedResource() } }
 
+        // 1.7 : nommé par ses champs, le document prend aussi ce nom pour titre (en-tête et premier
+        // `#`). Relu du disque : les blocs de fin (annotations) restent tels quels.
+        if parLesChamps, let lu = try? Data(contentsOf: u),
+           let repris = NomDepuisChamps.titresRepris(MarkdownLoader.decode(lu), nom: titre, base: base, estDefaut: estDefaut) {
+            var erreur: NSError?
+            NSFileCoordinator().coordinate(writingItemAt: u, options: .forReplacing, error: &erreur) { v in
+                try? Data(repris.utf8).write(to: v, options: .atomic)
+            }
+        }
         let dossier = u.deletingLastPathComponent()
         let ext = u.pathExtension.isEmpty ? "md" : u.pathExtension
         var cible = dossier.appendingPathComponent(titre + "." + ext, isDirectory: false)
@@ -135,6 +147,8 @@ enum EditionDocument {
         if FileManager.default.fileExists(atPath: ancien.path), !FileManager.default.fileExists(atPath: nouveau.path) {
             try? FileManager.default.moveItem(at: ancien, to: nouveau)
         }
+        // 1.7 : la version lue suit le fichier (le bandeau « Depuis votre lecture… »).
+        VersionsLues.suivre(de: u, vers: cible)
         // 1.7 : les appareils reliés au Mac suivent le nouveau nom (`RenommagesCoffre`).
         RenommagesCoffre.noter(de: u, vers: cible, racine: racine)
         return cible
@@ -150,6 +164,11 @@ enum EditionDocument {
     /// Le nom que prendrait un fichier nommé `base` (sans extension) d'après son titre : nil si son
     /// nom n'est pas celui de « Nouveau document », ou si le texte n'a pas d'autre titre.
     nonisolated static func nomSelonTitre(base: String, texte: String, defaut: String) -> String? {
+        // 1.7 : un modèle qui dit `filename_from` (« {{Prénom}} {{Nom de famille}} ») nomme le
+        // fichier d'après ses champs (`NomDepuisChamps`).
+        if let n = NomDepuisChamps.nomPourFichier(base: base, texte: texte, estDefaut: { estNomParDefaut($0, defaut: defaut) }) {
+            return n
+        }
         guard estNomParDefaut(base, defaut: defaut) else { return nil }
         var f = CoffreExplique.Fiche(chemin: "", titre: "", date: nil, source: nil, etiquettes: [], modifie: 0)
         CoffreExplique.lireEntete(texte, dans: &f)
@@ -210,15 +229,7 @@ enum EditionDocument {
 
     /// Un titre devenu nom de fichier : sans « / », « : » ni caractère de contrôle, sans point au
     /// début (un fichier caché), 80 caractères au plus.
-    nonisolated static func nomDeFichier(_ titre: String) -> String {
-        var t = titre.replacingOccurrences(of: "/", with: "-").replacingOccurrences(of: ":", with: " -")
-            .replacingOccurrences(of: "\\", with: "-")
-        t = String(t.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) })
-        t = t.trimmingCharacters(in: .whitespacesAndNewlines)
-        while t.hasPrefix(".") { t.removeFirst() }
-        if t.count > 80 { t = String(t.prefix(80)).trimmingCharacters(in: .whitespaces) }
-        return t
-    }
+    nonisolated static func nomDeFichier(_ titre: String) -> String { NomDepuisChamps.nomDeFichier(titre) }
 
     /// « Modifier une copie » : un document qu'on ne peut pas écrire (un exemple, une pièce jointe,
     /// un document converti, la copie d'un document du Mac relié) recopié dans le coffre, au mois en
@@ -570,6 +581,14 @@ final class SessionEdition: ObservableObject {
 
     /// La vue de texte de l'éditeur : la sélection et le curseur, pour `mdviewer_editor_state`.
     weak var vueTexte: UITextView?
+
+    /// 1.7 : l'éditeur quitte la liste des éditeurs ouverts quand sa vue disparaît, et y revient
+    /// quand elle reparaît (un diaporama lancé depuis l'éditeur, puis refermé). La liste ne compte
+    /// plus sur la libération de la session : le système du clavier garde parfois la dernière vue de
+    /// texte, et avec elle la session — l'éditeur fermé restait « ouvert » pour MCP, qui refusait
+    /// de renommer le document (essai du 16/12/2026, jusqu'au relancement de l'app).
+    func quitterLaListe() { Self.ouvertes.remove(self) }
+    func revenirDansLaListe() { if !Self.ouvertes.contains(self) { Self.ouvertes.add(self) } }
 
     static func ouverte(pour u: URL) -> SessionEdition? {
         let p = u.cheminSansDisque
