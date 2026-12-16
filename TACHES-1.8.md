@@ -401,6 +401,37 @@ le coffre, et une suppression ou une erreur de synchronisation emporte tout.
 - **Le coffre pas forcément dans iCloud** : la sauvegarde suit l'identité du coffre (iCloud,
   partage, local, Mac relié), pas un emplacement fixe.
 
+### En local et à distance, chiffrée, sur Google Drive
+
+Patrick, 16/12/2026 : « Il faudra sauvegarde en local mais aussi sauvegarde à distance mais en
+crypté sur Google drive par api ». Deux destinations, pas l'une ou l'autre :
+
+- **En local** : l'archive `.zip` datée dans le dossier ou le disque choisi (ci-dessus).
+- **À distance, sur le Google Drive de l'utilisateur, par l'API** (Google Drive API v3) : rien ne
+  passe par un serveur d'OK-ia.
+  - Connexion Google une fois (OAuth 2.0 avec PKCE, dans `ASWebAuthenticationSession`), jeton
+    gardé dans le trousseau ; envoi par morceaux (« resumable upload »), repris après une coupure.
+  - La portée la plus étroite, `drive.file` : md Viewer ne voit que les fichiers qu'il a créés,
+    jamais le reste du Drive, et évite l'audit de sécurité imposé aux portées qui lisent tout le Drive.
+  - **Chiffrée sur l'appareil, avant l'envoi** : Google ne reçoit qu'un fichier illisible.
+    CryptoKit (AES-256-GCM), chiffrement par morceaux pour les grosses archives.
+
+À trancher :
+- **La clé** : une clé perdue, c'est une sauvegarde perdue (ni Google ni OK-ia ne peuvent rouvrir).
+  Clé dans le trousseau iCloud avec une clé de secours à imprimer, ou phrase secrète choisie par
+  l'utilisateur.
+- **Rouvrir sans md Viewer** : un chiffrement maison le perd. Le garder avec un format standard
+  (zip AES-256, qu'ouvrent 7-Zip, Keka, The Unarchiver), plus long à écrire.
+- **Côté Google** : un projet Google Cloud au nom d'OK-ia, un identifiant OAuth pour l'app, un écran
+  de consentement vérifié par Google avant l'ouverture à tous (vérification légère avec
+  `drive.file`).
+- **Côté Apple et site** : la politique de confidentialité nomme Google Drive comme destination
+  choisie par l'utilisateur ; l'étiquette App Store reste « aucune donnée collectée ».
+- **Quand** : copie quotidienne sur le Mac du coffre ; sur iPhone et iPad, iOS ne lance les tâches
+  de fond qu'à son gré, donc surtout « Sauvegarder maintenant ».
+- **Variante plus simple, sur Mac seulement** : poser l'archive chiffrée dans le dossier de Google
+  Drive pour Mac, sans API ni connexion Google dans l'app ; dépend de cette installation.
+
 ## Les derniers documents sur l'Apple Watch
 
 Patrick, 12/12/2026 : « pouvoir consulter les derniers articles sur l'Apple Watch ou recevoir des
