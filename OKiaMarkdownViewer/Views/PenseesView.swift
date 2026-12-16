@@ -518,6 +518,9 @@ struct EditeurPensee: View {
     /// Le texte vient d'être retouché par `suiteDeListe` : ce changement-là n'est pas une frappe.
     @State private var retouche = false
     @State private var supprimer = false
+    /// « Relier à un document… » : le choix dans le coffre (retiré le 15/12, remis le 16/12/2026 :
+    /// Patrick, « en fait, je ne savais pas utiliser le rétrolien »).
+    @State private var choixDocument = false
     /// 1.7 : la pensée est une tâche pour un agent (Patrick, 15/12/2026 : « Il faut ajouter dans la
     /// note : tâche à effectuer par un agent »).
     @State private var tache: Bool
@@ -603,6 +606,12 @@ struct EditeurPensee: View {
             }
         }
         .onAppear { if existante == nil { focus = true } }
+        .sheet(isPresented: $choixDocument) {
+            ChoisirDocumentCoffreView { lien in
+                guard let u = URL(string: lien) else { return }
+                relier(LiensCoffre.sansExtension(LienWeb.cheminCoffre(u).removingPercentEncoding.map { ($0 as NSString).lastPathComponent } ?? ""))
+            }
+        }
     }
 
     /// La palette, puis les gestes du mini Markdown.
@@ -637,6 +646,8 @@ struct EditeurPensee: View {
                 Button { caseACocher() } label: { Image(systemName: "checklist") }
                     .keyboardShortcut("l", modifiers: [.command, .shift])
                     .accessibilityLabel(tr("Case à cocher"))
+                Button { choixDocument = true } label: { Image(systemName: "link") }
+                    .accessibilityLabel(tr("Relier à un document…"))
                 // Une tâche accomplie le reste : seul celle qui attend se retire d'ici.
                 if existante?.tache?.faite != true {
                     Button { tache.toggle() } label: {
@@ -668,6 +679,7 @@ struct EditeurPensee: View {
                     }
                 }
             }
+            Button { choixDocument = true } label: { Label(tr("Relier à un document…"), systemImage: "link") }
             Button { enFaireUnDocument() } label: { Label(tr("En faire un document"), systemImage: "doc.badge.plus") }
             Button { UIPasteboard.general.string = texte } label: { Label(tr("Copier le texte"), systemImage: "doc.on.doc") }
             Button { UIPasteboard.general.string = FichiersPensees.lien(p) } label: {
@@ -757,6 +769,19 @@ struct EditeurPensee: View {
         texte.replaceSubrange(debutLigne..<texte.index(debutLigne, offsetBy: ancien), with: nouveau)
         let curseur = max(dl + nouveau.count, decalage - ancien + nouveau.count)
         selection = TextSelection(insertionPoint: texte.index(texte.startIndex, offsetBy: min(curseur, texte.count)))
+    }
+
+    /// `[[Titre]]` du document choisi, au curseur ; sur une sélection, `[[Titre|sélection]]` — le mot
+    /// choisi reste, et mène au document. Le curseur après le lien.
+    private func relier(_ nom: String) {
+        guard !nom.isEmpty else { return }
+        let r = plage()
+        let choisi = String(texte[r]).trimmingCharacters(in: .whitespacesAndNewlines)
+        let avant = r.lowerBound > texte.startIndex && !texte[texte.index(before: r.lowerBound)].isWhitespace ? " " : ""
+        let lien = avant + "[[" + nom + (choisi.isEmpty || choisi.contains("\n") ? "" : "|" + choisi) + "]]"
+        let debut = texte.distance(from: texte.startIndex, to: r.lowerBound)
+        texte.replaceSubrange(r, with: lien)
+        selection = TextSelection(insertionPoint: texte.index(texte.startIndex, offsetBy: debut + lien.count))
     }
 
     // MARK: Les documents
