@@ -1006,6 +1006,13 @@ struct ReaderView: View {
         // Le document affiché maintenant : cette fonction est posée une fois, à l'apparition du
         // lecteur, et un lien suivi change de document sans changer de lecteur — `document` serait
         // resté le premier (« Cité par » d'un autre document, vu au simulateur).
+        // Relié au coffre du Mac (16/12/2026 — Patrick : « J'ai ajouté un lien sur le plan de test et je
+        // ne le vois pas ») : l'appareil n'a pas le coffre sur son disque, c'est le Mac qui sait qui
+        // cite ce document (`mdviewer_get_links`).
+        if ModeCoffre.courant == .client {
+            servirCiteParDuMac()
+            return
+        }
         guard let actuel = store.document,
               let rapport = LiensCoffre.rapport(pour: actuel.sourceURL, vault: store.vault) else {
             web.poserCitePar([], titre: "")
@@ -1017,7 +1024,11 @@ struct ReaderView: View {
             let citant = LiensCoffre.partage.citePar(rapport, vault: vault)
             var elements: [[String: String]] = []
             for r in citant.prefix(50) {
-                var e = ["titre": LiensCoffre.sansExtension(r.name), "lien": LiensCoffre.lien(r),
+                // Une pensée se nomme par sa première ligne, pas par son nom de fichier (« 2026-12-15 20.45 2 »).
+                let titre = FichiersPensees.estFichierPensee(LiensCoffre.chemin(r))
+                    ? await OutilsMCPCoffre.titre(r, racine: vault.resolveFolder())
+                    : LiensCoffre.sansExtension(r.name)
+                var e = ["titre": titre, "lien": LiensCoffre.lien(r),
                          "mention": DecoupageParDate.mention(pour: r.modified)]
                 // 1.7 (Patrick, 14/12/2026) : la vignette de chaque document qui cite celui-ci.
                 if let u = URL(string: e["lien"] ?? ""), let c = await LienWeb.carteCoffre(u),
@@ -1025,6 +1036,43 @@ struct ReaderView: View {
                 elements.append(e)
             }
             web.poserCitePar(elements, titre: tr("Cité par") + " · \(citant.count)")
+        }
+    }
+
+    /// « Cité par » sur un appareil relié : les documents du Mac qui citent celui-ci, tels que le Mac
+    /// les donne. Un Mac qui ne répond pas, ou d'avant la 1.6, laisse le pied du document vide.
+    private func servirCiteParDuMac() {
+        guard let actuel = store.document, let nom = actuel.sourceURL?.lastPathComponent,
+              let id = ClientMac.partage.idPourNomDeFichier(nom), id.hasPrefix("coffre:") else {
+            web.poserCitePar([], titre: "")
+            return
+        }
+        let chemin = String(id.dropFirst("coffre:".count))
+        Task { @MainActor in
+            guard let r = try? await ClientMac.partage.appeler("mdviewer_get_links", ["path": chemin], delai: 15),
+                  let entrants = r["links_in"] as? [[String: Any]], store.document?.id == actuel.id else {
+                if store.document?.id == actuel.id { web.poserCitePar([], titre: "") }
+                return
+            }
+            let jour = DateFormatter()
+            jour.locale = Locale(identifier: "en_US_POSIX")
+            jour.dateFormat = "yyyy-MM-dd"
+            var elements: [[String: String]] = []
+            for d in entrants.prefix(50) {
+                guard let lien = d["uri"] as? String else { continue }
+                var e = ["titre": d["title"] as? String ?? "", "lien": lien]
+                // Le Mac ne donne que le jour : « Aujourd'hui », « Hier », pas une heure de minuit.
+                if let j = d["date"] as? String, let date = jour.date(from: j) {
+                    let c = Calendar.current
+                    e["mention"] = c.isDateInToday(date) ? tr("Aujourd'hui")
+                        : c.isDateInYesterday(date) ? tr("Hier") : DecoupageParDate.mention(pour: date)
+                }
+                if let u = URL(string: lien), let c = await LienWeb.carteCoffre(u),
+                   let i = LienWeb.donneesPage(c, cote: 120)["image"] { e["image"] = i }
+                elements.append(e)
+            }
+            guard store.document?.id == actuel.id else { return }
+            web.poserCitePar(elements, titre: elements.isEmpty ? "" : tr("Cité par") + " · \(entrants.count)")
         }
     }
 

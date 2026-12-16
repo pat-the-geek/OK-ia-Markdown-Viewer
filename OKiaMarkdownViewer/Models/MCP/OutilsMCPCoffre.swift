@@ -834,7 +834,14 @@ enum OutilsMCPCoffre {
         return await Task.detached { () -> String in
             var f = CoffreExplique.Fiche(chemin: c, titre: (r.name as NSString).deletingPathExtension,
                                          date: nil, source: nil, etiquettes: [], modifie: 0)
-            if r.downloaded, let racine, let texte = lireDebut(racine, c) { CoffreExplique.lireEntete(texte, dans: &f) }
+            if r.downloaded, let racine, let texte = lireDebut(racine, c) {
+                // Une pensée : sa première ligne (16/12/2026), pas « 2026-12-15 20.45 2 ».
+                if FichiersPensees.estFichierPensee(c) {
+                    let t = FichiersPensees.titre(FichiersPensees.analyser(texte).texte)
+                    if !t.isEmpty { return t }
+                }
+                CoffreExplique.lireEntete(texte, dans: &f)
+            }
             return f.titre
         }.value
     }
