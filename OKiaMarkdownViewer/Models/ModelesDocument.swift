@@ -2,7 +2,7 @@ import Foundation
 
 // 1.7 — Partir d'un modèle (TACHES-1.7.md, point 2 ; Patrick, 8/12/2026 : « Les modèles »).
 // « Nouveau document » propose un document vide et cinq modèles livrés avec l'app (compte rendu de
-// réunion, fiche de lecture, note de veille à la manière de fornews, diaporama, diaporama de
+// réunion, contact (16/12/2026), fiche de lecture, note de veille à la manière de fornews, diaporama, diaporama de
 // rapport), écrits dans la langue de l'app ; puis les modèles de l'utilisateur : tout document rangé
 // dans un dossier « Modèles » du coffre (ou « Templates », celui d'Obsidian). Le document créé est
 // un fichier Markdown ordinaire, rangé comme avant : au mois en cours du coffre, ou ailleurs.
@@ -14,6 +14,8 @@ import Foundation
 struct ModeleDocument: Identifiable, Hashable, Sendable {
     enum Sorte: Hashable, Sendable {
         case vide, compteRendu, ficheLecture, veille, diaporama, rapport
+        /// Une personne : des champs de formulaire à remplir (Patrick, 16/12/2026).
+        case contact
         /// Un prompt bâti sur les conseils publiés par Anthropic et OpenAI (`PromptDocument`).
         case prompt
         /// Un document du dossier « Modèles » du coffre, par son chemin sous la racine du coffre.
@@ -34,6 +36,7 @@ struct ModeleDocument: Identifiable, Hashable, Sendable {
     static var livres: [ModeleDocument] {
         [vide,
          ModeleDocument(sorte: .compteRendu, nom: tr("Compte rendu de réunion"), icone: "person.3"),
+         ModeleDocument(sorte: .contact, nom: tr("Contact"), icone: "person.crop.circle"),
          ModeleDocument(sorte: .ficheLecture, nom: tr("Fiche de lecture"), icone: "book"),
          ModeleDocument(sorte: .veille, nom: tr("Note de veille"), icone: "newspaper"),
          ModeleDocument(sorte: .diaporama, nom: tr("Diaporama"), icone: "rectangle.on.rectangle"),
@@ -82,6 +85,7 @@ struct ModeleDocument: Identifiable, Hashable, Sendable {
         switch sorte {
         case .vide: return tr("Sans titre")
         case .compteRendu: return tr("Réunion du %@", Self.jourLong(jour))
+        case .contact: return tr("Nouveau contact")
         case .ficheLecture: return tr("Fiche de lecture")
         case .veille: return tr("Veille du %@", Self.jourLong(jour))
         case .diaporama: return tr("Présentation")
@@ -126,6 +130,28 @@ struct ModeleDocument: Identifiable, Hashable, Sendable {
             ## \(tr("Prochaine réunion"))
 
             """
+        case .contact:
+            // Les champs de formulaire de la 1.7 (`ChampsFormulaire`) : `Libellé:: valeur`, l'écriture
+            // des champs de Dataview, qu'Obsidian lit aussi. `type: contact` range le document parmi
+            // les contacts (le classement par modèle, TACHES-1.8). Des libellés à part — « Nom de
+            // famille », « Fonction », « Clientèle » — : « Nom », « Rôle » et « Client » ont déjà un
+            // autre sens dans l'app (l'appareil client, le rôle d'un outil), et leurs traductions aussi.
+            let enTete = "---\ntitre: \(titre)\ndate: \(iso)\ntype: contact\n---\n\n"
+            func ligne(_ cle: String, _ valeur: String) -> String { "- **" + tr(cle) + "**:: " + valeur + "\n" }
+            let jj = tr("AAAA-MM-JJ")
+            let relations = ["Travail", "Clientèle", "Fournisseurs", "Amitié", "Famille", "Voisinage", "Autre"]
+                .map { tr($0) }.joined(separator: ", ")
+            return enTete + "# \(titre)\n\n"
+                + "<!-- \(tr("Renommez ce document au nom de la personne : les liens [[Prénom Nom]] des autres documents y mèneront, et « Cité par » montrera où elle apparaît.")) -->\n\n"
+                + ligne("Prénom", "___") + ligne("Nom de famille", "___")
+                + ligne("Organisation", "___") + ligne("Fonction", "___")
+                + ligne("Relation", "{" + relations + "}")
+                + ligne("Rencontré le", jj) + ligne("Rencontré où", "___") + ligne("Présenté par", "___")
+                + ligne("Téléphone", "___") + ligne("E-mail", "___")
+                + ligne("Anniversaire", jj) + ligne("Prochain contact", jj) + ligne("À recontacter", "[ ]")
+                + "\n## \(tr("Qui est-ce"))\n\n"
+                + "## \(tr("Ce qui compte pour cette personne"))\n\n"
+                + "## \(tr("À faire"))\n\n- [ ] \n"
         case .ficheLecture:
             return entete + """
             # \(titre)
