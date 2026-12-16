@@ -146,8 +146,10 @@ final class VueSondeRetour: UIView, UIGestureRecognizerDelegate {
             if let sv = vue as? UIScrollView {
                 // Un tableau large, une page zoomée : tant qu'ils défilent vers la gauche, le doigt
                 // est pour eux.
-                if sv.contentSize.width > sv.bounds.width + 1,
-                   sv.contentOffset.x > -sv.adjustedContentInset.left + 1 { defileAGauche = true }
+                // Quelques points de trop (une page à peine plus large que l'écran, poussée de
+                // côté en défilant) ne comptent pas : sinon le geste ne partait plus.
+                if sv.contentSize.width > sv.bounds.width + 8,
+                   sv.contentOffset.x > -sv.adjustedContentInset.left + 8 { defileAGauche = true }
                 if defilant == nil,
                    sv.contentSize.height > sv.bounds.height - sv.adjustedContentInset.top - sv.adjustedContentInset.bottom + 1
                     || sv.alwaysBounceVertical { defilant = sv }
@@ -165,9 +167,14 @@ final class VueSondeRetour: UIView, UIGestureRecognizerDelegate {
 
     override func gestureRecognizerShouldBegin(_ g: UIGestureRecognizer) -> Bool {
         guard actif, let pan = g as? UIPanGestureRecognizer, let vue = pan.view else { return false }
-        let v = pan.velocity(in: vue)
+        let v = pan.velocity(in: vue), t = pan.translation(in: vue)
         sens = nil
-        if depart.x < vue.bounds.width / 2, v.x > 0, v.x > abs(v.y) * 1.8, !defileAGauche, !pageEmpilee(ecran) {
+        // Un vrai doigt n'est jamais droit, et sa vitesse au départ est bruitée : il suffit que le
+        // chemin parcouru OU la vitesse aille vers la droite plus que vers le haut ou le bas (moins
+        // de 45°). Avec la seule vitesse, à moins de 30°, le geste ratait une fois sur deux sur le
+        // vrai Duo (Patrick, build 340 : « le tiré à droite ne marche pas toujours »).
+        let versLaDroite = (t.x > 0 && t.x > abs(t.y)) || (v.x > 0 && v.x > abs(v.y) * 1.2)
+        if depart.x < vue.bounds.width / 2, versLaDroite, !defileAGauche, !pageEmpilee(ecran) {
             sens = .droite
         } else if ecranEntier, v.y > 0, v.y > abs(v.x) * 1.2, defilementEnHaut {
             sens = .bas
