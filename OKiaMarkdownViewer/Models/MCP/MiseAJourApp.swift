@@ -91,6 +91,13 @@ struct VersionDuMacAvertissement: View {
     @ObservedObject private var client = ClientMac.partage
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
+    /// Un avertissement à montrer ? (Le triangle d'un en-tête replié, `EtatLiaisonMac`.)
+    @MainActor static func aSignaler(_ client: ClientMac) -> Bool {
+        let moi = ServeurMCPCoffre.versionApp
+        guard let v = client.versionMac else { return client.derniereSynchro != nil }
+        return MiseAJourApp.plusRecente(moi, que: v) || MiseAJourApp.plusRecente(v, que: moi)
+    }
+
     var body: some View {
         let moi = ServeurMCPCoffre.versionApp
         if let v = client.versionMac, MiseAJourApp.plusRecente(moi, que: v) {

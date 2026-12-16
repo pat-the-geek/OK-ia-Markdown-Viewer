@@ -90,7 +90,7 @@ struct CoffreDuMacSection: View {
                     }
                 }
             }
-            EtatLiaisonMac()
+            EtatLiaisonMac(repliable: true)
         }
         .enTeteAccueil()
     }
@@ -173,25 +173,32 @@ struct CoffreDuMacSection: View {
 struct EtatLiaisonMac: View {
     @ObservedObject private var client = ClientMac.partage
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
+    /// 1.7 — Sur l'accueil, les messages du coffre se replient (Patrick, 16/12/2026 : « Les messages
+    /// d'information du coffre doivent être placés dans une section rétractable : ouvrir / fermer ») :
+    /// l'état reste en vue (« À jour, 13:47 », une progression), le reste s'ouvre d'un chevron. Un
+    /// avertissement replié se signale par son triangle. Les réglages montrent tout.
+    var repliable = false
+    @AppStorage("okia.accueil.detailsCoffre") private var ouvert = false
+    private var montrer: Bool { !repliable || ouvert }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             switch client.etat {
             case .synchro(let fait, let total):
-                Text(tr("Synchronisation : %d sur %d", fait, total)).font(.footnote).foregroundStyle(.secondary)
+                ligne(Text(tr("Synchronisation : %d sur %d", fait, total)).font(.footnote).foregroundStyle(.secondary))
                 ProgressView(value: Double(fait), total: Double(max(total, 1))).tint(orange)
             case .injoignable(let depuis, _):
-                Text(tr("Mac injoignable depuis %@", depuis.formatted(date: .omitted, time: .shortened)))
-                    .font(.footnote).foregroundStyle(orange)
-                horsConnexion
+                ligne(Text(tr("Mac injoignable depuis %@", depuis.formatted(date: .omitted, time: .shortened)))
+                    .font(.footnote).foregroundStyle(orange))
+                if montrer { horsConnexion }
             case .coffreIndisponible:
                 Text(tr("Le coffre du Mac ne se lit pas pour l’instant (le Mac démarre, ou son disque est absent). Les documents déjà reçus restent ici."))
                     .font(.footnote).foregroundStyle(orange)
-                horsConnexion
+                if montrer { horsConnexion }
             default:
                 if let t = client.telechargement {
-                    Text(tr("Pour lire sans le Mac : %d sur %d documents", t.fait, t.total))
-                        .font(.footnote).foregroundStyle(.secondary)
+                    ligne(Text(tr("Pour lire sans le Mac : %d sur %d documents", t.fait, t.total))
+                        .font(.footnote).foregroundStyle(.secondary))
                     ProgressView(value: Double(t.fait), total: Double(max(t.total, 1))).tint(orange)
                 } else if client.demande {
                     HStack(spacing: 6) {
@@ -199,13 +206,47 @@ struct EtatLiaisonMac: View {
                         Text(tr("Demande au Mac…")).font(.footnote).foregroundStyle(.secondary)
                     }
                 } else if let d = client.derniereSynchro {
-                    Text(tr("À jour, %@", d.formatted(date: .omitted, time: .shortened)))
-                        .font(.footnote).foregroundStyle(.secondary)
-                    horsConnexion
+                    ligne(Text(tr("À jour, %@", d.formatted(date: .omitted, time: .shortened)))
+                        .font(.footnote).foregroundStyle(.secondary))
+                    if montrer { horsConnexion }
                 }
             }
             // 1.7 : le Mac du coffre, ou cet appareil, en retard d'une version.
-            VersionDuMacAvertissement()
+            if montrer || !aUnChevron { VersionDuMacAvertissement() }
+        }
+        .animation(.default, value: ouvert)
+    }
+
+    /// La ligne d'état, avec le chevron qui ouvre ou ferme le reste.
+    @ViewBuilder private func ligne(_ texte: some View) -> some View {
+        if repliable {
+            Button { ouvert.toggle() } label: {
+                HStack(spacing: 6) {
+                    texte
+                    if !ouvert, VersionDuMacAvertissement.aSignaler(client) {
+                        Image(systemName: "exclamationmark.triangle").font(.footnote).foregroundStyle(orange)
+                    }
+                    Image(systemName: "chevron.down")
+                        .font(.caption2.weight(.semibold))
+                        .foregroundStyle(.secondary)
+                        .rotationEffect(.degrees(ouvert ? 0 : -90))
+                }
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityHint(tr(ouvert ? "Masquer les détails" : "Afficher les détails"))
+        } else {
+            texte
+        }
+    }
+
+    /// Une ligne d'état porte le chevron : sans elle, rien ne se replie.
+    private var aUnChevron: Bool {
+        guard repliable else { return false }
+        switch client.etat {
+        case .synchro, .injoignable: return true
+        case .coffreIndisponible: return false
+        default: return client.telechargement != nil || (!client.demande && client.derniereSynchro != nil)
         }
     }
 
