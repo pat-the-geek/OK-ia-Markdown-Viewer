@@ -484,6 +484,38 @@ Jamais : Google Street View ni une carte Google dans le document. Il faudrait un
 Google (facturable au-delà d'un quota), leurs conditions ne permettent pas, à notre connaissance,
 de garder leurs images dans un fichier, et chaque affichage enverrait le lieu à Google.
 
+## Étiquettes et collections
+
+Prévues depuis la répartition des versions (TACHES-1.7.md, point 4, « 1.8 — Le coffre qui veille ») et
+annoncées sur la feuille de route du site, en 1.8, « pour tous ». Reprises ici le 16/12/2026 (Patrick :
+« Dans quelle version avons-nous prévu les tags », puis « Mets à jour les documents »).
+
+- **Où elles vivent** : dans l'en-tête YAML (`tags: [veille, ia]`), le format d'Obsidian : tout
+  éditeur les lit. Pas de base à part : le fichier reste la seule vérité.
+- **Les poser** :
+  - depuis l'éditeur (une feuille « Propriétés ») ;
+  - sans éditeur, depuis le menu d'une carte du coffre (même écriture coordonnée) ;
+  - par MCP : `mdviewer_add_tags`, prévu dans TACHES-1.6.md « pour préparer la 1.8 » et jamais
+    écrit — il ajoute seulement, ne retire jamais (garde-fou des écritures d'assistants).
+- **S'en servir** : le coffre filtre par étiquette. Une **collection** est une recherche enregistrée :
+  étiquettes, mots, entité, période — et, avec la section suivante, le type de modèle (« toutes les
+  factures »).
+- **Ce qui existe déjà** : l'en-tête est lu, `tags` compris (`CoffreExplique`, `etiquettes` d'une
+  fiche) ; les outils MCP rendent déjà les étiquettes d'un document (`OutilsMCPCoffre`, une liste
+  YAML en blocs devient `[a, b]`). Il manque de les poser, de les montrer et de filtrer.
+- **Les Pensées** en dépendent : le mur doit pouvoir trier et filtrer par étiquette (section « Les
+  Pensées » plus haut).
+
+À trancher :
+- **Proposer des étiquettes** : à partir des entités de l'analyse ou de l'IA de l'appareil, toujours
+  proposées, jamais posées en silence (comme le classement par modèle).
+- **Où les voir** : sur les cartes du coffre (une ou deux, la place est comptée sur le Duo replié),
+  et dans le lecteur, sous le titre.
+- **Renommer ou fusionner une étiquette** dans tout le coffre : une écriture par document, gardée
+  dans les révisions.
+- **Siri et les widgets** : « Montre mes documents “veille” » ; une collection comme source d'un
+  widget.
+
 ## Classer les documents par modèle, et les retrouver (plus tard dans la 1.8)
 
 Patrick, 15/12/2026 : « Plus tard dans la 1.8 on pourra classer les documents par type de modèle et

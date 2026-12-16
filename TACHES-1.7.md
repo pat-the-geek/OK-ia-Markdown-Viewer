@@ -1954,6 +1954,8 @@ génération. Option pcc proposée », puis « Fais l'illustration SVG pour la 1
 
 ### 4. Étiquettes et collections
 
+**16/12/2026** : repris et complété dans TACHES-1.8.md, section « Étiquettes et collections ».
+
 - Les étiquettes vivent dans l'en-tête YAML (`tags: [veille, ia]`), le format d'Obsidian : tout
   éditeur les lit.
 - Les poser :
