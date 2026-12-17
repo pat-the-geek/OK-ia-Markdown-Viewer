@@ -156,6 +156,12 @@ struct FichiersCoffreView: View {
                 Divider()
                 colonneApercu.frame(width: 320)
             }
+            #if targetEnvironment(macCatalyst)
+            // macOS 27.3 : le flou que le système pose sous la barre dès que la liste défile
+            // (ScrollEdgeEffectView) se rendait sur toute la liste, pas seulement sous la barre —
+            // des lignes floues et assombries (Patrick, 17/12/2026, iMac et MacBook Air). Retiré ici.
+            .scrollEdgeEffectHidden(true, for: .all)
+            #endif
             .navigationTitle(filtre.isEmpty ? nomDossier(dossier) : tr("Fichiers du coffre"))
             .navigationBarTitleDisplayMode(.inline)
             .toolbar { barre(fermer: true) }
