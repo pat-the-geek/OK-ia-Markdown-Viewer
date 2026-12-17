@@ -330,21 +330,27 @@ struct EmptyStateView: View {
         }
         if barreEtroite { groupeFichiers }
         // Sur Mac : réduire et agrandir l'accueil, comme la taille des icônes du Finder.
+        // 1.7 — Jamais `.disabled` dans la barre du Mac : macOS 27.3 plante en reconstruisant un
+        // bouton désactivé d'un groupe quand l'apparence change (« Unable to install constraint on
+        // view… NSToolbarButton.trailing == NSToolbarItemGroupLayoutWrapper.trailing »). L'iMac de
+        // Patrick plantait seul au lever et au coucher du soleil, en apparence automatique, l'accueil
+        // au plus petit ou au plus grand (15, 16 et 17/12/2026, builds 324 à 343). À la taille
+        // extrême, le bouton reste actif, estompé, et ne fait rien.
         if TailleAccueil.surMac {
             ToolbarItemGroup(placement: .primaryAction) {
                 Button { tailleDeLaPage.wrappedValue = TailleAccueil.voisin(de: tailleDeLaPage.wrappedValue, plus: false) } label: {
                     Image.barre("minus.magnifyingglass")
+                        .opacity(tailleDeLaPage.wrappedValue <= TailleAccueil.crans.first! ? 0.35 : 1)
                 }
                 .teinteBarre()
                 .keyboardShortcut("-", modifiers: .command)
-                .disabled(tailleDeLaPage.wrappedValue <= TailleAccueil.crans.first!)
                 .accessibilityLabel(tr("Réduire l’affichage"))
                 Button { tailleDeLaPage.wrappedValue = TailleAccueil.voisin(de: tailleDeLaPage.wrappedValue, plus: true) } label: {
                     Image.barre("plus.magnifyingglass")
+                        .opacity(tailleDeLaPage.wrappedValue >= TailleAccueil.crans.last! ? 0.35 : 1)
                 }
                 .teinteBarre()
                 .keyboardShortcut("+", modifiers: .command)
-                .disabled(tailleDeLaPage.wrappedValue >= TailleAccueil.crans.last!)
                 .accessibilityLabel(tr("Agrandir l’affichage"))
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
