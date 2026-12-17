@@ -323,6 +323,52 @@ enum TaillePensees {
 
 /// La page « Pensées » : les post-it du plus récent au plus ancien, la recherche et le filtre par
 /// couleur. Toucher une pensée l'ouvre en grand, sur son papier.
+/// 1.7 — Le mur en colonnes à hauteur libre : chaque post-it garde la hauteur de son texte et se
+/// pose dans la colonne la plus courte (Patrick, 17/12/2026 : « que les vignettes disposent d'une
+/// taille adaptée à leur contenu et pas à la vignette la plus grande ») — la grille donnait à
+/// toute une rangée la hauteur de son plus grand post-it. Autant de colonnes que la grille
+/// adaptative d'avant : la largeur `minimum` au moins, `maximum` au plus.
+struct ColonnesPensees: Layout {
+    var minimum: CGFloat
+    var maximum: CGFloat
+    var espacement: CGFloat
+    var interligne: CGFloat
+
+    private func colonnes(_ largeur: CGFloat) -> (nombre: Int, largeur: CGFloat) {
+        let n = max(1, Int((largeur + espacement) / (minimum + espacement)))
+        return (n, min(maximum, (largeur - espacement * CGFloat(n - 1)) / CGFloat(n)))
+    }
+
+    /// L'origine de chaque post-it, sa hauteur, et la hauteur du tout.
+    private func disposer(_ largeur: CGFloat, _ vues: Subviews) -> (places: [(CGPoint, CGFloat)], largeur: CGFloat, hauteur: CGFloat) {
+        let (n, l) = colonnes(largeur)
+        var hauts = Array(repeating: CGFloat(0), count: n)
+        var places: [(CGPoint, CGFloat)] = []
+        for v in vues {
+            let h = v.sizeThatFits(ProposedViewSize(width: l, height: nil)).height
+            let c = hauts.indices.min { hauts[$0] < hauts[$1] } ?? 0
+            places.append((CGPoint(x: CGFloat(c) * (l + espacement), y: hauts[c]), h))
+            hauts[c] += h + interligne
+        }
+        let utilisees = min(n, vues.count)
+        let large = utilisees == 0 ? 0 : CGFloat(utilisees) * l + CGFloat(utilisees - 1) * espacement
+        return (places, large, max(0, (hauts.max() ?? 0) - interligne))
+    }
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let largeur = proposal.width ?? maximum
+        return CGSize(width: largeur, height: disposer(largeur, subviews).hauteur)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        let l = colonnes(bounds.width).largeur
+        for (v, (o, h)) in zip(subviews, disposer(bounds.width, subviews).places) {
+            v.place(at: CGPoint(x: bounds.minX + o.x, y: bounds.minY + o.y), anchor: .topLeading,
+                    proposal: ProposedViewSize(width: l, height: h))
+        }
+    }
+}
+
 struct MurPensees: View {
     var ouvrir: (Pensee?) -> Void
     @EnvironmentObject private var store: DocumentStore
@@ -373,8 +419,7 @@ struct MurPensees: View {
                     }
                     .padding(.top, 40)
                 } else if !visibles.isEmpty {
-                    LazyVGrid(columns: [GridItem(.adaptive(minimum: 150 * taille, maximum: 260 * taille), spacing: 18)],
-                              spacing: 22) {
+                    ColonnesPensees(minimum: 150 * taille, maximum: 260 * taille, espacement: 18, interligne: 22) {
                         ForEach(visibles) { p in
                             PostIt(pensee: p, taille: taille, cocher: { n in
                                 guard let t = MiniMarkdown.basculerCase(p.texte, ligne: n) else { return }
@@ -886,7 +931,7 @@ struct ChoisirPenseeView: View {
     var body: some View {
         NavigationStack {
             ScrollView {
-                LazyVGrid(columns: [GridItem(.adaptive(minimum: 140, maximum: 220), spacing: 16)], spacing: 18) {
+                ColonnesPensees(minimum: 140, maximum: 220, espacement: 16, interligne: 18) {
                     ForEach(trouvees) { p in
                         Button {
                             choisir(p)
