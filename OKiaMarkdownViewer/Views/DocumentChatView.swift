@@ -434,8 +434,8 @@ struct DocumentChatView: View {
     }
 
     private var boutonEffacer: some View {
-        Button { chat.reset() } label: { Image(systemName: "eraser") }
-            .disabled(chat.isEmpty || chat.isResponding)
+        Button { if !chat.isEmpty && !chat.isResponding { chat.reset() } } label: { Image(systemName: "eraser") }
+            .inactifDansLaBarre(chat.isEmpty || chat.isResponding)
             .accessibilityLabel(tr("Nouvelle conversation"))
     }
 

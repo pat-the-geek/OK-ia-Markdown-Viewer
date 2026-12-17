@@ -103,7 +103,7 @@ struct RechercheCoffreView: View {
                     if !interrogerActif {
                         ToolbarItem(placement: .topBarTrailing) {
                             Button { envoyer() } label: { Label(tr("Envoyer à un assistant"), systemImage: "paperplane") }
-                                .disabled(resultats.isEmpty || RechercheCoffre.termes(requete).isEmpty)
+                                .inactifDansLaBarre(resultats.isEmpty || RechercheCoffre.termes(requete).isEmpty)
                         }
                     }
                 }
@@ -234,6 +234,7 @@ struct RechercheCoffreView: View {
 
     /// Les documents trouvés, les plus pertinents d'abord ; les vingt premiers cochés.
     private func envoyer() {
+        guard !resultats.isEmpty, !RechercheCoffre.termes(requete).isEmpty else { return }
         let sources = pertinents.prefix(50).compactMap { r in
             DossierAssistant.source(id: r.id, titre: r.titre, date: r.date, vault: VaultStore.partage)
         }

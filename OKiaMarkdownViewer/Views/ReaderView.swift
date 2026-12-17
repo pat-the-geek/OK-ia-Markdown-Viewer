@@ -1778,10 +1778,10 @@ struct ReaderView: View {
                     .font(.footnote.monospacedDigit())
                     .foregroundStyle(.secondary)
                 Button { web.searchPrev() } label: { Image.barre("chevron.up") }
-                    .disabled(web.searchResult.count == 0)
+                    .inactifDansLaBarre(web.searchResult.count == 0)
                     .accessibilityLabel(tr("Précédent"))
                 Button { web.searchNext() } label: { Image.barre("chevron.down") }
-                    .disabled(web.searchResult.count == 0)
+                    .inactifDansLaBarre(web.searchResult.count == 0)
                     .accessibilityLabel(tr("Suivant"))
             }
         } else if tailleHorizontale == .compact && !appareilPliable {
@@ -1925,9 +1925,9 @@ struct ReaderView: View {
     }
 
     private var boutonSommaire: some View {
-        Button { ouvrir(.sommaire) } label: { Label(tr("Sommaire"), barre: "list.bullet") }
+        Button { if !web.toc.isEmpty { ouvrir(.sommaire) } } label: { Label(tr("Sommaire"), barre: "list.bullet") }
             .teinteBarre()
-            .disabled(web.toc.isEmpty)
+            .inactifDansLaBarre(web.toc.isEmpty)
             .accessibilityLabel(tr("Sommaire (accessibilité)"))
     }
 
@@ -3052,8 +3052,8 @@ struct DocumentSummaryView: View {
     }
 
     private var boutonRegenerer: some View {
-        Button { summarizer.summarize(sourceMarkdown) } label: { Image(systemName: "arrow.clockwise") }
-            .disabled(isWorking)
+        Button { if !isWorking { summarizer.summarize(sourceMarkdown) } } label: { Image(systemName: "arrow.clockwise") }
+            .inactifDansLaBarre(isWorking)
             .accessibilityLabel(tr("Régénérer le résumé"))
     }
 
@@ -4197,6 +4197,22 @@ extension View {
     /// fines dans les toolbars ») : les symboles en graisse « regular » plutôt que celle, plus
     /// épaisse, que la barre leur donnait (« light » puis « thin » étaient trop fins), en gris
     /// plutôt qu'en noir, « la couleur grisée » des barres des nouveaux agents.
+    /// 1.7 — Un bouton de barre inactif. Sur Mac, jamais `.disabled` dans une barre : macOS 27.3
+    /// plante en reconstruisant un bouton désactivé quand l'apparence passe du clair au sombre
+    /// (« Unable to install constraint on view… NSToolbarButton.trailing ==
+    /// NSToolbarItemGroupLayoutWrapper.trailing »). L'iMac de Patrick plantait seul au lever et au
+    /// coucher du soleil (15, 16 et 17/12/2026). Essayé sur le MacBook Air : un bouton grisé dans la
+    /// barre de la fenêtre ou d'un écran plein plante, seul ou en groupe ; dans une feuille, ou un
+    /// élément de menu grisé, non. Sur Mac le bouton reste donc actif, estompé : son action vérifie
+    /// elle-même qu'elle a de quoi faire.
+    @ViewBuilder func inactifDansLaBarre(_ inactif: Bool) -> some View {
+        #if targetEnvironment(macCatalyst)
+        opacity(inactif ? 0.35 : 1)
+        #else
+        disabled(inactif)
+        #endif
+    }
+
     @ViewBuilder func teinteBarre() -> some View {
         #if targetEnvironment(macCatalyst)
         self
