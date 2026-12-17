@@ -154,6 +154,27 @@ enum PalettePensees {
         return Color(red: r * k, green: g * k, blue: b * k)
     }
 
+    /// 1.7 — La pastille d'une couleur dans un menu (Patrick, 17/12/2026 : « mettre une pastille
+    /// correspondant à la couleur dans le menu pour choisir la couleur ») : un menu teinte ses
+    /// icônes d'une seule couleur, les ronds y étaient tous blancs. Une image dessinée, gardée telle
+    /// quelle (`.alwaysOriginal`) ; la couleur choisie porte une coche.
+    static func pastille(_ code: String, choisie: Bool) -> UIImage {
+        let (r, g, b) = rgb(code)
+        let fond = UIColor(red: r, green: g, blue: b, alpha: 1)
+        let cote: CGFloat = 22
+        let image = UIGraphicsImageRenderer(size: CGSize(width: cote, height: cote)).image { _ in
+            let rond = UIBezierPath(ovalIn: CGRect(x: 1, y: 1, width: cote - 2, height: cote - 2))
+            fond.setFill(); rond.fill()
+            UIColor.black.withAlphaComponent(0.18).setStroke(); rond.lineWidth = 1; rond.stroke()
+            if choisie, let coche = UIImage(systemName: "checkmark", withConfiguration:
+                                                UIImage.SymbolConfiguration(pointSize: 10, weight: .bold))?
+                .withTintColor(UIColor(white: 0.16, alpha: 1), renderingMode: .alwaysOriginal) {
+                coche.draw(at: CGPoint(x: (cote - coche.size.width) / 2, y: (cote - coche.size.height) / 2))
+            }
+        }
+        return image.withRenderingMode(.alwaysOriginal)
+    }
+
     /// L'encre : sombre sur un papier clair, claire sur un papier foncé (contraste calculé).
     static func encre(_ code: String, sombre: Bool) -> Color {
         let (r, g, b) = rgb(code)

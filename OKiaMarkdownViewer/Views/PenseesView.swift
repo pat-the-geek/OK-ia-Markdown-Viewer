@@ -529,8 +529,9 @@ struct MurPensees: View {
         Menu {
             ForEach(PalettePensees.couleurs) { c in
                 Button { Task { await pensees.enregistrer(p, texte: p.texte, couleur: c.code) } } label: {
-                    Label(PalettePensees.nomAffiche(c.code),
-                          systemImage: p.couleur == c.code ? "checkmark.circle.fill" : "circle.fill")
+                    Label { Text(PalettePensees.nomAffiche(c.code)) } icon: {
+                        Image(uiImage: PalettePensees.pastille(c.code, choisie: p.couleur == c.code))
+                    }
                 }
             }
         } label: { Label(tr("Couleur"), systemImage: "paintpalette") }
