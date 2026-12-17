@@ -306,7 +306,8 @@ extension DocumentsEpingles {
                   let dossier = dossierPages else { continue }
             try? FileManager.default.createDirectory(at: dossier, withIntermediateDirectories: true)
             // Un nom par version : le widget ne garde pas en mémoire une image d'avant.
-            let nom = k + "-" + String(Int(modifie.timeIntervalSince1970)) + ".jpg"
+            // Au millième (1.7) : deux versions dans la même seconde ont deux noms.
+            let nom = k + "-" + String(Int(modifie.timeIntervalSince1970 * 1000)) + ".jpg"
             guard (try? jpeg.write(to: dossier.appendingPathComponent(nom), options: .atomic)) != nil else { continue }
             if let ancienne = pages[k]?.image, ancienne != nom { try? FileManager.default.removeItem(at: dossier.appendingPathComponent(ancienne)) }
             pages[k] = Page(image: nom, titre: v.titre, modifie: modifie)
@@ -397,6 +398,8 @@ extension DocumentsEpingles {
     @MainActor
     private static func fichier(_ chemin: String, client: Bool) async -> (URL, URL, Date)? {
         if client {
+            // La version du Mac d'abord, attendue (1.7) : une copie ancienne, ou pas encore là.
+            await ClientMac.partage.copieAJour("coffre:/" + chemin)
             guard let u = ClientMac.cheminCache("coffre:/" + chemin), FileManager.default.fileExists(atPath: u.path) else { return nil }
             let m = (try? u.resourceValues(forKeys: [.contentModificationDateKey]).contentModificationDate) ?? .distantPast
             return (u, u, m)

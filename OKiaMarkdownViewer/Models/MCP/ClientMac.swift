@@ -866,6 +866,23 @@ final class ClientMac: ObservableObject {
         }
     }
 
+    /// 1.7 — La copie d'un document, rapatriée du Mac si elle n'est pas à sa version, et attendue :
+    /// le widget « Document » refait sa page juste après. Dans le réveil en arrière-plan, le
+    /// préchargement lancé par la synchronisation n'avait pas le temps de finir : le widget se
+    /// refaisait depuis l'ancienne copie et ne suivait qu'au lancement de l'app (Patrick, Duo,
+    /// 17/12/2026 : « Le widget ne se met pas à jour avec la vignette automatiquement. Si on démarre
+    /// l'app c'est ok »).
+    func copieAJour(_ id: String) async {
+        guard actif, !Self.texteEnAttente(id), let local = Self.cheminCache(id),
+              let f = RechercheCoffre.partage.documents[id] else { return }
+        let date = await Task.detached(priority: .utility) { Self.dateDuCache(local) }.value
+        if let date, date.memeModification(que: f.modifie) { return }
+        let avant = await Task.detached(priority: .utility) { try? Data(contentsOf: local) }.value
+        guard let r = try? await appeler("mdviewer_app_file", ["id": id], delai: 20) else { return }
+        _ = try? await Task.detached(priority: .utility) { try Self.ranger(r, dans: local, siCopie: .some(avant)) }.value
+        if sansCopie.contains(id) { sansCopie.remove(id) }
+    }
+
     /// « Garder hors connexion » : le document se télécharge tout de suite (le Mac joignable) et ne
     /// quitte plus le cache ; « Ne plus garder » le rend au sort des autres.
     func garder(_ id: String, _ oui: Bool) {
