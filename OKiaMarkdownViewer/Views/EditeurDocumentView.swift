@@ -136,6 +136,8 @@ struct EditeurDocumentView: View {
     @Environment(\.scenePhase) private var scenePhase
     @AppStorage("okia.readerTheme") private var readerTheme = ReaderTheme.okia.rawValue
     @AppStorage("okia.fontScale") private var fontScale: Double = 1.0
+    /// 1.7 : la taille du texte de l'éditeur, à part de celle de l'aperçu (Patrick, 18/12/2026).
+    @AppStorage(TailleEditeur.cle) private var tailleTexte: Double = 1.0
     @AppStorage(ThemeEditeur.cle) private var themeEditeur = ThemeEditeur.document.rawValue
     @Environment(\.colorScheme) private var schemaAutour
     @AppStorage(ApparenceEditeur.cle) private var apparence = ApparenceEditeur.appareil.rawValue
@@ -493,6 +495,7 @@ struct EditeurDocumentView: View {
             session.quitterLaListe()
         }
         .onChange(of: readerTheme) { _, v in web.setTheme(v) }
+        .onChange(of: fontScale) { _, v in web.setFontScale(v) }
         // Jour ou nuit : la page change de fond d'elle-même, mais une carte choisit son fond (clair ou
         // sombre) au rendu — un nouveau rendu le reprend, à la même place. Les diagrammes, eux,
         // restent sur leur cadre clair, comme dans le lecteur.
@@ -920,7 +923,7 @@ struct EditeurDocumentView: View {
     }
 
     private var editeur: some View {
-        EditeurTexte(session: session, controleur: texte, theme: theme)
+        EditeurTexte(session: session, controleur: texte, theme: theme, echelle: tailleTexte)
             .background(Color(uiColor: theme.palette.fond))
     }
 
@@ -1185,6 +1188,20 @@ struct EditeurDocumentView: View {
                             ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
                         } label: {
                             Label(tr("Jour ou nuit de l’aperçu"), systemImage: "moon")
+                        }
+                        .pickerStyle(.menu)
+                        // 1.7 (Patrick, 18/12/2026) : la taille du texte, côté code et côté document.
+                        // L'aperçu partage la sienne avec le lecteur (son bouton Aa).
+                        Picker(selection: TailleEditeur.cran($tailleTexte)) {
+                            ForEach(TailleEditeur.crans, id: \.self) { Text(TailleEditeur.nom($0)).tag($0) }
+                        } label: {
+                            Label(tr("Taille du texte"), systemImage: "textformat.size")
+                        }
+                        .pickerStyle(.menu)
+                        Picker(selection: TailleEditeur.cran($fontScale)) {
+                            ForEach(TailleEditeur.crans, id: \.self) { Text(TailleEditeur.nom($0)).tag($0) }
+                        } label: {
+                            Label(tr("Taille de l’aperçu"), systemImage: "textformat.size")
                         }
                         .pickerStyle(.menu)
                         // 1.7 : les couleurs des diagrammes de ce document, gardées dans son en-tête.
@@ -3439,11 +3456,14 @@ struct EditeurTexte: UIViewRepresentable {
     @ObservedObject var session: SessionEdition
     var controleur: ControleurTexte
     var theme: ThemeEditeur
+    var echelle: Double = 1
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> UITextView {
         Surligneur.palette = theme.palette
+        Surligneur.echelle = CGFloat(echelle)
+        context.coordinator.echelle = echelle
         Surligneur.prompt = PromptDocument.estUnPrompt(entete: session.entete)
         context.coordinator.prompt = Surligneur.prompt
         context.coordinator.theme = theme
@@ -3523,10 +3543,13 @@ struct EditeurTexte: UIViewRepresentable {
             tv.selectedRange = selection
             tv.typingAttributes = Surligneur.base
         }
-        // Un autre thème : tout le texte est recoloré.
-        if context.coordinator.theme != theme {
+        // Un autre thème, une autre taille : tout le texte est recoloré.
+        if context.coordinator.theme != theme || context.coordinator.echelle != echelle {
             context.coordinator.theme = theme
+            context.coordinator.echelle = echelle
             Surligneur.palette = theme.palette
+            Surligneur.echelle = CGFloat(echelle)
+            tv.font = Surligneur.police
             tv.backgroundColor = theme.palette.fond
             let selection = tv.selectedRange
             Surligneur.colorer(tv.textStorage, dans: NSRange(location: 0, length: tv.textStorage.length))
@@ -3628,6 +3651,7 @@ struct EditeurTexte: UIViewRepresentable {
         let parent: EditeurTexte
         var revision = 0
         var theme: ThemeEditeur = .document
+        var echelle: Double = 1
         /// Le document était un prompt au dernier coloriage.
         var prompt = false
         /// Ce que la dernière frappe a touché, pour ne recolorer que ses paragraphes.
@@ -3972,7 +3996,9 @@ enum LienDepose {
 enum Surligneur {
     /// Le thème du texte (`ThemesEditeur.swift`), posé par la vue avant de colorer.
     nonisolated(unsafe) static var palette = ThemeEditeur.courant.palette
-    static var taille: CGFloat { UIFont.preferredFont(forTextStyle: .body).pointSize }
+    /// La taille choisie dans Affichage (`TailleEditeur`), posée par la vue avant de colorer.
+    nonisolated(unsafe) static var echelle: CGFloat = 1
+    static var taille: CGFloat { UIFont.preferredFont(forTextStyle: .body).pointSize * echelle }
     static var police: UIFont { fonte(.regular) }
     static var mono: UIFont {
         UIFont.monospacedSystemFont(ofSize: taille * 0.92, weight: .regular)
@@ -4214,4 +4240,19 @@ struct CartePropositionAssistant: View {
 struct FeuilleLien: Identifiable {
     let id = UUID()
     let pensee: Bool
+}
+
+/// 1.7 — La taille du texte de l'éditeur et de son aperçu (Patrick, 18/12/2026 : « où peut-on
+/// choisir la taille […] des polices pour le code »). De 70 % à 200 %, comme le bouton Aa du lecteur,
+/// dont l'aperçu partage la taille (`okia.fontScale`). Gardée sur l'appareil.
+enum TailleEditeur {
+    static let cle = "okia.editeur.taille"
+    /// Neuf crans : quatorze débordaient sous le clavier de l'iPad.
+    static let crans: [Double] = [0.7, 0.8, 0.9, 1, 1.1, 1.25, 1.5, 1.75, 2]
+    static func nom(_ t: Double) -> String { "\(Int((t * 100).rounded()))%" }
+    /// Une taille d'ailleurs (le lecteur, une ancienne valeur) montre le cran le plus proche.
+    static func cran(_ t: Binding<Double>) -> Binding<Double> {
+        Binding(get: { crans.min { abs($0 - t.wrappedValue) < abs($1 - t.wrappedValue) } ?? 1 },
+                set: { t.wrappedValue = $0 })
+    }
 }
