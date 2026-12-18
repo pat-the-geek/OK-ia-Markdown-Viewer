@@ -3684,15 +3684,17 @@
      ========================================================================= */
   var LECTURE_BLOCS = 'p, li, h1, h2, h3, h4, h5, h6, blockquote, pre, table, figure, .mermaid, .okia-map';
   var lectureSuivi = { actif: false, haut: 0, minuterie: null, touche: false, fin: 0 };
+  /* Pas « blocsLecture » : ce nom est celui de l'écoute (1.6), plus haut. Du 13 au 18/12/2026, cette
+     fonction-ci le reprenait et la masquait : le bouton « Écouter le document » ne faisait plus rien. */
 
-  function blocsLecture() {
+  function blocsPosition() {
     var c = document.getElementById('content');
     return c ? Array.prototype.slice.call(c.querySelectorAll(LECTURE_BLOCS)) : [];
   }
 
   /* Où en est la lecture : le premier bloc dont le bas passe sous la barre du haut. */
   function positionLecture() {
-    var blocs = blocsLecture();
+    var blocs = blocsPosition();
     if (!blocs.length) return null;
     var y0 = lectureSuivi.haut + 8;
     var doc = document.documentElement;
@@ -3732,7 +3734,7 @@
   }
 
   function alignerSur(p) {
-    var el = blocDePosition(p, blocsLecture());
+    var el = blocDePosition(p, blocsPosition());
     if (!el) return false;
     var r = el.getBoundingClientRect();
     // 40 points plus bas que la ligne de lecture : l'avis « Reprise là où vous en étiez » se pose
@@ -3927,7 +3929,9 @@
     return '\n';
   }
 
-  function poserSeparateur(out, sep) {
+  // Pas « poserSeparateur » : ce nom est celui du séparateur de typographe du livre, plus haut. Du
+  // 19/11 au 18/12/2026, cette fonction-ci le reprenait et le livre n'avait plus ses séparateurs.
+  function noterSeparateur(out, sep) {
     if (!out.length) return;
     if (!out._sep || sep === '\n' || (sep === ' · ' && out._sep === ' ')) out._sep = sep;
   }
@@ -3982,13 +3986,13 @@
         // Une barre de graphique sans texte dit sa valeur par son infobulle (« 6 juil. : 8
         // articles ») ; un bloc vide (une jauge, un filet) ne pose rien, pas même un séparateur.
         if (c.getAttribute('title')) {
-          poserSeparateur(out, separateurDans(node, c));
+          noterSeparateur(out, separateurDans(node, c));
           pushRun(out, c.getAttribute('title'), fmt);
-          poserSeparateur(out, separateurDans(node));
+          noterSeparateur(out, separateurDans(node));
         }
         continue;
       }
-      if (bloc) poserSeparateur(out, separateurDans(node, c));
+      if (bloc) noterSeparateur(out, separateurDans(node, c));
       // Un appel de note devient une note de fin à l'export : un run à part, qui porte l'id.
       if (tag === 'SUP' && c.classList.contains('fn-ref')) {
         var lienNote = c.querySelector('a');
@@ -4006,7 +4010,7 @@
       if (tag === 'MARK' && /--ner-rgb:\s*(100,\s*116,\s*139|67,\s*56,\s*202|101,\s*163,\s*13)/
           .test(c.getAttribute('style') || '')) f.bold = true;
       collectRuns(c, f, out);
-      if (bloc) poserSeparateur(out, separateurDans(node));
+      if (bloc) noterSeparateur(out, separateurDans(node));
     }
   }
   function runsOf(el) { var o = []; collectRuns(el, {}, o); return o.filter(function (r) { return r.text.trim().length || r.text === '\n'; }); }

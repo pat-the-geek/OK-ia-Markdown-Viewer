@@ -658,3 +658,20 @@ describe('La case vide (16/12/2026)', () => {
     assert.doesNotMatch(h, /type="checkbox"/);
   });
 });
+
+// Deux fonctions du même nom au même niveau de render.js : la seconde efface la première, sans
+// erreur. C'est arrivé deux fois : « blocsLecture » (la reprise de lecture masquait l'écoute, du 13 au
+// 18/12/2026) et « poserSeparateur » (les exports masquaient les séparateurs du livre, du 19/11).
+describe('render.js', () => {
+  test('pas deux fonctions du même nom au premier niveau', () => {
+    const source = fs.readFileSync(new URL('../../OKiaMarkdownViewer/Web/render.js', import.meta.url), 'utf8');
+    const noms = [...source.matchAll(/^  function ([A-Za-z0-9_$]+)\s*\(/gm)].map((m) => m[1]);
+    const doublons = [...new Set(noms.filter((n, i) => noms.indexOf(n) !== i))];
+    assert.deepEqual(doublons, []);
+  });
+
+  test('l\'écoute reçoit des phrases, pas des éléments de la page', () => {
+    // Du JSON pour LecteurVocal (une chaîne), même sans page ; la fonction masquante rendait un tableau.
+    assert.equal(typeof R.ctx.OKIA.blocsLecture(), 'string');
+  });
+});
