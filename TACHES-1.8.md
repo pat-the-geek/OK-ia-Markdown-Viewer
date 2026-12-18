@@ -125,6 +125,25 @@ tâches longues, MCP Apps (`ui://`), interopérabilité avec Foundation Models.
 À faire, dans cet ordre :
 1. **Passer notre serveur dans la suite de conformité officielle** (github.com/modelcontextprotocol/conformance),
    sans rien migrer : quelques heures, et la liste exacte des écarts.
+   **Fait le 19/12/2026** (suite 0.2.0, build 352 au simulateur du Duo, coffre d'essai, port 5297) :
+   - **2025-03-26** (notre version) : 1/1, conforme.
+   - **2025-11-25** : 38 réussis, 24 échoués. Sur les 24, 17 demandent les outils, invites et
+     ressources de démonstration de la suite (`test_simple_text`, `test://static-text`…) : pas des
+     manques. Restent `logging/setLevel`, `completion/complete` et `resources/subscribe` (ni
+     annoncés ni requis), et `dns-rebinding-protection`, qui attend qu'une `Origin` localhost passe :
+     nous refusons toute `Origin`, exprès (pas de page web), c'est plus strict que la spec.
+     **Rien d'obligatoire ne manque pour la 2025-11-25.**
+   - **2026-07-28** : 41 réussis, 64 échoués. Les vrais manques, tous liés à la nouvelle forme
+     sans session : `server/discover` ; chaque requête sans `initialize` (version et capacités dans
+     `_meta`) ; `ttlMs` et `cacheScope` sur les listes et `resources/read` ; les codes HTTP (400
+     pour une requête invalide, 404 pour une méthode retirée) et les erreurs -32020 à -32022 ;
+     -32602 au lieu de -32002 pour une ressource absente ; les allers-retours `input_required`
+     (MRTR) pour demander une confirmation.
+   - Conclusion : peu d'écarts en 2025-11-25 (monter la version annoncée suffit presque) ; la
+     2026-07-28 est un vrai chantier de transport, à faire en gardant `initialize` pour les clients
+     d'aujourd'hui — c'est là que le SDK Swift peut faire gagner du temps.
+   - Pour rejouer : `npx @modelcontextprotocol/conformance server --url … --spec-version 2025-11-25`,
+     avec un relais qui pose le jeton (la suite n'en envoie pas).
 2. **Selon le résultat** :
    - peu d'écarts : monter nous-mêmes en 2025-11-25 et ajouter les résultats structurés
      (`outputSchema`, `structuredContent`) ;
