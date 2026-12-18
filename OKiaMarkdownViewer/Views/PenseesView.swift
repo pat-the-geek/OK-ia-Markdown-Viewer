@@ -17,6 +17,28 @@ struct EditionPensee: Identifiable {
 /// contenu markdown formaté ») : titres, gras, italique, barré, code, listes à puces, numérotées et à
 /// cocher, citations, filets, `[[Titre]]` et liens web. Ligne à ligne : un post-it n'a ni tableau ni
 /// diagramme ; un tableau reste du texte.
+/// La police des pensées : Noteworthy, une écriture manuscrite sage, installée sur iPhone, iPad et
+/// Mac (Patrick, 18/12/2026 : « existe-t-il une autre police plus adaptée qui différencie bien les
+/// notes des documents », puis « Noteworthy »). Deux graisses, Light et Bold : le gras du mini
+/// Markdown la garde ; elle n'a pas d'italique, l'italique passe à la police du système, penchée.
+/// Latine seulement : le japonais, le chinois, le cyrillique ou le devanagari prennent d'eux-mêmes la
+/// police du système. Elle paraît petite à taille égale : deux points de plus que le style.
+enum PolicePensees {
+    static let nom = "Noteworthy"
+    /// Le texte d'un post-it.
+    static let texte = Font.custom(nom, size: 19, relativeTo: .body)
+    /// L'éditeur d'une pensée.
+    static let edition = Font.custom(nom, size: 24, relativeTo: .title2)
+    /// Les titres d'une pensée (`#`, `##`, `###`).
+    static func titre(_ niveau: Int) -> Font {
+        switch niveau {
+        case 1: return Font.custom(nom, size: 22, relativeTo: .title3).bold()
+        case 2: return Font.custom(nom, size: 19, relativeTo: .headline).bold()
+        default: return Font.custom(nom, size: 17, relativeTo: .subheadline).bold()
+        }
+    }
+}
+
 enum MiniMarkdown {
     /// `cochable` : chaque case porte un lien `mdviewer-case:<ligne>`, que le mur reçoit pour la
     /// cocher d'un toucher (1.7, Patrick, 15/12/2026 : « On doit ajouter la checkbox aux pensées »).
@@ -38,7 +60,7 @@ enum MiniMarkdown {
                 ligne.font = .system(.footnote, design: .monospaced)
             } else if let (niveau, titre) = titre(sans) {
                 ligne = enLigne(titre)
-                ligne.font = niveau == 1 ? .title3.bold() : niveau == 2 ? .headline : .subheadline.bold()
+                ligne.font = PolicePensees.titre(niveau)
             } else if sans.hasPrefix(">") {
                 ligne = AttributedString("▍") + enLigne(String(sans.drop { $0 == ">" || $0 == " " }))
                 ligne.inlinePresentationIntent = .emphasized
@@ -65,6 +87,11 @@ enum MiniMarkdown {
         }
         // Un saut de ligne laissé par une clôture de code, à la fin.
         while sortie.characters.last == "\n" { sortie.removeSubrange(sortie.index(beforeCharacter: sortie.endIndex)..<sortie.endIndex) }
+        // Noteworthy n'a pas d'italique : l'italique prend la police du système, penchée.
+        for run in sortie.runs {
+            guard let intent = run.inlinePresentationIntent, intent.contains(.emphasized), run.font == nil else { continue }
+            sortie[run.range].font = intent.contains(.stronglyEmphasized) ? Font.body.italic().bold() : Font.body.italic()
+        }
         return sortie
     }
 
@@ -159,11 +186,11 @@ struct PostIt: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            // La police du système : l'arrondie n'a pas d'italique.
+            // Noteworthy (`PolicePensees`) ; l'italique, en police du système.
             Text(MiniMarkdown.attribue(texteMontre, cochable: cocher != nil))
                 // Un peu plus grande depuis le 18/12/2026 (Patrick : « pour les pensées (sur toutes
-                // plateformes) utilise une police un peu plus grande ») : `.body`, avant `.callout`.
-                .font(.body)
+                // plateformes) utilise une police un peu plus grande ») : 19 points relatifs à `.body`, avant `.callout`.
+                .font(PolicePensees.texte)
                 .foregroundStyle(encre)
                 .tint(encre)
                 .environment(\.openURL, OpenURLAction { url in
@@ -664,7 +691,7 @@ struct EditeurPensee: View {
                 Papier(couleur: couleur, sombre: sombre).ignoresSafeArea()
                 TextEditor(text: $texte, selection: $selection)
                     .scrollContentBackground(.hidden)
-                    .font(.system(.title2, design: .rounded))
+                    .font(PolicePensees.edition)
                     .foregroundStyle(encre)
                     .tint(encre)
                     .focused($focus)
@@ -673,7 +700,7 @@ struct EditeurPensee: View {
                     .padding(.top, 6)
                 if vide {
                     Text(tr("Une pensée…"))
-                        .font(.system(.title2, design: .rounded))
+                        .font(PolicePensees.edition)
                         .foregroundStyle(encre.opacity(0.4))
                         .padding(.horizontal, 19)
                         .padding(.top, 14)
