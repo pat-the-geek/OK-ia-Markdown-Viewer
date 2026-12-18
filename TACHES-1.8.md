@@ -432,6 +432,36 @@ crypté sur Google drive par api ». Deux destinations, pas l'une ou l'autre :
 - **Variante plus simple, sur Mac seulement** : poser l'archive chiffrée dans le dossier de Google
   Drive pour Mac, sans API ni connexion Google dans l'app ; dépend de cette installation.
 
+#### Et le serveur MCP de Google Drive ?
+
+Patrick, 18/12/2026 : « il paraît que Google Drive est accessible par MCP ». Vérifié le 18/12/2026
+sur la documentation de Google : Google héberge un serveur MCP pour Drive
+(`https://drivemcp.googleapis.com/mcp/v1`), disponible pour tous depuis le 24/11/2026, avec les
+autres serveurs MCP de Workspace. Outils : chercher (`search_files`), lire (`read_file_content`,
+les Google Docs rendus en texte), créer ou envoyer un fichier (`create_file`, texte ou base64) ;
+modifier ou mettre à la corbeille demande l'accord de l'utilisateur. Gratuit jusqu'à 5 000
+requêtes par jour et par projet ; payant dès la première requête au-delà du palier gratuit à
+partir du 01/04/2027. Branché dans Claude (claude.ai, Claude Desktop) ; les autres clients par
+la configuration générique.
+
+Ce qui nous sert, et ce qui ne nous sert pas :
+- **Pas pour la sauvegarde elle-même.** Le MCP est fait pour qu'un *assistant* agisse sur le
+  Drive ; md Viewer n'appelle aucune IA. Une archive de plusieurs centaines de Mo passerait en
+  base64 dans une conversation, compterait dans le quota, et la sauvegarde dépendrait d'un
+  assistant ouvert. La sauvegarde reste du code de l'app, par l'API Drive v3 directe, portée
+  `drive.file` (ci-dessus).
+- **La règle du 01/02/2027 ne nous touche pas, à condition que ça reste ainsi** : Google impose
+  aux *agents d'IA* externes de passer par ses serveurs MCP plutôt que par l'API REST. Une app de
+  sauvegarde sans IA n'est pas visée par le texte cité — à relire au moment de créer le projet
+  Google Cloud (case « client pour un agent d'IA » à ne pas cocher).
+- **Utile côté Atelier, sans une ligne de code** : un assistant qui a les deux serveurs, md Viewer
+  et Google Drive, fait déjà le pont — « mets ce Google Doc dans mon coffre » (lu par
+  `read_file_content`, écrit par `mdviewer_create_document`), « dépose ce document du coffre sur
+  mon Drive » (`create_file`). À écrire dans l'aide (page Atelier) et dans AGENTS.md comme
+  recette, une fois essayé avec Claude.
+- **Une vérification gratuite** : par le MCP de Drive, un assistant ne voit de nos sauvegardes que
+  des fichiers chiffrés, illisibles. C'est la preuve à montrer que Google ne lit rien.
+
 ## Les derniers documents sur l'Apple Watch
 
 Patrick, 12/12/2026 : « pouvoir consulter les derniers articles sur l'Apple Watch ou recevoir des
