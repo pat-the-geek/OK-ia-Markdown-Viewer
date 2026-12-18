@@ -46,7 +46,10 @@ voisins : l'en-tête de révision d'AsciiDoc (`{revnumber}`, `{revdate}`, une se
 greffons de MkDocs tirés de Git (`{{ git_revision_date_localized }}`, `{{ git_page_authors }}`), la
 macro « Change History » de Confluence. On invente donc, sur le patron de `[TOC]`.
 
-**Proposition : `[REVISIONS]`**, seul sur sa ligne — le même mot en français et en anglais, comme
+**Ce qui change** (Patrick, 18/12/2026) : aujourd'hui les révisions sont gardées dans le fichier pour un
+but technique, cachées ; avec la balise, elles deviennent **visibles dans le document**, là où on la pose.
+
+**Nom retenu : `[REVISIONS]`** (Patrick, 18/12/2026 : « Oui, c'est parfait »), seul sur sa ligne — le même mot en français et en anglais, comme
 « Révisions » dans l'app ; lisible tel quel dans un autre éditeur, comme `[TOC]`.
 
 **Ce qui existe déjà** : chaque document garde ses révisions dans le fichier, en fin de texte, dans
@@ -68,7 +71,6 @@ que de le montrer à l'endroit de la balise.
 - **Pour tous**, comme `[TOC]`.
 
 À trancher :
-- Le nom : `[REVISIONS]`, ou un autre (`[HISTORY]`, `[CHANGES]`).
 - Tout montrer, ou les N dernières (`[REVISIONS 10]`) ; regrouper les séances d'un même jour.
 - Montrer les passages avant / après d'un assistant (gardés dans le fichier), ou seulement le résumé.
 
