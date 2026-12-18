@@ -15,7 +15,7 @@ points qui sont déjà faits dans la 1.7 ») — ne plus les compter dans la 1.8
   les pensées dans le « Cité par » d'un document, la carte d'une pensée dans un document ;
 - une tâche laissée à un agent dans une pensée (`mdviewer_list_tasks`, `mdviewer_complete_task`).
 
-**Reste à faire pour la 1.8** : l'écran des nouveautés ; ce qui reste des Pensées (widget, regroupement
+**Reste à faire pour la 1.8** : l'écran des nouveautés ; la balise `[REVISIONS]` ; ce qui reste des Pensées (widget, regroupement
 par sens, liens proposés, ajouter à la fin d'un document, bouton micro) ; les notifications ; les liens
 vérifiés ; la sauvegarde ; qui a écrit ce passage ; étiquettes et collections, puis le classement par
 modèle ; un lieu dans un document ; l'app de montre ; LaTeX (mhchem, macros, OMML, numéros, `.tex`) ;
@@ -35,6 +35,42 @@ Décidé le 18/12/2026 : **chaque version a son écran de nouveautés**, comme l
   donc **avant** l'écran, et les images de la 1.7 partent (pas d'empilement de versions) ;
 - « Nouveautés de la 1.8 » dans Réglages et dans le menu Aide du Mac ; les textes en 15 langues par
   `scripts/ajouter-traductions.py`.
+
+## La liste des révisions dans le document : `[REVISIONS]`
+
+Patrick, 18/12/2026 : « Comme on a maintenant TM pour table des matières, on va ajouter un tag […]
+qui indique la liste des révisions qui ont été effectuées, par qui, à quelle heure et quelle date. »
+
+**Pas de balise officielle** : ni CommonMark, ni GFM, ni Obsidian, ni Typora n'en ont une. Les
+voisins : l'en-tête de révision d'AsciiDoc (`{revnumber}`, `{revdate}`, une seule révision), les
+greffons de MkDocs tirés de Git (`{{ git_revision_date_localized }}`, `{{ git_page_authors }}`), la
+macro « Change History » de Confluence. On invente donc, sur le patron de `[TOC]`.
+
+**Proposition : `[REVISIONS]`**, seul sur sa ligne — le même mot en français et en anglais, comme
+« Révisions » dans l'app ; lisible tel quel dans un autre éditeur, comme `[TOC]`.
+
+**Ce qui existe déjà** : chaque document garde ses révisions dans le fichier, en fin de texte, dans
+un commentaire caché (`RevisionsDocument`, 1.7) : début et fin, qui (vous et le type d'appareil, un
+assistant par son nom, un appareil relié par le nom qu'on lui a donné — jamais un nom de personne),
+le geste (écriture, retouche, ajout, remplacement, annulation, changement hors de md Viewer), les
+sections touchées, les lignes ajoutées et retirées, la raison donnée par un assistant. Il ne manque
+que de le montrer à l'endroit de la balise.
+
+À faire :
+- **Le rendu** (`render.js`, à côté de `transformTableDesMatieres`) : un tableau Date · Heure · Qui ·
+  Quoi · Sections, de la plus récente à la plus ancienne, titré dans la langue du document
+  (« Révisions », « Revisions »…), l'icône de l'assistant ou de l'appareil devant « Qui ». Un
+  document sans révisions connues : « Aucune révision enregistrée », rien d'inventé.
+- **Insérer › Liste des révisions** dans l'éditeur, à côté de la table des matières.
+- **Les exports** (PDF, Word, ePub, PowerPoint) : la liste telle qu'elle est au moment d'exporter.
+- **MCP et AGENTS.md** : la balise expliquée aux assistants ; elle ne s'écrit que si l'utilisateur la
+  demande.
+- **Pour tous**, comme `[TOC]`.
+
+À trancher :
+- Le nom : `[REVISIONS]`, ou un autre (`[HISTORY]`, `[CHANGES]`).
+- Tout montrer, ou les N dernières (`[REVISIONS 10]`) ; regrouper les séances d'un même jour.
+- Montrer les passages avant / après d'un assistant (gardés dans le fichier), ou seulement le résumé.
 
 ## Ce que Telescopo fait et md Viewer pas encore
 
