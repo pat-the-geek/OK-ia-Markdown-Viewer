@@ -144,6 +144,78 @@
         "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-hero/public"
       ],
       "port": 8775
+    },
+    {
+      "name": "okia-site-lecteur",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8776",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-lecteur/public"
+      ],
+      "port": 8776
+    },
+    {
+      "name": "okia-site-pcc",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8777",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-pcc/public"
+      ],
+      "port": 8777
+    },
+    {
+      "name": "okia-site-prompts",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8778",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-prompts/public"
+      ],
+      "port": 8778
+    },
+    {
+      "name": "okia-site-liens",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8779",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/ok-ia-liens/public"
+      ],
+      "port": 8779
+    },
+    {
+      "name": "okia-site-roadmap",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8791",
+        "--directory",
+        "/private/tmp/claude-501/-Users-patrickostertag-Developer-OK-ia---Markdown-Viewer/31902f7b-aeee-4f8b-bbd8-b087a26e7b25/scratchpad/site-liens/public"
+      ],
+      "port": 8791
+    },
+    {
+      "name": "okia-site-polices",
+      "runtimeExecutable": "python3",
+      "runtimeArgs": [
+        "-m",
+        "http.server",
+        "8793",
+        "--directory",
+        "/private/tmp/claude-501/s/538833050342/scratchpad/site-polices/public"
+      ],
+      "port": 8793
     }
   ]
 }

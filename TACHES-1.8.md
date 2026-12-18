@@ -15,6 +15,8 @@ points qui sont déjà faits dans la 1.7 ») — ne plus les compter dans la 1.8
   les pensées dans le « Cité par » d'un document, la carte d'une pensée dans un document ;
 - une tâche laissée à un agent dans une pensée (`mdviewer_list_tasks`, `mdviewer_complete_task`).
 
+**Premier travail de la 1.8** (Patrick, 19/12/2026) : le serveur MCP passé au SDK Swift officiel — voir « Le serveur MCP à jour du protocole ».
+
 **Reste à faire pour la 1.8** : l'écran des nouveautés ; la balise `[REVISIONS]` ; le choix de police (éditeur, documents, pensées) ; le serveur MCP passé au SDK Swift officiel, au plus haut du protocole (2026-07-28, conformité au vert), et les MCP Apps ; ce qui reste des Pensées (widget, regroupement
 par sens, liens proposés, ajouter à la fin d'un document, bouton micro) ; les notifications ; les liens
 vérifiés ; la sauvegarde ; qui a écrit ce passage ; étiquettes et collections, puis le classement par
