@@ -58,6 +58,7 @@ extension CoffreExplique {
               `$$…$$` des formules en LaTeX.
             - Un formulaire : une ligne `Libellé:: valeur` par champ — `___` (vide), `AAAA-MM-JJ`, `HH:MM`, un nombre,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Pour le remplir, changez seulement la valeur après `::`, dans la même syntaxe.
+              Un choix : déplacez `(x)` sur l'option retenue, une seule, sans retirer les autres ; une liste : mettez entre parenthèses la seule option retenue, `{a, (b), c}` ; une case : `[x]` ; une date et une heure en chiffres, `2026-12-20`, `14:30`. Ne changez jamais le libellé avant `::` : `filename_from` s'en sert pour nommer le document.
             - Les rapports de fornews.ai ont une section « Entités » : des noms classés par genre, souvent
               reliés à Wikidata.
             - Un lien vers un autre document du coffre : `[[Titre]]` ou `[[Titre|texte]]`, retrouvé par le nom du fichier (sans `.md`), ou `mdviewer://coffre/<chemin>`. md Viewer en tire « Cité par » ; pour relier deux documents, écrivez le lien ainsi. Les `[[Nom]]` de la section « Entités » d'un rapport fornews ne sont pas des liens : ce sont des noms.
@@ -126,6 +127,7 @@ extension CoffreExplique {
               are LaTeX formulas.
             - A form: one `Label:: value` line per field — `___` (empty), `YYYY-MM-DD`, `HH:MM`, a number,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. To fill it in, change only the value after `::`, in the same syntax.
+              A choice: move `(x)` to the chosen option, only one, without removing the others; a list: put only the chosen option in parentheses, `{a, (b), c}`; a checkbox: `[x]`; a date and a time in digits, `2026-12-20`, `14:30`. Never change the label before `::`: `filename_from` uses it to name the document.
             - fornews.ai reports have an "Entités" section: names grouped by kind, often linked to Wikidata.
             - A link to another vault document: `[[Title]]` or `[[Title|text]]`, resolved by the file name (without `.md`), or `mdviewer://coffre/<path>`. md Viewer builds “Cited by” from them; to link two documents, write the link this way. The `[[Name]]` entries in the “Entités” section of a fornews report are not links: they are names.
             - A `<!-- md-viewer-annotations … -->` block at the end of a file holds the user's highlights and
@@ -184,6 +186,7 @@ extension CoffreExplique {
             - Blöcke ```` ```mermaid ```` sind Diagramme, ```` ```leaflet ```` Karten; `$…$` und `$$…$$` sind LaTeX-Formeln.
             - Ein Formular: eine Zeile `Beschriftung:: Wert` je Feld — `___` (leer), `JJJJ-MM-TT`, `HH:MM`, eine Zahl,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Zum Ausfüllen nur den Wert nach `::` ändern, in derselben Syntax.
+              Eine Auswahl: `(x)` auf die gewählte Option setzen, nur eine, ohne die anderen zu entfernen; eine Liste: nur die gewählte Option in Klammern setzen, `{a, (b), c}`; ein Kästchen: `[x]`; Datum und Uhrzeit in Ziffern, `2026-12-20`, `14:30`. Ändern Sie nie die Bezeichnung vor `::`: `filename_from` benennt damit das Dokument.
             - Berichte von fornews.ai haben einen Abschnitt „Entités“: Namen nach Art geordnet, oft mit Wikidata verknüpft.
             - Ein Link auf ein anderes Dokument des Tresors: `[[Titel]]` oder `[[Titel|Text]]`, aufgelöst über den Dateinamen (ohne `.md`), oder `mdviewer://coffre/<Pfad>`. Daraus bildet md Viewer „Zitiert in“; um zwei Dokumente zu verknüpfen, schreiben Sie den Link so. Die `[[Name]]` im Abschnitt „Entités“ eines fornews-Berichts sind keine Links, sondern Namen.
             - Ein Block `<!-- md-viewer-annotations … -->` am Ende einer Datei enthält die Markierungen und Notizen des Benutzers: Ändern Sie ihn nie und kopieren Sie ihn nicht.
@@ -238,6 +241,7 @@ extension CoffreExplique {
             - Los bloques ```` ```mermaid ```` son diagramas, ```` ```leaflet ```` mapas; `$…$` y `$$…$$` son fórmulas LaTeX.
             - Un formulario: una línea `Etiqueta:: valor` por campo — `___` (vacío), `AAAA-MM-DD`, `HH:MM`, un número,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Para rellenarlo, cambie solo el valor tras `::`, con la misma sintaxis.
+              Una opción: mueve `(x)` a la opción elegida, solo una, sin quitar las demás; una lista: pon entre paréntesis solo la opción elegida, `{a, (b), c}`; una casilla: `[x]`; una fecha y una hora en cifras, `2026-12-20`, `14:30`. No cambies nunca la etiqueta antes de `::`: `filename_from` la usa para nombrar el documento.
             - Los informes de fornews.ai tienen una sección «Entités»: nombres clasificados por tipo, a menudo enlazados con Wikidata.
             - Un enlace a otro documento de la bóveda: `[[Título]]` o `[[Título|texto]]`, resuelto por el nombre del fichero (sin `.md`), o `mdviewer://coffre/<ruta>`. Con ellos md Viewer construye «Citado en»; para enlazar dos documentos, escribe el enlace así. Los `[[Nombre]]` de la sección «Entités» de un informe de fornews no son enlaces: son nombres.
             - Un bloque `<!-- md-viewer-annotations … -->` al final de un fichero guarda los subrayados y las notas del usuario: no lo modifiques nunca ni lo copies.
@@ -292,6 +296,7 @@ extension CoffreExplique {
             - I blocchi ```` ```mermaid ```` sono diagrammi, ```` ```leaflet ```` mappe; `$…$` e `$$…$$` sono formule LaTeX.
             - Un modulo: una riga `Etichetta:: valore` per campo — `___` (vuoto), `AAAA-MM-GG`, `HH:MM`, un numero,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Per compilarlo, cambiate solo il valore dopo `::`, con la stessa sintassi.
+              Una scelta: sposta `(x)` sull'opzione scelta, una sola, senza togliere le altre; un elenco: metti tra parentesi solo l'opzione scelta, `{a, (b), c}`; una casella: `[x]`; data e ora in cifre, `2026-12-20`, `14:30`. Non cambiare mai l'etichetta prima di `::`: `filename_from` la usa per dare il nome al documento.
             - I rapporti di fornews.ai hanno una sezione «Entités»: nomi ordinati per tipo, spesso collegati a Wikidata.
             - Un collegamento a un altro documento della cassaforte: `[[Titolo]]` o `[[Titolo|testo]]`, risolto dal nome del file (senza `.md`), oppure `mdviewer://coffre/<percorso>`. Da questi md Viewer ricava «Citato in»; per collegare due documenti, scrivi il collegamento così. I `[[Nome]]` della sezione «Entités» di un rapporto fornews non sono collegamenti: sono nomi.
             - Un blocco `<!-- md-viewer-annotations … -->` alla fine di un file conserva le evidenziazioni e le note dell'utente: non modificarlo mai e non copiarlo.
@@ -346,6 +351,7 @@ extension CoffreExplique {
             - ```` ```mermaid ```` ブロックは図、```` ```leaflet ```` ブロックは地図、`$…$` と `$$…$$` はLaTeXの数式です。
             - フォーム：フィールドごとに `ラベル:: 値` の1行 — `___`（空）、`YYYY-MM-DD`、`HH:MM`、数値、
               `(x) a ( ) b`、`{a, (b), c}`、`[ ]`。記入するときは `::` の後の値だけを同じ書式で変更してください。
+              選択肢: `(x)` を選んだ項目に移します（1つだけ。ほかの項目は消さない）。リスト: 選んだ項目だけを括弧で囲みます（`{a, (b), c}`）。チェックボックス: `[x]`。日付と時刻は数字で（`2026-12-20`、`14:30`）。`::` の前のラベルは決して変えないでください。`filename_from` が書類の名前付けに使います。
             - fornews.ai のレポートには「Entités」セクションがあり、名前が種類別に並び、多くはWikidataにリンクしています。
             - 保管庫内の別の書類へのリンク: `[[タイトル]]` または `[[タイトル|テキスト]]`（拡張子 `.md` を除いたファイル名で解決）、または `mdviewer://coffre/<パス>`。md Viewer はこれらから「引用元」を作ります。2つの書類をつなぐときは、この形でリンクを書いてください。fornews レポートの「Entités」セクションにある `[[名前]]` はリンクではなく名前です。
             - ファイル末尾の `<!-- md-viewer-annotations … -->` ブロックにはユーザーのハイライトとメモが入っています。決して変更せず、コピーもしないでください。
@@ -400,6 +406,7 @@ extension CoffreExplique {
             - ```` ```mermaid ```` 블록은 다이어그램, ```` ```leaflet ```` 블록은 지도이고, `$…$`와 `$$…$$`는 LaTeX 수식입니다.
             - 양식: 필드마다 `레이블:: 값` 한 줄 — `___`(빈칸), `YYYY-MM-DD`, `HH:MM`, 숫자,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. 채울 때는 `::` 뒤의 값만 같은 형식으로 바꾸세요.
+              선택: `(x)`를 고른 항목으로 옮깁니다(하나만, 다른 항목은 지우지 않음). 목록: 고른 항목만 괄호로 감쌉니다(`{a, (b), c}`). 체크박스: `[x]`. 날짜와 시각은 숫자로(`2026-12-20`, `14:30`). `::` 앞의 라벨은 절대 바꾸지 마세요. `filename_from`이 문서 이름을 정할 때 씁니다.
             - fornews.ai 보고서에는 "Entités" 섹션이 있습니다. 이름이 종류별로 정리되어 있고, 대개 Wikidata에 연결되어 있습니다.
             - 보관함의 다른 문서로 가는 링크: `[[제목]]` 또는 `[[제목|텍스트]]`(`.md`를 뺀 파일 이름으로 찾음), 또는 `mdviewer://coffre/<경로>`. md Viewer는 이것으로 "인용한 문서"를 만듭니다. 두 문서를 연결하려면 이렇게 링크를 쓰세요. fornews 보고서의 "Entités" 섹션에 있는 `[[이름]]`은 링크가 아니라 이름입니다.
             - 파일 끝의 `<!-- md-viewer-annotations … -->` 블록에는 사용자의 하이라이트와 메모가 담겨 있습니다. 절대 수정하거나 복사하지 마세요.
@@ -454,6 +461,7 @@ extension CoffreExplique {
             - ```` ```mermaid ```` 代码块是示意图，```` ```leaflet ```` 代码块是地图；`$…$` 和 `$$…$$` 是 LaTeX 公式。
             - 表单：每个字段一行 `标签:: 值` — `___`（空）、`YYYY-MM-DD`、`HH:MM`、数字、
               `(x) a ( ) b`、`{a, (b), c}`、`[ ]`。填写时只修改 `::` 之后的值，保持相同写法。
+              单选：把 `(x)` 移到所选选项上，只选一个，不删除其他选项；列表：只把所选选项放进括号，`{a, (b), c}`；复选框：`[x]`；日期和时间用数字，`2026-12-20`、`14:30`。切勿修改 `::` 前面的标签：`filename_from` 用它给文档命名。
             - fornews.ai 的报告有“Entités”一节：按类型归类的名称，通常链接到 Wikidata。
             - 指向资料库中另一份文档的链接：`[[标题]]` 或 `[[标题|文字]]`（按去掉 `.md` 的文件名查找），或 `mdviewer://coffre/<路径>`。md Viewer 据此生成“被引用于”；要连接两份文档，请这样写链接。fornews 报告“Entités”一节里的 `[[名称]]` 不是链接，而是名称。
             - 文件末尾的 `<!-- md-viewer-annotations … -->` 块保存用户的高亮和笔记：切勿修改，也不要复制。
@@ -508,6 +516,7 @@ extension CoffreExplique {
             - Os blocos ```` ```mermaid ```` são diagramas, ```` ```leaflet ```` mapas; `$…$` e `$$…$$` são fórmulas LaTeX.
             - Um formulário: uma linha `Rótulo:: valor` por campo — `___` (vazio), `AAAA-MM-DD`, `HH:MM`, um número,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Para preenchê-lo, altere só o valor após `::`, na mesma sintaxe.
+              Uma escolha: mova `(x)` para a opção escolhida, só uma, sem remover as outras; uma lista: ponha entre parênteses só a opção escolhida, `{a, (b), c}`; uma caixa: `[x]`; data e hora em algarismos, `2026-12-20`, `14:30`. Nunca mude o rótulo antes de `::`: o `filename_from` o usa para nomear o documento.
             - Os relatórios do fornews.ai têm uma seção "Entités": nomes classificados por tipo, muitas vezes ligados ao Wikidata.
             - Um link para outro documento do cofre: `[[Título]]` ou `[[Título|texto]]`, resolvido pelo nome do arquivo (sem `.md`), ou `mdviewer://coffre/<caminho>`. Com eles o md Viewer monta "Citado em"; para ligar dois documentos, escreva o link assim. Os `[[Nome]]` da seção "Entités" de um relatório do fornews não são links: são nomes.
             - Um bloco `<!-- md-viewer-annotations … -->` no fim de um arquivo guarda os destaques e as notas do usuário: nunca o modifique nem o copie.
@@ -562,6 +571,7 @@ extension CoffreExplique {
             - Blokken ```` ```mermaid ```` zijn diagrammen, ```` ```leaflet ```` kaarten; `$…$` en `$$…$$` zijn LaTeX-formules.
             - Een formulier: één regel `Label:: waarde` per veld — `___` (leeg), `JJJJ-MM-DD`, `UU:MM`, een getal,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Om het in te vullen, wijzig alleen de waarde na `::`, in dezelfde syntaxis.
+              Een keuze: zet `(x)` bij de gekozen optie, maar één, zonder de andere te verwijderen; een lijst: zet alleen de gekozen optie tussen haakjes, `{a, (b), c}`; een vakje: `[x]`; datum en tijd in cijfers, `2026-12-20`, `14:30`. Wijzig nooit het label vóór `::`: `filename_from` gebruikt het om het document te benoemen.
             - Rapporten van fornews.ai hebben een sectie 'Entités': namen per soort, vaak gekoppeld aan Wikidata.
             - Een link naar een ander document van de kluis: `[[Titel]]` of `[[Titel|tekst]]`, gevonden via de bestandsnaam (zonder `.md`), of `mdviewer://coffre/<pad>`. Daaruit maakt md Viewer 'Geciteerd in'; schrijf de link zo om twee documenten te verbinden. De `[[Naam]]` in de sectie 'Entités' van een fornews-rapport zijn geen links maar namen.
             - Een blok `<!-- md-viewer-annotations … -->` aan het eind van een bestand bewaart de markeringen en notities van de gebruiker: wijzig het nooit en kopieer het niet.
@@ -616,6 +626,7 @@ extension CoffreExplique {
             - Блоки ```` ```mermaid ```` — диаграммы, ```` ```leaflet ```` — карты; `$…$` и `$$…$$` — формулы LaTeX.
             - Форма: одна строка `Подпись:: значение` на поле — `___` (пусто), `ГГГГ-ММ-ДД`, `ЧЧ:ММ`, число,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Чтобы заполнить её, меняйте только значение после `::`, в том же синтаксисе.
+              Выбор: переместите `(x)` на выбранный вариант, только один, не удаляя остальные; список: возьмите в скобки только выбранный вариант, `{a, (b), c}`; флажок: `[x]`; дата и время цифрами, `2026-12-20`, `14:30`. Никогда не меняйте метку перед `::`: по ней `filename_from` называет документ.
             - В отчётах fornews.ai есть раздел «Entités»: имена, сгруппированные по типам, часто со ссылками на Wikidata.
             - Ссылка на другой документ хранилища: `[[Заголовок]]` или `[[Заголовок|текст]]` (по имени файла без `.md`) либо `mdviewer://coffre/<путь>`. Из них md Viewer строит «Цитируется в»; чтобы связать два документа, пишите ссылку так. `[[Имя]]` в разделе «Entités» отчёта fornews — не ссылки, а имена.
             - Блок `<!-- md-viewer-annotations … -->` в конце файла хранит выделения и заметки пользователя: никогда не изменяйте и не копируйте его.
@@ -670,6 +681,7 @@ extension CoffreExplique {
             - Блоки ```` ```mermaid ```` — діаграми, ```` ```leaflet ```` — карти; `$…$` і `$$…$$` — формули LaTeX.
             - Форма: один рядок `Підпис:: значення` на поле — `___` (порожньо), `РРРР-ММ-ДД`, `ГГ:ХХ`, число,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Щоб заповнити її, змінюйте лише значення після `::`, у тому самому синтаксисі.
+              Вибір: перемістіть `(x)` на вибраний варіант, лише один, не видаляючи інших; список: візьміть у дужки лише вибраний варіант, `{a, (b), c}`; прапорець: `[x]`; дата й час цифрами, `2026-12-20`, `14:30`. Ніколи не змінюйте мітку перед `::`: за нею `filename_from` називає документ.
             - У звітах fornews.ai є розділ «Entités»: імена, згруповані за типами, часто з посиланнями на Wikidata.
             - Посилання на інший документ сховища: `[[Заголовок]]` або `[[Заголовок|текст]]` (за назвою файлу без `.md`) чи `mdviewer://coffre/<шлях>`. З них md Viewer будує «Цитується в»; щоб пов'язати два документи, пишіть посилання так. `[[Ім'я]]` у розділі «Entités» звіту fornews — не посилання, а імена.
             - Блок `<!-- md-viewer-annotations … -->` у кінці файлу зберігає виділення та нотатки користувача: ніколи не змінюйте й не копіюйте його.
@@ -724,6 +736,7 @@ extension CoffreExplique {
             - ```` ```mermaid ```` blokları diyagramdır, ```` ```leaflet ```` blokları haritadır; `$…$` ve `$$…$$` LaTeX formülleridir.
             - Bir form: her alan için bir `Etiket:: değer` satırı — `___` (boş), `YYYY-AA-GG`, `SS:DD`, bir sayı,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Doldurmak için yalnızca `::` sonrasındaki değeri aynı sözdizimiyle değiştirin.
+              Bir seçim: `(x)` işaretini seçilen seçeneğe taşıyın, yalnızca bir tane, diğerlerini silmeden; bir liste: yalnızca seçilen seçeneği paranteze alın, `{a, (b), c}`; bir onay kutusu: `[x]`; tarih ve saat rakamla, `2026-12-20`, `14:30`. `::` öncesindeki etiketi asla değiştirmeyin: `filename_from` belgeyi adlandırmak için onu kullanır.
             - fornews.ai raporlarında bir "Entités" bölümü vardır: türe göre gruplanmış adlar, çoğu zaman Wikidata'ya bağlı.
             - Kasadaki başka bir belgeye bağlantı: `[[Başlık]]` veya `[[Başlık|metin]]` (`.md` olmadan dosya adıyla bulunur) ya da `mdviewer://coffre/<yol>`. md Viewer bunlardan "Alıntılayanlar"ı oluşturur; iki belgeyi bağlamak için bağlantıyı böyle yazın. Bir fornews raporunun "Entités" bölümündeki `[[Ad]]` öğeleri bağlantı değil, addır.
             - Bir dosyanın sonundaki `<!-- md-viewer-annotations … -->` bloğu, kullanıcının vurgularını ve notlarını saklar: onu asla değiştirmeyin ve kopyalamayın.
@@ -778,6 +791,7 @@ extension CoffreExplique {
             - Các khối ```` ```mermaid ```` là sơ đồ, ```` ```leaflet ```` là bản đồ; `$…$` và `$$…$$` là công thức LaTeX.
             - Một biểu mẫu: mỗi trường một dòng `Nhãn:: giá trị` — `___` (trống), `YYYY-MM-DD`, `HH:MM`, một số,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`. Để điền, chỉ thay giá trị sau `::`, giữ nguyên cú pháp.
+              Một lựa chọn: chuyển `(x)` sang phương án được chọn, chỉ một, không xoá các phương án khác; một danh sách: chỉ đặt phương án được chọn trong ngoặc, `{a, (b), c}`; một ô đánh dấu: `[x]`; ngày và giờ viết bằng số, `2026-12-20`, `14:30`. Không bao giờ đổi nhãn trước `::`: `filename_from` dùng nó để đặt tên tài liệu.
             - Báo cáo của fornews.ai có một mục "Entités": các tên được xếp theo loại, thường liên kết với Wikidata.
             - Liên kết tới một tài liệu khác trong kho: `[[Tiêu đề]]` hoặc `[[Tiêu đề|chữ]]`, tìm theo tên tệp (không có `.md`), hoặc `mdviewer://coffre/<đường dẫn>`. md Viewer dựa vào đó để tạo "Được trích dẫn trong"; muốn nối hai tài liệu, hãy viết liên kết như vậy. Các `[[Tên]]` trong mục "Entités" của báo cáo fornews không phải liên kết mà là tên.
             - Khối `<!-- md-viewer-annotations … -->` ở cuối tệp lưu phần tô sáng và ghi chú của người dùng: tuyệt đối không sửa và không sao chép nó.
@@ -832,6 +846,7 @@ extension CoffreExplique {
             - ```` ```mermaid ```` ब्लॉक डायग्राम हैं, ```` ```leaflet ```` ब्लॉक मैप हैं; `$…$` और `$$…$$` LaTeX फ़ॉर्मूले हैं।
             - एक फ़ॉर्म: हर फ़ील्ड के लिए एक पंक्ति `लेबल:: मान` — `___` (खाली), `YYYY-MM-DD`, `HH:MM`, एक संख्या,
               `(x) a ( ) b`, `{a, (b), c}`, `[ ]`। भरने के लिए केवल `::` के बाद का मान उसी सिंटैक्स में बदलें।
+              विकल्प: `(x)` को चुने गए विकल्प पर ले जाएँ, केवल एक, बाकी हटाए बिना; सूची: केवल चुने गए विकल्प को कोष्ठक में रखें, `{a, (b), c}`; चेकबॉक्स: `[x]`; तारीख और समय अंकों में, `2026-12-20`, `14:30`। `::` से पहले का लेबल कभी न बदलें: `filename_from` उसी से दस्तावेज़ का नाम रखता है।
             - fornews.ai की रिपोर्टों में एक "Entités" सेक्शन होता है: प्रकार के अनुसार समूहित नाम, अक्सर Wikidata से जुड़े।
             - कोष के किसी दूसरे दस्तावेज़ का लिंक: `[[शीर्षक]]` या `[[शीर्षक|पाठ]]` (`.md` के बिना फ़ाइल नाम से खोजा जाता है), या `mdviewer://coffre/<पथ>`। इन्हीं से md Viewer "इसमें उद्धृत" बनाता है; दो दस्तावेज़ जोड़ने के लिए लिंक ऐसे ही लिखें। fornews रिपोर्ट के "Entités" सेक्शन के `[[नाम]]` लिंक नहीं, नाम हैं।
             - किसी फ़ाइल के अंत में `<!-- md-viewer-annotations … -->` ब्लॉक उपयोगकर्ता की हाइलाइट और नोट्स रखता है: इसे कभी न बदलें और न कॉपी करें।

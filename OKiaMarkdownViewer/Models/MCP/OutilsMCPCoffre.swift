@@ -71,7 +71,14 @@ enum OutilsMCPCoffre {
         mdviewer_list_notes les donne ; une fois la retouche faite, mdviewer_resolve_note marque la \
         note traitée, avec une courte réponse qu'il lira en la touchant. Il laisse aussi des tâches aux \
         agents dans ses pensées (« tâche à effectuer par un agent ») : mdviewer_list_tasks les donne ; \
-        faire le travail, le rendre dans un nouveau document du coffre, puis mdviewer_complete_task.
+        faire le travail, le rendre dans un nouveau document du coffre, puis mdviewer_complete_task. \
+        Un formulaire (des lignes `Libellé:: valeur`, comme le modèle Contact) se remplit avec \
+        mdviewer_update_document (old_text / new_text sur la ligne du champ), ou mdviewer_editor_replace \
+        dans le document ouvert, en ne changeant que la valeur après `::` : un texte à la place de `___`, \
+        une date `2026-12-20`, une heure `14:30`, `[x]` pour une case, `(x)` déplacé sur l'option \
+        retenue d'un choix `(x) a ( ) b` (une seule, les autres gardées), l'option retenue d'une liste \
+        entre parenthèses `{a, (b), c}`. Jamais le libellé : `filename_from`, dans l'en-tête d'un \
+        modèle, en tire le nom du document.
 
         Commencer par mdviewer_vault_info, puis mdviewer_search ou mdviewer_list_documents. Lire un long \
         document par sections : mdviewer_get_outline, puis mdviewer_get_document avec `section`.
