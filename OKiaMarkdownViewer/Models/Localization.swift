@@ -199,12 +199,20 @@ struct SettingsView: View {
     @ObservedObject private var achat = AchatAnalytic.partage
     /// 1.4 : la langue des réponses d'Apple Intelligence, quand il ne parle pas celle de l'app.
     @AppStorage(LangueIA.cle) private var langueIA = Localization.fallback
+    /// 1.7 : les nouveautés, à revoir depuis Réglages (Patrick, 18/12/2026).
+    @State private var nouveautes = false
 
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
     var body: some View {
         NavigationStack {
             Form {
+                Section {
+                    Button { nouveautes = true } label: {
+                        Label(tr("Nouveautés de la 1.7"), systemImage: "sparkles")
+                    }
+                }
+
                 Section {
                     Picker(tr("Langue"), selection: $loc.language) {
                         Text(tr("Système")).tag(AppLanguage.system)
@@ -331,6 +339,7 @@ struct SettingsView: View {
         }
         // 1.7 : « Fermer » sur chaque page poussée, pas seulement à la racine (voir `boutonFermerReglages`).
         .environment(\.fermerReglages, dismiss)
+        .sheet(isPresented: $nouveautes) { NouveautesView() }
     }
 
     /// Une fonction de l'option Analytic, verrouillée : elle mène à la présentation de l'option.

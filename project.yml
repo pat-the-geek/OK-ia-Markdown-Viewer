@@ -57,10 +57,14 @@ targets:
         excludes:
           - "Web/**"
           - "Samples/**"
+          - "Nouveautes/**"
       # Folder references: copied verbatim into the bundle so relative paths (vendor/, fonts/) are preserved.
       - path: OKiaMarkdownViewer/Web
         type: folder
       - path: OKiaMarkdownViewer/Samples
+        type: folder
+      # 1.7 : les illustrations des nouveautés, tirées de la galerie du site, une par langue.
+      - path: OKiaMarkdownViewer/Nouveautes
         type: folder
     settings:
       base:
