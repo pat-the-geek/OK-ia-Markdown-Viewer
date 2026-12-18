@@ -201,6 +201,8 @@ struct SettingsView: View {
     @AppStorage(LangueIA.cle) private var langueIA = Localization.fallback
     /// 1.7 : les nouveautés, à revoir depuis Réglages (Patrick, 18/12/2026).
     @State private var nouveautes = false
+    /// 1.7 : la liste des langues, repliée par défaut.
+    @State private var languesOuvertes = false
 
     private let orange = Color(red: 0xE8/255, green: 0x97/255, blue: 0x2E/255)
 
@@ -213,15 +215,25 @@ struct SettingsView: View {
                     }
                 }
 
+                // 1.7 : la langue repliée, la langue choisie en vue ; un appui ouvre la liste des quinze
+                // (Patrick, 18/12/2026), qui se replie une fois la langue choisie.
                 Section {
-                    Picker(tr("Langue"), selection: $loc.language) {
-                        Text(tr("Système")).tag(AppLanguage.system)
-                        ForEach(AppLanguage.allCases.filter { $0 != .system }) { lang in
-                            Text(lang.nativeName).tag(lang)
+                    DisclosureGroup(isExpanded: $languesOuvertes) {
+                        Picker(tr("Langue"), selection: $loc.language) {
+                            Text(tr("Système")).tag(AppLanguage.system)
+                            ForEach(AppLanguage.allCases.filter { $0 != .system }) { lang in
+                                Text(lang.nativeName).tag(lang)
+                            }
                         }
+                        .pickerStyle(.inline)
+                        .labelsHidden()
+                    } label: {
+                        LabeledContent(tr("Langue"),
+                                       value: loc.language == .system ? tr("Système") : loc.language.nativeName)
                     }
-                    .pickerStyle(.inline)
-                    .labelsHidden()
+                    .onChange(of: loc.language) { _, _ in
+                        withAnimation { languesOuvertes = false }
+                    }
                 } header: {
                     Text(tr("Langue de l’app"))
                 } footer: {
