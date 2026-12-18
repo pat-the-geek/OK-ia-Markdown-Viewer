@@ -15,7 +15,7 @@ points qui sont déjà faits dans la 1.7 ») — ne plus les compter dans la 1.8
   les pensées dans le « Cité par » d'un document, la carte d'une pensée dans un document ;
 - une tâche laissée à un agent dans une pensée (`mdviewer_list_tasks`, `mdviewer_complete_task`).
 
-**Reste à faire pour la 1.8** : l'écran des nouveautés ; la balise `[REVISIONS]` ; le choix de police (éditeur, documents, pensées) ; le serveur MCP à jour du protocole (conformité, puis SDK Swift si besoin) ; ce qui reste des Pensées (widget, regroupement
+**Reste à faire pour la 1.8** : l'écran des nouveautés ; la balise `[REVISIONS]` ; le choix de police (éditeur, documents, pensées) ; le serveur MCP au plus haut du protocole (2026-07-28, conformité au vert) et les MCP Apps ; ce qui reste des Pensées (widget, regroupement
 par sens, liens proposés, ajouter à la fin d'un document, bouton micro) ; les notifications ; les liens
 vérifiés ; la sauvegarde ; qui a écrit ce passage ; étiquettes et collections, puis le classement par
 modèle ; un lieu dans un document ; l'app de montre ; LaTeX (mhchem, macros, OMML, numéros, `.tex`) ;
@@ -155,9 +155,24 @@ tâches longues, MCP Apps (`ui://`), interopérabilité avec Foundation Models.
      « voir chaque modification avant qu'elle s'écrive », `shows_changes_before_applying`) ;
    - les **tâches longues**, suivies et annulables (l'analyse du coffre, `mdviewer_run_analysis`).
 
+**Décision de Patrick, 19/12/2026 : « on fait le max dans la 1.8 », MCP Apps comprises.** La 1.8 vise
+donc la **2026-07-28** entière, en gardant `initialize` et les sessions pour les clients d'aujourd'hui
+(les deux époques détectées par requête, comme la spec le décrit) :
+- 2025-11-25 d'abord : version annoncée, résultats structurés (`outputSchema`, `structuredContent`),
+  annotations des outils (lecture seule, destructif) ;
+- puis la forme sans session : `server/discover`, version et capacités dans `_meta`, `ttlMs` et
+  `cacheScope`, en-têtes `Mcp-Method` / `Mcp-Name`, codes HTTP et erreurs -32020 à -32022, -32602
+  pour une ressource absente ;
+- les allers-retours `input_required` (MRTR) : la confirmation d'une écriture
+  (`shows_changes_before_applying`) demandée dans la conversation, au lieu d'une erreur « en attente » ;
+- l'extension des tâches (`io.modelcontextprotocol/tasks`) pour l'analyse du coffre ;
+- **MCP Apps** (`ui://`), avancées de la 1.9 à la 1.8 : un document rendu — diagrammes, cartes,
+  post-it — montré dans la conversation de Claude ou de ChatGPT, par le même `render.js` ;
+- critère de fin : la suite de conformité au vert pour 2025-11-25 et 2026-07-28 (hors outils de
+  démonstration de la suite), et `scripts/tests-mcp.sh` au vert, Claude, Codex, ChatGPT et WebMCP
+  essayés.
+
 Plus tard (1.9 ou 2.0) :
-- **MCP Apps** : un document rendu — diagrammes, cartes, post-it — montré dans la conversation de
-  Claude ou de ChatGPT.
 - **Foundation Models** : les mêmes outils du coffre pour les assistants (MCP) et pour Apple
   Intelligence sur l'appareil (« Écrire avec Apple Intelligence »).
 
