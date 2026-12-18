@@ -3,6 +3,25 @@
 Rien n'est décidé ni commencé : ce fichier garde les idées de Patrick pour la 1.8, avec ce qu'il
 faudra trancher.
 
+**Déjà fait dans la 1.7** (vérifié dans le code le 18/12/2026, sur la remarque de Patrick « il y a des
+points qui sont déjà faits dans la 1.7 ») — ne plus les compter dans la 1.8 :
+- l'aperçu **Quick Look** dans le Finder et dans Fichiers (cibles `ApercuQuickLook`, `VignetteQuickLook`,
+  `VignetteQuickLookMac`) ;
+- LaTeX : les délimiteurs `\(…\)` et `\[…\]` ;
+- remplacer ou retirer une image par MCP (`mdviewer_replace_image`, `mdviewer_remove_image`) ;
+- des Pensées : le cœur (fichiers, mur, accueil Coffre / Pensées, MCP, appareil relié), le papier
+  (couleur, grain, ombre, inclinaison), la dictée par Siri (« Note une pensée », `NoterPenseeIntent`,
+  le texte en paramètre), les cases à cocher, « Relier à un document… », « En faire un document »,
+  les pensées dans le « Cité par » d'un document, la carte d'une pensée dans un document ;
+- une tâche laissée à un agent dans une pensée (`mdviewer_list_tasks`, `mdviewer_complete_task`).
+
+**Reste à faire pour la 1.8** : l'écran des nouveautés ; ce qui reste des Pensées (widget, regroupement
+par sens, liens proposés, ajouter à la fin d'un document, bouton micro) ; les notifications ; les liens
+vérifiés ; la sauvegarde ; qui a écrit ce passage ; étiquettes et collections, puis le classement par
+modèle ; un lieu dans un document ; l'app de montre ; LaTeX (mhchem, macros, OMML, numéros, `.tex`) ;
+de Telescopo, l'export d'un diagramme, le PDF réglable, l'import EPUB, ZenUML ; le relais maillé, si le
+nombre d'utilisateurs le justifie.
+
 ## Les nouveautés de la 1.8 (à faire pour chaque version)
 
 Décidé le 18/12/2026 : **chaque version a son écran de nouveautés**, comme la 1.7. À la 1.8 :
@@ -23,7 +42,7 @@ Patrick, 8/12/2026 (analyse de telescopo.app, le concurrent le plus proche : lec
 Markdown pour Mac, iPhone et iPad, Mermaid et ZenUML, LaTeX, IA sur l'appareil, abonnement pour
 écrire) : « Ajoute-les. On fait Quick Look ».
 
-1. **L'aperçu Quick Look** dans le Finder et dans Fichiers : le document rendu, diagrammes et
+1. ✅ **L'aperçu Quick Look** dans le Finder et dans Fichiers : le document rendu, diagrammes et
    formules compris, sans ouvrir l'app. **Fait pour la 1.7** (Patrick : « On fait Quick Look ») —
    voir TACHES-1.7.md.
 2. **Exporter un diagramme** en SVG ou PNG.
@@ -169,8 +188,11 @@ pensée dans « Pensées/AAAA/MM », l'écriture rapide en mini Markdown sur son
 couleurs, gras, italique, liste, `[[lien]]`), le mur simple, l'accueil en deux pages Coffre / Pensées
 d'un balayage, les outils MCP (`mdviewer_list_thoughts`, `mdviewer_get_thought`,
 `mdviewer_create_thought` ; une pensée ne se modifie ni ne se supprime par MCP) et l'appareil relié
-(relais par le Mac, file d'attente hors connexion). Restent pour la 1.8 : le vrai papier, le widget,
-la dictée par Siri, les liens « Cité par » et les regroupements par sens.
+(relais par le Mac, file d'attente hors connexion). Faits ensuite dans la 1.7 (builds 325–347,
+vérifié le 18/12/2026) : le papier (grain, ombre, inclinaison), la dictée par Siri (« Note une
+pensée »), les cases à cocher, « Relier à un document… », « En faire un document », les pensées dans
+« Cité par ». Restent pour la 1.8 : le widget des pensées, les regroupements par sens, les liens
+proposés pendant qu'on écrit, ajouter une pensée à la fin d'un document, le bouton micro.
 
 Décidé :
 - **Un fichier par pensée** (Patrick, 15/12/2026) : un petit `.md` dans un dossier « Pensées » du
@@ -202,12 +224,12 @@ Décidé :
   une sur le mur ; un bouton « Nouvelle pensée » dans le widget (et sur l'écran verrouillé, dans le
   Centre de contrôle et sur le bouton Action) qui ouvre une pensée vierge, clavier sorti, sans passer
   par l'accueil. Dans l'extension WidgetCoffre de la 1.7 (catalogue Widget/Localizable.xcstrings).
-- **Une pensée dictée** (Patrick, 15/12/2026 : « On doit pouvoir créer une pensée directement par la
+- ✅ 1.7 pour Siri, reste le bouton micro — **Une pensée dictée** (Patrick, 15/12/2026 : « On doit pouvoir créer une pensée directement par la
   voix ») : l'action Siri prend le texte dit (« Dis Siri, note une pensée dans md Viewer : … ») et
   range la pensée sans ouvrir l'app ; dans l'app, un bouton micro sur une pensée vierge dicte le texte
   (la dictée du système, sur l'appareil). Le paramètre de l'intent est le texte lui-même, demandé par
   Siri s'il manque.
-- **De vrais post-it en papier** (Patrick, 15/12/2026 : « les notes devront vraiment ressembler à un
+- ✅ 1.7 — **De vrais post-it en papier** (Patrick, 15/12/2026 : « les notes devront vraiment ressembler à un
   post-it en papier, avec une texture de papier et une multitude de couleurs possibles ») : une
   texture de papier (grain léger, fibres, faite par le code — un bruit — plutôt qu'une image, pour
   rester nette à toutes les tailles), une ombre portée, un coin légèrement relevé, une petite
@@ -276,7 +298,7 @@ Décidé :
     pensée ne se modifiant pas par MCP, un assistant ne relie une pensée qu'en la créant ;
     `mdviewer_get_thought` rend les documents qu'elle cite, et la lecture d'un document (`mdviewer_get_links`)
     rend les pensées qui le citent.
-- **Les faire grandir** : un geste fait d'une pensée un document, ou l'ajoute à la fin d'un document
+- ✅ 1.7 pour « En faire un document », reste l'ajout à la fin d'un document — **Les faire grandir** : un geste fait d'une pensée un document, ou l'ajoute à la fin d'un document
   (la pensée reste, reliée à lui).
 - **Hors connexion, le plus grand nombre** (Patrick, 15/12/2026 : « plus tard dans la 1.8 on
   conservera le plus grand nombre de pensées personnelles ») : sur un appareil relié, les pensées
