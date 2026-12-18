@@ -15,7 +15,7 @@ points qui sont déjà faits dans la 1.7 ») — ne plus les compter dans la 1.8
   les pensées dans le « Cité par » d'un document, la carte d'une pensée dans un document ;
 - une tâche laissée à un agent dans une pensée (`mdviewer_list_tasks`, `mdviewer_complete_task`).
 
-**Reste à faire pour la 1.8** : l'écran des nouveautés ; la balise `[REVISIONS]` ; le choix de police (éditeur, documents, pensées) ; ce qui reste des Pensées (widget, regroupement
+**Reste à faire pour la 1.8** : l'écran des nouveautés ; la balise `[REVISIONS]` ; le choix de police (éditeur, documents, pensées) ; le serveur MCP à jour du protocole (conformité, puis SDK Swift si besoin) ; ce qui reste des Pensées (widget, regroupement
 par sens, liens proposés, ajouter à la fin d'un document, bouton micro) ; les notifications ; les liens
 vérifiés ; la sauvegarde ; qui a écrit ce passage ; étiquettes et collections, puis le classement par
 modèle ; un lieu dans un document ; l'app de montre ; LaTeX (mhchem, macros, OMML, numéros, `.tex`) ;
@@ -105,6 +105,48 @@ fixe pour les thèmes « code » (`Surligneur.fonte`, `ThemesEditeur`) ; les pen
 - Une police par thème de l'éditeur, ou un choix indépendant du thème.
 - Les titres des documents : garder Nunito, ou suivre la police choisie.
 - Les exports Word et ePub : garder leur police à eux, ou reprendre celle des documents.
+
+## Le serveur MCP à jour du protocole (SDK Swift 1.0)
+
+Patrick, 18/12/2026, sur l'annonce du SDK Swift pour MCP en 1.0 (swift.org, 17/12/2026 ;
+github.com/modelcontextprotocol/swift-sdk) : « Qu'en penses-tu ? », puis « Oui ajoute ».
+
+**Où en est md Viewer** : un serveur MCP écrit à la main (`ProtocoleMCP.swift`, `ServeurMCPCoffre.swift`,
+environ 900 lignes ; 73 outils), aucune dépendance, protocole **2025-03-26** — trois révisions de
+retard (2025-06-18, 2025-11-25, 2026-07-28). Claude, Codex, ChatGPT et WebMCP s'en accommodent.
+
+**Ce que dit l'annonce** : SDK officiel, maintenu par la communauté avec Apple ; API stabilisée ;
+« Tier 1 » (chaque révision du protocole suivie le jour même) ; 100 % de la suite de conformité
+officielle, client et serveur ; Swift 6.2.3, tout en acteurs ; macOS, iOS, iPadOS, visionOS, Linux
+(Mac Catalyst pas cité) ; les transports HTTP n'ouvrent pas de socket : l'app garde son serveur et
+leur passe les requêtes. Résultats structurés, ressources et modèles d'URI, invites, élicitation,
+tâches longues, MCP Apps (`ui://`), interopérabilité avec Foundation Models.
+
+À faire, dans cet ordre :
+1. **Passer notre serveur dans la suite de conformité officielle** (github.com/modelcontextprotocol/conformance),
+   sans rien migrer : quelques heures, et la liste exacte des écarts.
+2. **Selon le résultat** :
+   - peu d'écarts : monter nous-mêmes en 2025-11-25 et ajouter les résultats structurés
+     (`outputSchema`, `structuredContent`) ;
+   - beaucoup : un essai de migration vers le SDK sur une branche — garder `NWListener` sur Tailscale,
+     le jeton et les 73 outils, remplacer le cœur du protocole ; décider sur pièces, avec
+     `scripts/tests-mcp.sh` (47 essais) comme filet.
+3. **Ce que les révisions récentes nous apporteraient** :
+   - l'**élicitation** : une écriture qui demande confirmation en cours d'appel (à rapprocher de
+     « voir chaque modification avant qu'elle s'écrive », `shows_changes_before_applying`) ;
+   - les **tâches longues**, suivies et annulables (l'analyse du coffre, `mdviewer_run_analysis`).
+
+Plus tard (1.9 ou 2.0) :
+- **MCP Apps** : un document rendu — diagrammes, cartes, post-it — montré dans la conversation de
+  Claude ou de ChatGPT.
+- **Foundation Models** : les mêmes outils du coffre pour les assistants (MCP) et pour Apple
+  Intelligence sur l'appareil (« Écrire avec Apple Intelligence »).
+
+À vérifier avant toute migration :
+- Mac Catalyst (la cible du Mac), pas cité dans l'annonce ;
+- les dépendances que tire le SDK : ce serait la première de l'app ;
+- le client de l'app (`ClientMac`, la relève et le suivi d'un document) : le garder tel quel ou
+  passer au client du SDK (reprises avec attente croissante, `Retry-After`).
 
 ## Ce que Telescopo fait et md Viewer pas encore
 
