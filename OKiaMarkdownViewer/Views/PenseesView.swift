@@ -161,7 +161,9 @@ struct PostIt: View {
         VStack(alignment: .leading, spacing: 10) {
             // La police du système : l'arrondie n'a pas d'italique.
             Text(MiniMarkdown.attribue(texteMontre, cochable: cocher != nil))
-                .font(.callout)
+                // Un peu plus grande depuis le 18/12/2026 (Patrick : « pour les pensées (sur toutes
+                // plateformes) utilise une police un peu plus grande ») : `.body`, avant `.callout`.
+                .font(.body)
                 .foregroundStyle(encre)
                 .tint(encre)
                 .environment(\.openURL, OpenURLAction { url in
@@ -188,7 +190,7 @@ struct PostIt: View {
                 Spacer(minLength: 0)
                 Text(DecoupageParDate.mention(pour: pensee.date))
             }
-            .font(.caption2)
+            .font(.caption)
             .foregroundStyle(encre.opacity(0.62))
         }
         .padding(14 * min(taille, 1.4))
@@ -377,6 +379,8 @@ struct MurPensees: View {
     @State private var recherche = ""
     @State private var filtre: String?
     @State private var aSupprimer: Pensee?
+    /// Mac : la pensée dont on choisit la couleur, dans une petite feuille (`ChoixCouleurPensee`).
+    @State private var aColorer: Pensee?
     /// Le clavier de la recherche : il se ferme par OK, Rechercher, un défilement, ou en ouvrant une
     /// pensée (Patrick, 15/12/2026, Duo replié : « Le clavier reste bloqué », « On ne peut pas le fermer »).
     @FocusState private var rechercheActive: Bool
@@ -457,6 +461,11 @@ struct MurPensees: View {
         .simultaneousGesture(TailleAccueil.pincement($taille))
         .refreshable { await pensees.charger() }
         .task { await pensees.charger() }
+        .sheet(item: $aColorer) { p in
+            ChoixCouleurPensee(actuelle: p.couleur) { code in
+                Task { await pensees.enregistrer(p, texte: p.texte, couleur: code) }
+            }
+        }
         .confirmationDialog(tr("Supprimer cette pensée ?"),
                             isPresented: Binding(get: { aSupprimer != nil }, set: { if !$0 { aSupprimer = nil } }),
                             titleVisibility: .visible, presenting: aSupprimer) { p in
@@ -526,6 +535,12 @@ struct MurPensees: View {
 
     @ViewBuilder private func menu(_ p: Pensee) -> some View {
         Button { ouvrir(p) } label: { Label(tr("Ouvrir"), systemImage: "note.text") }
+        #if targetEnvironment(macCatalyst)
+        // Sur le Mac, le menu devient un menu natif qui peint toutes ses icônes d'une seule couleur :
+        // les pastilles y étaient grises (Patrick, 18/12/2026 : « sur le mac le menu des couleurs
+        // n'a pas de pastille en couleur »). Une petite feuille montre les vraies couleurs.
+        Button { aColorer = p } label: { Label(tr("Couleur…"), systemImage: "paintpalette") }
+        #else
         Menu {
             ForEach(PalettePensees.couleurs) { c in
                 Button { Task { await pensees.enregistrer(p, texte: p.texte, couleur: c.code) } } label: {
@@ -535,6 +550,7 @@ struct MurPensees: View {
                 }
             }
         } label: { Label(tr("Couleur"), systemImage: "paintpalette") }
+        #endif
         Button { UIPasteboard.general.string = p.texte } label: { Label(tr("Copier le texte"), systemImage: "doc.on.doc") }
         // Partager une pensée : son lien md Viewer, comme un document du coffre (Patrick, 15/12/2026).
         if !p.enAttente {
@@ -543,6 +559,57 @@ struct MurPensees: View {
             }
         }
         Button(role: .destructive) { aSupprimer = p } label: { Label(tr("Supprimer"), systemImage: "trash") }
+    }
+}
+
+/// Mac — la couleur d'une pensée : les neuf papiers, leur nom dessous, la couleur actuelle cochée.
+/// Un clic choisit et ferme ; Échap ferme sans rien changer.
+struct ChoixCouleurPensee: View {
+    let actuelle: String
+    let choisir: (String) -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Text(tr("Couleur")).font(.headline)
+            LazyVGrid(columns: Array(repeating: GridItem(.fixed(84), spacing: 12), count: 3), spacing: 14) {
+                ForEach(PalettePensees.couleurs) { c in
+                    Button {
+                        if c.code != actuelle { choisir(c.code) }
+                        dismiss()
+                    } label: {
+                        VStack(spacing: 6) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 6)
+                                    .fill(PalettePensees.papier(c.code, sombre: false))
+                                    .frame(width: 54, height: 44)
+                                    .shadow(color: .black.opacity(0.14), radius: 2, x: 0, y: 1.5)
+                                if c.code == actuelle {
+                                    Image(systemName: "checkmark")
+                                        .font(.body.weight(.bold))
+                                        .foregroundStyle(PalettePensees.encre(c.code, sombre: false))
+                                }
+                            }
+                            .overlay(RoundedRectangle(cornerRadius: 6)
+                                .stroke(Color.primary.opacity(c.code == actuelle ? 0.8 : 0.12),
+                                        lineWidth: c.code == actuelle ? 2.5 : 1))
+                            Text(PalettePensees.nomAffiche(c.code))
+                                .font(.footnote)
+                                .foregroundStyle(.secondary)
+                        }
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(PalettePensees.nomAffiche(c.code))
+                    .accessibilityAddTraits(c.code == actuelle ? .isSelected : [])
+                }
+            }
+            Button(tr("Annuler")) { dismiss() }
+                .keyboardShortcut(.cancelAction)
+        }
+        .padding(24)
+        .frame(width: 340)
+        .presentationSizing(.fitted)
     }
 }
 
@@ -597,7 +664,7 @@ struct EditeurPensee: View {
                 Papier(couleur: couleur, sombre: sombre).ignoresSafeArea()
                 TextEditor(text: $texte, selection: $selection)
                     .scrollContentBackground(.hidden)
-                    .font(.system(.title3, design: .rounded))
+                    .font(.system(.title2, design: .rounded))
                     .foregroundStyle(encre)
                     .tint(encre)
                     .focused($focus)
@@ -606,7 +673,7 @@ struct EditeurPensee: View {
                     .padding(.top, 6)
                 if vide {
                     Text(tr("Une pensée…"))
-                        .font(.system(.title3, design: .rounded))
+                        .font(.system(.title2, design: .rounded))
                         .foregroundStyle(encre.opacity(0.4))
                         .padding(.horizontal, 19)
                         .padding(.top, 14)
