@@ -476,6 +476,46 @@ Ce qui nous sert, et ce qui ne nous sert pas :
 - **Une vérification gratuite** : par le MCP de Drive, un assistant ne voit de nos sauvegardes que
   des fichiers chiffrés, illisibles. C'est la preuve à montrer que Google ne lit rien.
 
+## Être prévenu d'un document nouveau ou modifié (notifications)
+
+Idée de Patrick, 18/12/2026 : au moment où l'app contrôle le contenu du coffre, détecter qu'un
+document a été créé ou modifié, et recevoir une notification de md Viewer.
+
+**Ce qui existe déjà**
+- La détection : `VaultWatcher` (app ouverte), la relève d'un appareil relié (le Mac interrogé
+  toutes les 20 s), l'analyse du coffre.
+- Les notifications locales : les noms suivis (`NomsSuivis.alerter`) font déjà presque cela — un
+  document nouveau qui cite un nom suivi → notification avec sa phrase, la toucher ouvre le
+  document. Le modèle à généraliser.
+- La provenance : « par Codex », le bandeau « Repris récemment » avec origine et date.
+
+**La voie retenue : CloudKit, sans serveur à nous**
+- Le Mac du coffre voit le changement et écrit une petite fiche (document, auteur, heure) dans la
+  base iCloud **privée** de l'utilisateur ; l'iPhone et l'iPad s'y abonnent une fois
+  (`CKQuerySubscription`), et c'est Apple qui pousse la notification, même app fermée, en quelques
+  secondes.
+- CloudKit est déjà dans les droits (iOS et Mac, `iCloud.ch.ok-ia.markdownviewer`, utilisé par
+  `SynchroICloud`). Il manque la capacité **Push Notifications** sur l'App ID (`aps-environment`),
+  puis les profils à régénérer.
+- ⛔ Pas de serveur à nous : il garderait la clé APNs, les jetons des appareils, et verrait passer
+  les titres des documents — contraire à la promesse de confidentialité. Pas non plus de clé APNs
+  dans l'app.
+- Le texte de la notification passe par Apple : le titre du document, jamais son contenu.
+
+**À trancher**
+- Ce qui alerte : tout le coffre, des dossiers, des documents « suivis », ou seulement ce
+  qu'écrivent un assistant ou un autre appareil — jamais ses propres frappes.
+- L'anti-rafale : un document écrit section par section par Codex change chaque seconde → une
+  seule notification par document, une fois le document calme (une à deux minutes sans écriture).
+- Pour tous ou option Analytic.
+- Un coffre sans Mac (iCloud seul) : l'appareil qui voit le changement écrit la fiche, ou rien.
+
+**Limites**
+- La détection se fait sur le Mac du coffre : allumé, md Viewer ouvert (déjà le cas de l'iMac pour
+  le MCP).
+- Sans la voie CloudKit, l'iPhone app fermée ne verrait les changements qu'au rafraîchissement en
+  arrière-plan (comme le widget Document) : quelques fois par jour, quand iOS le décide.
+
 ## Les derniers documents sur l'Apple Watch
 
 Patrick, 12/12/2026 : « pouvoir consulter les derniers articles sur l'Apple Watch ou recevoir des
