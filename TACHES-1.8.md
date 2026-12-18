@@ -3,6 +3,20 @@
 Rien n'est décidé ni commencé : ce fichier garde les idées de Patrick pour la 1.8, avec ce qu'il
 faudra trancher.
 
+## Les nouveautés de la 1.8 (à faire pour chaque version)
+
+Décidé le 18/12/2026 : **chaque version a son écran de nouveautés**, comme la 1.7. À la 1.8 :
+
+- `BrancheNouveautes.version` passe à `"1.8"` : l'écran s'ouvre une fois chez chacun, au premier
+  lancement de la nouvelle version ;
+- `NouveautesView` reprend les nouveautés de la 1.8 : une page illustrée par nouveauté marquante,
+  « Pour tous » ou « Option Analytic », puis « Et aussi » pour le reste ;
+- les illustrations viennent de la galerie de la version sur ok-ia.ch, dans les 15 langues
+  (`OKiaMarkdownViewer/Nouveautes/<langue>/`, anglais à défaut) : les captures légendées se font
+  donc **avant** l'écran, et les images de la 1.7 partent (pas d'empilement de versions) ;
+- « Nouveautés de la 1.8 » dans Réglages et dans le menu Aide du Mac ; les textes en 15 langues par
+  `scripts/ajouter-traductions.py`.
+
 ## Ce que Telescopo fait et md Viewer pas encore
 
 Patrick, 8/12/2026 (analyse de telescopo.app, le concurrent le plus proche : lecteur et éditeur
