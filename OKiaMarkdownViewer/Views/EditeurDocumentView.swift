@@ -988,6 +988,13 @@ struct EditeurDocumentView: View {
                 }
         }
         // Au centre, le sélecteur tomberait sur la charnière verticale du Duo : il passe à gauche.
+        // Sur Mac, la barre n'affiche pas le centre (`.principal`) : le sélecteur y manquait, et avec
+        // lui le choix texte, côte à côte ou aperçu (Patrick, 18/12/2026). Il va à droite, avant ✓.
+        #if targetEnvironment(macCatalyst)
+        ToolbarItem(placement: .primaryAction) { selecteurAffichage }
+        ToolbarSpacer(.fixed, placement: .primaryAction)
+        ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
+        #else
         if pliHorizontal == false {
             ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
             ToolbarItem(placement: .topBarLeading) { selecteurAffichage }
@@ -995,6 +1002,7 @@ struct EditeurDocumentView: View {
             ToolbarItem(placement: .principal) { selecteurAffichage }
             ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
         }
+        #endif
         if titreDansLeTexte {
             ToolbarItem(placement: .topBarLeading) {
                 Text(session.nom)

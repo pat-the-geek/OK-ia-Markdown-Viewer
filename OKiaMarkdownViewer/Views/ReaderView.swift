@@ -1849,9 +1849,39 @@ struct ReaderView: View {
                 if EditionDocument.modifiable(document) || EditionDocument.copiable(document) { boutonModifier }
                 if revisionsDoc != nil { boutonRevisions }
                 boutonPartage
+                // Sur iPad, le « … » prend la place du dossier, et ses commandes : un bouton de plus
+                // ne tenait pas, iPad tenu droit, et iOS le laissait tomber sans rien dire.
+                #if targetEnvironment(macCatalyst)
                 boutonOuvrir
+                #endif
+                menuPlusLarge
             }
         }
+    }
+
+    /// 1.7 — Le « … » de la barre large (iPad, Mac) : ce qui n'y a pas de bouton. Sans lui, les
+    /// Statistiques ne s'ouvraient que sur iPhone et sur le Duo (Patrick, 18/12/2026 : « le bouton …
+    /// n'est pas visible », sur Mac).
+    private var menuPlusLarge: some View {
+        Menu {
+            Button { afficheStatistiques = true } label: { Label(tr("Statistiques"), systemImage: "chart.bar.doc.horizontal") }
+            Divider()
+            #if !targetEnvironment(macCatalyst)
+            Button(action: onOpen) { Label(tr("Ouvrir un fichier"), systemImage: "folder") }
+            #endif
+            ElementsNouveauDocument(store: store)
+            Button { ImportEnCours.demander(pour: store) } label: {
+                Label(tr("Importer un document…"), systemImage: "square.and.arrow.down.on.square")
+            }
+            #if !targetEnvironment(macCatalyst)
+            // Pour comparer (1.4, iPad) : ce document dans une autre fenêtre, où en ouvrir un autre.
+            BoutonNouvelleFenetre { store.reference() }
+            #endif
+        } label: {
+            Image.barre("ellipsis")
+        }
+        .teinteBarre()
+        .accessibilityLabel(tr("Plus"))
     }
 
     /// Le titre en verre, à côté de la maison, là où la barre a la place : iPad, grand iPhone en
@@ -1860,7 +1890,7 @@ struct ReaderView: View {
     private var titreEnVerre: Bool { tailleHorizontale != .compact && !appareilPliable && largeurTitre >= 120 }
 
     /// Ce que la barre peut laisser au titre : maison et commandes en prennent environ 920 points
-    /// (820 avant le bouton d’écoute, 870 avant « Modifier », 1.7). Sur iPad tenu droit, un titre trop large faisait tomber le
+    /// (820 avant le bouton d’écoute, 870 avant « Modifier », 1.7 ; le « … » a pris la place du dossier). Sur iPad tenu droit, un titre trop large faisait tomber le
     /// groupe du bouton Aa — et avec lui la taille du texte et le livre (Patrick).
     /// « Révisions » (1.7), quand le document en a, en prend 50 de plus.
     private var largeurTitre: CGFloat { min(360, max(0, tailleEcran.width - 920 - (revisionsDoc != nil ? 50 : 0))) }
