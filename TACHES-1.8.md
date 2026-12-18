@@ -15,7 +15,7 @@ points qui sont déjà faits dans la 1.7 ») — ne plus les compter dans la 1.8
   les pensées dans le « Cité par » d'un document, la carte d'une pensée dans un document ;
 - une tâche laissée à un agent dans une pensée (`mdviewer_list_tasks`, `mdviewer_complete_task`).
 
-**Reste à faire pour la 1.8** : l'écran des nouveautés ; la balise `[REVISIONS]` ; le choix de police (éditeur, documents, pensées) ; le serveur MCP au plus haut du protocole (2026-07-28, conformité au vert) et les MCP Apps ; ce qui reste des Pensées (widget, regroupement
+**Reste à faire pour la 1.8** : l'écran des nouveautés ; la balise `[REVISIONS]` ; le choix de police (éditeur, documents, pensées) ; le serveur MCP passé au SDK Swift officiel, au plus haut du protocole (2026-07-28, conformité au vert), et les MCP Apps ; ce qui reste des Pensées (widget, regroupement
 par sens, liens proposés, ajouter à la fin d'un document, bouton micro) ; les notifications ; les liens
 vérifiés ; la sauvegarde ; qui a écrit ce passage ; étiquettes et collections, puis le classement par
 modèle ; un lieu dans un document ; l'app de montre ; LaTeX (mhchem, macros, OMML, numéros, `.tex`) ;
@@ -154,6 +154,30 @@ tâches longues, MCP Apps (`ui://`), interopérabilité avec Foundation Models.
    - l'**élicitation** : une écriture qui demande confirmation en cours d'appel (à rapprocher de
      « voir chaque modification avant qu'elle s'écrive », `shows_changes_before_applying`) ;
    - les **tâches longues**, suivies et annulables (l'analyse du coffre, `mdviewer_run_analysis`).
+
+**Décision de Patrick, 19/12/2026 : « je souhaite qu'on utilise le SDK pour la 1.8 ».** Le cœur du
+protocole passe au SDK Swift officiel (github.com/modelcontextprotocol/swift-sdk, 1.0.0 du 16/12/2026) ;
+plus de serveur écrit à la main. Vérifié le 19/12 dans son `Package.swift` et son README :
+- **Mac Catalyst 18**, iOS 18, macOS 15 au minimum : nos cibles (26.4) passent ;
+- **les deux époques servies par le même `Server`** : `initialize` et sessions (2024-11-05 à 2025-11-25)
+  et la forme sans session (2026-07-28) — les assistants d'aujourd'hui ne sont pas laissés de côté ;
+- à la 2026-07-28 : `server/discover`, en-têtes SEP-2243, `subscriptions/listen`, MRTR avec
+  `requestState` scellé, indications de cache, extension des tâches ; **les vues des MCP Apps**
+  (SEP-1865) servies ; conformité à 100 % en 2025-11-25 et 2026-07-28 ;
+- dépendances tirées par la bibliothèque `MCP` : swift-system, swift-log, swift-crypto, Yams (pas
+  swift-nio, réservé aux exemples) — les premières dépendances de l'app ;
+- Swift 6.2.3 (Xcode 26.2 ou plus) ; l'intégration Foundation Models demande l'OS 26.
+
+Comment :
+1. le paquet ajouté par `project.yml` (XcodeGen, `packages:`), version `upToNextMajor(from: "1.0.0")` ;
+2. garder `NWListener` sur Tailscale, le jeton, la protection des assistants et le refus de toute
+   `Origin` ; passer au `Server` du SDK chaque requête HTTP reçue (ses transports n'ouvrent pas de socket) ;
+3. les 73 outils, les ressources et les invites déclarés au SDK, avec `outputSchema` et annotations ;
+4. `scripts/tests-mcp.sh` (47 essais) au vert à chaque étape, puis la suite de conformité ;
+5. le client de l'app (`ClientMac`, relève et suivi d'un document) : à décider après le serveur ;
+6. le serveur d'exemple `mcp-apps` du SDK comme point de départ des vues de md Viewer.
+
+Ce qui suit reste la liste des buts ; le SDK en apporte l'essentiel.
 
 **Décision de Patrick, 19/12/2026 : « on fait le max dans la 1.8 », MCP Apps comprises.** La 1.8 vise
 donc la **2026-07-28** entière, en gardant `initialize` et les sessions pour les clients d'aujourd'hui
