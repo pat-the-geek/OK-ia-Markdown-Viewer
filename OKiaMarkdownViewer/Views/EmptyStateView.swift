@@ -317,6 +317,9 @@ struct EmptyStateView: View {
                 Button { NotificationCenter.default.post(name: .okiaAide, object: store) } label: {
                     Label(tr("Aide"), systemImage: "questionmark.circle")
                 }
+                Button { NotificationCenter.default.post(name: .okiaNouveautes, object: store) } label: {
+                    Label(tr("Nouveautés de la 1.7"), systemImage: "sparkles")
+                }
                 // L'exemple quitte la barre pour faire place à la télécommande (Patrick, 13/11/2026).
                 Button(action: onSample) { Label(tr("Voir un exemple"), systemImage: "doc.text.image") }
                 Button { showAbout = true } label: {

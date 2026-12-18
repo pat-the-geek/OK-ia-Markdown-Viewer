@@ -28,6 +28,8 @@ extension Notification.Name {
     static let okiaAnnotations = Notification.Name("okia.annotations")
     /// 1.7 : l'aide de md Viewer (menu Réglages de l'accueil, menu Aide du Mac).
     static let okiaAide = Notification.Name("okia.aide")
+    /// 1.7 : « Nouveautés de la 1.7 » (menu de l'accueil, menu Aide du Mac).
+    static let okiaNouveautes = Notification.Name("okia.nouveautes")
     /// Tous les fichiers du coffre, par dossier (1.6) : Fichier ▸ Fichiers du coffre… sur Mac, la
     /// barre de l'accueil ailleurs.
     static let okiaFichiersCoffre = Notification.Name("okia.fichiersCoffre")
@@ -1167,6 +1169,9 @@ struct OKiaMarkdownViewerApp: App {
                     NotificationCenter.default.post(name: .okiaAide, object: nil)
                 }
                 .keyboardShortcut("?", modifiers: .command)
+                Button(tr("Nouveautés de la 1.7")) {
+                    NotificationCenter.default.post(name: .okiaNouveautes, object: nil)
+                }
             }
         }
 

@@ -530,6 +530,7 @@ private struct BrancheFichiersCoffre: ViewModifier {
             // L'aide (1.7) se branche ici : un modificateur de plus dans la chaîne de RootView
             // dépassait ce que le compilateur du Mac vérifie en temps raisonnable.
             .modifier(BrancheAide(store: store))
+            .modifier(BrancheNouveautes(store: store))
     }
 }
 
