@@ -15,7 +15,7 @@ points qui sont déjà faits dans la 1.7 ») — ne plus les compter dans la 1.8
   les pensées dans le « Cité par » d'un document, la carte d'une pensée dans un document ;
 - une tâche laissée à un agent dans une pensée (`mdviewer_list_tasks`, `mdviewer_complete_task`).
 
-**Reste à faire pour la 1.8** : l'écran des nouveautés ; la balise `[REVISIONS]` ; ce qui reste des Pensées (widget, regroupement
+**Reste à faire pour la 1.8** : l'écran des nouveautés ; la balise `[REVISIONS]` ; le choix de police (éditeur, documents, pensées) ; ce qui reste des Pensées (widget, regroupement
 par sens, liens proposés, ajouter à la fin d'un document, bouton micro) ; les notifications ; les liens
 vérifiés ; la sauvegarde ; qui a écrit ce passage ; étiquettes et collections, puis le classement par
 modèle ; un lieu dans un document ; l'app de montre ; LaTeX (mhchem, macros, OMML, numéros, `.tex`) ;
@@ -73,6 +73,38 @@ que de le montrer à l'endroit de la balise.
 À trancher :
 - Tout montrer, ou les N dernières (`[REVISIONS 10]`) ; regrouper les séances d'un même jour.
 - Montrer les passages avant / après d'un assistant (gardés dans le fichier), ou seulement le résumé.
+
+## Choisir sa police : l'éditeur, les documents, les pensées
+
+Patrick, 18/12/2026 : « note pour la 1.8 de donner un choix de police pour l'éditeur, les documents
+et les pensées : ajoute à la roadmap ».
+
+**Ce qui existe** (1.7) : les documents se lisent dans la police du système (`--font-body` de
+`style.css`), titres en Nunito embarquée ; l'éditeur écrit dans la police du système, ou en chasse
+fixe pour les thèmes « code » (`Surligneur.fonte`, `ThemesEditeur`) ; les pensées, depuis le
+18/12/2026, en Noteworthy (`PolicePensees`), pour les distinguer des documents.
+
+À faire :
+- **Trois choix dans Réglages › Apparence** : la police de l'éditeur, celle des documents (le
+  lecteur, et ce qui en sort : PDF, impression), celle des pensées (mur et éditeur d'une pensée).
+- **Les polices proposées** : d'abord celles déjà installées sur iPhone, iPad et Mac, rien à
+  embarquer — le système (SF Pro), l'arrondie (SF Pro Rounded), une avec empattements (New York),
+  la chasse fixe (SF Mono), et pour les pensées Noteworthy (par défaut), Marker Felt, Chalkboard.
+  Ensuite, peut-être, quelques polices libres embarquées (une manuscrite comme Caveat, une lisible
+  pour la dyslexie), à peser contre leur poids.
+- **Ce qui ne bouge pas** : le fichier reste du Markdown pur, la police n'y est jamais écrite ; un
+  document s'ouvre partout pareil. Le japonais, le chinois, le cyrillique, le devanagari prennent
+  la police de repli du système quand la police choisie ne les a pas.
+- **L'italique et le gras** : une police sans italique (Noteworthy, l'arrondie) montre l'italique
+  dans la police du système, penchée, comme les pensées aujourd'hui ; jamais un italique simulé.
+- **Un aperçu** dans le réglage : une phrase, un titre, du gras et de l'italique dans la police
+  choisie, avant de valider.
+- **Pour tous.**
+
+À trancher :
+- Une police par thème de l'éditeur, ou un choix indépendant du thème.
+- Les titres des documents : garder Nunito, ou suivre la police choisie.
+- Les exports Word et ePub : garder leur police à eux, ou reprendre celle des documents.
 
 ## Ce que Telescopo fait et md Viewer pas encore
 
