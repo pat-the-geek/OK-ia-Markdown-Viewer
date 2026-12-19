@@ -63,6 +63,8 @@ struct EmptyStateView: View {
     /// L'accueil montre des cartes avec vignettes, sauf aux tailles de texte d'accessibilité.
     @Environment(\.dynamicTypeSize) private var tailleTexte
     @Environment(\.horizontalSizeClass) private var largeur
+    /// Le Duo (une charnière) : sa barre est une colonne, qui a la place que l'iPhone n'a pas.
+    @State private var appareilPliable = false
     /// Le document dont on demande la suppression, en attente de confirmation.
     @State private var aSupprimer: Suppression?
     /// 1.6 : « Envoyer à un assistant », des documents choisis dans le coffre.
@@ -154,6 +156,14 @@ struct EmptyStateView: View {
             .environment(\.accueilEnGrille, enGrille)
             .navigationTitle("md Viewer")
             .toolbar { barreAccueil }
+            #if DUO_SDK && !targetEnvironment(macCatalyst)
+            .background {
+                if #available(iOS 27.1, *) {
+                    DetecteurCharniere { pliable, _, _ in appareilPliable = pliable }
+                        .allowsHitTesting(false)
+                }
+            }
+            #endif
         }
         // Hors du fil principal : le coffre peut être un partage réseau lent.
         .task { await vault.rafraichirEnArrierePlan() }
@@ -399,7 +409,10 @@ struct EmptyStateView: View {
             // Tous les fichiers du coffre, par dossier (1.6) : en vue partout depuis le build 329,
             // téléphones compris (Patrick, 15/12/2026, Duo replié : « il faut ajouter un bouton pour
             // ouvrir les fichiers du coffre ») ; il n'était que dans le menu du dossier.
-            if aDesFichiers {
+            // Sauf sur l'iPhone : sa barre ne tenait plus tout, et iOS rangeait « Analyse » dans son
+            // propre « … », sans rien dire, même sur un 18 Pro Max (test des barres, 19/12/2026 ;
+            // Patrick : « Corrige »). Il y reste dans le menu du dossier, juste à côté.
+            if aDesFichiers && (!barreEtroite || appareilPliable) {
                 Button { NotificationCenter.default.post(name: .okiaFichiersCoffre, object: store) } label: {
                     Image.barre("list.bullet.rectangle")
                 }

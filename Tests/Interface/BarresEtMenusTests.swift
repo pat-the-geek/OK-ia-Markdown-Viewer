@@ -49,7 +49,9 @@ final class BarresEtMenusTests: XCTestCase {
     func test1Accueil() {
         let app = lancer([:])
         var attendus = ["accueil.reglages", "accueil.nouveau", "accueil.dossier",
-                        "accueil.fichiers", "accueil.recherche", "accueil.analyse"]
+                        "accueil.recherche", "accueil.analyse"]
+        // Sur iPhone, « Fichiers du coffre » est dans le menu du dossier : la barre ne tenait pas tout.
+        if profil != .iphone { attendus.append("accueil.fichiers") }
         if profil == .mac { attendus += ["accueil.reduire", "accueil.agrandir"] }
         controlerBarre(app, ecran: "accueil", attendus: attendus, facultatifs: [])
         ouvrirMenu(app, "accueil.reglages", ecran: "accueil-reglages",
