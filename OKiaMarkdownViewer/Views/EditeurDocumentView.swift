@@ -3249,10 +3249,13 @@ final class ControleurTexte: ObservableObject {
     }
 
     /// `**sélection**` ; sans sélection, les marques et le curseur entre elles ; déjà entourée, on
-    /// les retire.
+    /// les retire. Les espaces et retours aux bords de la sélection restent dehors, et plusieurs
+    /// lignes s'entourent une à une : Markdown ne lit pas un gras qui passe une fin de ligne
+    /// (Patrick, 19/12/2026 : « j'ai mis un chapitre en gras » — un paragraphe sélectionné avec
+    /// son retour donnait « **texte\n** », astérisques visibles).
     private func entourer(_ tv: UITextView, _ m: String) {
         let ns = tv.text as NSString
-        let r = tv.selectedRange
+        let r = Self.sansBlancsAuxBords(ns, tv.selectedRange)
         let n = (m as NSString).length
         if r.location >= n, r.location + r.length + n <= ns.length,
            ns.substring(with: NSRange(location: r.location - n, length: n)) == m,
@@ -3263,14 +3266,51 @@ final class ControleurTexte: ObservableObject {
             return
         }
         let dedans = ns.substring(with: r)
+        if dedans.contains("\n") {
+            let nouveau = dedans.components(separatedBy: "\n").map { Self.entourerLigne($0, m) }.joined(separator: "\n")
+            remplacer(tv, r, par: nouveau, selection: NSRange(location: r.location, length: (nouveau as NSString).length))
+            return
+        }
         remplacer(tv, r, par: m + dedans + m, selection: NSRange(location: r.location + n, length: r.length))
+    }
+
+    /// La sélection sans les espaces ni les retours de ses bords (une sélection toute blanche reste
+    /// telle quelle) : un paragraphe pris d'un triple toucher emporte son retour, et une marque posée
+    /// après lui tombait sur la ligne suivante.
+    static func sansBlancsAuxBords(_ ns: NSString, _ r: NSRange) -> NSRange {
+        func blanc(_ i: Int) -> Bool {
+            guard let u = UnicodeScalar(ns.character(at: i)) else { return false }
+            return CharacterSet.whitespacesAndNewlines.contains(u)
+        }
+        var t = r
+        while t.length > 0, blanc(t.location) { t.location += 1; t.length -= 1 }
+        while t.length > 0, blanc(t.location + t.length - 1) { t.length -= 1 }
+        return t.length > 0 ? t : r
+    }
+
+    /// Une ligne d'une sélection de plusieurs : sa marque de bloc (liste, case, citation) et ses
+    /// blancs restent dehors ; une ligne vide, un titre (déjà en gras, et « **Titre** » devenait le
+    /// titre affiché du document), un séparateur ou une clôture de code ne bougent pas.
+    static func entourerLigne(_ l: String, _ m: String) -> String {
+        if l.range(of: #"^\s*#{1,6}\s"#, options: .regularExpression) != nil { return l }
+        let motif = #"^\s*(?:>\s*)*(?:#{1,6}\s+|[-*+]\s+(?:\[[ xX]\]\s+)?|\d+[.)]\s+)?"#
+        let tete = l.range(of: motif, options: .regularExpression).map { String(l[$0]) } ?? ""
+        var corps = String(l.dropFirst(tete.count))
+        let blancs = corps.reversed().prefix { $0 == " " || $0 == "\t" }.count
+        let queue = String(corps.suffix(blancs))
+        corps = String(corps.dropLast(blancs))
+        let nu = corps.trimmingCharacters(in: .whitespaces)
+        if nu.isEmpty || nu.hasPrefix("```") || nu.hasPrefix("~~~")
+            || nu.range(of: #"^([-*_])(\s*\1){2,}$"#, options: .regularExpression) != nil { return l }
+        return tete + m + corps + m + queue
     }
 
     /// Pose (ou retire) une marque au début de chaque ligne sélectionnée.
     private func prefixer(_ tv: UITextView, marque: String? = nil, titre: Int? = nil,
                           liste: ListesMarkdown.Sorte? = nil) {
         let ns = tv.text as NSString
-        let plage = ns.lineRange(for: tv.selectedRange)
+        // Une ligne vide prise au bord de la sélection ne devient pas un titre vide (« ## »).
+        let plage = ns.lineRange(for: Self.sansBlancsAuxBords(ns, tv.selectedRange))
         var bloc = ns.substring(with: plage)
         let finLigne = bloc.hasSuffix("\n")
         if finLigne { bloc.removeLast() }
@@ -3278,6 +3318,7 @@ final class ControleurTexte: ObservableObject {
         if let titre {
             let voulu = String(repeating: "#", count: titre) + " "
             lignes = lignes.map { l in
+                if l.trimmingCharacters(in: .whitespaces).isEmpty && lignes.count > 1 { return l }
                 let sans = l.replacingOccurrences(of: #"^#{1,6}\s+"#, with: "", options: .regularExpression)
                 return l.hasPrefix(voulu) ? sans : voulu + sans
             }
@@ -3307,7 +3348,8 @@ final class ControleurTexte: ObservableObject {
     /// `[sélection](https://)`, l'adresse sélectionnée pour la taper.
     private func lien(_ tv: UITextView) {
         let ns = tv.text as NSString
-        let r = tv.selectedRange
+        // « [texte\n](https://) » n'est pas un lien : le retour de la sélection reste dehors.
+        let r = Self.sansBlancsAuxBords(ns, tv.selectedRange)
         let mots = ns.substring(with: r)
         let adresse = "https://"
         if mots.hasPrefix("http://") || mots.hasPrefix("https://") {
