@@ -122,6 +122,12 @@ struct MarkdownWebView: UIViewRepresentable {
         }
     }
 
+    /// 1.7 — Ce qui distingue un document d'un autre pour « Ouverture en cours… » : son fichier, sinon
+    /// son nom. Le même fichier relu (une mise à jour, une écriture de l'éditeur) n'est pas une ouverture.
+    static func cle(_ d: MarkdownDocument) -> String {
+        d.sourceURL?.standardizedFileURL.absoluteString ?? d.filename
+    }
+
     private func loadRenderer(into webView: WKWebView) {
         guard let webDir = Bundle.main.url(forResource: "renderer", withExtension: "html", subdirectory: "Web")
                 ?? Bundle.main.url(forResource: "renderer", withExtension: "html") else {
@@ -140,6 +146,8 @@ struct MarkdownWebView: UIViewRepresentable {
         var loadedDocumentID: UUID?
         var loadedText: String?
         var loadedFilename: String?
+        /// La clé (`cle`) du document parti au rendu : la page la confirme en disant « rendered ».
+        var cleEnRendu: String?
         /// L'option Analytic telle que la page la connaît.
         var analytic: Bool?
         /// Les images `data:` déjà confiées à la page (`window.__okiaImages`), par clé : remise à zéro
@@ -244,6 +252,7 @@ struct MarkdownWebView: UIViewRepresentable {
             loadedDocumentID = doc.id
             loadedText = doc.text
             loadedFilename = doc.filename
+            cleEnRendu = MarkdownWebView.cle(doc)
             // 1.7 : les images rangées à côté du document (`images/photo.jpg`) — la page ne lit que
             // ses propres fichiers. Lues hors du fil principal, passées en `data:` le temps du rendu.
             let source = doc.sourceURL.flatMap { $0.isFileURL ? $0 : nil }
@@ -461,6 +470,7 @@ struct MarkdownWebView: UIViewRepresentable {
                 parent.webController.reapplyFontScale()
                 parent.webController.teindreFond()
                 parent.webController.onRendered?()
+                if parent.webController.cleRendue != cleEnRendu { parent.webController.cleRendue = cleEnRendu }
                 // Un document qui s'ouvre presque en haut s'ouvre tout en haut. La hauteur de la
                 // barre de verre se mesure en deux temps, et le Duo change la largeur de la page
                 // en cours de route : la page partait décalée de quelques dizaines de points, le

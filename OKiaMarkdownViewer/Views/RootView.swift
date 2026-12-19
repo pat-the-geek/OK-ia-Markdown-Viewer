@@ -83,12 +83,11 @@ struct RootView: View {
             }
         }
         // Un document en cours d'ouverture (lu hors du fil principal) : on le dit, au lieu d'une liste
-        // qui semble coller (Patrick, 12/11/2026).
-        .overlay(alignment: .bottom) {
+        // qui semble coller (Patrick, 12/11/2026) — au centre de l'écran depuis le 19/12/2026.
+        .overlay {
             if let nom = store.ouverture {
-                BandeauOuverture(nom: nom, progression: store.progressionPartage)
-                    .padding(.bottom, 28)
-                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                IndicateurOuverture(nom: nom, progression: store.progressionPartage, retard: 0)
+                    .transition(.opacity)
             }
         }
         // Un fichier reçu d'un partage (versions 2 et 3) : le panneau d'enregistrement du système,
@@ -368,43 +367,72 @@ extension View {
     }
 }
 
-/// « Ouverture de … » : le document choisi se lit (un partage réseau, un fichier iCloud encore dans le
-/// nuage). Une pastille en bas de l'écran, au-dessus de l'accueil comme du lecteur.
-private struct BandeauOuverture: View {
-    let nom: String
+/// « Ouverture en cours… » : un engrenage qui tourne au centre de l'écran (Patrick, 19/12/2026), le
+/// temps que le document se lise (un partage réseau, un fichier iCloud encore dans le nuage, le Mac
+/// du coffre) puis que sa page se dessine dans le lecteur. Il n'apparaît qu'après `retard` : un
+/// document local s'ouvre avant, sans clignoter. `plafond` : il s'efface de lui-même passé ce délai,
+/// pour ne jamais rester sur une page qui ne dirait pas qu'elle est prête.
+struct IndicateurOuverture: View {
+    var nom: String? = nil
     /// La part reçue d'un partage, quand le serveur annonce la taille.
     var progression: Double? = nil
+    var retard: Double = 0.25
+    var plafond: Double? = nil
+    @State private var visible = false
 
     /// Le nom sans « .md », comme sur les cartes — mais seulement « .md » : « Partage d'ok-ia.ch »
     /// perdait son « .ch ».
-    private var sansExtension: String {
+    private var sansExtension: String? {
+        guard let nom else { return nil }
         let ext = (nom as NSString).pathExtension.lowercased()
         return ["md", "markdown", "txt"].contains(ext) ? (nom as NSString).deletingPathExtension : nom
     }
 
     var body: some View {
-        HStack(spacing: 10) {
-            if progression == nil { ProgressView() }
-            VStack(alignment: .leading, spacing: 6) {
-                Text(tr("Ouverture de « %@ »…", sansExtension))
-                    .font(.callout)
+        VStack(spacing: 12) {
+            Image(systemName: "gearshape")
+                .font(.system(size: 40, weight: .light))
+                .foregroundStyle(.secondary)
+                .symbolEffect(.rotate, options: .repeat(.continuous))
+                .padding(.bottom, 2)
+            Text(tr("Ouverture en cours…"))
+                .font(.headline)
+            if let n = sansExtension {
+                Text(n)
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
                     .lineLimit(1)
                     .truncationMode(.middle)
-                if let progression { ProgressView(value: progression) }
             }
             if let progression {
-                Text(progression, format: .percent.precision(.fractionLength(0)))
-                    .font(.callout.monospacedDigit())
-                    .foregroundStyle(.secondary)
+                HStack(spacing: 8) {
+                    ProgressView(value: progression)
+                    Text(progression, format: .percent.precision(.fractionLength(0)))
+                        .font(.footnote.monospacedDigit())
+                        .foregroundStyle(.secondary)
+                }
+                .frame(width: 200)
             }
         }
-        .padding(.horizontal, 16)
-        .padding(.vertical, 10)
-        .background(.regularMaterial, in: Capsule())
-        .shadow(color: .black.opacity(0.12), radius: 8, y: 2)
+        .padding(.horizontal, 32)
+        .padding(.vertical, 24)
+        .frame(maxWidth: 320)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 22, style: .continuous))
+        .shadow(color: .black.opacity(0.15), radius: 14, y: 4)
         .padding(.horizontal, 24)
+        .opacity(visible ? 1 : 0)
+        .allowsHitTesting(false)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.updatesFrequently)
+        .accessibilityHidden(!visible)
+        .task {
+            if retard > 0 { try? await Task.sleep(for: .seconds(retard)) }
+            withAnimation(.easeOut(duration: 0.2)) { visible = true }
+            if let plafond {
+                try? await Task.sleep(for: .seconds(plafond))
+                withAnimation(.easeOut(duration: 0.2)) { visible = false }
+            }
+        }
     }
 }
 

@@ -22,6 +22,9 @@ final class ReaderWebController: ObservableObject {
 
     @Published var toc: [TOCItem] = []
     @Published var searchResult = SearchResult(count: 0, index: 0)
+    /// 1.7 — Le document dont la page est dessinée (`MarkdownWebView.cle`) : tant que ce n'est pas
+    /// celui qu'on lit, le lecteur montre « Ouverture en cours… » (Patrick, 19/12/2026).
+    @Published var cleRendue: String?
 
     // MARK: Font size
     private(set) var fontScale: Double = 1.0

@@ -358,6 +358,13 @@ struct ReaderView: View {
                 // colonne de droite, où le système range les commandes. Ailleurs, la marge latérale
                 // protège l'encoche de la caméra.
                 .ignoresSafeArea(edges: appareilPliable ? [.top, .bottom, .horizontal] : [.top, .bottom])
+                // 1.7 — La page du document choisi pas encore dessinée : « Ouverture en cours… » au
+                // centre, au lieu d'une page vide ou de l'ancien document (Patrick, 19/12/2026).
+                .overlay {
+                    if web.cleRendue != MarkdownWebView.cle(document) {
+                        IndicateurOuverture(retard: 0.25, plafond: 20)
+                    }
+                }
             // Le haut réel du contenu, sous la barre : sur le Duo, la vue web n'en reçoit qu'une
             // partie dans sa marge, et le haut du document se cachait sous la rangée du titre.
             Color.clear
