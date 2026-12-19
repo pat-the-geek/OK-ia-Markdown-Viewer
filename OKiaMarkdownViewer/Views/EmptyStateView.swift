@@ -207,6 +207,10 @@ struct EmptyStateView: View {
         .sheet(item: $penseeOuverte) { e in EditeurPensee(existante: e.pensee).environmentObject(store) }
         .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
         .sheet(isPresented: $showSettings) { SettingsView().fermerEnTirant() }
+        #if targetEnvironment(macCatalyst)
+        // La barre des menus du Mac (`MenusMac`), tant que l'accueil est en vue.
+        .focusedSceneValue(\.menusAccueil, store.document == nil ? menusMac : nil)
+        #endif
         .fullScreenCover(isPresented: $telecommande) { TelecommandeView() }
         #if DEBUG
         // OKIA_TELECOMMANDE=1 : ouvre la télécommande au lancement (essai à deux simulateurs).
@@ -351,7 +355,6 @@ struct EmptyStateView: View {
                 }
                 .teinteBarre()
                 .inactifDansLaBarre(tailleDeLaPage.wrappedValue <= TailleAccueil.crans.first!)
-                .keyboardShortcut("-", modifiers: .command)
                 .accessibilityLabel(tr("Réduire l’affichage"))
                 .accessibilityIdentifier("accueil.reduire")
                 Button { tailleDeLaPage.wrappedValue = TailleAccueil.voisin(de: tailleDeLaPage.wrappedValue, plus: true) } label: {
@@ -359,7 +362,6 @@ struct EmptyStateView: View {
                 }
                 .teinteBarre()
                 .inactifDansLaBarre(tailleDeLaPage.wrappedValue >= TailleAccueil.crans.last!)
-                .keyboardShortcut("+", modifiers: .command)
                 .accessibilityLabel(tr("Agrandir l’affichage"))
                 .accessibilityIdentifier("accueil.agrandir")
             }
@@ -471,7 +473,10 @@ struct EmptyStateView: View {
         if page == "pensees" {
             Button { rendreLeClavier(); penseeOuverte = EditionPensee(pensee: nil) } label: { Image.barre("plus") }
                 .teinteBarre()
+                // Sur Mac, ⇧⌘N est dans Fichier (`MenusMac`).
+                #if !targetEnvironment(macCatalyst)
                 .keyboardShortcut("n", modifiers: [.command, .shift])
+                #endif
                 .accessibilityLabel(tr("Nouvelle pensée"))
                 .accessibilityIdentifier("accueil.nouveau")
         } else {
@@ -1064,3 +1069,27 @@ struct ContenuNouveauDocument: View {
         }
     }
 }
+
+#if targetEnvironment(macCatalyst)
+// MARK: La barre des menus du Mac (`MenusMac`)
+extension EmptyStateView {
+    fileprivate var menusMac: MenusEcran { MenusEcran(presentation: AnyView(menuMacPresentation)) }
+
+    /// Coffre ou Pensées, et la taille des cartes, comme celle des icônes du Finder (⌘− et ⌘+).
+    @ViewBuilder private var menuMacPresentation: some View {
+        Toggle(tr("Coffre"), isOn: Binding(get: { page == "coffre" }, set: { _ in page = "coffre" }))
+        Toggle(tr("Pensées"), isOn: Binding(get: { page == "pensees" }, set: { _ in page = "pensees" }))
+        Divider()
+        Button(tr("Réduire l’affichage")) {
+            tailleDeLaPage.wrappedValue = TailleAccueil.voisin(de: tailleDeLaPage.wrappedValue, plus: false)
+        }
+        .keyboardShortcut("-", modifiers: .command)
+        .disabled(tailleDeLaPage.wrappedValue <= TailleAccueil.crans.first!)
+        Button(tr("Agrandir l’affichage")) {
+            tailleDeLaPage.wrappedValue = TailleAccueil.voisin(de: tailleDeLaPage.wrappedValue, plus: true)
+        }
+        .keyboardShortcut("+", modifiers: .command)
+        .disabled(tailleDeLaPage.wrappedValue >= TailleAccueil.crans.last!)
+    }
+}
+#endif

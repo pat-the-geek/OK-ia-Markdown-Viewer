@@ -1040,8 +1040,23 @@ struct OKiaMarkdownViewerApp: App {
         // OKIA_RELEVE_MENUS : la barre des menus du Mac telle qu'AppKit la montre (titres, masqués,
         // grisés, alternatives), au journal (catégorie « menus ») — pour le menu Fichier vidé sous
         // macOS 27.3 (19/12/2026), vérifiable sans piloter l'app.
-        if env["OKIA_RELEVE_MENUS"] != nil {
-            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { ReleveMenus.journaliser() }
+        // OKIA_RELEVE_DOC=<texte> : ce document, écrit dans le dossier temporaire de l'app (le bac à
+        // sable ne lit pas un fichier du projet), dans le lecteur ; avec OKIA_EDITER, dans l'éditeur.
+        if let texte = env["OKIA_RELEVE_DOC"], !texte.isEmpty {
+            let u = FileManager.default.temporaryDirectory.appendingPathComponent("Relevé des menus.md")
+            try? texte.write(to: u, atomically: true, encoding: .utf8)
+            store.document = MarkdownDocument(filename: u.lastPathComponent, text: texte, sourceURL: u)
+            if env["OKIA_EDITER"] != nil { store.editionDemandee = u }
+        }
+        if let d = env["OKIA_RELEVE_MENUS"] {
+            DispatchQueue.main.asyncAfter(deadline: .now() + (Double(d) ?? 6)) {
+                ReleveMenus.activer()
+                DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
+                    ReleveMenus.journaliser()
+                    // OKIA_RELEVE_ACTION=« Menu>Entrée[>Sous-entrée] » : la choisit, puis note ce qui s'est ouvert.
+                    if let chemin = env["OKIA_RELEVE_ACTION"], !chemin.isEmpty { ReleveMenus.choisir(chemin) }
+                }
+            }
         }
         #endif
         // OKIA_LOT=<dossier> : importe un dossier entier, comme un dossier choisi ou déposé.
@@ -1128,58 +1143,18 @@ struct OKiaMarkdownViewerApp: App {
                 .modifier(LangueDeLApp())
         }
         .commands {
-            // ⛔ Plus à la place de « Nouveau » (`replacing: .newItem`) : depuis macOS 27.3, le menu
-            // Fichier de Mac Catalyst est celui des documents de UIKit (Dupliquer, Déplacer,
-            // Renommer…), et SwiftUI n'y insère plus rien à cet emplacement — le menu Fichier n'avait
-            // plus aucune commande de md Viewer (test des barres et menus, 19/12/2026 ; Patrick : « il
-            // n'y a pas vraiment de menu dans l'app testflight »). Après Importer/Exporter, elles y sont,
-            // dans l'ordre (avant « Enregistrer », elles venaient à l'envers). SwiftUI y écarte aussi
-            // une commande au raccourci déjà pris par le système : « Ouvrir… » (⌘O) et « Nouvelle
-            // fenêtre » (⌘N) sont ceux de macOS — `open:` est reçu par `AppDelegate`.
-            CommandGroup(replacing: .newItem) {}
-            CommandGroup(after: .importExport) {
+            #if targetEnvironment(macCatalyst)
+            // Le Mac : toute la barre des menus, écran par écran (`MenusMac.swift`).
+            CommandesMac()
+            #else
+            // iPad au clavier : « Ouvrir… » (⌘O) à la place de « Nouveau ».
+            CommandGroup(replacing: .newItem) {
                 Button(tr("Ouvrir…")) {
                     NotificationCenter.default.post(name: .okiaOpenFile, object: nil)
                 }
                 .keyboardShortcut("o", modifiers: .command)
-                #if targetEnvironment(macCatalyst)
-                // Pour comparer (1.4) : une autre fenêtre, avec son propre document.
-                CommandeNouvelleFenetre()
-                Button(tr("Importer un document…")) {
-                    NotificationCenter.default.post(name: .okiaImporter, object: nil)
-                }
-                .keyboardShortcut("i", modifiers: [.command, .shift])
-                Button(tr("Dossier d’import surveillé…")) {
-                    NotificationCenter.default.post(name: .okiaDossierSurveille, object: nil)
-                }
-                Button(tr("Analyser le coffre…")) {
-                    NotificationCenter.default.post(name: .okiaAnalyseCoffre, object: nil)
-                }
-                .keyboardShortcut("k", modifiers: [.command, .shift])
-                Button(tr("Fichiers du coffre…")) {
-                    NotificationCenter.default.post(name: .okiaFichiersCoffre, object: nil)
-                }
-                .keyboardShortcut("o", modifiers: [.command, .shift])
-                Button(tr("Rechercher dans le coffre…")) {
-                    NotificationCenter.default.post(name: .okiaRechercheCoffre, object: nil)
-                }
-                .keyboardShortcut("f", modifiers: [.command, .shift])
-                Button(tr("Interroger le coffre…")) {
-                    NotificationCenter.default.post(name: .okiaInterrogerCoffre, object: nil)
-                }
-                .keyboardShortcut("j", modifiers: [.command, .shift])
-                Button(tr("Toutes les annotations…")) {
-                    NotificationCenter.default.post(name: .okiaAnnotations, object: nil)
-                }
-                .keyboardShortcut("a", modifiers: [.command, .shift])
-                // Relire le coffre sans attendre la relecture suivante (Patrick, 12/11/2026).
-                Button(tr("Recharger le coffre")) {
-                    Task { await VaultStore.partage.rafraichirEnArrierePlan(forcee: true) }
-                }
-                .keyboardShortcut("r", modifiers: .command)
-                #endif
             }
-            // 1.7 : le menu Aide du Mac ouvre l'aide de md Viewer (⌘?), comme toute app Mac.
+            // 1.7 : le menu Aide ouvre l'aide de md Viewer (⌘?).
             CommandGroup(replacing: .help) {
                 Button(tr("Aide de md Viewer")) {
                     NotificationCenter.default.post(name: .okiaAide, object: nil)
@@ -1189,6 +1164,7 @@ struct OKiaMarkdownViewerApp: App {
                     NotificationCenter.default.post(name: .okiaNouveautes, object: nil)
                 }
             }
+            #endif
         }
 
         // Le mode présentateur (1.4) : la fenêtre du public, à poser sur le projecteur (Mac). Elle ne reçoit jamais de fichier ni de lien : tout va à la fenêtre principale.
@@ -1409,6 +1385,14 @@ struct MdViewerShortcuts: AppShortcutsProvider {
 /// Le relevé de la barre des menus du Mac (harnais OKIA_RELEVE_MENUS) : NSApp.mainMenu, lu par le
 /// runtime Objective-C — AppKit n'est pas importable depuis Mac Catalyst.
 enum ReleveMenus {
+    /// L'app au premier plan : la barre des menus ne prend les commandes d'un écran que de la
+    /// fenêtre active (`focusedSceneValue`).
+    static func activer() {
+        guard let classe = NSClassFromString("NSApplication") as AnyObject?,
+              let app = classe.perform(NSSelectorFromString("sharedApplication"))?.takeUnretainedValue() as? NSObject else { return }
+        _ = app.perform(NSSelectorFromString("activateIgnoringOtherApps:"), with: NSNumber(value: true))
+    }
+
     static func journaliser() {
         let log = Logger(subsystem: "ch.ok-ia.markdownviewer", category: "menus")
         guard let classe = NSClassFromString("NSApplication") as AnyObject?,
@@ -1429,11 +1413,47 @@ enum ReleveMenus {
                 let raccourci = touche.isEmpty ? "" : " ⟨\((masque & (1 << 20)) != 0 ? "⌘" : "")\((masque & (1 << 17)) != 0 ? "⇧" : "")\((masque & (1 << 19)) != 0 ? "⌥" : "")\(touche)⟩"
                 let sep = (item.value(forKey: "separatorItem") as? Bool) == true ? "———" : titre + raccourci
                 log.info("RELEVE \(String(repeating: "  ", count: niveau), privacy: .public)\(sep, privacy: .public)\(cache, privacy: .public)\(gris, privacy: .public)\(alt, privacy: .public)")
-                if niveau < 1, let sous = item.value(forKey: "submenu") as? NSObject { parcourir(sous, niveau + 1) }
+                if niveau < 3, let sous = item.value(forKey: "submenu") as? NSObject { parcourir(sous, niveau + 1) }
             }
         }
         parcourir(barre, 0)
         log.info("RELEVE fin")
+    }
+
+    static func choisir(_ chemin: String) {
+        let log = Logger(subsystem: "ch.ok-ia.markdownviewer", category: "menus")
+        guard let classe = NSClassFromString("NSApplication") as AnyObject?,
+              let app = classe.perform(NSSelectorFromString("sharedApplication"))?.takeUnretainedValue() as? NSObject,
+              var menu = app.value(forKey: "mainMenu") as? NSObject else { return }
+        let noms = chemin.split(separator: ">").map(String.init)
+        for (i, nom) in noms.enumerated() {
+            _ = menu.perform(NSSelectorFromString("update"))
+            let items = (menu.value(forKey: "itemArray") as? [NSObject]) ?? []
+            guard let index = items.firstIndex(where: { ($0.value(forKey: "title") as? String) == nom }) else {
+                log.error("RELEVE ACTION introuvable : \(nom, privacy: .public)"); return
+            }
+            if i == noms.count - 1 {
+                // Un entier, pas un objet : `perform(_:with:)` ne passe que des objets.
+                let sel = NSSelectorFromString("performActionForItemAtIndex:")
+                typealias Choix = @convention(c) (AnyObject, Selector, Int) -> Void
+                unsafeBitCast(menu.method(for: sel), to: Choix.self)(menu, sel, index)
+                log.info("RELEVE ACTION choisie : \(chemin, privacy: .public)")
+            } else if let sous = items[index].value(forKey: "submenu") as? NSObject {
+                menu = sous
+            }
+        }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) {
+            var chaine: [String] = []
+            for scene in UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }) {
+                for w in scene.windows where !w.isHidden {
+                    var vc = w.rootViewController
+                    var maillons = [String(describing: type(of: w))]
+                    while let p = vc?.presentedViewController { maillons.append(String(describing: type(of: p))); vc = p }
+                    chaine.append(maillons.joined(separator: " > "))
+                }
+            }
+            log.info("RELEVE APRES : \(chaine.isEmpty ? "rien de présenté" : chaine.joined(separator: " | "), privacy: .public)")
+        }
     }
 }
 #endif

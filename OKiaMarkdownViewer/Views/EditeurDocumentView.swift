@@ -140,6 +140,8 @@ struct EditeurDocumentView: View {
     /// Le texte suivi : toute la présentation, le dit et le montré.
     @State private var texteSuiviOuvert: TexteAEditer?
     @Environment(\.scenePhase) private var scenePhase
+    /// La barre des menus du Mac : l'éditeur y confie ses menus au lecteur (`MenusMac`).
+    @Environment(\.relaisMenus) private var relaisMenus
     @AppStorage("okia.readerTheme") private var readerTheme = ReaderTheme.okia.rawValue
     @AppStorage("okia.fontScale") private var fontScale: Double = 1.0
     /// 1.7 : la taille du texte de l'éditeur, à part de celle de l'aperçu (Patrick, 18/12/2026).
@@ -638,6 +640,10 @@ struct EditeurDocumentView: View {
 
     private var editeurAlertes: some View {
         AnyView(editeurFeuilles)
+        #if targetEnvironment(macCatalyst)
+        .onChange(of: cleMenusMac, initial: true) { relaisMenus?.editeur = menusMac }
+        .onDisappear { relaisMenus?.editeur = nil }
+        #endif
         .overlay(alignment: .top) {
             if lieuxEnRecherche > 0 {
                 HStack(spacing: 8) {
@@ -983,7 +989,9 @@ struct EditeurDocumentView: View {
             Button(tr("Terminé")) { terminer() }
                 .accessibilityIdentifier("editeur.termine")
                 .keyboardShortcut(.escape, modifiers: [])
-                // ⌘S : « Enregistrer maintenant » est rangé dans le sous-menu Document.
+                // ⌘S : « Enregistrer maintenant » est rangé dans le sous-menu Document. Sur Mac, ⌘S et
+                // ⌥⌘P sont dans la barre des menus (`menusMac`).
+                #if !targetEnvironment(macCatalyst)
                 .background {
                     Button { Task { await session.enregistrer() } } label: { EmptyView() }
                         .keyboardShortcut("s", modifiers: .command)
@@ -993,6 +1001,7 @@ struct EditeurDocumentView: View {
                         .keyboardShortcut("p", modifiers: [.command, .option])
                         .opacity(0).accessibilityHidden(true)
                 }
+                #endif
         }
         // Au centre, le sélecteur tomberait sur la charnière verticale du Duo : il passe à gauche.
         // Sur Mac, la barre n'affiche pas le centre (`.principal`) : le sélecteur y manquait, et avec
@@ -1054,42 +1063,7 @@ struct EditeurDocumentView: View {
                 }
                 // Des libellés d'une ligne : le sous-menu tient au-dessus du clavier du Duo plié.
                 Menu {
-                    Button { galerieMermaid = true } label: {
-                        Label(tr("Diagramme Mermaid"), systemImage: "flowchart")
-                    }
-                    Button { choixLangage = true } label: {
-                        Label(tr("Bloc de code"), systemImage: "curlybraces")
-                    }
-                    // Sur une liste de villes sélectionnée, leur carte ; sans sélection, une carte exemple.
-                    Button { Task { await carteDesLieux() } } label: {
-                        Label(tr("Carte"), systemImage: "map")
-                    }
-                    // 1.7 : un champ de formulaire (`ChampsFormulaire`), rempli ensuite dans le lecteur.
-                    Button { champFormulaire = true } label: {
-                        Label(tr("Champ de formulaire"), systemImage: "character.textbox")
-                    }
-                    // 1.7 (Patrick, 13/12/2026) : un lien internet, avec sa vignette et son résumé en option.
-                    Button { lienWeb = FeuilleLien(pensee: false) } label: {
-                        Label(tr("Lien internet…"), systemImage: "link.badge.plus")
-                    }
-                    // 1.7 (Patrick, 15/12/2026 : « insérer une note dans un document à l'image de ce
-                    // qu'on fait pour podcast ou autres formats ») : la carte d'une pensée, son
-                    // post-it en vignette ; la toucher dans le lecteur l'ouvre.
-                    Button { lienWeb = FeuilleLien(pensee: true) } label: {
-                        Label(tr("Pensée…"), systemImage: "note.text")
-                    }
-                    // 1.7 (Patrick, 13/12/2026 : « il faut ajouter dans le menu : insérer table des
-                    // matières ») : `[TOC]`, que le lecteur montre en liste des chapitres, cliquables
-                    // (render.js `poserTableDesMatieres`) ; ailleurs, le marqueur le plus répandu.
-                    Button { texte.insererMarkdown("[TOC]") } label: {
-                        Label(tr("Table des matières"), systemImage: "list.bullet.indent")
-                    }
-                    // 1.7 (Patrick, 8/12/2026) : les entités du document, au format que md Viewer relit.
-                    Button {
-                        Task { if await AchatAnalytic.partage.accesSur() { listeEntites = true } else { optionRequise = true } }
-                    } label: {
-                        Label(tr("Liste des entités"), systemImage: "person.text.rectangle")
-                    }
+                    contenuInserer
                 } label: {
                     Label(tr("Insérer"), systemImage: "plus.rectangle.on.rectangle")
                 }
@@ -1098,141 +1072,23 @@ struct EditeurDocumentView: View {
                 // plié, elles ne laissaient voir que trois entrées au-dessus du clavier.
                 if InsertionIA.disponible {
                     Menu {
-                        Menu {
-                            ForEach(Retouche.menu) { r in
-                                Button { retoucher(r) } label: { Label(r.libelle, systemImage: r.symbole) }
-                            }
-                        } label: {
-                            Label(tr("Retoucher la sélection"), systemImage: "wand.and.stars")
-                        }
-                        // 1.7 (1 ter) : les consignes écrites dans le document, et la relecture.
-                        Button { executerConsigne() } label: {
-                            Label(tr("Exécuter la consigne « ia: »"), systemImage: Retouche.consigne.symbole)
-                        }
-                        Button { relire() } label: {
-                            Label(tr("Relire…"), systemImage: "checkmark.bubble")
-                        }
+                        contenuIA
                     } label: {
                         Label("Apple Intelligence", systemImage: "apple.intelligence")
                     }
                 }
                 if estDiaporama {
                     Menu {
-                        Button { presenterDepuisLeCurseur() } label: {
-                            Label(tr("Présenter depuis cette diapositive"), systemImage: "play.rectangle")
-                        }
-                        .disabled(session.etat == .conflit)
-                        Button { modifierDiapositive() } label: {
-                            Label(tr("Modifier cette diapositive…"), systemImage: "rectangle.and.pencil.and.ellipsis")
-                        }
-                        Button { ouvrirTexteSuivi() } label: {
-                            Label(tr("Texte suivi…"), systemImage: "text.alignleft")
-                        }
-                        Button { retoucherDiapositive(.couper) } label: {
-                            Label(Retouche.couper.libelle, systemImage: Retouche.couper.symbole)
-                        }
-                        if InsertionIA.disponible {
-                            Button { retoucherDiapositive(.notesProposees) } label: {
-                                Label(Retouche.notesProposees.libelle, systemImage: Retouche.notesProposees.symbole)
-                            }
-                            Button { retoucher(.enDiapositive) } label: {
-                                Label(Retouche.enDiapositive.libelle, systemImage: Retouche.enDiapositive.symbole)
-                            }
-                        }
-                        Menu {
-                            ForEach(MiseEnPageDiapositive.allCases) { m in
-                                Button { ajouterDiapositive(m) } label: { Label(m.libelle, systemImage: m.symbole) }
-                            }
-                        } label: {
-                            Label(tr("Nouvelle diapositive"), systemImage: "rectangle.badge.plus")
-                        }
+                        contenuDiapositive
                     } label: {
                         Label(tr("Diapositive"), systemImage: "rectangle.on.rectangle")
                     }
                 }
                 if estPrompt { menuPrompt }
                 Menu {
-                    Button { proprietes = true } label: { Label(tr("Propriétés…"), systemImage: "list.bullet.rectangle") }
-                    Button { Task { await session.enregistrer() } } label: {
-                        Label(tr("Enregistrer maintenant"), systemImage: "square.and.arrow.down")
-                    }
-                    Button { historique = true } label: {
-                        Label(tr("Historique des versions…"), systemImage: "clock.arrow.circlepath")
-                    }
-                    Button { statistiques = true } label: {
-                        Label(tr("Statistiques"), systemImage: "chart.bar.doc.horizontal")
-                    }
-                    // 1.7 : un document devient un prompt (`type: prompt` dans son en-tête), ou ne l'est plus.
-                    Toggle(isOn: Binding(get: { estPrompt }, set: { oui in
-                        session.entete = EnteteYAML.avec(session.entete, cle: "type", valeur: oui ? "prompt" : nil)
-                    })) {
-                        Label(tr("Document prompt"), systemImage: "text.bubble")
-                    }
-                    Button { annulerDepuisOuverture = true } label: {
-                        Label(tr("Annuler les modifications depuis l’ouverture…"), systemImage: "arrow.uturn.backward.circle")
-                    }
-                    .disabled(!session.modifieDepuisOuverture)
-                    // 1.7 : les modèles (TACHES-1.7.md point 2) — ce document devient un modèle du coffre.
-                    // Client d'un Mac (build 266) : le modèle va dans le coffre du Mac.
-                    if VaultStore.partage.folderName != nil || ModeCoffre.courant == .client {
-                        Button { avecOption { Task { await enregistrerCommeModele() } } } label: {
-                            Label(tr("Enregistrer comme modèle"), systemImage: "doc.badge.gearshape")
-                        }
-                    }
-                    // « Affichage » dans « Document » : au Duo plié, le menu n'a que trois ou quatre lignes
-                    // au-dessus du clavier (Patrick, 13/12/2026 : « agrandir le menu »).
+                    contenuDocument
                     Menu {
-                        Picker(selection: $themeEditeur) {
-                            ForEach(ThemeEditeur.allCases) { Text($0.nom).tag($0.rawValue) }
-                        } label: {
-                            Label(tr("Thème du texte"), systemImage: "paintpalette")
-                        }
-                        .pickerStyle(.menu)
-                        Picker(selection: $apparence) {
-                            ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
-                        } label: {
-                            Label(tr("Jour ou nuit du texte"), systemImage: "moon")
-                        }
-                        .pickerStyle(.menu)
-                        // Le thème de lecture de l'app : le changer ici le change aussi dans le lecteur.
-                        Picker(selection: $readerTheme) {
-                            ForEach(ReaderTheme.allCases) { Text($0.nom).tag($0.rawValue) }
-                        } label: {
-                            Label(tr("Thème de l’aperçu"), systemImage: "eye")
-                        }
-                        .pickerStyle(.menu)
-                        Picker(selection: $apparenceApercu) {
-                            ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
-                        } label: {
-                            Label(tr("Jour ou nuit de l’aperçu"), systemImage: "moon")
-                        }
-                        .pickerStyle(.menu)
-                        // 1.7 (Patrick, 18/12/2026) : la taille du texte, côté code et côté document.
-                        // L'aperçu partage la sienne avec le lecteur (son bouton Aa).
-                        Picker(selection: TailleEditeur.cran($tailleTexte)) {
-                            ForEach(TailleEditeur.crans, id: \.self) { Text(TailleEditeur.nom($0)).tag($0) }
-                        } label: {
-                            Label(tr("Taille du texte"), systemImage: "textformat.size")
-                        }
-                        .pickerStyle(.menu)
-                        Picker(selection: TailleEditeur.cran($fontScale)) {
-                            ForEach(TailleEditeur.crans, id: \.self) { Text(TailleEditeur.nom($0)).tag($0) }
-                        } label: {
-                            Label(tr("Taille de l’aperçu"), systemImage: "textformat.size")
-                        }
-                        .pickerStyle(.menu)
-                        // 1.7 : les couleurs des diagrammes de ce document, gardées dans son en-tête.
-                        Picker(selection: paletteDiagrammes) {
-                            ForEach(PaletteDiagrammes.allCases) { Text($0.nom).tag($0) }
-                        } label: {
-                            Label(tr("Couleurs des diagrammes"), systemImage: "chart.pie")
-                        }
-                        .pickerStyle(.menu)
-                        if laptopMode {
-                            Toggle(isOn: $sonClavier) {
-                                Label(tr("Son du clavier"), systemImage: "speaker.wave.2")
-                            }
-                        }
+                        contenuAffichage
                     } label: {
                         Label(tr("Affichage"), systemImage: "textformat.size")
                     }
@@ -1259,6 +1115,209 @@ struct EditeurDocumentView: View {
                     .teinteBarre()
                     .accessibilityLabel(tr("Fermer"))
                     .accessibilityIdentifier("editeur.fermer")
+            }
+        }
+    }
+
+    // MARK: Les sous-menus, partagés par le « … » et par la barre des menus du Mac (`MenusMac`)
+
+    /// Le menu Image de la barre de format.
+    @ViewBuilder private var contenuImage: some View {
+        Button { choixPhotos = true } label: { Label(tr("Photos…"), systemImage: "photo.on.rectangle") }
+        Button { choixFichier = true } label: { Label(tr("Fichiers…"), systemImage: "folder") }
+        Button { Task { await ouvrirAdresse() } } label: {
+            Label(tr("Adresse web…"), systemImage: "globe")
+        }
+        Button { collerImage() } label: {
+            Label(tr("Coller l’image"), systemImage: "doc.on.clipboard")
+        }
+        Divider()
+        Button { illustrer() } label: {
+            Label(tr("Illustrer avec Apple Intelligence…"), systemImage: "paintbrush.pointed")
+        }
+        Button { decrireImage() } label: {
+            Label(tr("Décrire l’image…"), systemImage: "text.viewfinder")
+        }
+    }
+
+    /// Le sous-menu Insérer.
+    @ViewBuilder private var contenuInserer: some View {
+        Button { galerieMermaid = true } label: {
+            Label(tr("Diagramme Mermaid"), systemImage: "flowchart")
+        }
+        Button { choixLangage = true } label: {
+            Label(tr("Bloc de code"), systemImage: "curlybraces")
+        }
+        // Sur une liste de villes sélectionnée, leur carte ; sans sélection, une carte exemple.
+        Button { Task { await carteDesLieux() } } label: {
+            Label(tr("Carte"), systemImage: "map")
+        }
+        // 1.7 : un champ de formulaire (`ChampsFormulaire`), rempli ensuite dans le lecteur.
+        Button { champFormulaire = true } label: {
+            Label(tr("Champ de formulaire"), systemImage: "character.textbox")
+        }
+        // 1.7 (Patrick, 13/12/2026) : un lien internet, avec sa vignette et son résumé en option.
+        Button { lienWeb = FeuilleLien(pensee: false) } label: {
+            Label(tr("Lien internet…"), systemImage: "link.badge.plus")
+        }
+        // 1.7 (Patrick, 15/12/2026 : « insérer une note dans un document à l'image de ce
+        // qu'on fait pour podcast ou autres formats ») : la carte d'une pensée, son
+        // post-it en vignette ; la toucher dans le lecteur l'ouvre.
+        Button { lienWeb = FeuilleLien(pensee: true) } label: {
+            Label(tr("Pensée…"), systemImage: "note.text")
+        }
+        // 1.7 (Patrick, 13/12/2026 : « il faut ajouter dans le menu : insérer table des
+        // matières ») : `[TOC]`, que le lecteur montre en liste des chapitres, cliquables
+        // (render.js `poserTableDesMatieres`) ; ailleurs, le marqueur le plus répandu.
+        Button { texte.insererMarkdown("[TOC]") } label: {
+            Label(tr("Table des matières"), systemImage: "list.bullet.indent")
+        }
+        // 1.7 (Patrick, 8/12/2026) : les entités du document, au format que md Viewer relit.
+        Button {
+            Task { if await AchatAnalytic.partage.accesSur() { listeEntites = true } else { optionRequise = true } }
+        } label: {
+            Label(tr("Liste des entités"), systemImage: "person.text.rectangle")
+        }
+    }
+
+    /// Le sous-menu Apple Intelligence.
+    @ViewBuilder private var contenuIA: some View {
+        Menu {
+            ForEach(Retouche.menu) { r in
+                Button { retoucher(r) } label: { Label(r.libelle, systemImage: r.symbole) }
+            }
+        } label: {
+            Label(tr("Retoucher la sélection"), systemImage: "wand.and.stars")
+        }
+        // 1.7 (1 ter) : les consignes écrites dans le document, et la relecture.
+        Button { executerConsigne() } label: {
+            Label(tr("Exécuter la consigne « ia: »"), systemImage: Retouche.consigne.symbole)
+        }
+        Button { relire() } label: {
+            Label(tr("Relire…"), systemImage: "checkmark.bubble")
+        }
+    }
+
+    /// Le sous-menu Diapositive d'un diaporama.
+    @ViewBuilder private var contenuDiapositive: some View {
+        Button { presenterDepuisLeCurseur() } label: {
+            Label(tr("Présenter depuis cette diapositive"), systemImage: "play.rectangle")
+        }
+        .disabled(session.etat == .conflit)
+        #if targetEnvironment(macCatalyst)
+        // ⌥⌘P, comme Keynote : sur Mac, le raccourci est ici, dans Insérer › Diapositive.
+        .keyboardShortcut("p", modifiers: [.command, .option])
+        #endif
+        Button { modifierDiapositive() } label: {
+            Label(tr("Modifier cette diapositive…"), systemImage: "rectangle.and.pencil.and.ellipsis")
+        }
+        Button { ouvrirTexteSuivi() } label: {
+            Label(tr("Texte suivi…"), systemImage: "text.alignleft")
+        }
+        Button { retoucherDiapositive(.couper) } label: {
+            Label(Retouche.couper.libelle, systemImage: Retouche.couper.symbole)
+        }
+        if InsertionIA.disponible {
+            Button { retoucherDiapositive(.notesProposees) } label: {
+                Label(Retouche.notesProposees.libelle, systemImage: Retouche.notesProposees.symbole)
+            }
+            Button { retoucher(.enDiapositive) } label: {
+                Label(Retouche.enDiapositive.libelle, systemImage: Retouche.enDiapositive.symbole)
+            }
+        }
+        Menu {
+            ForEach(MiseEnPageDiapositive.allCases) { m in
+                Button { ajouterDiapositive(m) } label: { Label(m.libelle, systemImage: m.symbole) }
+            }
+        } label: {
+            Label(tr("Nouvelle diapositive"), systemImage: "rectangle.badge.plus")
+        }
+    }
+
+    /// Le sous-menu Document, sans son Affichage.
+    @ViewBuilder private var contenuDocument: some View {
+        Button { proprietes = true } label: { Label(tr("Propriétés…"), systemImage: "list.bullet.rectangle") }
+        Button { Task { await session.enregistrer() } } label: {
+            Label(tr("Enregistrer maintenant"), systemImage: "square.and.arrow.down")
+        }
+        Button { historique = true } label: {
+            Label(tr("Historique des versions…"), systemImage: "clock.arrow.circlepath")
+        }
+        Button { statistiques = true } label: {
+            Label(tr("Statistiques"), systemImage: "chart.bar.doc.horizontal")
+        }
+        // 1.7 : un document devient un prompt (`type: prompt` dans son en-tête), ou ne l'est plus.
+        Toggle(isOn: Binding(get: { estPrompt }, set: { oui in
+            session.entete = EnteteYAML.avec(session.entete, cle: "type", valeur: oui ? "prompt" : nil)
+        })) {
+            Label(tr("Document prompt"), systemImage: "text.bubble")
+        }
+        Button { annulerDepuisOuverture = true } label: {
+            Label(tr("Annuler les modifications depuis l’ouverture…"), systemImage: "arrow.uturn.backward.circle")
+        }
+        .disabled(!session.modifieDepuisOuverture)
+        // 1.7 : les modèles (TACHES-1.7.md point 2) — ce document devient un modèle du coffre.
+        // Client d'un Mac (build 266) : le modèle va dans le coffre du Mac.
+        if VaultStore.partage.folderName != nil || ModeCoffre.courant == .client {
+            Button { avecOption { Task { await enregistrerCommeModele() } } } label: {
+                Label(tr("Enregistrer comme modèle"), systemImage: "doc.badge.gearshape")
+            }
+        }
+        // « Affichage » dans « Document » : au Duo plié, le menu n'a que trois ou quatre lignes
+        // au-dessus du clavier (Patrick, 13/12/2026 : « agrandir le menu »).
+    }
+
+    /// Thèmes, jour ou nuit, tailles : le sous-menu Affichage de Document.
+    @ViewBuilder private var contenuAffichage: some View {
+        Picker(selection: $themeEditeur) {
+            ForEach(ThemeEditeur.allCases) { Text($0.nom).tag($0.rawValue) }
+        } label: {
+            Label(tr("Thème du texte"), systemImage: "paintpalette")
+        }
+        .pickerStyle(.menu)
+        Picker(selection: $apparence) {
+            ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
+        } label: {
+            Label(tr("Jour ou nuit du texte"), systemImage: "moon")
+        }
+        .pickerStyle(.menu)
+        // Le thème de lecture de l'app : le changer ici le change aussi dans le lecteur.
+        Picker(selection: $readerTheme) {
+            ForEach(ReaderTheme.allCases) { Text($0.nom).tag($0.rawValue) }
+        } label: {
+            Label(tr("Thème de l’aperçu"), systemImage: "eye")
+        }
+        .pickerStyle(.menu)
+        Picker(selection: $apparenceApercu) {
+            ForEach(ApparenceEditeur.allCases) { Label($0.nom, systemImage: $0.symbole).tag($0.rawValue) }
+        } label: {
+            Label(tr("Jour ou nuit de l’aperçu"), systemImage: "moon")
+        }
+        .pickerStyle(.menu)
+        // 1.7 (Patrick, 18/12/2026) : la taille du texte, côté code et côté document.
+        // L'aperçu partage la sienne avec le lecteur (son bouton Aa).
+        Picker(selection: TailleEditeur.cran($tailleTexte)) {
+            ForEach(TailleEditeur.crans, id: \.self) { Text(TailleEditeur.nom($0)).tag($0) }
+        } label: {
+            Label(tr("Taille du texte"), systemImage: "textformat.size")
+        }
+        .pickerStyle(.menu)
+        Picker(selection: TailleEditeur.cran($fontScale)) {
+            ForEach(TailleEditeur.crans, id: \.self) { Text(TailleEditeur.nom($0)).tag($0) }
+        } label: {
+            Label(tr("Taille de l’aperçu"), systemImage: "textformat.size")
+        }
+        .pickerStyle(.menu)
+        // 1.7 : les couleurs des diagrammes de ce document, gardées dans son en-tête.
+        Picker(selection: paletteDiagrammes) {
+            ForEach(PaletteDiagrammes.allCases) { Text($0.nom).tag($0) }
+        } label: {
+            Label(tr("Couleurs des diagrammes"), systemImage: "chart.pie")
+        }
+        .pickerStyle(.menu)
+        if laptopMode {
+            Toggle(isOn: $sonClavier) {
+                Label(tr("Son du clavier"), systemImage: "speaker.wave.2")
             }
         }
     }
@@ -1315,21 +1374,7 @@ struct EditeurDocumentView: View {
                 Divider().frame(height: 22)
                 bouton(.lien, "link", tr("Lien"), raccourci: "k")
                 Menu {
-                    Button { choixPhotos = true } label: { Label(tr("Photos…"), systemImage: "photo.on.rectangle") }
-                    Button { choixFichier = true } label: { Label(tr("Fichiers…"), systemImage: "folder") }
-                    Button { Task { await ouvrirAdresse() } } label: {
-                        Label(tr("Adresse web…"), systemImage: "globe")
-                    }
-                    Button { collerImage() } label: {
-                        Label(tr("Coller l’image"), systemImage: "doc.on.clipboard")
-                    }
-                    Divider()
-                    Button { illustrer() } label: {
-                        Label(tr("Illustrer avec Apple Intelligence…"), systemImage: "paintbrush.pointed")
-                    }
-                    Button { decrireImage() } label: {
-                        Label(tr("Décrire l’image…"), systemImage: "text.viewfinder")
-                    }
+                    contenuImage
                 } label: {
                     Image(systemName: "photo").frame(width: 36, height: 32)
                 }
@@ -1390,6 +1435,10 @@ struct EditeurDocumentView: View {
 
     private func bouton(_ f: ControleurTexte.Format, _ symbole: String, _ libelle: String,
                         raccourci: KeyEquivalent? = nil) -> some View {
+        #if targetEnvironment(macCatalyst)
+        // Sur Mac, ⌘B, ⌘I et ⌘K sont dans le menu Format (`menusMac`).
+        let raccourci: KeyEquivalent? = nil
+        #endif
         let b = Button { texte.appliquer(f) } label: {
             Image(systemName: symbole).frame(width: 36, height: 32)
         }
@@ -4275,3 +4324,85 @@ enum TailleEditeur {
                 set: { t.wrappedValue = $0 })
     }
 }
+
+#if targetEnvironment(macCatalyst)
+// MARK: La barre des menus du Mac (`MenusMac`)
+extension EditeurDocumentView {
+    /// Ce qui change les menus : ils sont confiés de nouveau au lecteur quand cela change.
+    fileprivate var cleMenusMac: String {
+        "\(estDiaporama)|\(estPrompt)|\(session.modifieDepuisOuverture)|\(affichage.rawValue)|\(assezLarge)|" +
+        "\(InsertionIA.disponible)|\(themeEditeur)|\(apparence)|\(readerTheme)|\(apparenceApercu)|" +
+        "\(tailleTexte)|\(fontScale)|\(pccPrompt)|\(session.etat == .conflit)"
+    }
+
+    fileprivate var menusMac: MenusEcran {
+        // Pas de menu Édition à lui : « Annuler les modifications depuis l’ouverture… » est dans
+        // Document, et un même titre dans deux menus fait tomber l'un d'eux (`MenusMac`).
+        MenusEcran(fichier: AnyView(menuMacFichier),
+                   presentation: AnyView(menuMacPresentation), inserer: AnyView(menuMacInserer),
+                   format: AnyView(menuMacFormat), document: AnyView(menuMacDocument))
+    }
+
+    @ViewBuilder private var menuMacFichier: some View {
+        Button(tr("Enregistrer")) { Task { await session.enregistrer() } }
+            .keyboardShortcut("s", modifiers: .command)
+        Button(tr("Terminé")) { terminer() }
+    }
+
+    @ViewBuilder private var menuMacPresentation: some View {
+        ForEach(Mode.allCases) { m in
+            Toggle(m.libelle, isOn: Binding(get: { affichage == m }, set: { _ in texte.synchro.retenir(); mode = m }))
+                .disabled(m == .lesDeux && !assezLarge)
+        }
+        Menu(tr("Affichage")) { contenuAffichage }
+    }
+
+    @ViewBuilder private var menuMacInserer: some View {
+        contenuInserer
+        Divider()
+        Menu(tr("Image")) { contenuImage }
+        Button(tr("Tableau")) { texte.appliquer(.tableau) }
+        Button(tr("Séparateur")) { texte.appliquer(.separateur) }
+        if estDiaporama {
+            Divider()
+            Menu(tr("Diapositive")) { contenuDiapositive }
+        }
+    }
+
+    @ViewBuilder private var menuMacFormat: some View {
+        Menu(tr("Titre")) {
+            ForEach(1...4, id: \.self) { n in
+                Button(tr("Titre %d", n)) { texte.appliquer(.titre(n)) }
+            }
+        }
+        Button(tr("Gras")) { texte.appliquer(.gras) }.keyboardShortcut("b", modifiers: .command)
+        Button(tr("Italique")) { texte.appliquer(.italique) }.keyboardShortcut("i", modifiers: .command)
+        Button(tr("Barré")) { texte.appliquer(.barre) }
+        // ⛔ Un titre déjà pris ailleurs dans la barre (« Code », un thème du texte, dans Présentation)
+        // fait tomber le menu entier : UIKit nomme chaque commande par son titre (19/12/2026).
+        Button(tr("Code en ligne")) { texte.appliquer(.code) }
+        Divider()
+        Button(tr("Liste")) { texte.appliquer(.liste) }
+        Button(tr("Liste numérotée")) { texte.appliquer(.listeNumerotee) }
+        Button(tr("Liste de tâches")) { texte.appliquer(.tache) }
+        // « Citation » est aussi une mise en page de diapositive (Insérer › Diapositive).
+        Button(tr("Bloc de citation")) { texte.appliquer(.citation) }
+        Divider()
+        Button(tr("Lien")) { texte.appliquer(.lien) }.keyboardShortcut("k", modifiers: .command)
+    }
+
+    @ViewBuilder private var menuMacDocument: some View {
+        Section("Apple Intelligence") {
+            Button(tr("Écrire avec Apple Intelligence…")) { avecOption { ecrireIAVoix = false; ecrireIA = true } }
+            Button(tr("Dicter une insertion…")) { avecOption { ecrireIAVoix = true; ecrireIA = true } }
+            if InsertionIA.disponible { contenuIA }
+        }
+        if estPrompt {
+            Divider()
+            menuPrompt
+        }
+        Divider()
+        contenuDocument
+    }
+}
+#endif

@@ -31,6 +31,8 @@ struct ReaderView: View {
     @State private var enregistreDansCoffre: String?
     /// 1.7 : le document ouvert dans l'éditeur.
     @State private var edition: MarkdownDocument?
+    /// Les menus du Mac de l'éditeur présenté, qu'il confie au lecteur (`MenusMac`).
+    @StateObject private var relaisMenus = RelaisMenus()
     @State private var externalLink: ExternalLink?
     /// Une vidéo YouTube ou Vimeo jouée dans md Viewer (1.7).
     @State private var video: VideoIntegree?
@@ -462,6 +464,7 @@ struct ReaderView: View {
                     store.remplacerRenomme(par: fini, ancienne: avant)
                 } else if fini.text != document.text { store.document = fini }
             }
+            .environment(\.relaisMenus, relaisMenus)
         }
         // Le diaporama a pu annoter le document : le lecteur relit ses annotations au retour.
         .onChange(of: presenting) { _, ouvert in if !ouvert { annotationsDoc.charger(document) } }
@@ -616,6 +619,11 @@ struct ReaderView: View {
 
     private var lecteurFeuilles: some View {
         AnyView(lecteurPresentations)
+        #if targetEnvironment(macCatalyst)
+        // La barre des menus du Mac (`MenusMac`) : celles du lecteur, ou celles de l'éditeur ouvert.
+        .focusedSceneValue(\.menusLecteur, edition == nil && conversionEnEdition == nil ? menusMac : nil)
+        .background(PublierMenusEditeur(relais: relaisMenus))
+        #endif
         .sheet(isPresented: $showTOC) {
             TableOfContentsView(items: web.toc) { item in web.scrollToHeading(item.id) }
                 .fermerEnTirant()
@@ -750,6 +758,7 @@ struct ReaderView: View {
                 conversion.apresEdition()
                 if let u = fini.sourceURL { store.ouvrirHorsFil(url: u) }
             }
+            .environment(\.relaisMenus, relaisMenus)
         }
         .sheet(item: $video) { v in
             LecteurVideoView(video: v)
@@ -1730,7 +1739,10 @@ struct ReaderView: View {
     /// sa colonne pour la rangée du haut.
     private var raccourciRetour: some View {
         Button { store.revenir() } label: { EmptyView() }
+            // Sur Mac, ⌘[ est dans Présentation (`menusMac`).
+            #if !targetEnvironment(macCatalyst)
             .keyboardShortcut("[", modifiers: .command)
+            #endif
             .disabled(store.precedents.isEmpty)
             .opacity(0)
             .accessibilityHidden(true)
@@ -2091,13 +2103,17 @@ struct ReaderView: View {
         if EditionDocument.modifiable(document) {
             Button { modifier() } label: { Label(tr("Modifier"), barre: "square.and.pencil") }
                 .teinteBarre()
+                #if !targetEnvironment(macCatalyst)
                 .keyboardShortcut("e", modifiers: .command)
+                #endif
                 .accessibilityLabel(tr("Modifier"))
         } else if EditionDocument.copiable(document) {
             // Un exemple, une pièce jointe, un document converti : on écrit dans une copie.
             Button { modifierUneCopie() } label: { Label(tr("Modifier une copie"), barre: "square.and.pencil") }
                 .teinteBarre()
+                #if !targetEnvironment(macCatalyst)
                 .keyboardShortcut("e", modifiers: .command)
+                #endif
                 .accessibilityLabel(tr("Modifier une copie"))
                 .help(tr("Ce document ne peut pas être modifié ici : une copie s’enregistre dans le coffre."))
         }
@@ -4276,3 +4292,70 @@ struct ImagesExportees: Identifiable {
     let dossier: URL
     let fichiers: [URL]
 }
+
+#if targetEnvironment(macCatalyst)
+// MARK: La barre des menus du Mac (`MenusMac`)
+extension ReaderView {
+    fileprivate var menusMac: MenusEcran {
+        MenusEcran(fichier: AnyView(menuMacFichier), edition: AnyView(menuMacEdition),
+                   presentation: AnyView(menuMacPresentation), document: AnyView(menuMacDocument))
+    }
+
+    @ViewBuilder private var menuMacFichier: some View {
+        Menu(tr("Partager")) { elementsPartageContenu }
+    }
+
+    @ViewBuilder private var menuMacEdition: some View {
+        if EditionDocument.modifiable(document) {
+            Button(tr("Modifier")) { modifier() }
+                .keyboardShortcut("e", modifiers: .command)
+        } else if EditionDocument.copiable(document) {
+            Button(tr("Modifier une copie")) { modifierUneCopie() }
+                .keyboardShortcut("e", modifiers: .command)
+        }
+        Button(tr("Rechercher dans le document")) { isSearching = true }
+            .keyboardShortcut("f", modifiers: .command)
+    }
+
+    @ViewBuilder private var menuMacPresentation: some View {
+        let avant = store.precedents.last
+        Button(tr("Écran d’accueil"), action: onHome)
+        Button(avant.map { tr("Revenir à « %@ »", $0.entite?.nom ?? ($0.document.filename as NSString).deletingPathExtension) } ?? tr("Revenir")) {
+            store.revenir()
+        }
+        .keyboardShortcut("[", modifiers: .command)
+        .disabled(avant == nil)
+        Divider()
+        Button(tr("Sommaire")) { ouvrir(.sommaire) }
+            .disabled(web.toc.isEmpty)
+        Button(tr("Entités")) { if panneauDuo == .entites { panneauDuo = nil } else { ouvrir(.entites) } }
+        Button(tr("Annoter")) { annoter() }
+        Button(tr("Apparence")) { showTextSize = true }
+        if let source = langueDetectee {
+            Menu(tr("Traduire")) { elementsTraduction(source) }
+        }
+        Divider()
+        Button(ecoute.etat == .arret ? tr("Écouter le document") : tr("Arrêter l’écoute")) {
+            if ecoute.etat == .arret { ecouter() } else { ecoute.arreter() }
+        }
+        // « Lancer le diaporama » : « Diaporama » est déjà un modèle de Nouveau document, et un même
+        // titre dans deux menus fait tomber l'un d'eux (`MenusMac`).
+        if hasSlides {
+            Button(tr("Lancer le diaporama")) { presenting = true }
+        }
+        if revisionsDoc != nil {
+            Button(tr("Révisions")) { afficheRevisions = true }
+        }
+        Button(tr("Statistiques")) { afficheStatistiques = true }
+    }
+
+    @ViewBuilder private var menuMacDocument: some View {
+        Section("Apple Intelligence") {
+            Button(tr("Résumé du document")) { ouvrir(.resume) }
+            Button(tr("Discuter avec le document")) { ouvrir(.discussion) }
+            Button(tr("Convertir en présentation")) { ouvrir(.conversion) }
+        }
+        .disabled(!DocumentSummarizer.isAvailable)
+    }
+}
+#endif
