@@ -32,7 +32,7 @@ struct RootView: View {
     /// 1.7 : le même sélecteur de dossier, pour y créer un document (« Nouveau document » ailleurs).
     @State private var nouveauIci = false
     @ObservedObject private var surveille = DossierSurveille.partage
-    /// La barre des menus du Mac (`MenusMac`) : réglages, licences et nouvelle pensée, ouverts d'ici —
+    /// La barre des menus du Mac et de l'iPad (`MenusMac`) : réglages, licences et nouvelle pensée, ouverts d'ici —
     /// l'accueil, désactivé sous un document, ne les présenterait pas par-dessus le lecteur.
     @State private var reglagesMac = false
     @State private var licencesMac = false
@@ -97,15 +97,13 @@ struct RootView: View {
         // SwiftUI remet `fichierRecu` à nil avant tout rappel (un effacement passé par le store ne
         // trouvait plus rien), et le panneau disparaît AVANT d'avoir écrit (un effacement à
         // `onDisappear` perdait le fichier). Pas de geste pour fermer : Annuler, ou Enregistrer.
-        #if targetEnvironment(macCatalyst)
         .sheet(isPresented: $reglagesMac) { SettingsView().fermerEnTirant() }
         .sheet(isPresented: $licencesMac) { AboutLibrariesView().fermerEnTirant() }
         .sheet(isPresented: $penseeMac) { EditeurPensee(existante: nil).environmentObject(store) }
-        .focusedSceneValue(\.menusGlobaux, MenusGlobaux(
+        .focusedSceneValue(\.menusGlobaux, !BarreDesMenus.presente ? nil : MenusGlobaux(
             reglages: { reglagesMac = true }, licences: { licencesMac = true },
             exemple: { store.openSample() }, nouvellePensee: { penseeMac = true },
             nouveauDocument: AnyView(ContenuNouveauDocument(store: store))))
-        #endif
         .sheet(item: $store.fichierRecu) { recu in
             EnregistrerFichier(url: recu.url) { recu.effacer(); store.fichierRecu = nil }
                 .ignoresSafeArea()

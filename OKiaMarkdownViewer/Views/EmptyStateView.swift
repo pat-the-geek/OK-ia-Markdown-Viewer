@@ -207,10 +207,8 @@ struct EmptyStateView: View {
         .sheet(item: $penseeOuverte) { e in EditeurPensee(existante: e.pensee).environmentObject(store) }
         .sheet(item: $dossierAssistant) { d in EnvoyerAssistantView(demande: d) }
         .sheet(isPresented: $showSettings) { SettingsView().fermerEnTirant() }
-        #if targetEnvironment(macCatalyst)
-        // La barre des menus du Mac (`MenusMac`), tant que l'accueil est en vue.
-        .focusedSceneValue(\.menusAccueil, store.document == nil ? menusMac : nil)
-        #endif
+        // La barre des menus du Mac et de l'iPad (`MenusMac`), tant que l'accueil est en vue.
+        .focusedSceneValue(\.menusAccueil, BarreDesMenus.presente && store.document == nil ? menusMac : nil)
         .fullScreenCover(isPresented: $telecommande) { TelecommandeView() }
         #if DEBUG
         // OKIA_TELECOMMANDE=1 : ouvre la télécommande au lancement (essai à deux simulateurs).
@@ -473,10 +471,8 @@ struct EmptyStateView: View {
         if page == "pensees" {
             Button { rendreLeClavier(); penseeOuverte = EditionPensee(pensee: nil) } label: { Image.barre("plus") }
                 .teinteBarre()
-                // Sur Mac, ⇧⌘N est dans Fichier (`MenusMac`).
-                #if !targetEnvironment(macCatalyst)
-                .keyboardShortcut("n", modifiers: [.command, .shift])
-                #endif
+                // Sur Mac et sur iPad, ⇧⌘N est dans Fichier (`MenusMac`).
+                                .keyboardShortcut(BarreDesMenus.presente ? nil : KeyboardShortcut("n", modifiers: [.command, .shift]))
                 .accessibilityLabel(tr("Nouvelle pensée"))
                 .accessibilityIdentifier("accueil.nouveau")
         } else {
@@ -1070,8 +1066,7 @@ struct ContenuNouveauDocument: View {
     }
 }
 
-#if targetEnvironment(macCatalyst)
-// MARK: La barre des menus du Mac (`MenusMac`)
+// MARK: La barre des menus du Mac et de l'iPad (`MenusMac`)
 extension EmptyStateView {
     fileprivate var menusMac: MenusEcran { MenusEcran(presentation: AnyView(menuMacPresentation)) }
 
@@ -1079,6 +1074,8 @@ extension EmptyStateView {
     @ViewBuilder private var menuMacPresentation: some View {
         Toggle(tr("Coffre"), isOn: Binding(get: { page == "coffre" }, set: { _ in page = "coffre" }))
         Toggle(tr("Pensées"), isOn: Binding(get: { page == "pensees" }, set: { _ in page = "pensees" }))
+        // La taille des cartes, sur Mac seulement : l'iPad a la sienne dans le menu des réglages.
+        if TailleAccueil.surMac {
         Divider()
         Button(tr("Réduire l’affichage")) {
             tailleDeLaPage.wrappedValue = TailleAccueil.voisin(de: tailleDeLaPage.wrappedValue, plus: false)
@@ -1090,6 +1087,6 @@ extension EmptyStateView {
         }
         .keyboardShortcut("+", modifiers: .command)
         .disabled(tailleDeLaPage.wrappedValue >= TailleAccueil.crans.last!)
+        }
     }
 }
-#endif

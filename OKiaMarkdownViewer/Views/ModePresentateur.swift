@@ -427,11 +427,10 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         return c
     }
 
-    #if targetEnvironment(macCatalyst)
-    /// Fichier › Ouvrir… (⌘O) du Mac : depuis macOS 27.3, c'est l'entrée du système (action `open:`),
-    /// et SwiftUI écarte la nôtre, au même raccourci. Grisée faute de destinataire : la voici.
+    /// Fichier › Ouvrir… (⌘O) : depuis macOS 27.3 et iPadOS 26, c'est l'entrée du système (action
+    /// `open:`), grisée faute de destinataire ; la nôtre, au même raccourci, faisait tomber tout le
+    /// menu Fichier de l'iPad (`MenusMac`). La voici reçue.
     @objc func open(_ sender: Any?) {
         NotificationCenter.default.post(name: .okiaOpenFile, object: nil)
     }
-    #endif
 }

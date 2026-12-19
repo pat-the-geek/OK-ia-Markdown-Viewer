@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 /// La barre des menus du Mac porte toutes les commandes de md Viewer (19/12/2026 ; Patrick :
 /// « vérifie que sur mac, toutes les options sont possibles par les menus mac »). Avant, elle n'avait
@@ -79,7 +80,19 @@ struct PublierMenusEditeur: View {
     }
 }
 
-#if targetEnvironment(macCatalyst)
+/// Les appareils qui ont une barre des menus : le Mac, et l'iPad depuis iPadOS 26 (Patrick,
+/// 19/12/2026 : « Pour le iPad ? On peut aussi ajouter les menus ? »). L'iPhone n'en a pas : ses
+/// écrans ne publient rien, et ses boutons gardent leurs raccourcis clavier.
+enum BarreDesMenus {
+    static let presente: Bool = {
+        #if targetEnvironment(macCatalyst)
+        return true
+        #else
+        return UIDevice.current.userInterfaceIdiom == .pad
+        #endif
+    }()
+}
+
 struct CommandesMac: Commands {
     @FocusedValue(\.menusGlobaux) private var globaux
     @FocusedValue(\.menusAccueil) private var accueil
@@ -109,59 +122,14 @@ struct CommandesMac: Commands {
         // dans l'ordre (avant « Enregistrer », elles venaient à l'envers). SwiftUI y écarte aussi
         // une commande au raccourci déjà pris par le système : « Ouvrir… » (⌘O) et « Nouvelle
         // fenêtre » (⌘N) sont ceux de macOS — `open:` est reçu par `AppDelegate`.
+        #if targetEnvironment(macCatalyst)
         CommandGroup(replacing: .newItem) {}
-        CommandGroup(after: .importExport) {
-            Button(tr("Ouvrir…")) {
-                NotificationCenter.default.post(name: .okiaOpenFile, object: nil)
-            }
-            .keyboardShortcut("o", modifiers: .command)
-            // Pour comparer (1.4) : une autre fenêtre, avec son propre document.
-            CommandeNouvelleFenetre()
-            Menu(tr("Nouveau document")) {
-                if let g = global { g.nouveauDocument }
-            }
-            .disabled(global == nil)
-            Button(tr("Nouvelle pensée")) { global?.nouvellePensee() }
-                .keyboardShortcut("n", modifiers: [.command, .shift])
-                .disabled(global == nil)
-            Divider()
-            Button(tr("Importer un document…")) {
-                NotificationCenter.default.post(name: .okiaImporter, object: nil)
-            }
-            .keyboardShortcut("i", modifiers: [.command, .shift])
-            Button(tr("Dossier d’import surveillé…")) {
-                NotificationCenter.default.post(name: .okiaDossierSurveille, object: nil)
-            }
-            Button(tr("Analyser le coffre…")) {
-                NotificationCenter.default.post(name: .okiaAnalyseCoffre, object: nil)
-            }
-            .keyboardShortcut("k", modifiers: [.command, .shift])
-            Button(tr("Fichiers du coffre…")) {
-                NotificationCenter.default.post(name: .okiaFichiersCoffre, object: nil)
-            }
-            .keyboardShortcut("o", modifiers: [.command, .shift])
-            Button(tr("Rechercher dans le coffre…")) {
-                NotificationCenter.default.post(name: .okiaRechercheCoffre, object: nil)
-            }
-            .keyboardShortcut("f", modifiers: [.command, .shift])
-            Button(tr("Interroger le coffre…")) {
-                NotificationCenter.default.post(name: .okiaInterrogerCoffre, object: nil)
-            }
-            .keyboardShortcut("j", modifiers: [.command, .shift])
-            Button(tr("Toutes les annotations…")) {
-                NotificationCenter.default.post(name: .okiaAnnotations, object: nil)
-            }
-            .keyboardShortcut("a", modifiers: [.command, .shift])
-            // Relire le coffre sans attendre la relecture suivante (Patrick, 12/11/2026).
-            Button(tr("Recharger le coffre")) {
-                Task { await VaultStore.partage.rafraichirEnArrierePlan(forcee: true) }
-            }
-            .keyboardShortcut("r", modifiers: .command)
-            if let v = ecran?.fichier {
-                Divider()
-                v
-            }
-        }
+        CommandGroup(after: .importExport) { commandesFichier }
+        #else
+        // L'iPad (iPadOS 26) : à la place de « Nouveau ». ⛔ Un raccourci déjà pris fait tomber
+        // le groupe entier, comme un titre : notre « Ouvrir… » (⌘O) vidait le menu Fichier.
+        CommandGroup(replacing: .newItem) { commandesFichier }
+        #endif
         CommandGroup(after: .pasteboard) {
             if let v = ecran?.edition {
                 Divider()
@@ -194,5 +162,58 @@ struct CommandesMac: Commands {
                 .disabled(global == nil)
         }
     }
+
+    /// Le menu Fichier : ouvrir, créer, le coffre, puis ce que l'écran y ajoute.
+    @ViewBuilder private var commandesFichier: some View {
+        // « Ouvrir… » (⌘O) et « Nouvelle fenêtre » (⌘N) sont ceux du système, sur Mac comme sur
+        // iPad : `open:` est reçu par `AppDelegate`.
+        // Pour comparer (1.4) : ce document dans une autre fenêtre.
+        CommandeNouvelleFenetre()
+        Menu(tr("Nouveau document")) {
+            if let g = global { g.nouveauDocument }
+        }
+        .disabled(global == nil)
+        Button(tr("Nouvelle pensée")) { global?.nouvellePensee() }
+            .keyboardShortcut("n", modifiers: [.command, .shift])
+            .disabled(global == nil)
+        Divider()
+        Button(tr("Importer un document…")) {
+            NotificationCenter.default.post(name: .okiaImporter, object: nil)
+        }
+        .keyboardShortcut("i", modifiers: [.command, .shift])
+        #if targetEnvironment(macCatalyst)
+        Button(tr("Dossier d’import surveillé…")) {
+            NotificationCenter.default.post(name: .okiaDossierSurveille, object: nil)
+        }
+        #endif
+        Button(tr("Analyser le coffre…")) {
+            NotificationCenter.default.post(name: .okiaAnalyseCoffre, object: nil)
+        }
+        .keyboardShortcut("k", modifiers: [.command, .shift])
+        Button(tr("Fichiers du coffre…")) {
+            NotificationCenter.default.post(name: .okiaFichiersCoffre, object: nil)
+        }
+        .keyboardShortcut("o", modifiers: [.command, .shift])
+        Button(tr("Rechercher dans le coffre…")) {
+            NotificationCenter.default.post(name: .okiaRechercheCoffre, object: nil)
+        }
+        .keyboardShortcut("f", modifiers: [.command, .shift])
+        Button(tr("Interroger le coffre…")) {
+            NotificationCenter.default.post(name: .okiaInterrogerCoffre, object: nil)
+        }
+        .keyboardShortcut("j", modifiers: [.command, .shift])
+        Button(tr("Toutes les annotations…")) {
+            NotificationCenter.default.post(name: .okiaAnnotations, object: nil)
+        }
+        .keyboardShortcut("a", modifiers: [.command, .shift])
+        // Relire le coffre sans attendre la relecture suivante (Patrick, 12/11/2026).
+        Button(tr("Recharger le coffre")) {
+            Task { await VaultStore.partage.rafraichirEnArrierePlan(forcee: true) }
+        }
+        .keyboardShortcut("r", modifiers: .command)
+        if let v = ecran?.fichier {
+            Divider()
+            v
+        }
+    }
 }
-#endif

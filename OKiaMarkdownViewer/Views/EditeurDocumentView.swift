@@ -640,10 +640,8 @@ struct EditeurDocumentView: View {
 
     private var editeurAlertes: some View {
         AnyView(editeurFeuilles)
-        #if targetEnvironment(macCatalyst)
-        .onChange(of: cleMenusMac, initial: true) { relaisMenus?.editeur = menusMac }
+        .onChange(of: cleMenusMac, initial: true) { if BarreDesMenus.presente { relaisMenus?.editeur = menusMac } }
         .onDisappear { relaisMenus?.editeur = nil }
-        #endif
         .overlay(alignment: .top) {
             if lieuxEnRecherche > 0 {
                 HStack(spacing: 8) {
@@ -989,10 +987,9 @@ struct EditeurDocumentView: View {
             Button(tr("Terminé")) { terminer() }
                 .accessibilityIdentifier("editeur.termine")
                 .keyboardShortcut(.escape, modifiers: [])
-                // ⌘S : « Enregistrer maintenant » est rangé dans le sous-menu Document. Sur Mac, ⌘S et
-                // ⌥⌘P sont dans la barre des menus (`menusMac`).
-                #if !targetEnvironment(macCatalyst)
-                .background {
+                // ⌘S : « Enregistrer maintenant » est rangé dans le sous-menu Document. Sur Mac et sur
+                // iPad, ⌘S et ⌥⌘P sont dans la barre des menus (`menusMac`).
+                .background { if !BarreDesMenus.presente {
                     Button { Task { await session.enregistrer() } } label: { EmptyView() }
                         .keyboardShortcut("s", modifiers: .command)
                         .opacity(0).accessibilityHidden(true)
@@ -1000,8 +997,7 @@ struct EditeurDocumentView: View {
                     Button { if estDiaporama { presenterDepuisLeCurseur() } } label: { EmptyView() }
                         .keyboardShortcut("p", modifiers: [.command, .option])
                         .opacity(0).accessibilityHidden(true)
-                }
-                #endif
+                } }
         }
         // Au centre, le sélecteur tomberait sur la charnière verticale du Duo : il passe à gauche.
         // Sur Mac, la barre n'affiche pas le centre (`.principal`) : le sélecteur y manquait, et avec
@@ -1204,10 +1200,8 @@ struct EditeurDocumentView: View {
             Label(tr("Présenter depuis cette diapositive"), systemImage: "play.rectangle")
         }
         .disabled(session.etat == .conflit)
-        #if targetEnvironment(macCatalyst)
-        // ⌥⌘P, comme Keynote : sur Mac, le raccourci est ici, dans Insérer › Diapositive.
-        .keyboardShortcut("p", modifiers: [.command, .option])
-        #endif
+        // ⌥⌘P, comme Keynote : sur Mac et sur iPad, le raccourci est ici, dans Insérer › Diapositive.
+        .keyboardShortcut(BarreDesMenus.presente ? KeyboardShortcut("p", modifiers: [.command, .option]) : nil)
         Button { modifierDiapositive() } label: {
             Label(tr("Modifier cette diapositive…"), systemImage: "rectangle.and.pencil.and.ellipsis")
         }
@@ -1435,17 +1429,15 @@ struct EditeurDocumentView: View {
 
     private func bouton(_ f: ControleurTexte.Format, _ symbole: String, _ libelle: String,
                         raccourci: KeyEquivalent? = nil) -> some View {
-        #if targetEnvironment(macCatalyst)
-        // Sur Mac, ⌘B, ⌘I et ⌘K sont dans le menu Format (`menusMac`).
-        let raccourci: KeyEquivalent? = nil
-        #endif
+        // Sur Mac et sur iPad, ⌘B, ⌘I et ⌘K sont dans le menu Format (`menusMac`).
+        let touche = BarreDesMenus.presente ? nil : raccourci
         let b = Button { texte.appliquer(f) } label: {
             Image(systemName: symbole).frame(width: 36, height: 32)
         }
         .accessibilityLabel(libelle)
         .help(libelle)
         return Group {
-            if let raccourci { b.keyboardShortcut(raccourci, modifiers: .command) } else { b }
+            if let touche { b.keyboardShortcut(touche, modifiers: .command) } else { b }
         }
     }
 
@@ -4325,8 +4317,7 @@ enum TailleEditeur {
     }
 }
 
-#if targetEnvironment(macCatalyst)
-// MARK: La barre des menus du Mac (`MenusMac`)
+// MARK: La barre des menus du Mac et de l'iPad (`MenusMac`)
 extension EditeurDocumentView {
     /// Ce qui change les menus : ils sont confiés de nouveau au lecteur quand cela change.
     fileprivate var cleMenusMac: String {
@@ -4405,4 +4396,3 @@ extension EditeurDocumentView {
         contenuDocument
     }
 }
-#endif

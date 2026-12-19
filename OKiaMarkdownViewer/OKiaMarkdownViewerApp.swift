@@ -1143,28 +1143,8 @@ struct OKiaMarkdownViewerApp: App {
                 .modifier(LangueDeLApp())
         }
         .commands {
-            #if targetEnvironment(macCatalyst)
-            // Le Mac : toute la barre des menus, écran par écran (`MenusMac.swift`).
+            // Toute la barre des menus, écran par écran, sur Mac et sur iPad (`MenusMac.swift`).
             CommandesMac()
-            #else
-            // iPad au clavier : « Ouvrir… » (⌘O) à la place de « Nouveau ».
-            CommandGroup(replacing: .newItem) {
-                Button(tr("Ouvrir…")) {
-                    NotificationCenter.default.post(name: .okiaOpenFile, object: nil)
-                }
-                .keyboardShortcut("o", modifiers: .command)
-            }
-            // 1.7 : le menu Aide ouvre l'aide de md Viewer (⌘?).
-            CommandGroup(replacing: .help) {
-                Button(tr("Aide de md Viewer")) {
-                    NotificationCenter.default.post(name: .okiaAide, object: nil)
-                }
-                .keyboardShortcut("?", modifiers: .command)
-                Button(tr("Nouveautés de la 1.7")) {
-                    NotificationCenter.default.post(name: .okiaNouveautes, object: nil)
-                }
-            }
-            #endif
         }
 
         // Le mode présentateur (1.4) : la fenêtre du public, à poser sur le projecteur (Mac). Elle ne reçoit jamais de fichier ni de lien : tout va à la fenêtre principale.

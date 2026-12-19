@@ -234,19 +234,14 @@ struct BoutonNouvelleFenetre: View {
     }
 }
 
-/// Fichier ▸ Nouvelle fenêtre (⌘N, Mac) : l'accueil dans une autre fenêtre ; Fichier ▸ Ouvrir dans
-/// une nouvelle fenêtre (⌥⌘N) : le document de la fenêtre clé, dans une autre. Réservés à l'option.
+/// Fichier ▸ Ouvrir dans une nouvelle fenêtre (⌥⌘N) : le document de la fenêtre clé, dans une
+/// autre. Réservé à l'option. « Nouvelle fenêtre » (⌘N) est celle du système, sur Mac (Fichier) comme
+/// sur iPad (Fenêtre) : la nôtre, au même titre et au même raccourci, faisait tomber tout le menu
+/// Fichier de l'iPad (`MenusMac`, 19/12/2026).
 struct CommandeNouvelleFenetre: View {
     @Environment(\.openWindow) private var openWindow
 
     var body: some View {
-        Button(tr("Nouvelle fenêtre")) {
-            guard AchatAnalytic.partage.acces else {
-                DocumentStore.actif?.vitrineImport = true; return
-            }
-            openWindow(id: "principal")
-        }
-        .keyboardShortcut("n", modifiers: .command)
         Button(tr("Ouvrir dans une nouvelle fenêtre")) {
             guard let store = DocumentStore.actif else { return }
             guard AchatAnalytic.partage.acces else { store.vitrineImport = true; return }

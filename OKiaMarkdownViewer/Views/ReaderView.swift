@@ -619,11 +619,9 @@ struct ReaderView: View {
 
     private var lecteurFeuilles: some View {
         AnyView(lecteurPresentations)
-        #if targetEnvironment(macCatalyst)
-        // La barre des menus du Mac (`MenusMac`) : celles du lecteur, ou celles de l'éditeur ouvert.
-        .focusedSceneValue(\.menusLecteur, edition == nil && conversionEnEdition == nil ? menusMac : nil)
+        // La barre des menus du Mac et de l'iPad (`MenusMac`) : celles du lecteur, ou celles de l'éditeur ouvert.
+        .focusedSceneValue(\.menusLecteur, BarreDesMenus.presente && edition == nil && conversionEnEdition == nil ? menusMac : nil)
         .background(PublierMenusEditeur(relais: relaisMenus))
-        #endif
         .sheet(isPresented: $showTOC) {
             TableOfContentsView(items: web.toc) { item in web.scrollToHeading(item.id) }
                 .fermerEnTirant()
@@ -1739,10 +1737,8 @@ struct ReaderView: View {
     /// sa colonne pour la rangée du haut.
     private var raccourciRetour: some View {
         Button { store.revenir() } label: { EmptyView() }
-            // Sur Mac, ⌘[ est dans Présentation (`menusMac`).
-            #if !targetEnvironment(macCatalyst)
-            .keyboardShortcut("[", modifiers: .command)
-            #endif
+            // Sur Mac et sur iPad, ⌘[ est dans Présentation (`menusMac`).
+                        .keyboardShortcut(BarreDesMenus.presente ? nil : KeyboardShortcut("[", modifiers: .command))
             .disabled(store.precedents.isEmpty)
             .opacity(0)
             .accessibilityHidden(true)
@@ -2103,17 +2099,13 @@ struct ReaderView: View {
         if EditionDocument.modifiable(document) {
             Button { modifier() } label: { Label(tr("Modifier"), barre: "square.and.pencil") }
                 .teinteBarre()
-                #if !targetEnvironment(macCatalyst)
-                .keyboardShortcut("e", modifiers: .command)
-                #endif
+                                .keyboardShortcut(BarreDesMenus.presente ? nil : KeyboardShortcut("e", modifiers: .command))
                 .accessibilityLabel(tr("Modifier"))
         } else if EditionDocument.copiable(document) {
             // Un exemple, une pièce jointe, un document converti : on écrit dans une copie.
             Button { modifierUneCopie() } label: { Label(tr("Modifier une copie"), barre: "square.and.pencil") }
                 .teinteBarre()
-                #if !targetEnvironment(macCatalyst)
-                .keyboardShortcut("e", modifiers: .command)
-                #endif
+                                .keyboardShortcut(BarreDesMenus.presente ? nil : KeyboardShortcut("e", modifiers: .command))
                 .accessibilityLabel(tr("Modifier une copie"))
                 .help(tr("Ce document ne peut pas être modifié ici : une copie s’enregistre dans le coffre."))
         }
@@ -4293,8 +4285,7 @@ struct ImagesExportees: Identifiable {
     let fichiers: [URL]
 }
 
-#if targetEnvironment(macCatalyst)
-// MARK: La barre des menus du Mac (`MenusMac`)
+// MARK: La barre des menus du Mac et de l'iPad (`MenusMac`)
 extension ReaderView {
     fileprivate var menusMac: MenusEcran {
         MenusEcran(fichier: AnyView(menuMacFichier), edition: AnyView(menuMacEdition),
@@ -4358,4 +4349,3 @@ extension ReaderView {
         .disabled(!DocumentSummarizer.isAvailable)
     }
 }
-#endif
