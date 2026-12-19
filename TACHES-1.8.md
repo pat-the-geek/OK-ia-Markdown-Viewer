@@ -831,8 +831,8 @@ annoncées sur la feuille de route du site, en 1.8, « pour tous ». Reprises ic
     documents (`mdviewer://coffre/…`, « Cité par ») pourraient s'y ajouter, en trait plus fin.
   - **Où** : un bouton « Graphe » à côté du tri dans Fichiers du coffre et à l'accueil ; sur Mac,
     Présentation › Graphe des étiquettes. Sur le Duo replié, en plein écran.
-  - **Pour tous ou Analytic ?** Les étiquettes sont annoncées « pour tous » ; le graphe pourrait
-    l'être aussi, le graphe des entités restant dans l'option.
+  - **Pour tous** (décidé par Patrick le 19/12/2026 : « Le graphe sera pour tous »), comme les
+    étiquettes ; le graphe des entités reste dans l'option Analytic.
   - **Par MCP** (avec les MCP Apps, plus haut) : le graphe des étiquettes rendu en image dans la
     conversation.
 
