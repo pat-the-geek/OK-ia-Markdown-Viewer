@@ -22,8 +22,10 @@ final class BarresEtMenusTests: XCTestCase {
 
     enum Profil: String { case iphone, ipad, duo, mac }
 
+    /// « iphone-etroit » (l'iPhone 14 Pro, 393 points) attend la même barre que l'iPhone.
     private var profil: Profil {
-        if let p = ProcessInfo.processInfo.environment["OKIA_PROFIL"].flatMap(Profil.init(rawValue:)) { return p }
+        let nom = ProcessInfo.processInfo.environment["OKIA_PROFIL"]?.replacingOccurrences(of: "-etroit", with: "")
+        if let p = nom.flatMap(Profil.init(rawValue:)) { return p }
         #if targetEnvironment(macCatalyst)
         return .mac
         #else
@@ -93,8 +95,11 @@ final class BarresEtMenusTests: XCTestCase {
                           "OKIA_EDITER": "1"])
         var attendus = ["editeur.termine", "editeur.etat", "editeur.affichage", "editeur.plus"]
         var facultatifs: [String] = []
-        // La colonne serrée du Duo range annuler et rétablir dans le « … », et n'a pas de Fermer.
+        // La colonne serrée du Duo range annuler et rétablir dans le « … », et n'a pas de Fermer ;
+        // l'iPhone étroit (moins de 420 points) les y range aussi, pour garder le sélecteur.
+        let etroit = ProcessInfo.processInfo.environment["OKIA_PROFIL"]?.hasSuffix("-etroit") == true
         if profil == .duo { facultatifs = ["editeur.annuler", "editeur.retablir", "editeur.fermer"] }
+        else if etroit { facultatifs = ["editeur.annuler", "editeur.retablir"] }
         else { attendus += ["editeur.annuler", "editeur.retablir"] }
         controlerBarre(app, ecran: "editeur", attendus: attendus, facultatifs: facultatifs)
         ouvrirMenu(app, "editeur.plus", ecran: "editeur-plus", entrees: ["Insérer", "Document"])
@@ -190,7 +195,7 @@ final class BarresEtMenusTests: XCTestCase {
 
     private func capturer(_ app: XCUIApplication, _ nom: String) {
         let a = XCTAttachment(screenshot: app.screenshot())
-        a.name = "\(profil.rawValue)-\(nom)"
+        a.name = "\(ProcessInfo.processInfo.environment["OKIA_PROFIL"] ?? profil.rawValue)-\(nom)"
         a.lifetime = .keepAlways
         add(a)
     }

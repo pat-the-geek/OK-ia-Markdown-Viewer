@@ -18,7 +18,7 @@ from plan import PLAN, FIN as FIN_MCP, client_imac, commit  # noqa: E402
 
 TITRE = "## Barres et menus : dernier passage"
 FIN = "<!-- fin du contrôle des barres et des menus -->"
-NOMS = {"iphone": "iPhone (18 Pro Max, simulateur)", "ipad": "iPad (Pro 13 pouces, simulateur)",
+NOMS = {"iphone": "iPhone (18 Pro Max, simulateur)", "iphone-etroit": "iPhone étroit (14 Pro, simulateur)", "ipad": "iPad (Pro 13 pouces, simulateur)",
         "duo": "Duo (simulateur)", "mac": "Mac (app Debug)"}
 
 

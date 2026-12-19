@@ -6,12 +6,13 @@
 # Sur Mac, la barre des menus aussi. Chaque écran laisse une capture, rangée dans
 # build/tests-interface/<profil>/ pour un coup d'œil.
 #
-#   scripts/tests-interface.sh                  — iPhone, iPad, Duo et Mac
+#   scripts/tests-interface.sh                  — iPhone (grand et étroit), iPad, Duo et Mac
 #   scripts/tests-interface.sh duo mac          — seulement ces profils
 #   scripts/tests-interface.sh --plan …         — et le résultat dans le plan de test de l'iMac (par son MCP)
 #
-# Les simulateurs : « Captures md iPhone », « iPad Pro 13-inch (M5) », « iPhone Duo » (celui-ci dans
-# la posture où il est). Le Mac : l'app Debug, jamais si l'app de TestFlight est ouverte (XCTest
+# Les simulateurs : « Captures md iPhone » (18 Pro Max, 440 points), « Barres iPhone 14 Pro » (393
+# points, l'iPhone 14 Pro de Patrick : le plus étroit, créé pour ce test le 19/12/2026),
+# « iPad Pro 13-inch (M5) », « iPhone Duo » (celui-ci dans la posture où il est). Le Mac : l'app Debug, jamais si l'app de TestFlight est ouverte (XCTest
 # fermerait toute app au même identifiant). Sur Mac, macOS demande une fois par session le mot de
 # passe du « mode d'automatisation » (automationmodetool) : le test attend qu'il soit saisi.
 # Plusieurs minutes la première fois (la compilation).
@@ -23,10 +24,11 @@ plan=0; profils=()
 for a in "$@"; do
   if [[ "$a" == --plan ]]; then plan=1; else profils+=("$a"); fi
 done
-(( ${#profils} )) || profils=(iphone ipad duo mac)
+(( ${#profils} )) || profils=(iphone iphone-etroit ipad duo mac)
 
 typeset -A SIMS
 SIMS=(iphone 154AF276-5AFD-416E-B6AF-29163F597D9C
+      iphone-etroit 9CA7D8C6-5172-4D9F-BE4E-4722DA4D7005
       ipad   B9D26BD0-3231-478D-8086-15F8BCCBCC42
       duo    5B08B2DC-6F35-4D82-AE58-5D1D5051A896)
 BUNDLE=ch.ok-ia.markdownviewer
@@ -79,7 +81,7 @@ for p in $profils; do
     destination="platform=iOS Simulator,id=${SIMS[$p]}"
     xcrun simctl terminate "${SIMS[$p]}" "$BUNDLE" >/dev/null 2>&1
   else
-    echo "  profil inconnu (iphone, ipad, duo, mac)"; echec=1; continue
+    echo "  profil inconnu (iphone, iphone-etroit, ipad, duo, mac)"; echec=1; continue
   fi
   resultat="$SORTIE/$p.xcresult"
   [[ -d "$resultat" ]] && mv "$resultat" ~/.Trash/"$p-$(date +%s).xcresult"

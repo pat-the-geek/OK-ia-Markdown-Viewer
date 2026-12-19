@@ -39,6 +39,12 @@ struct EditeurDocumentView: View {
     /// plié : les boutons qui débordaient partaient dans une capsule « ••• » vide, posée sur la
     /// barre de mise en forme). Annuler, Rétablir et Fermer passent alors dans « … ».
     private var colonneSerree: Bool { appareilPliable && clavierVisible && !laptopMode }
+    /// Un iPhone de moins de 420 points de large (14 Pro, 16, 17, 18 Pro : 393 à 402) : la barre ne
+    /// tenait pas ✓, le sélecteur, Annuler, Rétablir, « … » et Terminé, et iOS laissait tomber le
+    /// sélecteur sans rien dire — plus moyen de passer à l'aperçu (test des barres sur un 14 Pro,
+    /// 19/12/2026). Annuler et Rétablir y passent dans « … », comme dans la colonne serrée du Duo.
+    private var iPhoneEtroit: Bool { !appareilPliable && largeur > 0 && largeur < 420 }
+    private var annulerDansLeMenu: Bool { colonneSerree || iPhoneEtroit }
     @State private var fenetre: CGSize = .zero
     @State private var origine: CGPoint = .zero
     /// Duo en Laptop Mode : le document en haut à la place du code, qu'on écrit sans le voir.
@@ -1023,7 +1029,7 @@ struct EditeurDocumentView: View {
                 .teinteBarre()
                 .accessibilityLabel(documentEnHaut ? tr("Le code en haut") : tr("Le document en haut"))
             }
-            if !colonneSerree {
+            if !annulerDansLeMenu {
                 Button { texte.vue?.undoManager?.undo() } label: { Image.barre("arrow.uturn.backward") }
                     .teinteBarre()
                     .accessibilityLabel(tr("Annuler"))
@@ -1036,7 +1042,7 @@ struct EditeurDocumentView: View {
             // Quatre sous-menus : à plat, la quinzaine d'entrées ne tenait pas au-dessus du clavier
             // du Duo plié (Patrick, 8/12/2026 : « Le menu est tronqué »). Insérer d'abord.
             Menu {
-                if colonneSerree {
+                if annulerDansLeMenu {
                     ControlGroup {
                         Button { texte.vue?.undoManager?.undo() } label: {
                             Label(tr("Annuler"), systemImage: "arrow.uturn.backward")
