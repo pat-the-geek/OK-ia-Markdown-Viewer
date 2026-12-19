@@ -11,6 +11,15 @@ enum ModeDemo {
         .flatMap { $0.isEmpty ? nil : URL(fileURLWithPath: $0, isDirectory: true) }
 
     static var actif: Bool { dossier != nil }
+
+    /// Une app lancée pour un test, des captures ou un relevé (coffre de démonstration, OKIA_CAPTURE,
+    /// OKIA_RELEVE_MENUS) n'écrit rien pour les widgets. Sur le Mac, le build Debug partage le groupe
+    /// de l'app de TestFlight : le test des barres (19/12/2026) y avait remplacé les récents et rangé
+    /// les vignettes des vrais documents (Patrick : « widget perdent la vignette »).
+    static var widgetsIntouchables: Bool {
+        let env = ProcessInfo.processInfo.environment
+        return actif || ["OKIA_CAPTURE", "OKIA_RELEVE_MENUS", "OKIA_RENDER_CONTENT"].contains { !(env[$0] ?? "").isEmpty }
+    }
     /// Le coffre : le dossier de la démonstration qui contient des rapports (`rapports-*`, comme le
     /// coffre réel) — « Tourisme suisse », traduit ; son nom est celui que l'accueil affiche. Plus le
     /// nom des documents analysés à écarter : il est écrit dans quinze langues.

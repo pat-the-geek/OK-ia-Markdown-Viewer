@@ -13,6 +13,9 @@ import WidgetKit
 @MainActor
 enum WidgetCoffre {
     static func publier() {
+        #if DEBUG
+        if ModeDemo.widgetsIntouchables { return }
+        #endif
         let option = AchatAnalytic.partage.acces
         let analyse = AnalyseCoffre.partage
         let depuis = PointSemaine.derniereVisite ?? Date().addingTimeInterval(-7 * 86_400)

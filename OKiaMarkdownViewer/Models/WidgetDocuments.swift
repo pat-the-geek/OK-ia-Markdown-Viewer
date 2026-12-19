@@ -21,6 +21,9 @@ enum WidgetDocuments {
 
     /// Demande une mise à jour : regroupées, les demandes rapprochées n'en font qu'une.
     static func publier() {
+        #if DEBUG
+        if ModeDemo.widgetsIntouchables { return }
+        #endif
         tache?.cancel()
         tache = Task {
             try? await Task.sleep(for: .seconds(1.5))
