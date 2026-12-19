@@ -50,6 +50,13 @@ final class BarresEtMenusTests: XCTestCase {
     /// avant le lecteur, qui sinon ouvrirait le dernier rapport du coffre.)
     func test1Accueil() {
         let app = lancer([:])
+        if profil == .mac {
+            // ⚙, − et +, la loupe, l'analyse, +, les fichiers, le dossier.
+            controlerBarreMac(app, ecran: "accueil", minimum: 8,
+                              libelles: ["Réglages", "Rechercher", "Analyse du coffre", "Nouveau document", "Ouvrir un fichier"])
+            ouvrirMenuMac(app, "Réglages", ecran: "accueil-reglages", entrees: ["Réglages", "Aide", "Voir un exemple"])
+            return
+        }
         var attendus = ["accueil.reglages", "accueil.nouveau", "accueil.dossier",
                         "accueil.recherche", "accueil.analyse"]
         // Sur iPhone, « Fichiers du coffre » est dans le menu du dossier : la barre ne tenait pas tout.
@@ -64,6 +71,13 @@ final class BarresEtMenusTests: XCTestCase {
     /// colonne ; sur iPad et Mac, la barre entière.
     func test2Lecteur() {
         let app = lancer(["OKIA_RENDER_FILE": "\(essai)/document.md", "OKIA_RENDER_NAME": "Essai des barres.md"])
+        if profil == .mac {
+            // <, écoute, apparence, taille, sommaire, entités, annoter, modifier, partage, dossier, « … »,
+            // et le champ de recherche.
+            controlerBarreMac(app, ecran: "lecteur", minimum: 11, libelles: ["Plus"])
+            ouvrirMenuMac(app, "Plus", ecran: "lecteur-plus", entrees: ["Statistiques", "Importer un document…"])
+            return
+        }
         let facultatifs = ["lecteur.intelligence", "lecteur.traduction", "lecteur.revisions", "lecteur.diaporama"]
         let attendus: [String]
         let menu: [String]
@@ -93,6 +107,12 @@ final class BarresEtMenusTests: XCTestCase {
     func test3Editeur() {
         let app = lancer(["OKIA_RENDER_FILE": "\(essai)/document.md", "OKIA_RENDER_NAME": "Essai des barres.md",
                           "OKIA_EDITER": "1"])
+        if profil == .mac {
+            // ✓, le sélecteur (texte, côte à côte, aperçu), annuler, rétablir, « … », Terminé.
+            controlerBarreMac(app, ecran: "editeur", minimum: 6, libelles: ["Terminé", "Plus"], selecteur: true)
+            ouvrirMenuMac(app, "Plus", ecran: "editeur-plus", entrees: ["Insérer", "Document"])
+            return
+        }
         var attendus = ["editeur.termine", "editeur.etat", "editeur.affichage", "editeur.plus"]
         var facultatifs: [String] = []
         // La colonne serrée du Duo range annuler et rétablir dans le « … », et n'a pas de Fermer ;
@@ -111,7 +131,8 @@ final class BarresEtMenusTests: XCTestCase {
         throw XCTSkip("La barre des menus n'existe que sur Mac.")
         #else
         let app = lancer([:])
-        XCTAssertTrue(element(app, "accueil.reglages").waitForExistence(timeout: 30), "l'accueil ne s'affiche pas")
+        XCTAssertTrue(barreMac(app).buttons["Réglages"].waitForExistence(timeout: 30)
+                      || barreMac(app).menuButtons["Réglages"].waitForExistence(timeout: 5), "l'accueil ne s'affiche pas")
         let titres = app.menuBars.menuBarItems.allElementsBoundByIndex.map(\.title)
         XCTAssertGreaterThanOrEqual(titres.count, 6, "barre des menus incomplète : \(titres)")
         var trouvees = Set<String>()
@@ -126,6 +147,11 @@ final class BarresEtMenusTests: XCTestCase {
                        "Toutes les annotations…", "Recharger le coffre", "Aide de md Viewer", "Nouveautés de la 1.7"] {
             XCTAssertTrue(trouvees.contains(entree), "menu du Mac : « \(entree) » manque")
         }
+        // « Ouvrir… » est aussi le nom de la commande du système, grisée : celle de md Viewer est active.
+        app.menuBars.menuBarItems["Fichier"].click()
+        let ouvrir = app.menuItems.matching(NSPredicate(format: "title == %@", "Ouvrir…")).allElementsBoundByIndex
+        XCTAssertTrue(ouvrir.contains { $0.isEnabled }, "menu du Mac : « Ouvrir… » de md Viewer manque (seul celui du système, grisé)")
+        app.typeKey(.escape, modifierFlags: [])
         #endif
     }
 
@@ -192,6 +218,76 @@ final class BarresEtMenusTests: XCTestCase {
             XCTAssertTrue(e.waitForExistence(timeout: 3), "[\(profil)] menu \(id) : « \(entree) » manque")
         }
     }
+
+    #if targetEnvironment(macCatalyst)
+    /// La barre d'outils du Mac : un NSToolbar d'AppKit, à part de la vue de SwiftUI. Ses commandes y
+    /// perdent les identifiants (`accueil.…`) et parfois leur libellé (une icône seule y prend le nom
+    /// de son symbole : « zoom arrière », « Liste à puces dans un rectangle ») : le test les compte, et
+    /// vérifie les libellés qui survivent (les menus, les textes).
+    private func barreMac(_ app: XCUIApplication) -> XCUIElement {
+        app.toolbars.matching(NSPredicate(format: "frame.size.height < 100")).firstMatch
+    }
+
+    private func controlerBarreMac(_ app: XCUIApplication, ecran: String, minimum: Int, libelles: [String],
+                                   selecteur: Bool = false) {
+        let barre = barreMac(app)
+        XCTAssertTrue(barre.waitForExistence(timeout: 30), "[mac] \(ecran) : pas de barre d'outils")
+        sleep(3)
+        capturer(app, ecran)
+        let fenetre = app.windows.firstMatch.frame
+        let types: [XCUIElement.ElementType] = [.button, .menuButton, .segmentedControl, .searchField, .popUpButton]
+        var commandes: [XCUIElement] = []
+        for t in types { commandes += barre.descendants(matching: t).allElementsBoundByIndex }
+        // Les boutons d'un sélecteur ou d'un bouton double (dossier ▾) comptent pour une commande.
+        let cadres = commandes.map(\.frame)
+        commandes = commandes.enumerated().filter { i, e in
+            !cadres.enumerated().contains { j, c in j != i && c != e.frame && c.contains(e.frame) }
+        }.map(\.element)
+        let noms = commandes.map { "\($0.elementType.rawValue):\($0.label.isEmpty ? $0.identifier : $0.label)" }
+        let liste = XCTAttachment(string: noms.joined(separator: "\n"))
+        liste.name = "mac-\(ecran)-barre.txt"; liste.lifetime = .keepAlways; add(liste)
+        XCTAssertGreaterThanOrEqual(commandes.count, minimum, "[mac] \(ecran) : \(commandes.count) commandes dans la barre, \(minimum) attendues : \(noms)")
+        for l in libelles {
+            XCTAssertTrue(commandes.contains { $0.label == l }, "[mac] \(ecran) : « \(l) » absent de la barre : \(noms)")
+        }
+        if selecteur {
+            XCTAssertTrue(commandes.contains { $0.elementType == .segmentedControl || $0.elementType == .radioGroup }
+                          || barre.descendants(matching: .radioButton).count >= 2,
+                          "[mac] \(ecran) : le sélecteur d'affichage manque : \(noms)")
+        }
+        for e in commandes {
+            let f = e.frame
+            XCTAssertTrue(f.width >= 8 && f.height >= 8, "[mac] \(ecran) : « \(e.label) » sans taille \(f)")
+            XCTAssertTrue(fenetre.insetBy(dx: -1, dy: -1).contains(f), "[mac] \(ecran) : « \(e.label) » sort de la fenêtre \(f)")
+        }
+        for i in commandes.indices {
+            for j in commandes.indices where j > i {
+                let r = commandes[i].frame.intersection(commandes[j].frame)
+                if !r.isNull, r.width > 2, r.height > 2 {
+                    XCTFail("[mac] \(ecran) : « \(commandes[i].label) » et « \(commandes[j].label) » se chevauchent")
+                }
+            }
+        }
+    }
+
+    private func ouvrirMenuMac(_ app: XCUIApplication, _ libelle: String, ecran: String, entrees: [String]) {
+        let barre = barreMac(app)
+        let bouton = [barre.menuButtons[libelle], barre.buttons[libelle], barre.popUpButtons[libelle]].first { $0.exists }
+        guard let bouton else { return }   // déjà signalé
+        bouton.click()
+        sleep(1)
+        capturer(app, ecran)
+        for entree in entrees {
+            let e = app.descendants(matching: .any).matching(NSPredicate(format: "label == %@ OR title == %@", entree, entree)).firstMatch
+            XCTAssertTrue(e.waitForExistence(timeout: 3), "[mac] menu « \(libelle) » : « \(entree) » manque")
+        }
+        app.typeKey(.escape, modifierFlags: [])
+    }
+    #else
+    private func controlerBarreMac(_ app: XCUIApplication, ecran: String, minimum: Int, libelles: [String], selecteur: Bool = false) {}
+    private func ouvrirMenuMac(_ app: XCUIApplication, _ libelle: String, ecran: String, entrees: [String]) {}
+    private func barreMac(_ app: XCUIApplication) -> XCUIElement { app }
+    #endif
 
     private func capturer(_ app: XCUIApplication, _ nom: String) {
         let a = XCTAttachment(screenshot: app.screenshot())

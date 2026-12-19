@@ -426,4 +426,12 @@ final class AppDelegate: NSObject, UIApplicationDelegate {
         }
         return c
     }
+
+    #if targetEnvironment(macCatalyst)
+    /// Fichier › Ouvrir… (⌘O) du Mac : depuis macOS 27.3, c'est l'entrée du système (action `open:`),
+    /// et SwiftUI écarte la nôtre, au même raccourci. Grisée faute de destinataire : la voici.
+    @objc func open(_ sender: Any?) {
+        NotificationCenter.default.post(name: .okiaOpenFile, object: nil)
+    }
+    #endif
 }

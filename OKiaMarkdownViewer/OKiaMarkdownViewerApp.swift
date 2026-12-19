@@ -1036,6 +1036,14 @@ struct OKiaMarkdownViewerApp: App {
         if let dossier = env["OKIA_COFFRE"], !dossier.isEmpty {
             store.vault.setFolder(URL(fileURLWithPath: dossier, isDirectory: true))
         }
+        #if targetEnvironment(macCatalyst)
+        // OKIA_RELEVE_MENUS : la barre des menus du Mac telle qu'AppKit la montre (titres, masqués,
+        // grisés, alternatives), au journal (catégorie « menus ») — pour le menu Fichier vidé sous
+        // macOS 27.3 (19/12/2026), vérifiable sans piloter l'app.
+        if env["OKIA_RELEVE_MENUS"] != nil {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 6) { ReleveMenus.journaliser() }
+        }
+        #endif
         // OKIA_LOT=<dossier> : importe un dossier entier, comme un dossier choisi ou déposé.
         if let dossier = env["OKIA_LOT"], !dossier.isEmpty {
             DispatchQueue.main.asyncAfter(deadline: .now() + 2) {
@@ -1120,8 +1128,16 @@ struct OKiaMarkdownViewerApp: App {
                 .modifier(LangueDeLApp())
         }
         .commands {
-            // macOS: replace the default "New" with "Ouvrir…" / "Open…" (⌘O).
-            CommandGroup(replacing: .newItem) {
+            // ⛔ Plus à la place de « Nouveau » (`replacing: .newItem`) : depuis macOS 27.3, le menu
+            // Fichier de Mac Catalyst est celui des documents de UIKit (Dupliquer, Déplacer,
+            // Renommer…), et SwiftUI n'y insère plus rien à cet emplacement — le menu Fichier n'avait
+            // plus aucune commande de md Viewer (test des barres et menus, 19/12/2026 ; Patrick : « il
+            // n'y a pas vraiment de menu dans l'app testflight »). Après Importer/Exporter, elles y sont,
+            // dans l'ordre (avant « Enregistrer », elles venaient à l'envers). SwiftUI y écarte aussi
+            // une commande au raccourci déjà pris par le système : « Ouvrir… » (⌘O) et « Nouvelle
+            // fenêtre » (⌘N) sont ceux de macOS — `open:` est reçu par `AppDelegate`.
+            CommandGroup(replacing: .newItem) {}
+            CommandGroup(after: .importExport) {
                 Button(tr("Ouvrir…")) {
                     NotificationCenter.default.post(name: .okiaOpenFile, object: nil)
                 }
@@ -1388,3 +1404,36 @@ struct MdViewerShortcuts: AppShortcutsProvider {
                     systemImageName: "note.text")
     }
 }
+
+#if DEBUG && targetEnvironment(macCatalyst)
+/// Le relevé de la barre des menus du Mac (harnais OKIA_RELEVE_MENUS) : NSApp.mainMenu, lu par le
+/// runtime Objective-C — AppKit n'est pas importable depuis Mac Catalyst.
+enum ReleveMenus {
+    static func journaliser() {
+        let log = Logger(subsystem: "ch.ok-ia.markdownviewer", category: "menus")
+        guard let classe = NSClassFromString("NSApplication") as AnyObject?,
+              let app = classe.perform(NSSelectorFromString("sharedApplication"))?.takeUnretainedValue() as? NSObject,
+              let barre = app.value(forKey: "mainMenu") as? NSObject else {
+            log.error("RELEVE pas de NSApp.mainMenu"); return
+        }
+        func parcourir(_ menu: NSObject, _ niveau: Int) {
+            // Les entrées actives ou grisées comme à l'ouverture du menu.
+            _ = menu.perform(NSSelectorFromString("update"))
+            for item in (menu.value(forKey: "itemArray") as? [NSObject]) ?? [] {
+                let titre = item.value(forKey: "title") as? String ?? ""
+                let cache = (item.value(forKey: "hidden") as? Bool) == true ? " [masqué]" : ""
+                let gris = (item.value(forKey: "enabled") as? Bool) == false ? " [grisé]" : ""
+                let alt = (item.value(forKey: "alternate") as? Bool) == true ? " [alternative]" : ""
+                let touche = item.value(forKey: "keyEquivalent") as? String ?? ""
+                let masque = (item.value(forKey: "keyEquivalentModifierMask") as? Int) ?? 0
+                let raccourci = touche.isEmpty ? "" : " ⟨\((masque & (1 << 20)) != 0 ? "⌘" : "")\((masque & (1 << 17)) != 0 ? "⇧" : "")\((masque & (1 << 19)) != 0 ? "⌥" : "")\(touche)⟩"
+                let sep = (item.value(forKey: "separatorItem") as? Bool) == true ? "———" : titre + raccourci
+                log.info("RELEVE \(String(repeating: "  ", count: niveau), privacy: .public)\(sep, privacy: .public)\(cache, privacy: .public)\(gris, privacy: .public)\(alt, privacy: .public)")
+                if niveau < 1, let sous = item.value(forKey: "submenu") as? NSObject { parcourir(sous, niveau + 1) }
+            }
+        }
+        parcourir(barre, 0)
+        log.info("RELEVE fin")
+    }
+}
+#endif
