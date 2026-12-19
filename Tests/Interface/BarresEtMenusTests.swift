@@ -147,11 +147,54 @@ final class BarresEtMenusTests: XCTestCase {
                        "Toutes les annotations…", "Recharger le coffre", "Aide de md Viewer", "Nouveautés de la 1.7"] {
             XCTAssertTrue(trouvees.contains(entree), "menu du Mac : « \(entree) » manque")
         }
-        // « Ouvrir… » est aussi le nom de la commande du système, grisée : celle de md Viewer est active.
+        // « Ouvrir… » est celui du système (un second ⌘O ferait tomber le menu) : actif grâce à AppDelegate.open(_:).
         app.menuBars.menuBarItems["Fichier"].click()
         let ouvrir = app.menuItems.matching(NSPredicate(format: "title == %@", "Ouvrir…")).allElementsBoundByIndex
-        XCTAssertTrue(ouvrir.contains { $0.isEnabled }, "menu du Mac : « Ouvrir… » de md Viewer manque (seul celui du système, grisé)")
+        XCTAssertTrue(ouvrir.contains { $0.isEnabled }, "menu du Mac : « Ouvrir… » est grisé (AppDelegate.open(_:) ne le reçoit plus ?)")
         app.typeKey(.escape, modifierFlags: [])
+        #endif
+    }
+
+    /// iPad : la barre des menus (iPadOS 26), écran par écran. Elle paraît quand on touche le nom de
+    /// l'app dans la barre d'état ; ses menus appartiennent au système. UIKit laisse tomber sans rien
+    /// dire un menu entier dont un titre ou un raccourci est déjà pris (⌘O avait vidé Fichier) : chaque
+    /// menu est donc ouvert et ses entrées cherchées.
+    func test5MenusDeLiPad() throws {
+        guard profil == .ipad else { throw XCTSkip("La barre des menus de l'iPad.") }
+        #if !targetEnvironment(macCatalyst)
+        var app = lancer([:])
+        XCTAssertTrue(element(app, "accueil.reglages").waitForExistence(timeout: 30), "[ipad] l'accueil ne s'affiche pas")
+        menuIPad(app, "md Viewer", ecran: "accueil", entrees: ["Réglages…", "Librairies & licences"])
+        menuIPad(app, "Fichier", ecran: "accueil",
+                 entrees: ["Nouveau document", "Nouvelle pensée", "Importer un document…", "Analyser le coffre…",
+                           "Fichiers du coffre…", "Rechercher dans le coffre…", "Interroger le coffre…",
+                           "Toutes les annotations…", "Recharger le coffre", "Ouvrir dans une nouvelle fenêtre", "Ouvrir…"],
+                 actives: ["Ouvrir…", "Nouvelle pensée"])
+        menuIPad(app, "Présentation", ecran: "accueil", entrees: ["Coffre", "Pensées"])
+        menuIPad(app, "Aide", ecran: "accueil", entrees: ["Aide de md Viewer", "Nouveautés de la 1.7", "Voir un exemple"])
+        app.terminate()
+
+        app = lancer(["OKIA_RENDER_FILE": "\(essai)/document.md", "OKIA_RENDER_NAME": "Essai des barres.md"])
+        XCTAssertTrue(element(app, "lecteur.plus").waitForExistence(timeout: 30), "[ipad] le lecteur ne s'affiche pas")
+        menuIPad(app, "Fichier", ecran: "lecteur", entrees: ["Partager", "Importer un document…"])
+        menuIPad(app, "Édition", ecran: "lecteur", entrees: ["Modifier", "Rechercher dans le document"], actives: ["Modifier"])
+        menuIPad(app, "Présentation", ecran: "lecteur",
+                 entrees: ["Écran d’accueil", "Sommaire", "Entités", "Annoter", "Apparence", "Traduire",
+                           "Écouter le document", "Révisions", "Statistiques"], actives: ["Sommaire", "Statistiques"])
+        menuIPad(app, "Document", ecran: "lecteur", entrees: ["Résumé du document", "Discuter avec le document"])
+        app.terminate()
+
+        app = lancer(["OKIA_RENDER_FILE": "\(essai)/document.md", "OKIA_RENDER_NAME": "Essai des barres.md",
+                      "OKIA_EDITER": "1"])
+        XCTAssertTrue(element(app, "editeur.plus").waitForExistence(timeout: 30), "[ipad] l'éditeur ne s'affiche pas")
+        sleep(1)   // l'éditeur confie ses menus au lecteur (RelaisMenus) une fois posé
+        menuIPad(app, "Fichier", ecran: "editeur", entrees: ["Enregistrer", "Terminé"], actives: ["Terminé"])
+        menuIPad(app, "Présentation", ecran: "editeur", entrees: ["Texte", "Côte à côte", "Aperçu", "Affichage"])
+        menuIPad(app, "Insérer", ecran: "editeur", entrees: ["Image", "Tableau", "Séparateur"])   // « Diapositive » : dans un diaporama seulement
+        menuIPad(app, "Format", ecran: "editeur",
+                 entrees: ["Titre", "Gras", "Italique", "Barré", "Code en ligne", "Liste", "Liste numérotée",
+                           "Liste de tâches", "Bloc de citation", "Lien"], actives: ["Gras", "Lien"])
+        menuIPad(app, "Document", ecran: "editeur", entrees: ["Propriétés…", "Statistiques", "Enregistrer comme modèle"])
         #endif
     }
 
@@ -224,8 +267,12 @@ final class BarresEtMenusTests: XCTestCase {
     /// perdent les identifiants (`accueil.…`) et parfois leur libellé (une icône seule y prend le nom
     /// de son symbole : « zoom arrière », « Liste à puces dans un rectangle ») : le test les compte, et
     /// vérifie les libellés qui survivent (les menus, les textes).
+    /// La barre de la fenêtre, pas une barre plus haute (celle de mise en forme) : XCUITest refuse un
+    /// prédicat sur `frame` (« Invalid key path height »), le tri se fait donc ici.
     private func barreMac(_ app: XCUIApplication) -> XCUIElement {
-        app.toolbars.matching(NSPredicate(format: "frame.size.height < 100")).firstMatch
+        let barres = app.toolbars
+        _ = barres.firstMatch.waitForExistence(timeout: 30)
+        return barres.allElementsBoundByIndex.first { $0.frame.height < 100 } ?? barres.firstMatch
     }
 
     private func controlerBarreMac(_ app: XCUIApplication, ecran: String, minimum: Int, libelles: [String],
@@ -287,6 +334,43 @@ final class BarresEtMenusTests: XCTestCase {
     private func controlerBarreMac(_ app: XCUIApplication, ecran: String, minimum: Int, libelles: [String], selecteur: Bool = false) {}
     private func ouvrirMenuMac(_ app: XCUIApplication, _ libelle: String, ecran: String, entrees: [String]) {}
     private func barreMac(_ app: XCUIApplication) -> XCUIElement { app }
+    #endif
+
+    #if !targetEnvironment(macCatalyst)
+    /// iPad : ouvre un menu de la barre des menus (en la faisant paraître au besoin) et cherche ses entrées.
+    private func menuIPad(_ app: XCUIApplication, _ menu: String, ecran: String, entrees: [String], actives: [String] = []) {
+        let sb = XCUIApplication(bundleIdentifier: "com.apple.springboard")
+        let titre = sb.buttons.matching(NSPredicate(format: "label == %@", menu)).firstMatch
+        if !titre.exists {
+            let nom = sb.statusBars.staticTexts["md Viewer"]
+            guard nom.waitForExistence(timeout: 5) else {
+                XCTFail("[ipad] \(ecran) : le nom de l'app manque à la barre d'état"); return
+            }
+            nom.tap()
+        }
+        guard titre.waitForExistence(timeout: 5) else {
+            XCTFail("[ipad] \(ecran) : menu « \(menu) » absent de la barre des menus"); return
+        }
+        titre.tap()
+        sleep(1)
+        let a = XCTAttachment(screenshot: XCUIScreen.main.screenshot())
+        a.name = "ipad-\(ecran)-menu-\(menu)"
+        a.lifetime = .keepAlways
+        add(a)
+        for entree in entrees {
+            let predicat = NSPredicate(format: "label == %@", entree)
+            let e = [sb, app].map { $0.descendants(matching: .any).matching(predicat).firstMatch }.first { $0.exists }
+            guard let e else {
+                XCTFail("[ipad] \(ecran) : « \(entree) » manque au menu \(menu)"); continue
+            }
+            if actives.contains(entree) {
+                XCTAssertTrue(e.isEnabled, "[ipad] \(ecran) : « \(entree) » du menu \(menu) est grisé")
+            }
+        }
+        // Refermer le menu : retoucher son titre.
+        if titre.isHittable { titre.tap() }
+        sleep(1)
+    }
     #endif
 
     private func capturer(_ app: XCUIApplication, _ nom: String) {
