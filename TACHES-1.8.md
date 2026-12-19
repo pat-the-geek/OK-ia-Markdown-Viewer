@@ -262,6 +262,51 @@ Markdown pour Mac, iPhone et iPad, Mermaid et ZenUML, LaTeX, IA sur l'appareil, 
 À côté, pour le site : Telescopo a des pages de comparaison (contre Bear, Obsidian, iA Writer,
 Ulysses, Typora, VS Code…) et 200 modèles gratuits à télécharger, qui attirent les recherches.
 
+## Ce que Lacuna nous apprend
+
+Patrick, 19/12/2026 (lacunamethod.net : un coffre Obsidian ouvert dans une IA qui interroge sur
+les lacunes, n'enseigne que depuis les notes et fait revenir chaque erreur à 3, 10 et 30 jours) :
+« est-ce que nous pouvons en tirer des éléments pour la prochaine version », puis « Ajoute à la
+1.8 ». Le graphe des étiquettes, tiré de la même page, est dans « Étiquettes et collections ».
+Laissé de côté : le tuteur socratique, les questions à choix multiples, la médecine — c'est le cœur
+de Lacuna, pas le rôle de md Viewer.
+
+1. **Chercher sous tous les noms** — « DKA » trouve aussi « acidocétose diabétique ».
+   - Les autres noms des entités : l'analyse connaît leur identifiant Wikidata (`qid`), donc leurs
+     alias, dans les langues de l'app.
+   - Les sigles que les notes définissent elles-mêmes : « Acidocétose diabétique (DKA) » relie les
+     deux formes dans tout le coffre, sans option.
+   - Partout où l'on cherche : la recherche du coffre, `mdviewer_search` (qui dit sous quel nom il a
+     trouvé), Siri.
+2. **« Le coffre ne le dit pas » devient une lacune notée** — un assistant qui ne trouve pas la
+   réponse dans le coffre (les instructions MCP lui demandent déjà de le dire) l'écrit : un outil
+   `mdviewer_log_gap` pose une pensée « À documenter », avec la question et la date. Elle se
+   referme d'elle-même quand un document du coffre couvre le sujet (la recherche le retrouve), et
+   la pensée le dit. Même mécanique que les tâches laissées aux agents.
+3. **Une révision active** — « Revoir » (1.6, `RevisionSurlignages`) espace déjà les passages
+   surlignés (2, 5, 12, 30, 75, 180 jours), mais on relit seulement.
+   - Se souvenir d'abord : le passage masqué, son document et ce qui l'entoure visibles ; toucher
+     pour le découvrir.
+   - « Je m'en souvenais » ou « Pas du tout » : le prochain retour se rapproche ou s'éloigne, au lieu
+     d'avancer toujours. Un passage ne compte comme acquis qu'après deux rappels réussis, des jours
+     différents.
+   - Honnête : les passages jamais revus, et les documents dont rien n'a été revu, listés à part.
+   - Prépare le thème « mémoire » de la 2.0.
+4. **Une boîte d'entrée** — le dossier surveillé (1.4, `DossierSurveille`, Mac, option Analytic)
+   n'importe que Word, PDF et PowerPoint. Il accepterait aussi les notes (Markdown, texte), et
+   proposerait pour chacune un dossier et des étiquettes (avec « Classer les documents par
+   modèle ») — proposés, jamais rangés en silence.
+5. **Des citations précises et des skills livrés avec le coffre**
+   - Un assistant qui répond depuis le coffre cite le document et la section, en lien
+     `mdviewer://coffre/<chemin>#<section>` qui ouvre le passage (le lien existe depuis la 1.6) ;
+     `mdviewer_search` et `mdviewer_get_document` rendent ce lien tout fait.
+   - À côté d'AGENTS.md, des skills pour Claude dans le coffre (`.claude/skills/`) : la revue de la
+     semaine, un diaporama tiré d'un document, une réponse depuis le coffre avec citations, la
+     relève des lacunes. Les autres assistants reçoivent les mêmes étapes en simples consignes.
+6. **Pour le site** — une section « Ce que md Viewer n'est pas » : pas de nuage, pas de compte, pas
+   d'abonnement (voir « Prix pour le plus grand nombre »), pas de modèle qui apprend sur vos notes ;
+   et sous les captures, « coffre d'exemple aux notes inventées ».
+
 ## LaTeX, au-delà des formules
 
 Patrick, 11/12/2026 : « Analyse la possibilité d'intégrer latex dans une prochaine version ».
