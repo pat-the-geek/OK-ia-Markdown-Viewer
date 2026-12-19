@@ -193,7 +193,9 @@ donc la **2026-07-28** entière, en gardant `initialize` et les sessions pour le
   (`shows_changes_before_applying`) demandée dans la conversation, au lieu d'une erreur « en attente » ;
 - l'extension des tâches (`io.modelcontextprotocol/tasks`) pour l'analyse du coffre ;
 - **MCP Apps** (`ui://`), avancées de la 1.9 à la 1.8 : un document rendu — diagrammes, cartes,
-  post-it — montré dans la conversation de Claude ou de ChatGPT, par le même `render.js` ;
+  post-it — montré dans la conversation de Claude ou de ChatGPT, par le même `render.js` ; et toutes
+  les images (entités, articles, illustrations, formules) passées à la conversation — voir « Toutes
+  les images du coffre passées à la conversation » ;
 - critère de fin : la suite de conformité au vert pour 2025-11-25 et 2026-07-28 (hors outils de
   démonstration de la suite), et `scripts/tests-mcp.sh` au vert, Claude, Codex, ChatGPT et WebMCP
   essayés.
@@ -207,6 +209,37 @@ Plus tard (1.9 ou 2.0) :
 - les dépendances que tire le SDK : ce serait la première de l'app ;
 - le client de l'app (`ClientMac`, la relève et le suivi d'un document) : le garder tel quel ou
   passer au client du SDK (reprises avec attente croissante, `Retry-After`).
+
+## Toutes les images du coffre passées à la conversation (MCP Apps)
+
+Patrick, 19/12/2026 : « Dans la 1.8 : concernant MCP : on mettra en œuvre les apps MCP et les
+images de toute sorte pourront être passées au chat Claude ou autre : entité, image d'article,
+illustration, formule etc. »
+
+Aujourd'hui (1.7), seule une image **rangée dans un document** (`data:`) passe à l'assistant :
+`mdviewer_get_image`, en bloc `image` du résultat (PNG/JPEG réduits à 1 568 px, SVG en code, et en
+rendu avec `preview: true`). Le reste, l'assistant ne le voit qu'en texte ou pas du tout.
+
+Pour la 1.8, toute image que md Viewer montre doit pouvoir être donnée à Claude, ChatGPT ou un autre
+client, de deux façons :
+- **en image** dans le résultat d'un outil (bloc `image`, que tout client lit) ;
+- **en vue** dans la conversation, par les MCP Apps (`ui://`), là où le client les affiche.
+
+Les images visées :
+- **entités** : la photo ou le logo d'une personne, d'une organisation, d'un lieu (ceux de l'analyse
+  du coffre, `qid` de Wikidata, comme fornews.ai) ;
+- **articles** : l'image d'une carte de lien (article, vidéo, album, publication) et d'une fiche de
+  page web ;
+- **illustrations** : celles des documents (déjà là), et les images importées (Word, PDF, PowerPoint) ;
+- **formules** : le rendu d'une formule KaTeX / LaTeX ;
+- et ce que `render.js` dessine : diagrammes Mermaid, graphiques, cartes, diapositives, post-it des
+  pensées.
+
+À trancher pendant le travail : un outil par genre ou un seul `mdviewer_get_image` élargi (par
+entité, lien, formule, bloc) ; la taille et le poids des images envoyées ; le masquage
+(confidentialité), qui retient déjà toute image aujourd'hui ; les droits des images d'articles et
+d'entités (montrées à l'utilisateur, pas republiées). Avec le SDK Swift (premier travail de la 1.8),
+l'exemple `mcp-apps` sert de départ aux vues.
 
 ## Ce que Telescopo fait et md Viewer pas encore
 
