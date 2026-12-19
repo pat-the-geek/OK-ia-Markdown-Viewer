@@ -817,6 +817,24 @@ annoncées sur la feuille de route du site, en 1.8, « pour tous ». Reprises ic
   YAML en blocs devient `[a, b]`). Il manque de les poser, de les montrer et de filtrer.
 - **Les Pensées** en dépendent : le mur doit pouvoir trier et filtrer par étiquette (section « Les
   Pensées » plus haut).
+- **Les voir en graphe** (Patrick, 19/12/2026, capture de Lacuna à l'appui : « Pour la prochaine
+  version avec les tags on devra les présenter graphiquement ») : le coffre comme une carte de nœuds
+  et de liens.
+  - **Les nœuds** : les étiquettes, en gros et en couleur ; les documents, en petits points gris
+    nommés, reliés à chacune de leurs étiquettes. Un document à deux étiquettes fait le pont entre
+    elles : c'est là que le graphe dit quelque chose qu'une liste ne dit pas.
+  - **Les gestes** : toucher une étiquette filtre le coffre sur elle (ou ouvre sa collection) ;
+    toucher un document l'ouvre ; pincer pour zoomer, glisser pour déplacer. Les nœuds se placent
+    d'eux-mêmes (forces), puis restent où l'utilisateur les pose.
+  - **Ce qui existe déjà** : le graphe des entités d'un document (`entites-graphe.js`, option
+    Analytic) — même moteur de page, mêmes gestes, à reprendre plutôt qu'à refaire. Les liens entre
+    documents (`mdviewer://coffre/…`, « Cité par ») pourraient s'y ajouter, en trait plus fin.
+  - **Où** : un bouton « Graphe » à côté du tri dans Fichiers du coffre et à l'accueil ; sur Mac,
+    Présentation › Graphe des étiquettes. Sur le Duo replié, en plein écran.
+  - **Pour tous ou Analytic ?** Les étiquettes sont annoncées « pour tous » ; le graphe pourrait
+    l'être aussi, le graphe des entités restant dans l'option.
+  - **Par MCP** (avec les MCP Apps, plus haut) : le graphe des étiquettes rendu en image dans la
+    conversation.
 
 À trancher :
 - **Proposer des étiquettes** : à partir des entités de l'analyse ou de l'IA de l'appareil, toujours
