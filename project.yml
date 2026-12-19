@@ -319,6 +319,33 @@ targets:
         DEVELOPMENT_TEAM: ""
         SWIFT_VERSION: "5.0"   # comme l’app : ListesMarkdown y est compilé tel quel
 
+  # 1.8 — Le contrôle des barres d'outils et des menus, plateforme par plateforme (Patrick,
+  # 19/12/2026). Un test d'interface (XCUITest) : il lance l'app Debug dans le simulateur (iPhone,
+  # iPad, Duo) ou sur ce Mac, et vérifie que chaque commande attendue est dans la barre, visible et
+  # touchable. Lancé par `scripts/tests-interface.sh`. Hors du schéma « md Viewer » : rien ne part
+  # dans l'archive.
+  TestsInterface:
+    type: bundle.ui-testing
+    platform: iOS
+    deploymentTarget: "26.4"
+    sources:
+      - path: Tests/Interface
+        excludes: ["*.py", "__pycache__"]
+    dependencies:
+      - target: OKiaMarkdownViewer
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: ch.ok-ia.markdownviewer.tests-interface
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: OKiaMarkdownViewer
+        TARGETED_DEVICE_FAMILY: "1,2"
+        SUPPORTS_MACCATALYST: YES
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        MACOSX_DEPLOYMENT_TARGET: "26.4"
+        # Signé comme l'app (équipe du projet, signature automatique) : sur Mac, le lanceur du test
+        # refuse un paquet signé par une autre équipe (« different Team IDs »). Rien ne part chez Apple.
+
 # Scheme named "md Viewer" so archives are filed under that name in the Organizer
 # (the archive's Name = scheme name). The target keeps its internal id.
 schemes:
@@ -345,3 +372,12 @@ schemes:
       config: Debug
       targets:
         - TestsEditeur
+  TestsInterface:
+    build:
+      targets:
+        OKiaMarkdownViewer: [test]
+        TestsInterface: [test]
+    test:
+      config: Debug
+      targets:
+        - TestsInterface

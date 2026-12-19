@@ -1752,7 +1752,7 @@ struct ReaderView: View {
         // Sur le Duo, « < » est en haut de la colonne de droite (`retourEnColonne`) ; pendant une
         // recherche, le système vide la colonne : il revient en haut à gauche.
         if !retourEnColonne {
-            ToolbarItem(placement: .topBarLeading) { boutonRetour.teinteBarre() }
+            ToolbarItem(placement: .topBarLeading) { boutonRetour.teinteBarre().accessibilityIdentifier("lecteur.retour") }
         }
         #if !targetEnvironment(macCatalyst)
         if titreEnVerre {
@@ -1788,9 +1788,9 @@ struct ReaderView: View {
             // Sur le Duo, jamais de menu « … » : sa colonne a la hauteur de toutes les commandes,
             // à portée d'un seul toucher (Patrick — pas de sous-sous-menu pour traduire).
             ToolbarItemGroup(placement: .primaryAction) {
-                if DocumentSummarizer.isAvailable { boutonIntelligence }
-                boutonApparence
-                menuPlus
+                if DocumentSummarizer.isAvailable { boutonIntelligence.accessibilityIdentifier("lecteur.intelligence") }
+                boutonApparence.accessibilityIdentifier("lecteur.apparence")
+                menuPlus.accessibilityIdentifier("lecteur.plus")
             }
         } else if tailleHorizontale == .compact || appareilPliable {
             // Le Duo replié : sa colonne ne tient plus toutes les commandes depuis « Modifier »
@@ -1805,56 +1805,56 @@ struct ReaderView: View {
             // « < » en haut de la colonne, sous le pouce, avec les autres commandes (Patrick,
             // 16/12/2026 : « Je propose de remettre le bouton < en haut de la toolbar de droite »).
             if retourEnColonne {
-                ToolbarItemGroup(placement: .primaryAction) { boutonRetour.teinteBarre() }
+                ToolbarItemGroup(placement: .primaryAction) { boutonRetour.teinteBarre().accessibilityIdentifier("lecteur.retour") }
                 ToolbarSpacer(.fixed, placement: .primaryAction)
             }
             ToolbarItemGroup(placement: .primaryAction) {
-                boutonEcoute
-                if DocumentSummarizer.isAvailable { boutonIntelligence }
+                boutonEcoute.accessibilityIdentifier("lecteur.ecoute")
+                if DocumentSummarizer.isAvailable { boutonIntelligence.accessibilityIdentifier("lecteur.intelligence") }
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             // Les Entités, sur le Duo, en haut, avec leur nom, comme « Analyse » à l'accueil (Patrick,
             // 14/12/2026) : un bouton avec un texte quitte la colonne pour la rangée du haut.
             if appareilPliable {
-                ToolbarItemGroup(placement: .primaryAction) { boutonEntitesNomme }
+                ToolbarItemGroup(placement: .primaryAction) { boutonEntitesNomme.accessibilityIdentifier("lecteur.entites") }
                 ToolbarSpacer(.fixed, placement: .primaryAction)
             }
             ToolbarItemGroup(placement: .primaryAction) {
-                boutonApparence
+                boutonApparence.accessibilityIdentifier("lecteur.apparence")
                 if !appareilPliable {
-                    boutonSommaire
-                    boutonEntites
+                    boutonSommaire.accessibilityIdentifier("lecteur.sommaire")
+                    boutonEntites.accessibilityIdentifier("lecteur.entites")
                 }
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
-            ToolbarItemGroup(placement: .primaryAction) { menuDuo }
+            ToolbarItemGroup(placement: .primaryAction) { menuDuo.accessibilityIdentifier("lecteur.plus") }
         } else {
             ToolbarItemGroup(placement: .primaryAction) {
-                if hasSlides { boutonDiaporama }
-                boutonEcoute
-                if DocumentSummarizer.isAvailable { boutonIntelligence }
+                if hasSlides { boutonDiaporama.accessibilityIdentifier("lecteur.diaporama") }
+                boutonEcoute.accessibilityIdentifier("lecteur.ecoute")
+                if DocumentSummarizer.isAvailable { boutonIntelligence.accessibilityIdentifier("lecteur.intelligence") }
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
-                boutonApparence
-                boutonSommaire
-                boutonEntites
-                boutonAnnoter
-                if langueDetectee != nil { menuTraduction }
+                boutonApparence.accessibilityIdentifier("lecteur.apparence")
+                boutonSommaire.accessibilityIdentifier("lecteur.sommaire")
+                boutonEntites.accessibilityIdentifier("lecteur.entites")
+                boutonAnnoter.accessibilityIdentifier("lecteur.annoter")
+                if langueDetectee != nil { menuTraduction.accessibilityIdentifier("lecteur.traduction") }
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
             ToolbarItemGroup(placement: .primaryAction) {
                 // La condition hors de l'AnyView : un AnyView vide reste dans la barre en bulle
                 // vide, que le menu de débordement ne peut pas prendre (Duo replié, build 282).
-                if EditionDocument.modifiable(document) || EditionDocument.copiable(document) { boutonModifier }
-                if revisionsDoc != nil { boutonRevisions }
-                boutonPartage
+                if EditionDocument.modifiable(document) || EditionDocument.copiable(document) { boutonModifier.accessibilityIdentifier("lecteur.modifier") }
+                if revisionsDoc != nil { boutonRevisions.accessibilityIdentifier("lecteur.revisions") }
+                boutonPartage.accessibilityIdentifier("lecteur.partage")
                 // Sur iPad, le « … » prend la place du dossier, et ses commandes : un bouton de plus
                 // ne tenait pas, iPad tenu droit, et iOS le laissait tomber sans rien dire.
                 #if targetEnvironment(macCatalyst)
-                boutonOuvrir
+                boutonOuvrir.accessibilityIdentifier("lecteur.ouvrir")
                 #endif
-                menuPlusLarge
+                menuPlusLarge.accessibilityIdentifier("lecteur.plus")
             }
         }
     }

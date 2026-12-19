@@ -327,6 +327,7 @@ struct EmptyStateView: View {
             }
             .teinteBarre()
             .accessibilityLabel(tr("Réglages"))
+            .accessibilityIdentifier("accueil.reglages")
         }
         if barreEtroite { groupeFichiers }
         // Sur Mac : réduire et agrandir l'accueil, comme la taille des icônes du Finder.
@@ -342,6 +343,7 @@ struct EmptyStateView: View {
                 .inactifDansLaBarre(tailleDeLaPage.wrappedValue <= TailleAccueil.crans.first!)
                 .keyboardShortcut("-", modifiers: .command)
                 .accessibilityLabel(tr("Réduire l’affichage"))
+                .accessibilityIdentifier("accueil.reduire")
                 Button { tailleDeLaPage.wrappedValue = TailleAccueil.voisin(de: tailleDeLaPage.wrappedValue, plus: true) } label: {
                     Image.barre("plus.magnifyingglass")
                 }
@@ -349,6 +351,7 @@ struct EmptyStateView: View {
                 .inactifDansLaBarre(tailleDeLaPage.wrappedValue >= TailleAccueil.crans.last!)
                 .keyboardShortcut("+", modifiers: .command)
                 .accessibilityLabel(tr("Agrandir l’affichage"))
+                .accessibilityIdentifier("accueil.agrandir")
             }
             ToolbarSpacer(.fixed, placement: .primaryAction)
         }
@@ -363,6 +366,7 @@ struct EmptyStateView: View {
                 }
                 .teinteBarre()
                 .accessibilityLabel(tr("Rechercher dans le coffre"))
+                .accessibilityIdentifier("accueil.recherche")
                 // « Interroger le coffre » (1.6) est le troisième onglet de la recherche, après
                 // « Par le sens » (Patrick, 1/12/2026) : plus de bouton à part.
                 // Un libellé en vue (Patrick, 4/12/2026 : « Je ne trouve pas l'option analyse du
@@ -377,6 +381,7 @@ struct EmptyStateView: View {
                 }
                 .teinteBarre()
                 .accessibilityLabel(tr("Analyser le coffre"))
+                .accessibilityIdentifier("accueil.analyse")
                 // Toutes les annotations (1.5.1) : depuis la 1.7, le quatrième onglet de la recherche
                 // (Patrick, 8/12/2026), plus de surligneur dans la barre.
             }
@@ -400,6 +405,7 @@ struct EmptyStateView: View {
                 }
                 .teinteBarre()
                 .accessibilityLabel(tr("Fichiers du coffre"))
+                .accessibilityIdentifier("accueil.fichiers")
             }
             Menu {
                 // 1.7 : écrire un document, rangé dans le coffre au mois en cours, ou ailleurs : un
@@ -427,6 +433,7 @@ struct EmptyStateView: View {
             }
                 .teinteBarre()
                 .accessibilityLabel(tr("Ouvrir un fichier"))
+                .accessibilityIdentifier("accueil.dossier")
         }
     }
 
@@ -453,6 +460,7 @@ struct EmptyStateView: View {
                 .teinteBarre()
                 .keyboardShortcut("n", modifiers: [.command, .shift])
                 .accessibilityLabel(tr("Nouvelle pensée"))
+                .accessibilityIdentifier("accueil.nouveau")
         } else {
         Menu {
             ContenuNouveauDocument(store: store)
@@ -461,6 +469,7 @@ struct EmptyStateView: View {
         }
         .teinteBarre()
         .accessibilityLabel(tr("Nouveau document"))
+        .accessibilityIdentifier("accueil.nouveau")
         }
     }
 

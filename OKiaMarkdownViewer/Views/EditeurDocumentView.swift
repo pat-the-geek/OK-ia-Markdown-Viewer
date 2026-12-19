@@ -975,6 +975,7 @@ struct EditeurDocumentView: View {
     @ToolbarContentBuilder private var barre: some ToolbarContent {
         ToolbarItem(placement: .confirmationAction) {
             Button(tr("Terminé")) { terminer() }
+                .accessibilityIdentifier("editeur.termine")
                 .keyboardShortcut(.escape, modifiers: [])
                 // ⌘S : « Enregistrer maintenant » est rangé dans le sous-menu Document.
                 .background {
@@ -991,16 +992,16 @@ struct EditeurDocumentView: View {
         // Sur Mac, la barre n'affiche pas le centre (`.principal`) : le sélecteur y manquait, et avec
         // lui le choix texte, côte à côte ou aperçu (Patrick, 18/12/2026). Il va à droite, avant ✓.
         #if targetEnvironment(macCatalyst)
-        ToolbarItem(placement: .primaryAction) { selecteurAffichage }
+        ToolbarItem(placement: .primaryAction) { selecteurAffichage.accessibilityIdentifier("editeur.affichage") }
         ToolbarSpacer(.fixed, placement: .primaryAction)
-        ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
+        ToolbarItem(placement: .topBarLeading) { etatEnregistrement.accessibilityIdentifier("editeur.etat") }
         #else
         if pliHorizontal == false {
-            ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
-            ToolbarItem(placement: .topBarLeading) { selecteurAffichage }
+            ToolbarItem(placement: .topBarLeading) { etatEnregistrement.accessibilityIdentifier("editeur.etat") }
+            ToolbarItem(placement: .topBarLeading) { selecteurAffichage.accessibilityIdentifier("editeur.affichage") }
         } else {
-            ToolbarItem(placement: .principal) { selecteurAffichage }
-            ToolbarItem(placement: .topBarLeading) { etatEnregistrement }
+            ToolbarItem(placement: .principal) { selecteurAffichage.accessibilityIdentifier("editeur.affichage") }
+            ToolbarItem(placement: .topBarLeading) { etatEnregistrement.accessibilityIdentifier("editeur.etat") }
         }
         #endif
         if titreDansLeTexte {
@@ -1026,9 +1027,11 @@ struct EditeurDocumentView: View {
                 Button { texte.vue?.undoManager?.undo() } label: { Image.barre("arrow.uturn.backward") }
                     .teinteBarre()
                     .accessibilityLabel(tr("Annuler"))
+                    .accessibilityIdentifier("editeur.annuler")
                 Button { texte.vue?.undoManager?.redo() } label: { Image.barre("arrow.uturn.forward") }
                     .teinteBarre()
                     .accessibilityLabel(tr("Rétablir"))
+                    .accessibilityIdentifier("editeur.retablir")
             }
             // Quatre sous-menus : à plat, la quinzaine d'entrées ne tenait pas au-dessus du clavier
             // du Duo plié (Patrick, 8/12/2026 : « Le menu est tronqué »). Insérer d'abord.
@@ -1239,6 +1242,7 @@ struct EditeurDocumentView: View {
             }
             .teinteBarre()
             .accessibilityLabel(tr("Plus"))
+            .accessibilityIdentifier("editeur.plus")
         }
         // Sur le Duo, fermer aussi depuis la colonne, sous le pouce (Patrick, 14/12/2026) : comme
         // « Terminé », le texte enregistré d'abord.
@@ -1248,6 +1252,7 @@ struct EditeurDocumentView: View {
                 Button { terminer() } label: { Image.barre("xmark") }
                     .teinteBarre()
                     .accessibilityLabel(tr("Fermer"))
+                    .accessibilityIdentifier("editeur.fermer")
             }
         }
     }
