@@ -225,7 +225,8 @@ client, de deux façons :
 - **en image** dans le résultat d'un outil (bloc `image`, que tout client lit) ;
 - **en vue** dans la conversation, par les MCP Apps (`ui://`), là où le client les affiche.
 
-Les images visées :
+Les images visées (Patrick a ajouté ensuite « Il y a aussi diagramme mermaid etc » et « Vignette du document ») :
+- **la vignette d'un document**, celle de l'accueil et des widgets ;
 - **entités** : la photo ou le logo d'une personne, d'une organisation, d'un lieu (ceux de l'analyse
   du coffre, `qid` de Wikidata, comme fornews.ai) ;
 - **articles** : l'image d'une carte de lien (article, vidéo, album, publication) et d'une fiche de
