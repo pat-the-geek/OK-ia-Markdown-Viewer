@@ -53,7 +53,9 @@ final class BarresEtMenusTests: XCTestCase {
         if profil == .mac {
             // ⚙, − et +, la loupe, l'analyse, +, les fichiers, le dossier.
             controlerBarreMac(app, ecran: "accueil", minimum: 8,
-                              libelles: ["Réglages", "Rechercher", "Analyse du coffre", "Nouveau document", "Ouvrir un fichier"])
+                              libelles: ["Réglages", "Rechercher", "Analyse du coffre", "Nouveau document"])
+            // « Ouvrir un fichier » (le dossier et son ▾) : un bouton double, dont la barre du Mac perd le
+            // libellé — il compte parmi les 8 commandes.
             ouvrirMenuMac(app, "Réglages", ecran: "accueil-reglages", entrees: ["Réglages", "Aide", "Voir un exemple"])
             return
         }
@@ -309,7 +311,10 @@ final class BarresEtMenusTests: XCTestCase {
         }
         for i in commandes.indices {
             for j in commandes.indices where j > i {
-                let r = commandes[i].frame.intersection(commandes[j].frame)
+                let (a, b) = (commandes[i].frame, commandes[j].frame)
+                // Un sélecteur et ses segments : l'un dans l'autre, à un ou deux points près.
+                if a.insetBy(dx: -3, dy: -3).contains(b) || b.insetBy(dx: -3, dy: -3).contains(a) { continue }
+                let r = a.intersection(b)
                 if !r.isNull, r.width > 2, r.height > 2 {
                     XCTFail("[mac] \(ecran) : « \(commandes[i].label) » et « \(commandes[j].label) » se chevauchent")
                 }
